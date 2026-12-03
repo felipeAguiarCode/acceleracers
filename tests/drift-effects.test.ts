@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { EFFECTS, createDriftEffects, type EffectsFrame } from '../src/render/effects';
+
+const STEP = 1 / 60;
+
+function driftFrame(overrides: Partial<EffectsFrame> = {}): EffectsFrame {
+  return {
+    active: true,
+    wheels: [new THREE.Vector3(-0.8, 0.05, -1.3), new THREE.Vector3(0.8, 0.05, -1.3), new THREE.Vector3(-0.8, 0.05, 1.3), new THREE.Vector3(0.8, 0.05, 1.3)],
+    forward: new THREE.Vector3(0, 0, 1),
+    right: new THREE.Vector3(-1, 0, 0),
+    velocity: new THREE.Vector3(0, 0, 42),
+    speedKmh: 150,
+    slip: 0.7,
+    drifting: true,
+    multiplier: 1,
+    styleRank: -1,
+    throttle: 1,
+    braking: false,
+    offRoad: false,
+    heat: true,
+    scraping: false,
+    scrapeSide: 1,
+    smokeColor: new THREE.Color('#f6f3ec'),
+    camera: new THREE.PerspectiveCamera(),
+    ...overrides,
+  };
+}
+
+/** Runs the effects for `seconds` and records when sparks and flames first show up. */
+function run(effects: ReturnType<typeof createDriftEffects>, frame: EffectsFrame, seconds: number, clock: { t: number; sparks?: number; flames?: number }): void {
+  for (let i = 0; i < Math.round(seconds / STEP); i++) {
+    effects.update(STEP, frame);
+    clock.t += STEP;
+    const stats = effects.stats();
+    if (clock.sparks === undefined && stats.sparks > 0) clock.sparks = clock.t;
+    if (clock.flames === undefined && stats.flames > 0) clock.flames = clock.t;
+  }
+}
+
+test('drift smoke starts thin and thickens over a few seconds', () => {
+  const effects = createDriftEffects(new THREE.Scene());
+  const clock = { t: 0 };
+  run(effects, driftFrame(), 0.5, clock);
+  const early = effects.levels().build;
+  assert.ok(early > 0.05 && early < 0.25, `build after 0.5 s: ${early}`);
+  run(effects, driftFrame(), EFFECTS.smokeBuildTime, clock);
+  assert.equal(effects.levels().build, 1);
+  // Straightening up thins it out again.
+  run(effects, driftFrame({ drifting: false, slip: 0 }), EFFECTS.smokeFadeTime + 0.1, clock);
+  assert.equal(effects.levels().build, 0);
+  effects.dispose();
+});
+
+test('a long drift heats the tyres up: sparks first, then small flames, then full fire, slowly', () => {
+  const effects = createDriftEffects(new THREE.Scene());
+  const clock: { t: number; sparks?: number; flames?: number } = { t: 0 };
+  run(effects, driftFrame(), 3, clock);
+  assert.equal(effects.stats().flames, 0, 'no fire in the first seconds');
+  assert.ok(effects.levels().heat < EFFECTS.flameHeat[0]);
+  run(effects, driftFrame(), 30, clock);
+  assert.equal(effects.levels().heat, 1);
+  assert.ok(clock.sparks !== undefined && clock.flames !== undefined);
+  assert.ok(clock.sparks < clock.flames - 2, `sparks at ${clock.sparks.toFixed(1)} s, flames at ${clock.flames.toFixed(1)} s`);
+  assert.ok(clock.flames > 4, `flames already at ${clock.flames.toFixed(1)} s`);
+  assert.ok(effects.stats().flames > 0 && effects.stats().sparks > 0);
+  effects.dispose();
+});
+
+test('full heat takes longer at ×1 than with a high multiplier and rank, and cools off after the drift', () => {
+  const timeToFull = (multiplier: number, styleRank: number) => {
+    const effects = createDriftEffects(new THREE.Scene());
+    let t = 0;
+    while (effects.levels().heat < 1 && t < 60) { effects.update(STEP, driftFrame({ multiplier, styleRank })); t += STEP; }
+    effects.dispose();
+    return t;
+  };
+  const slow = timeToFull(1, -1);
+  const fast = timeToFull(5, 6);
+  assert.ok(slow > 10 && slow < 25, `×1: ${slow.toFixed(1)} s`);
+  assert.ok(fast < slow * 0.75, `×5 SSS: ${fast.toFixed(1)} s`);
+
+  const effects = createDriftEffects(new THREE.Scene());
+  run(effects, driftFrame({ multiplier: 5, styleRank: 6 }), 30, { t: 0 });
+  run(effects, driftFrame({ drifting: false, slip: 0 }), EFFECTS.burnCoolTime + 0.2, { t: 0 });
+  assert.equal(effects.levels().heat, 0);
+  effects.dispose();
+});
+
+test('only the player in a race heats up (the title duel keeps plain smoke)', () => {
+  const effects = createDriftEffects(new THREE.Scene());
+  run(effects, driftFrame({ heat: false, multiplier: 5, styleRank: 6 }), 20, { t: 0 });
+  assert.equal(effects.levels().heat, 0);
+  assert.equal(effects.levels().build, 1);
+  assert.equal(effects.stats().flames, 0);
+  effects.dispose();
+});

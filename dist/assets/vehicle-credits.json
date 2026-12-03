@@ -1,0 +1,3224 @@
+{
+  "retrievedAt": "2026-12-03",
+  "vehicles": [
+    {
+      "id": "f40",
+      "title": "Ferrari F40",
+      "name": "ferrari-f40",
+      "artist": "Black Snow",
+      "authorUrl": "https://sketchfab.com/BlackSnow02",
+      "sourceUrl": "https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/ferrari/f40/f40.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/ferrari/f40/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.358,
+      "paintMaterial": "material",
+      "gears": 5,
+      "gameTopSpeed": 324,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/ferrari-f40.glb",
+          "role": "player",
+          "bytes": 283228,
+          "sha256": "7c7ae6307a86c95c8b02a9caf614957cdd5a6d04c0093f485349de6577239485",
+          "triangles": 50871,
+          "bounds": {
+            "min": [
+              -1.0547109842300415,
+              0.005985387762224147,
+              -2.1542896643686213
+            ],
+            "max": [
+              1.0552324056625366,
+              1.1766928348088783,
+              2.3693996596014166
+            ]
+          },
+          "embeddedTextures": 0
+        },
+        {
+          "url": "/assets/models/ferrari-f40-lod.glb",
+          "role": "traffic",
+          "bytes": 63976,
+          "sha256": "36951edeb9fc23845088426003e58fbc36342976349d52ce69ff79dd3e9a5ccf",
+          "triangles": 5783,
+          "bounds": {
+            "min": [
+              -1.0320181846618652,
+              0.010854653139210003,
+              -2.1401946575581476
+            ],
+            "max": [
+              1.040452003479004,
+              1.1557211335118982,
+              2.3119675649193523
+            ]
+          },
+          "embeddedTextures": 0
+        }
+      ],
+      "modifications": "Game-ready mesh simplification, Draco recompression, and a separately simplified traffic LOD. Traffic LOD uses reduced materials; Aventador traffic LOD omits textures. Scene code may normalize scale, adjust orientation and recolor paint.",
+      "original": {
+        "bytes": 975468,
+        "sha256": "10bfdf3d1bb99ca0c58e0f42d798eaacc204b83538fbb8caa4875b1ad5aa34e0",
+        "path": "source-assets/models/ferrari-f40.glb"
+      }
+    },
+    {
+      "id": "ferrari-testarossa",
+      "title": "Ferrari Testarossa",
+      "originalTitle": "Ferrari Testarossa",
+      "artist": "Flamestroke",
+      "authorUrl": "https://sketchfab.com/Flamestroke",
+      "sourceUrl": "https://sketchfab.com/3d-models/ferrari-testarossa-f7b89f61ad934fa68f29e834bf355e44",
+      "downloadUrl": "https://github.com/nakjun12/solo_project/tree/HEAD/client/public/3d/ferrari_testarossa",
+      "forward": "-Z",
+      "alignToPositiveZYaw": 180,
+      "realLengthMeters": 4.485,
+      "paintMaterial": "material (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 302,
+      "modifications": "Turned 180°; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/ferrari-testarossa-f7b89f61ad934fa68f29e834bf355e44",
+      "name": "ferrari-testarossa",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 4601376,
+        "sha256": "be3dcd4c96cd71e7ed6b881cfd2e44e676cfb0abafa4c446f38b4d4c3066a307",
+        "path": "source-assets/models/ferrari-testarossa.glb",
+        "license": "source-assets/models/ferrari-testarossa.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-testarossa.glb",
+          "role": "player",
+          "bytes": 291148,
+          "sha256": "84e6b5be4985b2f1a78601963815c4881169c3510f742aae921bea3c878c06af",
+          "triangles": 70137,
+          "bounds": {
+            "min": [
+              0.6556811332702637,
+              -0.6198785998858511,
+              -2.2034008502960205
+            ],
+            "max": [
+              2.532547950744629,
+              0.4859600067138672,
+              2.216581344604492
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/ferrari-testarossa-lod.glb",
+          "role": "lod",
+          "bytes": 98992,
+          "sha256": "7cea7e95074bc18ec6d7d8e7da3fa107887c55a8e384700081cd056619e9705a",
+          "triangles": 18481,
+          "bounds": {
+            "min": [
+              0.6673919558525085,
+              -0.5959175326861441,
+              -2.199615478515625
+            ],
+            "max": [
+              2.5303902626037598,
+              0.47317972779273987,
+              2.215334415435791
+            ]
+          },
+          "embeddedTextures": 2
+        }
+      ]
+    },
+    {
+      "id": "ferrari-512tr",
+      "title": "Ferrari 512 TR (1991)",
+      "originalTitle": "1991 Ferrari 512 TR",
+      "artist": "Ddiaz Design",
+      "authorUrl": "https://sketchfab.com/ddiaz-design",
+      "sourceUrl": "https://sketchfab.com/3d-models/1991-ferrari-512-tr-c8214cd7ee4f493aa2d2ab7345849db5",
+      "downloadUrl": "https://github.com/konstantine811/2025-folio/tree/HEAD/public/3d-models/cars/1991_ferrari_512_tr",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.48,
+      "paintMaterial": "fFerrari_512TR_1991Paint_Material1 (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 308,
+      "modifications": "Skinned parts baked to static meshes; simplified from 227k triangles; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/1991-ferrari-512-tr-c8214cd7ee4f493aa2d2ab7345849db5",
+      "name": "ferrari-512tr",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 13489744,
+        "sha256": "cb24ee40e4784958dda1d567d6f18c6620644c637d0ac8bcf296c9d5e7817315",
+        "path": "source-assets/models/ferrari-512tr.glb",
+        "license": "source-assets/models/ferrari-512tr.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-512tr.glb",
+          "role": "player",
+          "bytes": 1127296,
+          "sha256": "6a1dc67f2430c63656e5c217a65ffc2d7170ad570786cff8a6d4103e40e64225",
+          "triangles": 70702,
+          "bounds": {
+            "min": [
+              -0.01047320943325758,
+              8.891889251572138e-07,
+              -0.022405918687582016
+            ],
+            "max": [
+              0.01046848762780428,
+              0.011307541280984879,
+              0.022417301312088966
+            ]
+          },
+          "embeddedTextures": 29
+        },
+        {
+          "url": "/assets/models/ferrari-512tr-lod.glb",
+          "role": "lod",
+          "bytes": 158164,
+          "sha256": "a38491ec6f9c923460d0cb658e6fa5c40165e3d1cd51054205b9a2e09c364b7d",
+          "triangles": 15363,
+          "bounds": {
+            "min": [
+              -0.009849251247942448,
+              0.00023536143999081105,
+              -0.021791210398077965
+            ],
+            "max": [
+              0.009848452173173428,
+              0.010882969945669174,
+              0.022389238700270653
+            ]
+          },
+          "embeddedTextures": 9
+        }
+      ]
+    },
+    {
+      "id": "ferrari-288gto",
+      "title": "Ferrari 288 GTO",
+      "originalTitle": "Ferrari 288 GTO",
+      "artist": "Randomness",
+      "authorUrl": "https://sketchfab.com/throwbackthursdaymodels",
+      "sourceUrl": "https://sketchfab.com/3d-models/ferrari-288-gto-e83da098149746b5a3ba6f1661645b09",
+      "downloadUrl": "https://github.com/Muriloo123/gta-vii-rio/tree/HEAD/public/assets/cars/ferrari-288-gto",
+      "forward": "-Z",
+      "alignToPositiveZYaw": 180,
+      "realLengthMeters": 4.29,
+      "paintMaterial": "Gto84headlightframer0031Mtl (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 306,
+      "modifications": "Turned 180°; emissive glow removed outside the lights; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/ferrari-288-gto-e83da098149746b5a3ba6f1661645b09",
+      "name": "ferrari-288gto",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 5455352,
+        "sha256": "b4861e3e5cf714e88d7d1f99651658bf8c1576d12547ace7e0404976fc48419d",
+        "path": "source-assets/models/ferrari-288gto.glb",
+        "license": "source-assets/models/ferrari-288gto.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-288gto.glb",
+          "role": "player",
+          "bytes": 520664,
+          "sha256": "84279b07f13934a85be6c17bbcc840d9c94fbdc05483f46ae593fb751aa63e82",
+          "triangles": 74030,
+          "bounds": {
+            "min": [
+              -22.916200637817383,
+              -0.0381395909935236,
+              16.872499465942383
+            ],
+            "max": [
+              -16.049789428710938,
+              3.9903671741485596,
+              32.19240188598633
+            ]
+          },
+          "embeddedTextures": 8
+        },
+        {
+          "url": "/assets/models/ferrari-288gto-lod.glb",
+          "role": "lod",
+          "bytes": 205252,
+          "sha256": "b1990735b55511f21e15c9814315712f4fdf03709934acfbabe1438741769b72",
+          "triangles": 26157,
+          "bounds": {
+            "min": [
+              -22.9143009185791,
+              0.0711743738502264,
+              16.872499465942383
+            ],
+            "max": [
+              -16.07330322265625,
+              3.8738279342651367,
+              32.18410110473633
+            ]
+          },
+          "embeddedTextures": 6
+        }
+      ]
+    },
+    {
+      "id": "ferrari-dino",
+      "title": "Ferrari Dino 246",
+      "originalTitle": "Ferrari Dino 246",
+      "artist": "Pajac14",
+      "authorUrl": "https://sketchfab.com/Pajac14",
+      "sourceUrl": "https://sketchfab.com/3d-models/ferrari-dino-246-cb9dc5bd573340adb5317a15b498badd",
+      "downloadUrl": "https://github.com/rashidmakki/car-threejs/tree/HEAD/(scene.gltf, scene.bin, textures/)",
+      "sourceNote": "The Sketchfab page is no longer online; the CC BY 4.0 licence the files were released under is irrevocable.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.235,
+      "paintMaterial": "carpaint (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 290,
+      "modifications": "Simplified from 264k triangles; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/ferrari-dino-246-cb9dc5bd573340adb5317a15b498badd",
+      "name": "ferrari-dino",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 12935688,
+        "sha256": "c956afcfdaf0fee65576016f8ca72e9cf60d0f1e34faab104d33dfb9442f378b",
+        "path": "source-assets/models/ferrari-dino.glb",
+        "license": "source-assets/models/ferrari-dino.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-dino.glb",
+          "role": "player",
+          "bytes": 575476,
+          "sha256": "a2eeff46cc9c7508854fe20c3f22be1566ade3b347e07e7949d1c367affaf5d5",
+          "triangles": 76070,
+          "bounds": {
+            "min": [
+              -64.51921081542969,
+              -0.014847023412585258,
+              -162.43887329101562
+            ],
+            "max": [
+              64.61778259277344,
+              82.70848846435547,
+              156.1248779296875
+            ]
+          },
+          "embeddedTextures": 10
+        },
+        {
+          "url": "/assets/models/ferrari-dino-lod.glb",
+          "role": "lod",
+          "bytes": 77576,
+          "sha256": "aae31e03f933103e1516da6b9b6b6eaf020df0a75900c71ff78a791905cb400e",
+          "triangles": 12534,
+          "bounds": {
+            "min": [
+              -64.35709381103516,
+              0.027833716943860054,
+              -158.46665954589844
+            ],
+            "max": [
+              63.58896827697754,
+              82.56021881103516,
+              156.1248779296875
+            ]
+          },
+          "embeddedTextures": 5
+        }
+      ]
+    },
+    {
+      "id": "ferrari-dino-gts",
+      "title": "Ferrari Dino 246 GTS (1972, targa spider)",
+      "originalTitle": "Ferrari Dino 246",
+      "artist": "Pajac14",
+      "authorUrl": "https://sketchfab.com/Pajac14",
+      "sourceUrl": "https://sketchfab.com/3d-models/ferrari-dino-246-cb9dc5bd573340adb5317a15b498badd",
+      "downloadUrl": "https://github.com/rashidmakki/car-threejs/tree/HEAD/(scene.gltf, scene.bin, textures/)",
+      "sourceNote": "The Sketchfab page is no longer online; the CC BY 4.0 licence the files were released under is irrevocable.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.235,
+      "paintMaterial": "carpaint (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 287,
+      "modifications": "Targa conversion of the Dino 246 coupe made for this game: roof panel removed between the windscreen header and the rear hoop, door glass removed (windows down) and the rear quarter windows turned into body-colour panels, as on the 1972 Dino 246 GTS; windscreen, hoop, rear window, interior and wheels unchanged. Then: simplified from 262k triangles; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/ferrari-dino-246-cb9dc5bd573340adb5317a15b498badd",
+      "name": "ferrari-dino-gts",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 11435392,
+        "sha256": "a37ce208f703dc6996d19c519a334c805d58a1e22383003134b684409cef5313",
+        "path": "source-assets/models/ferrari-dino-gts.glb",
+        "license": "source-assets/models/ferrari-dino-gts.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-dino-gts.glb",
+          "role": "player",
+          "bytes": 578132,
+          "sha256": "3a8e02996f49a941cd10605992fac97b4c981b11ab7faae63ffeb253ffdb27c8",
+          "triangles": 74318,
+          "bounds": {
+            "min": [
+              -64.61013793945312,
+              -21.925260543823242,
+              -162.43887329101562
+            ],
+            "max": [
+              64.60635375976562,
+              81.31268310546875,
+              156.1248779296875
+            ]
+          },
+          "embeddedTextures": 10
+        },
+        {
+          "url": "/assets/models/ferrari-dino-gts-lod.glb",
+          "role": "lod",
+          "bytes": 94360,
+          "sha256": "415f759984acc6b694681ecbc32f46077485a7340cbd1faea96b491f8d726ae6",
+          "triangles": 9643,
+          "bounds": {
+            "min": [
+              -64.54853057861328,
+              -21.91889762878418,
+              -161.34921264648438
+            ],
+            "max": [
+              64.51921081542969,
+              79.14178466796875,
+              155.02236938476562
+            ]
+          },
+          "embeddedTextures": 7
+        }
+      ]
+    },
+    {
+      "id": "ferrari-166mm",
+      "title": "Ferrari 166 MM Barchetta (1948)",
+      "originalTitle": "1948 Ferrari 166 MM Barchetta",
+      "artist": "SantyFrow",
+      "authorUrl": "https://sketchfab.com/santyfrow",
+      "sourceUrl": "https://sketchfab.com/3d-models/1948-ferrari-166-mm-barchetta-afdc016cbd5741429f0e2d910b67db61",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-038/afdc016cbd5741429f0e2d910b67db61.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 3.62,
+      "paintMaterial": "car_paint (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 270,
+      "modifications": "Simplified from 786k triangles (wire wheels reduced hardest in the LOD; small cockpit parts left out of the LOD); body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/1948-ferrari-166-mm-barchetta-afdc016cbd5741429f0e2d910b67db61",
+      "name": "ferrari-166mm",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 26713396,
+        "sha256": "aa48806a22a4c4b02ad9862256ab9612cb0dbc46a5a3708b826e1a66dd873f16",
+        "path": "source-assets/models/ferrari-166mm.glb",
+        "license": "source-assets/models/ferrari-166mm.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-166mm.glb",
+          "role": "player",
+          "bytes": 310396,
+          "sha256": "9421499cc33049f8e1521d8ff82b823eac191a16403dd76a253d2f468987d6c2",
+          "triangles": 77466,
+          "bounds": {
+            "min": [
+              -0.9791545867919922,
+              0.00826973095536232,
+              -2.4086594581604004
+            ],
+            "max": [
+              0.9791579693555832,
+              1.5061359405517578,
+              2.313347578048706
+            ]
+          },
+          "embeddedTextures": 0
+        },
+        {
+          "url": "/assets/models/ferrari-166mm-lod.glb",
+          "role": "lod",
+          "bytes": 95448,
+          "sha256": "3e4459d6d2b9e0fcdbe5328abfd02056018239e4f415c10da5fb3288ccc92f2a",
+          "triangles": 16023,
+          "bounds": {
+            "min": [
+              -0.978631854057312,
+              0.009432151913642883,
+              -2.4012413024902344
+            ],
+            "max": [
+              0.9786345660686493,
+              1.5060831308364868,
+              2.3121793270111084
+            ]
+          },
+          "embeddedTextures": 0
+        }
+      ]
+    },
+    {
+      "id": "458",
+      "title": "Ferrari 458 Italia",
+      "name": "ferrari-458",
+      "artist": "vicent091036",
+      "authorUrl": "https://sketchfab.com/vicent091036",
+      "sourceUrl": "https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6",
+      "downloadUrl": "https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/ferrari.glb",
+      "attributionSource": "https://github.com/mrdoob/three.js/issues/23089",
+      "forward": "-Z",
+      "alignToPositiveZYaw": 3.141592653589793,
+      "realLengthMeters": 4.527,
+      "paintMaterial": "Body_Color",
+      "gears": 7,
+      "gameTopSpeed": 325,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/ferrari-458.glb",
+          "role": "player",
+          "bytes": 503440,
+          "sha256": "572ecceeef17ea1c5db71c2cbfe4a11bfd2b42c1d8cc35fde611358b705ad306",
+          "triangles": 78579,
+          "bounds": {
+            "min": [
+              -1.1282686609030315,
+              -4.6458305780205933e-07,
+              -2.26624056724836
+            ],
+            "max": [
+              1.1285806280373982,
+              1.2359355567023163,
+              2.2667982831596873
+            ]
+          },
+          "embeddedTextures": 0
+        },
+        {
+          "url": "/assets/models/ferrari-458-lod.glb",
+          "role": "traffic",
+          "bytes": 83032,
+          "sha256": "04132aac82d9e1670ebbbc50e7e9ab969c7eeb2c5294f34661cb38f2716016a6",
+          "triangles": 8373,
+          "bounds": {
+            "min": [
+              -1.1246798652411052,
+              0.0026316754519942753,
+              -2.26624056724836
+            ],
+            "max": [
+              1.127618728280013,
+              1.226893868297339,
+              2.266525532305195
+            ]
+          },
+          "embeddedTextures": 0
+        }
+      ],
+      "modifications": "Game-ready mesh simplification, Draco recompression, and a separately simplified traffic LOD. Traffic LOD uses reduced materials; Aventador traffic LOD omits textures. Scene code may normalize scale, adjust orientation and recolor paint.",
+      "original": {
+        "bytes": 1681572,
+        "sha256": "cafe3f48da6797aa9bde75ca768bc5b57db366575fd233e90df186ae988a876e",
+        "path": "source-assets/models/ferrari-458.glb"
+      }
+    },
+    {
+      "id": "ferrari-f430",
+      "title": "Ferrari F430",
+      "name": "ferrari-f430",
+      "originalTitle": "2005 Ferrari F430",
+      "artist": "Ddiaz Design",
+      "sourceUrl": "https://skfb.ly/prtB6",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/ferrari/f430/f430.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/ferrari/f430/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.512,
+      "paintMaterial": null,
+      "gears": 6,
+      "gameTopSpeed": 315,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 1944816,
+        "sha256": "673886905d2e1f1117681ee1ddf809738fba942c1f71ab1d3d090f9a202aef16",
+        "path": "source-assets/models/ferrari-f430.glb",
+        "license": "source-assets/models/ferrari-f430.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-f430.glb",
+          "role": "player",
+          "bytes": 600532,
+          "sha256": "94899121f8b97adba5c2df63fe3c5873634886eff2af1be9fe220549026db1b0",
+          "triangles": 54936,
+          "bounds": {
+            "min": [
+              -0.010220999489255256,
+              -0.0003383443784073354,
+              -0.022507000021776614
+            ],
+            "max": [
+              0.010220396290263611,
+              0.011823473004155979,
+              0.02252949719895291
+            ]
+          },
+          "embeddedTextures": 16
+        },
+        {
+          "url": "/assets/models/ferrari-f430-lod.glb",
+          "role": "lod",
+          "bytes": 134432,
+          "sha256": "60527e1eb58c240b5358e56c12404f5daf59e6ac40741737229c6aec34f818b1",
+          "triangles": 8362,
+          "bounds": {
+            "min": [
+              -0.010151008140645734,
+              -0.00018683784286477323,
+              -0.02241166596851556
+            ],
+            "max": [
+              0.010151763927524593,
+              0.011541367125505023,
+              0.022385687880076294
+            ]
+          },
+          "embeddedTextures": 15
+        }
+      ]
+    },
+    {
+      "id": "ferrari-488",
+      "title": "Ferrari 488 Pista",
+      "name": "ferrari-488",
+      "originalTitle": "2019 Ferrari 488 Pista Spider",
+      "artist": "Ddiaz Design",
+      "sourceUrl": "https://skfb.ly/prvMq",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/ferrari/f488/f488.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/ferrari/f488/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.605,
+      "paintMaterial": "MTL_CarPaint_Base (renamed rc_paint; livery map kept and tinted)",
+      "gears": 7,
+      "gameTopSpeed": 335,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 1890236,
+        "sha256": "3601818ecd871edeccfb51f69c2d36f8398a45370cee292e8e3ceae0bbb0054c",
+        "path": "source-assets/models/ferrari-488.glb",
+        "license": "source-assets/models/ferrari-488.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-488.glb",
+          "role": "player",
+          "bytes": 670620,
+          "sha256": "5156fa5bf5678e53db03f283a610f15656ed9d2417c6ea1f70248af38d221446",
+          "triangles": 71607,
+          "bounds": {
+            "min": [
+              -0.011301955328092972,
+              5.497038049535451e-06,
+              -0.02122905848017189
+            ],
+            "max": [
+              0.011300592765943862,
+              0.01220216025552121,
+              0.024822120436756336
+            ]
+          },
+          "embeddedTextures": 16
+        },
+        {
+          "url": "/assets/models/ferrari-488-lod.glb",
+          "role": "lod",
+          "bytes": 229532,
+          "sha256": "a5e3f878a26e777398a32246ef7ccd4402d70e4e34c5e6bcc93cc61aec34ce14",
+          "triangles": 18699,
+          "bounds": {
+            "min": [
+              -0.009785695453307874,
+              0.0002620389907464762,
+              -0.021181578018909998
+            ],
+            "max": [
+              0.009786239047656076,
+              0.012064057493580216,
+              0.02412782173232493
+            ]
+          },
+          "embeddedTextures": 13
+        }
+      ]
+    },
+    {
+      "id": "ferrari-812",
+      "title": "Ferrari 812 Superfast",
+      "name": "ferrari-812",
+      "originalTitle": "2017 Cavallo 812 Superfast",
+      "artist": "Galaxy Car Showroom",
+      "sourceUrl": "https://skfb.ly/pDuES",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/ferrari/f812/f812.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/ferrari/f812/license.txt",
+      "forward": "-Z",
+      "alignToPositiveZYaw": "Math.PI",
+      "realLengthMeters": 4.657,
+      "paintMaterial": null,
+      "gears": 7,
+      "gameTopSpeed": 340,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 1810412,
+        "sha256": "7a42a9f4fb2603534dc2fd0ef7471e7cdb656d1e8cbf5447d255a92862dbc31a",
+        "path": "source-assets/models/ferrari-812.glb",
+        "license": "source-assets/models/ferrari-812.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-812.glb",
+          "role": "player",
+          "bytes": 575648,
+          "sha256": "3ab1ffd97081ff18ba23df83ea7184d54db1dce04c9c7a77cb2f2ff6073c4b6f",
+          "triangles": 53604,
+          "bounds": {
+            "min": [
+              -1.0643999576568604,
+              0.00457493684031951,
+              -2.3264000415802
+            ],
+            "max": [
+              1.064314603805542,
+              1.2639259099960327,
+              2.3312747478485107
+            ]
+          },
+          "embeddedTextures": 13
+        },
+        {
+          "url": "/assets/models/ferrari-812-lod.glb",
+          "role": "lod",
+          "bytes": 104224,
+          "sha256": "e9dc4e3764603585c4831fd3e246e204058ccf2ccf737fde6c54f76774b82f30",
+          "triangles": 8709,
+          "bounds": {
+            "min": [
+              -1.061608910560608,
+              0.019976040692123553,
+              -2.3264000415802
+            ],
+            "max": [
+              1.0615216493606567,
+              1.252717137336731,
+              2.3261139392852783
+            ]
+          },
+          "embeddedTextures": 8
+        }
+      ]
+    },
+    {
+      "id": "ferrari-sf90",
+      "title": "Ferrari SF90 XX",
+      "name": "ferrari-sf90",
+      "originalTitle": "2023 Ferrari SF90 XX Stradale",
+      "artist": "Ddiaz Design",
+      "sourceUrl": "https://skfb.ly/pqNIt",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/ferrari/sf90/sf90.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/ferrari/sf90/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.85,
+      "paintMaterial": "Ferrari_SF90XXStradale_2024Paint_Material (renamed rc_paint)",
+      "gears": 8,
+      "gameTopSpeed": 330,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 2566272,
+        "sha256": "412e4b787778bd2d4ea3e463a2c4b2c651c86c511674ec48011e610f92d30308",
+        "path": "source-assets/models/ferrari-sf90.glb",
+        "license": "source-assets/models/ferrari-sf90.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-sf90.glb",
+          "role": "player",
+          "bytes": 763056,
+          "sha256": "eb95d3026d5334b202ab0b3e3c5592c790930693e77124e7642f59ad4bdbed2f",
+          "triangles": 72602,
+          "bounds": {
+            "min": [
+              -0.011521029214835998,
+              -5.73843718908347e-07,
+              -0.024215705451009182
+            ],
+            "max": [
+              0.011522097330046499,
+              0.012130498616269945,
+              0.024184286650582178
+            ]
+          },
+          "embeddedTextures": 28
+        },
+        {
+          "url": "/assets/models/ferrari-sf90-lod.glb",
+          "role": "lod",
+          "bytes": 139036,
+          "sha256": "17a0af28aa241809d169ad01b10ca8442b8cbcec6625c12c08ae7bcf5ecc4a72",
+          "triangles": 8726,
+          "bounds": {
+            "min": [
+              -0.011308462367017658,
+              0.00014612127129411638,
+              -0.02409070258969579
+            ],
+            "max": [
+              0.011300928340086447,
+              0.01127753111360146,
+              0.024149100836596615
+            ]
+          },
+          "embeddedTextures": 12
+        }
+      ]
+    },
+    {
+      "id": "ferrari-12cilindri",
+      "title": "Ferrari 12Cilindri",
+      "name": "ferrari-12cilindri",
+      "originalTitle": "2025 Ferrari 12Cilindri",
+      "artist": "Ddiaz Design",
+      "sourceUrl": "https://skfb.ly/p8NQn",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/ferrari/cilindri/cilindri.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/ferrari/cilindri/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.733,
+      "paintMaterial": "fcFerrari_12CilindriRewardRecycled_2024Paint_Material (renamed rc_paint)",
+      "gears": 8,
+      "gameTopSpeed": 340,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 2901212,
+        "sha256": "a206b0b7807ed7c6c8400e5ed4a1820ac4d913b92bce7c27804fcccbfba6f1f5",
+        "path": "source-assets/models/ferrari-12cilindri.glb",
+        "license": "source-assets/models/ferrari-12cilindri.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-12cilindri.glb",
+          "role": "player",
+          "bytes": 862316,
+          "sha256": "a5582e7dde5f754004d5a18dd724b0ab677c185c0478080967e76752eff436c6",
+          "triangles": 72873,
+          "bounds": {
+            "min": [
+              -0.010850312467284962,
+              -0.0005606420723709183,
+              -0.023604650552281066
+            ],
+            "max": [
+              0.010851621385254973,
+              0.012217633752599872,
+              0.023704133088828128
+            ]
+          },
+          "embeddedTextures": 32
+        },
+        {
+          "url": "/assets/models/ferrari-12cilindri-lod.glb",
+          "role": "lod",
+          "bytes": 121780,
+          "sha256": "1acbdb081730e5774270711e76d86fcc0d2221240ffb9f016c54d7b14b018e03",
+          "triangles": 8409,
+          "bounds": {
+            "min": [
+              -0.010671316146746657,
+              -0.0003272599361990095,
+              -0.02335413222970803
+            ],
+            "max": [
+              0.010829033609575767,
+              0.01218525770157555,
+              0.023098952823902726
+            ]
+          },
+          "embeddedTextures": 16
+        }
+      ]
+    },
+    {
+      "id": "ferrari-roma",
+      "title": "Ferrari Roma",
+      "name": "ferrari-roma",
+      "originalTitle": "2020 Ferrari Roma",
+      "artist": "Ddiaz Design",
+      "sourceUrl": "https://skfb.ly/prxwE",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/ferrari/roma-2020/roma-2020.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/ferrari/roma-2020/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.656,
+      "paintMaterial": "Ferrari_RomaRewardRecycled_2020Paint_Material (renamed rc_paint)",
+      "gears": 8,
+      "gameTopSpeed": 320,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 2685348,
+        "sha256": "ef07485782a96c1a2e3e20fd5117dc6aba35a23e691f791fd361c540581851e2",
+        "path": "source-assets/models/ferrari-roma.glb",
+        "license": "source-assets/models/ferrari-roma.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/ferrari-roma.glb",
+          "role": "player",
+          "bytes": 688404,
+          "sha256": "2e40b8a18ec8421b3f2a44e9e22456ecff6b34e2ff238654e41006205870f0e3",
+          "triangles": 70154,
+          "bounds": {
+            "min": [
+              -0.010530353549189408,
+              1.583081108820321e-05,
+              -0.0232671547476639
+            ],
+            "max": [
+              0.010529542926038582,
+              0.012758168011744578,
+              0.023282260948870873
+            ]
+          },
+          "embeddedTextures": 27
+        },
+        {
+          "url": "/assets/models/ferrari-roma-lod.glb",
+          "role": "lod",
+          "bytes": 113900,
+          "sha256": "6ae3eef6463cccdb86f5532e851a381fea571a9b606f1cbcbfdbc799b7f4dd2b",
+          "triangles": 8046,
+          "bounds": {
+            "min": [
+              -0.010530353549189408,
+              9.87862850578235e-05,
+              -0.023162184172003115
+            ],
+            "max": [
+              0.010391586786696605,
+              0.012752262383526511,
+              0.02309185510278638
+            ]
+          },
+          "embeddedTextures": 11
+        }
+      ]
+    },
+    {
+      "id": "aventador",
+      "title": "Lamborghini Aventador SVJ",
+      "name": "lamborghini-aventador",
+      "artist": "BlackCube; exterior by 3Duae; interior by ultramirage10",
+      "authorUrl": "https://sketchfab.com/blackcube4",
+      "sourceUrl": "https://sketchfab.com/3d-models/lamborghini-aventador-with-interior-36eb1fa54a0d4be695d4cd90c30f4ff1",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/lamborghini/aventador/aventador.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/lamborghini/aventador/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.943,
+      "paintMaterial": "Body",
+      "gears": 7,
+      "gameTopSpeed": 350,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/lamborghini-aventador.glb",
+          "role": "player",
+          "bytes": 4649716,
+          "sha256": "160ed8cdd9756154cc38b9cdd9b1f40d36c1c50071531b53bebaa01c5b038662",
+          "triangles": 85160,
+          "bounds": {
+            "min": [
+              -0.9429940019279165,
+              0.005191157754816968,
+              -2.1261291793679007
+            ],
+            "max": [
+              0.9464458464501017,
+              0.9502263846351444,
+              2.0580681725964953
+            ]
+          },
+          "embeddedTextures": 16
+        },
+        {
+          "url": "/assets/models/lamborghini-aventador-lod.glb",
+          "role": "traffic",
+          "bytes": 102940,
+          "sha256": "98c5dd6766fe707601ab8cb09144e462669a97588c50dcf776d3d766e2615242",
+          "triangles": 10120,
+          "bounds": {
+            "min": [
+              -0.9369120265748629,
+              0.0053627744314753666,
+              -2.125873809149679
+            ],
+            "max": [
+              0.942913124596094,
+              0.9393201242042939,
+              2.052703779581464
+            ]
+          },
+          "embeddedTextures": 0
+        }
+      ],
+      "modifications": "Game-ready mesh simplification, Draco recompression, and a separately simplified traffic LOD. Traffic LOD uses reduced materials; Aventador traffic LOD omits textures. Scene code may normalize scale, adjust orientation and recolor paint.",
+      "original": {
+        "bytes": 7423384,
+        "sha256": "78bb593ae50bf4b26dcf1e6524a84f62f18d7be86e4243de25e36d2930d59760",
+        "path": "source-assets/models/lamborghini-aventador.glb"
+      }
+    },
+    {
+      "id": "lamborghini-countach",
+      "title": "Lamborghini Countach 25th Anniversary (1989)",
+      "originalTitle": "1989 Lamborghini Countach",
+      "artist": "SINNIK",
+      "authorUrl": "https://sketchfab.com/sinnik",
+      "sourceUrl": "https://sketchfab.com/3d-models/1989-lamborghini-countach-525b7214f99247758f6532e4e8f79605",
+      "downloadUrl": "https://github.com/abdullahriaz1/temujin/tree/HEAD/public/3d-assets/1989_lamborghini_countach",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.2,
+      "paintMaterial": "BodyMetal (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 304,
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/1989-lamborghini-countach-525b7214f99247758f6532e4e8f79605",
+      "name": "lamborghini-countach",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 3568788,
+        "sha256": "7d4f33ab106d7b66ae563c5636cddcb4ed1ad2a9f010f80fc354f7eba6de2f89",
+        "path": "source-assets/models/lamborghini-countach.glb",
+        "license": "source-assets/models/lamborghini-countach.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/lamborghini-countach.glb",
+          "role": "player",
+          "bytes": 236244,
+          "sha256": "a58e5f8a3379aac6ec2e5689ff13f67832be4f60df59fc55d7ab9afcb3b2b3b7",
+          "triangles": 48643,
+          "bounds": {
+            "min": [
+              -1.3319472074508667,
+              -0.5357220098376274,
+              -2.8029839992523193
+            ],
+            "max": [
+              1.3199626207351685,
+              1.369261622428894,
+              2.46942138671875
+            ]
+          },
+          "embeddedTextures": 5
+        },
+        {
+          "url": "/assets/models/lamborghini-countach-lod.glb",
+          "role": "lod",
+          "bytes": 73924,
+          "sha256": "c12343ea0b434a3965946faa387a582876cf92aad224735eb0aa123e8192162b",
+          "triangles": 9883,
+          "bounds": {
+            "min": [
+              -1.3283133506774902,
+              -0.5244809910655022,
+              -2.8028624057769775
+            ],
+            "max": [
+              1.3162908554077148,
+              1.369261622428894,
+              2.46942138671875
+            ]
+          },
+          "embeddedTextures": 2
+        }
+      ]
+    },
+    {
+      "id": "lamborghini-countach-qv",
+      "title": "Lamborghini Countach 5000 QV (1988)",
+      "originalTitle": "1988 Lamborghini Countach 5000 QV",
+      "artist": "Ddiaz Design",
+      "authorUrl": "https://sketchfab.com/ddiaz-design",
+      "sourceUrl": "https://sketchfab.com/3d-models/1988-lamborghini-countach-5000-qv-884741220ecc44a886f9232f7888a7f1",
+      "downloadUrl": "https://github.com/0xdilo/midi-animation/tree/HEAD/public/car5",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.14,
+      "paintMaterial": "CAR_Paint (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 300,
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/1988-lamborghini-countach-5000-qv-884741220ecc44a886f9232f7888a7f1",
+      "name": "lamborghini-countach-qv",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 3636360,
+        "sha256": "6c7bc8d8c07449f7039e6a79f80ede00bc7804a07cf2bcb3b309c9d5d8b43ab2",
+        "path": "source-assets/models/lamborghini-countach-qv.glb",
+        "license": "source-assets/models/lamborghini-countach-qv.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/lamborghini-countach-qv.glb",
+          "role": "player",
+          "bytes": 326512,
+          "sha256": "273f7cb3360e37f0a76194cb48f67a6edae5592d5752390b7dd2aaf8e6738ccc",
+          "triangles": 31169,
+          "bounds": {
+            "min": [
+              -0.010635090060532093,
+              -8.160073048202321e-05,
+              -0.020571330562233925
+            ],
+            "max": [
+              0.010634339414536953,
+              0.011794334277510643,
+              0.020757321268320084
+            ]
+          },
+          "embeddedTextures": 15
+        },
+        {
+          "url": "/assets/models/lamborghini-countach-qv-lod.glb",
+          "role": "lod",
+          "bytes": 134468,
+          "sha256": "8ecaa420833e360b5b8dc72a72a8973575c8e905a58b589ee5e0c31f467e179c",
+          "triangles": 9717,
+          "bounds": {
+            "min": [
+              -0.010608229786157608,
+              -8.160073048202321e-05,
+              -0.02056027762591839
+            ],
+            "max": [
+              0.010607900097966194,
+              0.011793563142418861,
+              0.020757323130965233
+            ]
+          },
+          "embeddedTextures": 13
+        }
+      ]
+    },
+    {
+      "id": "lamborghini-diablo",
+      "title": "Lamborghini Diablo SV (1998)",
+      "originalTitle": "1998 Lamborghini Diablo SV - Low Poly",
+      "artist": "anathlyst",
+      "authorUrl": "https://sketchfab.com/anathlyst",
+      "sourceUrl": "https://sketchfab.com/3d-models/1998-lamborghini-diablo-sv-low-poly-cf2efc656451443882d72418c1aa6d96",
+      "downloadUrl": "https://github.com/SapienzaInteractiveGraphicsCourse/final-project-run-4-freedom/tree/HEAD/src/vehicles/cars/lamborghini_diablo_sv_1998",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.47,
+      "paintMaterial": "none (yellow and SV graphics in the texture atlas; fixed paint)",
+      "gears": 5,
+      "gameTopSpeed": 318,
+      "modifications": "Paint kept as in the texture atlas; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/1998-lamborghini-diablo-sv-low-poly-cf2efc656451443882d72418c1aa6d96",
+      "name": "lamborghini-diablo",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 521940,
+        "sha256": "06894b8d7fccce2f9b111649d4f12f6ca2bd4483035b27f82ca67fa664bfd4ed",
+        "path": "source-assets/models/lamborghini-diablo.glb",
+        "license": "source-assets/models/lamborghini-diablo.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/lamborghini-diablo.glb",
+          "role": "player",
+          "bytes": 66268,
+          "sha256": "8995ca4d90315a5cd9ccc0855c42a32a43bb98a95306c90be0d87f30b6271791",
+          "triangles": 4943,
+          "bounds": {
+            "min": [
+              -109.65614318847656,
+              -54.37463569641113,
+              -231.11813354492188
+            ],
+            "max": [
+              112.66090393066406,
+              58.003265380859375,
+              230.2728271484375
+            ]
+          },
+          "embeddedTextures": 2
+        },
+        {
+          "url": "/assets/models/lamborghini-diablo-lod.glb",
+          "role": "lod",
+          "bytes": 54176,
+          "sha256": "0f09068f9b546fc8055508e8dcffc29932e8e1f4d874ec469e81229aa89700dd",
+          "triangles": 4943,
+          "bounds": {
+            "min": [
+              -109.65614318847656,
+              -54.37463569641113,
+              -231.11813354492188
+            ],
+            "max": [
+              112.66090393066406,
+              58.003265380859375,
+              230.2728271484375
+            ]
+          },
+          "embeddedTextures": 2
+        }
+      ]
+    },
+    {
+      "id": "lamborghini-huracan",
+      "title": "Lamborghini Huracán EVO",
+      "name": "lamborghini-huracan",
+      "originalTitle": "2019 Lamborghini Huracán EVO",
+      "artist": "Galaxy Car Showroom",
+      "sourceUrl": "https://skfb.ly/pBZKS",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/lamborghini/huracan/huracan.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/lamborghini/huracan/license.txt",
+      "forward": "-Z",
+      "alignToPositiveZYaw": "Math.PI",
+      "realLengthMeters": 4.52,
+      "paintMaterial": "Huracan_EVO_Paint (renamed rc_paint)",
+      "gears": 7,
+      "gameTopSpeed": 325,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 4173984,
+        "sha256": "7414ca134f854086f91d829f1b96bdf01d16f6d5b06d8ad0382989b862871f68",
+        "path": "source-assets/models/lamborghini-huracan.glb",
+        "license": "source-assets/models/lamborghini-huracan.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/lamborghini-huracan.glb",
+          "role": "player",
+          "bytes": 848940,
+          "sha256": "72d9f2ba878a7ccaafab29e798d4a754ed9a335185b7b19054d804179b06a380",
+          "triangles": 77181,
+          "bounds": {
+            "min": [
+              -4.36955956168169,
+              -2.5227608971713966,
+              -8.907549858093262
+            ],
+            "max": [
+              4.3751685266968146,
+              1.965285013684884,
+              8.907509803771973
+            ]
+          },
+          "embeddedTextures": 30
+        },
+        {
+          "url": "/assets/models/lamborghini-huracan-lod.glb",
+          "role": "lod",
+          "bytes": 308004,
+          "sha256": "0ba8ec23babfd79e5c821d7a1a39b0444fc7f0d4ecfbd07aaca25ecd8c256bf6",
+          "triangles": 35344,
+          "bounds": {
+            "min": [
+              -4.342628269580797,
+              -2.4564585081639425,
+              -8.907549858093262
+            ],
+            "max": [
+              4.353993614891664,
+              1.8901120116094006,
+              8.907509803771973
+            ]
+          },
+          "embeddedTextures": 16
+        }
+      ]
+    },
+    {
+      "id": "lamborghini-revuelto",
+      "title": "Lamborghini Revuelto",
+      "name": "lamborghini-revuelto",
+      "originalTitle": "2024 Lamborghini Revuelto",
+      "artist": "Ddiaz Design",
+      "sourceUrl": "https://skfb.ly/prv6Y",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/lamborghini/revuelto/revuelto.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/lamborghini/revuelto/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.947,
+      "paintMaterial": "Lamborghini_RevueltoReward_2024Paint_Material (renamed rc_paint)",
+      "gears": 8,
+      "gameTopSpeed": 350,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 4325940,
+        "sha256": "c0152265e117c79c526f40eb982fafda4c7da141a5c30096fd254d406bbd352d",
+        "path": "source-assets/models/lamborghini-revuelto.glb",
+        "license": "source-assets/models/lamborghini-revuelto.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/lamborghini-revuelto.glb",
+          "role": "player",
+          "bytes": 917740,
+          "sha256": "d5ebf229e880794ff045ee467748868aac95a9d231b75ea3cdf1b49001920fe0",
+          "triangles": 73299,
+          "bounds": {
+            "min": [
+              -0.011336378592929717,
+              3.0784325039156027e-06,
+              -0.024711611746598798
+            ],
+            "max": [
+              0.011333880376058505,
+              0.01168504240843639,
+              0.024727181411735
+            ]
+          },
+          "embeddedTextures": 32
+        },
+        {
+          "url": "/assets/models/lamborghini-revuelto-lod.glb",
+          "role": "lod",
+          "bytes": 155688,
+          "sha256": "6d1470d135612feae352f81eb18581f284c766e74e31e677289f95a8e4980d27",
+          "triangles": 13926,
+          "bounds": {
+            "min": [
+              -0.011336378592929717,
+              0.0002407598302467213,
+              -0.024589969910160967
+            ],
+            "max": [
+              0.011336126279023442,
+              0.011272304165762217,
+              0.02472718472610473
+            ]
+          },
+          "embeddedTextures": 9
+        }
+      ]
+    },
+    {
+      "id": "lamborghini-temerario",
+      "title": "Lamborghini Temerario",
+      "name": "lamborghini-temerario",
+      "originalTitle": "Lamborghini Temerario (2025)",
+      "artist": "Harsh Palan",
+      "sourceUrl": "https://skfb.ly/pwoVt",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/lamborghini/temerario/temerario.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/lamborghini/temerario/license.txt",
+      "forward": "-X",
+      "alignToPositiveZYaw": "Math.PI / 2",
+      "realLengthMeters": 4.706,
+      "paintMaterial": "CT_Carpaint_BluArione_Matt_001.001 (renamed rc_paint)",
+      "gears": 8,
+      "gameTopSpeed": 343,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 8003300,
+        "sha256": "ad20b8267ad79d65dec6729fecb8704a163d1ac575b9646ecb3cd3fb8a20568c",
+        "path": "source-assets/models/lamborghini-temerario.glb",
+        "license": "source-assets/models/lamborghini-temerario.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/lamborghini-temerario.glb",
+          "role": "player",
+          "bytes": 1085024,
+          "sha256": "30b29855143421f52f8cb4eca717a3cacd28fb3771e12951e148a4a842d6fb31",
+          "triangles": 70868,
+          "bounds": {
+            "min": [
+              -1.2159693241119385,
+              -0.014207281096493607,
+              -1.1197217994167419
+            ],
+            "max": [
+              3.490034341812134,
+              1.2000135899582873,
+              1.1254661984012513
+            ]
+          },
+          "embeddedTextures": 24
+        },
+        {
+          "url": "/assets/models/lamborghini-temerario-lod.glb",
+          "role": "lod",
+          "bytes": 188900,
+          "sha256": "586132c5faf0f2f983941934f03a05e110f269d5e5713671c07df0a1f0d227be",
+          "triangles": 27593,
+          "bounds": {
+            "min": [
+              -1.2159693241119385,
+              -0.014207281096493607,
+              -1.1197217994167419
+            ],
+            "max": [
+              3.488023519515991,
+              1.1733056366714685,
+              1.1255484528110413
+            ]
+          },
+          "embeddedTextures": 4
+        }
+      ]
+    },
+    {
+      "id": "mclaren-f1lm",
+      "title": "McLaren F1 LM",
+      "name": "mclaren-f1lm",
+      "originalTitle": "McLaren F1LM - Low Poly",
+      "artist": "Ajay Gawde",
+      "sourceUrl": "https://skfb.ly/oBRUy",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/mclaren/f1lm/f1lm.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/mclaren/f1lm/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.36,
+      "paintMaterial": null,
+      "gears": 6,
+      "gameTopSpeed": 355,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 12203316,
+        "sha256": "074254ab0e6e5ee8d65b4852d712cf7f98cc6039dcf0723649931562f32ef3a2",
+        "path": "source-assets/models/mclaren-f1lm.glb",
+        "license": "source-assets/models/mclaren-f1lm.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/mclaren-f1lm.glb",
+          "role": "player",
+          "bytes": 165544,
+          "sha256": "983e2f8efd2dd494b1b4b80db61bc3756603e9a35f58769cfa75a562284589b1",
+          "triangles": 12758,
+          "bounds": {
+            "min": [
+              -1.0976505662438285,
+              -0.008501391310624934,
+              -2.112863580157375
+            ],
+            "max": [
+              1.0976759876123765,
+              1.248537073098955,
+              2.631257399633359
+            ]
+          },
+          "embeddedTextures": 12
+        },
+        {
+          "url": "/assets/models/mclaren-f1lm-lod.glb",
+          "role": "lod",
+          "bytes": 82108,
+          "sha256": "6591c92f401c4d1e5779a3eadb4e1a8675978591bcf9e936ce6b8c76c1888021",
+          "triangles": 8950,
+          "bounds": {
+            "min": [
+              -1.0921499576681981,
+              -0.008501391310624934,
+              -2.111725311608143
+            ],
+            "max": [
+              1.092175379036746,
+              1.2458213080001288,
+              2.631257399633359
+            ]
+          },
+          "embeddedTextures": 6
+        }
+      ]
+    },
+    {
+      "id": "mclaren-570s",
+      "title": "McLaren 570S",
+      "name": "mclaren-570s",
+      "originalTitle": "2016 McLaren 570S Coupe",
+      "artist": "Ddiaz Design",
+      "sourceUrl": "https://skfb.ly/prYpp",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/mclaren/570s-2016/570S-2016.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/mclaren/570s-2016/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.53,
+      "paintMaterial": "fullM_CarPaint_Max1 (renamed rc_paint)",
+      "gears": 7,
+      "gameTopSpeed": 328,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 1519012,
+        "sha256": "abe0311a1c9653d1259d5fa8568407424d5da2ebca21194709e55f6877589c23",
+        "path": "source-assets/models/mclaren-570s.glb",
+        "license": "source-assets/models/mclaren-570s.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/mclaren-570s.glb",
+          "role": "player",
+          "bytes": 445776,
+          "sha256": "31d7c39053d30f89fdc7c7ccee40302e758ee637be9c0413672e415050598d95",
+          "triangles": 57933,
+          "bounds": {
+            "min": [
+              -0.010477900270866591,
+              -6.596997395584537e-05,
+              -0.021852490952720485
+            ],
+            "max": [
+              0.010478641752631024,
+              0.011830255416700727,
+              0.02341838603692519
+            ]
+          },
+          "embeddedTextures": 15
+        },
+        {
+          "url": "/assets/models/mclaren-570s-lod.glb",
+          "role": "lod",
+          "bytes": 101224,
+          "sha256": "724eec886fa93fb75828654c44816398d6e26f5c5b11223582508fdf0f89ce0c",
+          "triangles": 7938,
+          "bounds": {
+            "min": [
+              -0.0103823909823062,
+              -4.9617141600497884e-05,
+              -0.021799817135917193
+            ],
+            "max": [
+              0.010354038245513175,
+              0.011830274490187101,
+              0.02340330606176198
+            ]
+          },
+          "embeddedTextures": 5
+        }
+      ]
+    },
+    {
+      "id": "mclaren-elva",
+      "title": "McLaren Elva",
+      "name": "mclaren-elva",
+      "originalTitle": "2021 McLaren Elva",
+      "artist": "Ddiaz Design",
+      "sourceUrl": "https://skfb.ly/prM8F",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/mclaren/elva-2021/elva-2021.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/mclaren/elva-2021/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.611,
+      "paintMaterial": "McLaren_Elva_2021Paint_Material (renamed rc_paint)",
+      "gears": 7,
+      "gameTopSpeed": 326,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 2073188,
+        "sha256": "744a249a61ffa0c2bd4f8a36213614eade53704f48e5108b9b8c4b4060512765",
+        "path": "source-assets/models/mclaren-elva.glb",
+        "license": "source-assets/models/mclaren-elva.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/mclaren-elva.glb",
+          "role": "player",
+          "bytes": 746852,
+          "sha256": "c4e88ca39010dacae416b0b64a3c84ccd7e65acfb425e32e4d1ac98a0bb64456",
+          "triangles": 69983,
+          "bounds": {
+            "min": [
+              -0.01051838374469316,
+              -1.207803440172561e-05,
+              -0.02287049333008132
+            ],
+            "max": [
+              0.010538272622117262,
+              0.010915268684952902,
+              0.022820953854231985
+            ]
+          },
+          "embeddedTextures": 21
+        },
+        {
+          "url": "/assets/models/mclaren-elva-lod.glb",
+          "role": "lod",
+          "bytes": 129512,
+          "sha256": "bfe79da334abe7b7b018bdc8e51949b5e1398ba274a1e0167203839d960b5e09",
+          "triangles": 11035,
+          "bounds": {
+            "min": [
+              -0.010477505688126998,
+              0.00017040589112802087,
+              -0.022850026302099653
+            ],
+            "max": [
+              0.01047760820811372,
+              0.010623543287165105,
+              0.022170012048734113
+            ]
+          },
+          "embeddedTextures": 11
+        }
+      ]
+    },
+    {
+      "id": "toyota-ae86",
+      "title": "Toyota Sprinter Trueno GT-APEX (AE86)",
+      "originalTitle": "Toyota Corolla AE86 Trueno",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-023/fe02fba6302e450ea8424591493341ea.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.18,
+      "paintMaterial": "Material.001 (white upper body; the black lower body and hood stay as modelled) (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 292,
+      "modifications": "The door decal of a fictional shop (material tofu_shop.002) was removed and the number plates were blanked (texture removed, plain off-white), so the car is a plain two-tone Trueno; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea",
+      "name": "toyota-ae86",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 1519816,
+        "sha256": "4cb174eb7aa032be6e845aa867f5aa310c9d641933c527070769b020f39ba1ce",
+        "path": "source-assets/models/toyota-ae86.glb",
+        "license": "source-assets/models/toyota-ae86.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/toyota-ae86.glb",
+          "role": "player",
+          "bytes": 125932,
+          "sha256": "ff7dc718411f917b5fa7cef51a28055c12a34d2208b0f9a73f6d82a35e5a8d3a",
+          "triangles": 25984,
+          "bounds": {
+            "min": [
+              -2.0838027000427246,
+              -0.9428409337997437,
+              -5.192097187042236
+            ],
+            "max": [
+              2.1538162231445312,
+              1.9478741884231567,
+              4.463662624359131
+            ]
+          },
+          "embeddedTextures": 1
+        },
+        {
+          "url": "/assets/models/toyota-ae86-lod.glb",
+          "role": "lod",
+          "bytes": 66508,
+          "sha256": "2cbf8c27fccb51185d6d12819c056bb8b4f854112f5ccd1a918e098e758f5e19",
+          "triangles": 9480,
+          "bounds": {
+            "min": [
+              -2.07883620262146,
+              -0.9428409337997437,
+              -5.145193099975586
+            ],
+            "max": [
+              2.154337167739868,
+              1.9347689151763916,
+              4.455434799194336
+            ]
+          },
+          "embeddedTextures": 1
+        }
+      ]
+    },
+    {
+      "id": "toyota-supra",
+      "title": "Toyota Supra RZ",
+      "name": "toyota-supra",
+      "originalTitle": "Toyota Supra MK IV (1994)",
+      "artist": "Martin Trafas (TinoD2)",
+      "authorUrl": "https://sketchfab.com/TinoD2",
+      "sourceUrl": "https://sketchfab.com/3d-models/toyota-supra-mk-iv-1994-eb9bb1eb41db431cb078088ae1ce45f8",
+      "downloadUrl": "https://raw.githubusercontent.com/kriogenx0/redline-web/da62a0e77b4d09d96244c97465663512e0c61a09/public/models/supra-mk4-1994.glb",
+      "attributionSource": "https://github.com/kriogenx0/redline-web/blob/da62a0e77b4d09d96244c97465663512e0c61a09/README.md",
+      "redistribution": "Modified copy (simplified, WebP, meshopt) redistributed by the redline-web project under the author's CC BY 4.0 licence; not downloaded from Sketchfab. Only the rims spin (the four tyres are one mesh in the source).",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.515,
+      "paintMaterial": "TOYOTA_SUPRA_CAR_PAINT (renamed rc_paint)",
+      "gears": 6,
+      "gameTopSpeed": 318,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); meshopt/quantization decoded; hierarchy flattened and joined per material except the four wheels, which were re-centred on their hubs as separate nodes rc_wheel_FL/FR/RL/RR so the game can spin and steer them; paint material renamed rc_paint; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco compression; separately simplified LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "original": {
+        "bytes": 1694360,
+        "sha256": "464fe556ee4c895920f7fd1c27f31e54c5f0a780488d90063c2e44732a7224fd",
+        "path": "source-assets/models/toyota-supra.glb",
+        "license": "source-assets/models/toyota-supra.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/toyota-supra.glb",
+          "role": "player",
+          "bytes": 552656,
+          "sha256": "f21e112c0d0ba7abd6bfd78dd1f9b46ba071268ba99dcfcbfa792ff35a6ecb98",
+          "triangles": 70021,
+          "bounds": {
+            "min": [
+              -0.9786660902526734,
+              -0.011041400792514644,
+              -2.275757074356079
+            ],
+            "max": [
+              0.9782547941263573,
+              1.2591689384590499,
+              2.2365911950182635
+            ]
+          },
+          "embeddedTextures": 18
+        },
+        {
+          "url": "/assets/models/toyota-supra-lod.glb",
+          "role": "lod",
+          "bytes": 92832,
+          "sha256": "58c0823ae8b75d641a3824b51e054b527a437f5fefdaa3402ded542759d0d199",
+          "triangles": 9215,
+          "bounds": {
+            "min": [
+              -0.9737079366606949,
+              -0.011041400792514644,
+              -2.2705233407638303
+            ],
+            "max": [
+              0.9725454866537007,
+              1.2585792456766267,
+              2.230531124909831
+            ]
+          },
+          "embeddedTextures": 10
+        }
+      ]
+    },
+    {
+      "id": "mazda-rx7-fc",
+      "title": "Mazda Savanna RX-7 (FC3S)",
+      "originalTitle": "Mazda RX-7 FC",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/mazda-rx-7-fc-8ac0df459f514950ab83ac37109a06ab",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-061/8ac0df459f514950ab83ac37109a06ab.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.31,
+      "paintMaterial": "Material (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 296,
+      "modifications": "The flat fake-shadow plane under the car (Material.010) was removed (the game draws its own shadow); Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/mazda-rx-7-fc-8ac0df459f514950ab83ac37109a06ab",
+      "name": "mazda-rx7-fc",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 3655656,
+        "sha256": "09404cd5b7f7f1e5347048af7767267f0b9f6e5e43de966d0ccf598d36dc8e1c",
+        "path": "source-assets/models/mazda-rx7-fc.glb",
+        "license": "source-assets/models/mazda-rx7-fc.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/mazda-rx7-fc.glb",
+          "role": "player",
+          "bytes": 258444,
+          "sha256": "256ba66251c7c2c02e448604b637a8b20651e4a52f7c16f813be0e75c1f5b00e",
+          "triangles": 40926,
+          "bounds": {
+            "min": [
+              -0.9633525609970093,
+              1.145488977432251,
+              -2.1707334518432617
+            ],
+            "max": [
+              0.9633293151855469,
+              2.429260492324829,
+              2.151905059814453
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/mazda-rx7-fc-lod.glb",
+          "role": "lod",
+          "bytes": 72896,
+          "sha256": "bf41f33d85cdda00037b0b05fc67c212302798b05014b93ba9f68404c4849e64",
+          "triangles": 9128,
+          "bounds": {
+            "min": [
+              -0.9633525609970093,
+              1.145488977432251,
+              -2.1707334518432617
+            ],
+            "max": [
+              0.9633293151855469,
+              2.42794132232666,
+              2.151905059814453
+            ]
+          },
+          "embeddedTextures": 2
+        }
+      ]
+    },
+    {
+      "id": "mazda-rx7-fd",
+      "title": "Mazda RX-7 Type R (FD3S)",
+      "originalTitle": "Mazda RX-7 FD",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-000/d35ff630df614771b82e7b2f59035b1e.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.295,
+      "paintMaterial": "Material.007 (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 306,
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e",
+      "name": "mazda-rx7-fd",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 5242400,
+        "sha256": "b40ae6b0f60aca70509188c3c844ae80418d94729cb789b14e2ce887c06948a0",
+        "path": "source-assets/models/mazda-rx7-fd.glb",
+        "license": "source-assets/models/mazda-rx7-fd.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/mazda-rx7-fd.glb",
+          "role": "player",
+          "bytes": 304708,
+          "sha256": "2af640ea383a0264092673454113af5291908b8dcb372838a9e12ded347cd2eb",
+          "triangles": 37112,
+          "bounds": {
+            "min": [
+              0.9991273283958435,
+              -1.1596556901931763,
+              -0.6053637862205505
+            ],
+            "max": [
+              2.246291399002075,
+              -0.3060070276260376,
+              2.280750036239624
+            ]
+          },
+          "embeddedTextures": 6
+        },
+        {
+          "url": "/assets/models/mazda-rx7-fd-lod.glb",
+          "role": "lod",
+          "bytes": 84292,
+          "sha256": "29f127de1beb9054ca7d3da4b331ac531a5bcd75c863a6a97851a9ef5434caa9",
+          "triangles": 9057,
+          "bounds": {
+            "min": [
+              0.9991273283958435,
+              -1.1596556901931763,
+              -0.6005917191505432
+            ],
+            "max": [
+              2.2462158203125,
+              -0.3072628974914551,
+              2.2775981426239014
+            ]
+          },
+          "embeddedTextures": 3
+        }
+      ]
+    },
+    {
+      "id": "nissan-fairlady-240z",
+      "title": "Nissan Fairlady Z (S30)",
+      "originalTitle": "Nissan Fairlady Z S30(240Z) 1978",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-fairlady-z-s30240z-1978-0d9286ebb8cc426e993e1d398b874a34",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-155/0d9286ebb8cc426e993e1d398b874a34.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.115,
+      "paintMaterial": "Material.001 (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 286,
+      "modifications": "Simplified from 197k triangles (wheels reduced hardest in the LOD); Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-fairlady-z-s30240z-1978-0d9286ebb8cc426e993e1d398b874a34",
+      "name": "nissan-fairlady-240z",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 10875048,
+        "sha256": "79296a8c48b6c8f535f1bb77b46b37603c21a6050005ac2e9f0710ef7f655cf2",
+        "path": "source-assets/models/nissan-fairlady-240z.glb",
+        "license": "source-assets/models/nissan-fairlady-240z.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/nissan-fairlady-240z.glb",
+          "role": "player",
+          "bytes": 566284,
+          "sha256": "a683827a20dd1e611550f5eb8421e2b7b06ccc67ce7404ebd1459ec593ad0d99",
+          "triangles": 70959,
+          "bounds": {
+            "min": [
+              0.8881139755249023,
+              0.505325973033905,
+              -0.6621969938278198
+            ],
+            "max": [
+              2.0743813514709473,
+              1.2994645833969116,
+              2.1328859329223633
+            ]
+          },
+          "embeddedTextures": 8
+        },
+        {
+          "url": "/assets/models/nissan-fairlady-240z-lod.glb",
+          "role": "lod",
+          "bytes": 95172,
+          "sha256": "a72bf93ba2439e9211a2adbab903c6048d03e59d00ae94968200dd66ac425049",
+          "triangles": 9899,
+          "bounds": {
+            "min": [
+              0.9016510248184204,
+              0.5055000185966492,
+              -0.6621969938278198
+            ],
+            "max": [
+              2.0619557201862335,
+              1.2748417854309082,
+              2.088898181915283
+            ]
+          },
+          "embeddedTextures": 3
+        }
+      ]
+    },
+    {
+      "id": "nissan-skyline-r32",
+      "title": "Nissan Skyline GT-R (R32)",
+      "originalTitle": "Nissan Skyline R32 GT-R",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-skyline-r32-gt-r-8810e677eca543a6b840cf67dd064aa4",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-146/8810e677eca543a6b840cf67dd064aa4.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.545,
+      "paintMaterial": "car_paint (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 308,
+      "modifications": "Simplified from 98k triangles; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-skyline-r32-gt-r-8810e677eca543a6b840cf67dd064aa4",
+      "name": "nissan-skyline-r32",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 7147292,
+        "sha256": "96165e75248b3c19655cc2046f1d2208496599e68830c73a8d7a9dd541999ff9",
+        "path": "source-assets/models/nissan-skyline-r32.glb",
+        "license": "source-assets/models/nissan-skyline-r32.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/nissan-skyline-r32.glb",
+          "role": "player",
+          "bytes": 642728,
+          "sha256": "61a65e0f4ac5b30e273d3a89585c961438dea0b55155cdeecb02d4b7bb1bcfad",
+          "triangles": 71181,
+          "bounds": {
+            "min": [
+              -2.1907529830932617,
+              -0.02427997626364231,
+              -5.072381019592285
+            ],
+            "max": [
+              2.1907615661621094,
+              2.921800136566162,
+              5.334323406219482
+            ]
+          },
+          "embeddedTextures": 5
+        },
+        {
+          "url": "/assets/models/nissan-skyline-r32-lod.glb",
+          "role": "lod",
+          "bytes": 140300,
+          "sha256": "0458139e4b80e2f5566a5fba1aed54037a378972a0a1b798833a9521fdcd91a5",
+          "triangles": 15006,
+          "bounds": {
+            "min": [
+              -2.1741909980773926,
+              -0.022969985380768776,
+              -5.058594226837158
+            ],
+            "max": [
+              2.174044132232666,
+              2.837676525115967,
+              5.321288585662842
+            ]
+          },
+          "embeddedTextures": 2
+        }
+      ]
+    },
+    {
+      "id": "nissan-skyline-r34",
+      "title": "Nissan Skyline GT-R (R34)",
+      "originalTitle": "Nissan Skyline R34 GT-R",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-ff8fb2251dfa4bb9979e7022c5a6666c",
+      "downloadUrl": "https://github.com/GigaSmurf/DS/tree/HEAD/src/assets/nissan_skyline_r34_gt-r",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.6,
+      "paintMaterial": "Material.001 (renamed rc_paint)",
+      "gears": 6,
+      "gameTopSpeed": 312,
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-ff8fb2251dfa4bb9979e7022c5a6666c",
+      "name": "nissan-skyline-r34",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 5046752,
+        "sha256": "80e91dab28d6e19d9f7050fe89e7013ec72c059a601ff030cabbc08d4e654e6a",
+        "path": "source-assets/models/nissan-skyline-r34.glb",
+        "license": "source-assets/models/nissan-skyline-r34.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/nissan-skyline-r34.glb",
+          "role": "player",
+          "bytes": 384912,
+          "sha256": "72a7f8a7cb1e53403f52fd48e745ef21a72f6d273294d2eaea03cda0bbdc31f2",
+          "triangles": 62468,
+          "bounds": {
+            "min": [
+              1.087293028831482,
+              0.26524800062179565,
+              -0.9189730286598206
+            ],
+            "max": [
+              2.454576015472412,
+              1.2387335300445557,
+              2.421349048614502
+            ]
+          },
+          "embeddedTextures": 6
+        },
+        {
+          "url": "/assets/models/nissan-skyline-r34-lod.glb",
+          "role": "lod",
+          "bytes": 89828,
+          "sha256": "4f8599bf4b3d8f01b839cebdb88c796bc7ac0cadcd36f255e3c3e2dfaff6c0ab",
+          "triangles": 9014,
+          "bounds": {
+            "min": [
+              1.0982929468154907,
+              0.26558399200439453,
+              -0.9189730286598206
+            ],
+            "max": [
+              2.4435338973999023,
+              1.2326812744140625,
+              2.412709951400757
+            ]
+          },
+          "embeddedTextures": 5
+        }
+      ]
+    },
+    {
+      "id": "nissan-silvia-s13",
+      "title": "Nissan Silvia K's (S13)",
+      "originalTitle": "1992 Nissan Silvia S13",
+      "artist": "bagged_ls",
+      "authorUrl": "https://sketchfab.com/lstance",
+      "sourceUrl": "https://sketchfab.com/3d-models/1992-nissan-silvia-s13-6fa8f1948f954e3b980b5e96f203815a",
+      "downloadUrl": "https://raw.githubusercontent.com/Finatticus/mklgame/HEAD/lotsgame/assets/racer/cars/s13_lod.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.47,
+      "paintMaterial": "solid (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 298,
+      "modifications": "From the mklgame project's modified copy (badges, lettering and plates removed there); steered front wheels straightened; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/1992-nissan-silvia-s13-6fa8f1948f954e3b980b5e96f203815a",
+      "name": "nissan-silvia-s13",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 1837512,
+        "sha256": "987c5086572a339d13fab13ab98ed7b81ea5a59fc369a730f3c458e4e438cc15",
+        "path": "source-assets/models/nissan-silvia-s13.glb",
+        "license": "source-assets/models/nissan-silvia-s13.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/nissan-silvia-s13.glb",
+          "role": "player",
+          "bytes": 236000,
+          "sha256": "142c115f533c379c1f0b00ed8ba176f52ff8765e286fb9e724f26f40011050ef",
+          "triangles": 18859,
+          "bounds": {
+            "min": [
+              -0.94834965467453,
+              0.007992378436028957,
+              -2.234999895095825
+            ],
+            "max": [
+              0.945186197757721,
+              1.2829134464263916,
+              2.234999895095825
+            ]
+          },
+          "embeddedTextures": 5
+        },
+        {
+          "url": "/assets/models/nissan-silvia-s13-lod.glb",
+          "role": "lod",
+          "bytes": 91504,
+          "sha256": "be629de710557781a7aec40b3a96bfc4beb5e4cd195d572a76242daf8f4662ce",
+          "triangles": 9197,
+          "bounds": {
+            "min": [
+              -0.9349892735481262,
+              0.007992378436028957,
+              -2.231907367706299
+            ],
+            "max": [
+              0.9371311068534851,
+              1.2572362422943115,
+              2.2299704551696777
+            ]
+          },
+          "embeddedTextures": 5
+        }
+      ]
+    },
+    {
+      "id": "nissan-silvia-s14",
+      "title": "Nissan Silvia K's (S14)",
+      "originalTitle": "Nissan 200SX Silvia S14",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-200sx-silvia-s14-f2a917a924734a89a020e7f970e55e7c",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-136/f2a917a924734a89a020e7f970e55e7c.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.5,
+      "paintMaterial": "Material.003 (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 300,
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-200sx-silvia-s14-f2a917a924734a89a020e7f970e55e7c",
+      "name": "nissan-silvia-s14",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 1117472,
+        "sha256": "0096b5a88d285d881d3b2cd1777edf865a547461876b7b28c08802bdc02775f6",
+        "path": "source-assets/models/nissan-silvia-s14.glb",
+        "license": "source-assets/models/nissan-silvia-s14.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/nissan-silvia-s14.glb",
+          "role": "player",
+          "bytes": 97384,
+          "sha256": "a04f53bde918ad7706e34848c7933247a20ea4bbc5ef6d678993e994a13fab4e",
+          "triangles": 18227,
+          "bounds": {
+            "min": [
+              0.9780445694923401,
+              0.4677791893482208,
+              -0.6451271772384644
+            ],
+            "max": [
+              2.2794132232666016,
+              1.3472650051116943,
+              2.4325833320617676
+            ]
+          },
+          "embeddedTextures": 1
+        },
+        {
+          "url": "/assets/models/nissan-silvia-s14-lod.glb",
+          "role": "lod",
+          "bytes": 65584,
+          "sha256": "d4c96c0d3e9ab7b2d37ea2e65ce0e5712d1017525c53569f7ceca4c46a2dbd94",
+          "triangles": 9123,
+          "bounds": {
+            "min": [
+              0.9800494313240051,
+              0.4677791893482208,
+              -0.6438885927200317
+            ],
+            "max": [
+              2.2774996757507324,
+              1.3455568552017212,
+              2.4325833320617676
+            ]
+          },
+          "embeddedTextures": 1
+        }
+      ]
+    },
+    {
+      "id": "nissan-180sx",
+      "title": "Nissan 180SX Type X",
+      "originalTitle": "Nissan 180SX",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-180sx-562b13e0e8ff40ecb39202b57811b5ef",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-058/562b13e0e8ff40ecb39202b57811b5ef.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.54,
+      "paintMaterial": "Material.001 (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 296,
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-180sx-562b13e0e8ff40ecb39202b57811b5ef",
+      "name": "nissan-180sx",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 1024760,
+        "sha256": "514e767ac6fa4dc65499793b2dcd8d755036ff542eff16ed0f094df543e482c5",
+        "path": "source-assets/models/nissan-180sx.glb",
+        "license": "source-assets/models/nissan-180sx.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/nissan-180sx.glb",
+          "role": "player",
+          "bytes": 122632,
+          "sha256": "f1c9a4ef514ac37cf7e5c801f8439244c31e1f87f9905eab96a902e5c4a1021c",
+          "triangles": 11870,
+          "bounds": {
+            "min": [
+              2.029728412628174,
+              0.9329649209976196,
+              -1.4846270084381104
+            ],
+            "max": [
+              4.460126876831055,
+              2.6361775398254395,
+              4.593470573425293
+            ]
+          },
+          "embeddedTextures": 3
+        },
+        {
+          "url": "/assets/models/nissan-180sx-lod.glb",
+          "role": "lod",
+          "bytes": 72116,
+          "sha256": "8b825ee7027c53a937e328d621eb0a457cbfd646f84cf53a6a458276f0984750",
+          "triangles": 9825,
+          "bounds": {
+            "min": [
+              2.029728412628174,
+              0.9329649209976196,
+              -1.4846270084381104
+            ],
+            "max": [
+              4.460126876831055,
+              2.6361775398254395,
+              4.593470573425293
+            ]
+          },
+          "embeddedTextures": 3
+        }
+      ]
+    },
+    {
+      "id": "nissan-sileighty",
+      "title": "Nissan Sileighty",
+      "originalTitle": "Nissan Sileighty",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-sileighty-4d0987132bcc4aa9b5609dc3f979b8e7",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-030/4d0987132bcc4aa9b5609dc3f979b8e7.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.52,
+      "paintMaterial": "Material.001 (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 298,
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-sileighty-4d0987132bcc4aa9b5609dc3f979b8e7",
+      "name": "nissan-sileighty",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 1260816,
+        "sha256": "0a50f08ebd021e39202e6c5c7737271ea19969a7a5084f5da0787058f28dea48",
+        "path": "source-assets/models/nissan-sileighty.glb",
+        "license": "source-assets/models/nissan-sileighty.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/nissan-sileighty.glb",
+          "role": "player",
+          "bytes": 146620,
+          "sha256": "ba9e9aa17a4d22e28a01abf0462ebb740c9c2876ffc1792de0e0a7c11c8d307e",
+          "triangles": 14856,
+          "bounds": {
+            "min": [
+              2.029728412628174,
+              0.9329649209976196,
+              -1.4846270084381104
+            ],
+            "max": [
+              4.460157871246338,
+              2.6359755992889404,
+              4.5936279296875
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/nissan-sileighty-lod.glb",
+          "role": "lod",
+          "bytes": 78804,
+          "sha256": "78c45895d648f18bb449562a80f512d033c2aa10db103c62303d4b6adb638587",
+          "triangles": 9554,
+          "bounds": {
+            "min": [
+              2.029728412628174,
+              0.9329649209976196,
+              -1.4846270084381104
+            ],
+            "max": [
+              4.460157871246338,
+              2.6359755992889404,
+              4.5936279296875
+            ]
+          },
+          "embeddedTextures": 4
+        }
+      ]
+    },
+    {
+      "id": "nissan-300zx",
+      "title": "Nissan Fairlady Z 300ZX (Z32)",
+      "originalTitle": "Nissan Fairlady 300ZX (Z32) 1989",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-fairlady-300zx-z32-1989-8c04336a4ed84f6f836760db8256f9f0",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-087/8c04336a4ed84f6f836760db8256f9f0.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.31,
+      "paintMaterial": "Material.001 (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 310,
+      "modifications": "Simplified from 103k triangles (wheels reduced hardest in the LOD); Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-fairlady-300zx-z32-1989-8c04336a4ed84f6f836760db8256f9f0",
+      "name": "nissan-300zx",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 7460996,
+        "sha256": "e2e170e0a27baff991a7a83247dc427325c2e5b95bf47dce29a9fa31e828c18e",
+        "path": "source-assets/models/nissan-300zx.glb",
+        "license": "source-assets/models/nissan-300zx.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/nissan-300zx.glb",
+          "role": "player",
+          "bytes": 673136,
+          "sha256": "6374fc6411d0453541c308fd35c9c0fa871a2ed73c0e0c385ff873772bd563d1",
+          "triangles": 71956,
+          "bounds": {
+            "min": [
+              -0.7104719877243042,
+              0.007759007392451167,
+              -1.3918960094451904
+            ],
+            "max": [
+              0.7079627513885498,
+              0.8358307480812073,
+              1.550368070602417
+            ]
+          },
+          "embeddedTextures": 7
+        },
+        {
+          "url": "/assets/models/nissan-300zx-lod.glb",
+          "role": "lod",
+          "bytes": 84072,
+          "sha256": "e4549184b292210fa64e71f0e74822301930081af2eb74d7e30b6c75efb2e86b",
+          "triangles": 9186,
+          "bounds": {
+            "min": [
+              -0.7032049894332886,
+              0.007360997376963496,
+              -1.3906919956207275
+            ],
+            "max": [
+              0.7006212472915649,
+              0.8315171003341675,
+              1.549003005027771
+            ]
+          },
+          "embeddedTextures": 4
+        }
+      ]
+    },
+    {
+      "id": "honda-nsx",
+      "title": "Honda NSX (NA1, 1990)",
+      "originalTitle": "Honda NSX 1990",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-009/1cc15628a00a4739a6b6c01128927c8d.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.405,
+      "paintMaterial": "Material.003 (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 310,
+      "modifications": "Simplified from 100k triangles; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d",
+      "name": "honda-nsx",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 6604608,
+        "sha256": "16828f079ff8581ed716b1cb5253d27cdaf35cbf95116fa11fbf628d1f44f379",
+        "path": "source-assets/models/honda-nsx.glb",
+        "license": "source-assets/models/honda-nsx.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/honda-nsx.glb",
+          "role": "player",
+          "bytes": 373120,
+          "sha256": "2486b16f9ce886ad6b414775546dd0e7f0dc11031b87681cafe27af881d764af",
+          "triangles": 75627,
+          "bounds": {
+            "min": [
+              -0.6617805361747742,
+              0.5193433165550232,
+              -0.6231093406677246
+            ],
+            "max": [
+              0.6618484854698181,
+              1.3049863576889038,
+              2.3650264739990234
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/honda-nsx-lod.glb",
+          "role": "lod",
+          "bytes": 93248,
+          "sha256": "94010bf342ef690bdded9214c661f29964d8609edcac32ba71def9f36e6cc9c0",
+          "triangles": 9881,
+          "bounds": {
+            "min": [
+              -0.6608924269676208,
+              0.5193433165550232,
+              -0.6206173896789551
+            ],
+            "max": [
+              0.6597750782966614,
+              1.293685793876648,
+              2.3640172481536865
+            ]
+          },
+          "embeddedTextures": 3
+        }
+      ]
+    },
+    {
+      "id": "porsche-911",
+      "title": "Porsche 911 Carrera RS (race livery)",
+      "name": "porsche-911",
+      "originalTitle": "Porsche 911",
+      "artist": "Philipp Busse",
+      "authorUrl": "https://sketchfab.com/WoTiger",
+      "sourceUrl": "https://sketchfab.com/3d-models/porsche-911-e5d5f35870344bd4a005ef5599a63313",
+      "downloadUrl": "https://raw.githubusercontent.com/YoanMln/Porsche-Timeline/main/assets/threeJS/911/scene.gltf",
+      "attributionSource": "license.txt shipped with the files (CC-BY-4.0)",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.15,
+      "paintMaterial": "none (paint baked into the atlas; fixed paint)",
+      "gears": 5,
+      "gameTopSpeed": 300,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "modifications": "Body paint in the texture atlas repainted with an original white/green/red race livery (by 3D position, original shading kept; no logos or lettering added); PBR metal/roughness and occlusion maps removed (cel shading); hierarchy flattened and joined per material except the four wheels, re-centred on their hubs as rc_wheel_FL/FR/RL/RR; textures resized to 1024 px (normal 256 px, LOD 128 px) WebP; Draco compression; simplified LOD without interior parts. Scene code normalizes scale and orientation.",
+      "original": {
+        "bytes": 42500728,
+        "sha256": "9bd279b3e0ac77059238696991e0fd04e6ec94152512c639a5f3543cc21fa433",
+        "path": "source-assets/models/porsche-911.glb",
+        "license": "source-assets/models/porsche-911.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/porsche-911.glb",
+          "role": "player",
+          "bytes": 304840,
+          "sha256": "41cb738e4bfc67616a8494cdaa11eeae8c5473cb08ff6204cdb77be6e6ef26fb",
+          "triangles": 22223,
+          "bounds": {
+            "min": [
+              -89.96734023094177,
+              -3.2485129833221436,
+              -219.15608125773477
+            ],
+            "max": [
+              89.96966481208801,
+              133.97106971469108,
+              222.80911742172464
+            ]
+          },
+          "embeddedTextures": 0
+        },
+        {
+          "url": "/assets/models/porsche-911-lod.glb",
+          "role": "lod",
+          "bytes": 67072,
+          "sha256": "cabf257cff8442927872140fd936b092923df1c16edcdc3af1d258027c0d4db8",
+          "triangles": 9679,
+          "bounds": {
+            "min": [
+              -89.44864273071289,
+              -3.2485129833221436,
+              -218.52007585801317
+            ],
+            "max": [
+              89.96480703353882,
+              133.77995338075104,
+              222.0930987995412
+            ]
+          },
+          "embeddedTextures": 0
+        }
+      ]
+    },
+    {
+      "id": "porsche-930",
+      "title": "Porsche 911 Turbo (930, 1975)",
+      "originalTitle": "Porsche 911 (930) Turbo 1975",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-152/de1ffd344c41481892511f7fd332c136.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.29,
+      "paintMaterial": "Material.001 (renamed rc_paint)",
+      "gears": 4,
+      "gameTopSpeed": 296,
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136",
+      "name": "porsche-930",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 4620788,
+        "sha256": "7a7e68e20d29b21d0b5da5d72e7d7766df34fcb5e55f027bcee82508390d7dc4",
+        "path": "source-assets/models/porsche-930.glb",
+        "license": "source-assets/models/porsche-930.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/porsche-930.glb",
+          "role": "player",
+          "bytes": 317640,
+          "sha256": "73c4d50fd2a3de115b8ee567f9aa4e88a71b9ce8b6aa25c690861067ed061ed4",
+          "triangles": 61186,
+          "bounds": {
+            "min": [
+              -1.7911474704742432,
+              -1.5666550397872925,
+              -1.5824183225631714
+            ],
+            "max": [
+              -0.39490342140197754,
+              -0.552545964717865,
+              1.8127230405807495
+            ]
+          },
+          "embeddedTextures": 5
+        },
+        {
+          "url": "/assets/models/porsche-930-lod.glb",
+          "role": "lod",
+          "bytes": 76600,
+          "sha256": "a1ca5062a36755d16d107ea1a823ca270b5388f2b6664b4792930a4cf3f29455",
+          "triangles": 9757,
+          "bounds": {
+            "min": [
+              -1.7850435972213745,
+              -1.5656330585479736,
+              -1.5814698934555054
+            ],
+            "max": [
+              -0.395548939704895,
+              -0.5524073243141174,
+              1.7969437837600708
+            ]
+          },
+          "embeddedTextures": 3
+        }
+      ]
+    },
+    {
+      "id": "miami-cab",
+      "title": "Miami Cab — Cab 2001 (yellow taxi)",
+      "originalTitle": "2001 Crown Victoria Taxi Game Prop",
+      "artist": "8sianDude",
+      "authorUrl": "https://sketchfab.com/haoliu95",
+      "sourceUrl": "https://sketchfab.com/3d-models/2001-crown-victoria-taxi-game-prop-2429a825ff1646568e8e6e1453f9c501",
+      "downloadUrl": "https://github.com/nakjun12/solo_project/tree/HEAD/client/public/3d",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 5.39,
+      "paintMaterial": "none (livery texture; fixed paint)",
+      "gears": 4,
+      "gameTopSpeed": 290,
+      "modifications": "Door ovals of a real taxi company covered with an original \"MIAMI CAB\" emblem; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/2001-crown-victoria-taxi-game-prop-2429a825ff1646568e8e6e1453f9c501",
+      "name": "miami-cab",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 35790732,
+        "sha256": "d883718d8bfa88675982042efe069196bea2e0e3dafa30c8c6f675a18cae9d70",
+        "path": "source-assets/models/miami-cab.glb",
+        "license": "source-assets/models/miami-cab.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/miami-cab.glb",
+          "role": "player",
+          "bytes": 550220,
+          "sha256": "897832d23e3ff47ff9fa1988eb39a17b1907eaad437071f5b5e7a419c2b8bcce",
+          "triangles": 33866,
+          "bounds": {
+            "min": [
+              -1.3202319145202637,
+              -0.9041342735290527,
+              -3.0088608264923096
+            ],
+            "max": [
+              1.3200678825378418,
+              1.1053054332733154,
+              3.507781505584717
+            ]
+          },
+          "embeddedTextures": 14
+        },
+        {
+          "url": "/assets/models/miami-cab-lod.glb",
+          "role": "lod",
+          "bytes": 78052,
+          "sha256": "84e6848515425256e0a4d8c4a709e779824da7a5f67714232a0cd0e5c3ee9b2c",
+          "triangles": 9773,
+          "bounds": {
+            "min": [
+              -1.3187386989593506,
+              -0.9041342735290527,
+              -3.003448963165283
+            ],
+            "max": [
+              1.318648338317871,
+              1.1053054332733154,
+              3.507781505584717
+            ]
+          },
+          "embeddedTextures": 5
+        }
+      ]
+    },
+    {
+      "id": "police-fairheaven",
+      "title": "Police Fairheaven LT '80",
+      "originalTitle": "Fairheaven LT '80 Cop Cruiser - Low poly model",
+      "artist": "Daniel Zhabotinsky",
+      "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+      "sourceUrl": "https://sketchfab.com/3d-models/fairheaven-lt-80-cop-cruiser-low-poly-model-61766c1e6e1e4b2b803c174f33433a74",
+      "downloadUrl": "https://github.com/LuisArmando-TestCoder/3D-Scenes-Framework-Test/tree/HEAD/public/models/gltf/80s_generic_police_car",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 5.35,
+      "paintMaterial": "none (generic police livery; fixed paint)",
+      "gears": 4,
+      "gameTopSpeed": 290,
+      "modifications": "Turned 90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/fairheaven-lt-80-cop-cruiser-low-poly-model-61766c1e6e1e4b2b803c174f33433a74",
+      "name": "police-fairheaven",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 22713220,
+        "sha256": "f81ef47e7f1d843287348d5848efc85b07ef75f8a5855be11e51f0d65c65897d",
+        "path": "source-assets/models/police-fairheaven.glb",
+        "license": "source-assets/models/police-fairheaven.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/police-fairheaven.glb",
+          "role": "player",
+          "bytes": 684500,
+          "sha256": "301c9fd4ea3ba8a164be89a1d1d15131112e6b3f7ba690b1f25d6dea50136dd0",
+          "triangles": 23813,
+          "bounds": {
+            "min": [
+              -0.913519561290741,
+              -1.498001217842102,
+              -2.481017827987671
+            ],
+            "max": [
+              0.918910801410675,
+              0.07581746578216553,
+              2.564479112625122
+            ]
+          },
+          "embeddedTextures": 12
+        },
+        {
+          "url": "/assets/models/police-fairheaven-lod.glb",
+          "role": "lod",
+          "bytes": 98240,
+          "sha256": "0a923e57aaccd54e19d2410a9cb630fe39be67595311d92f11b12c17b9f85fd2",
+          "triangles": 9475,
+          "bounds": {
+            "min": [
+              -0.9116975665092468,
+              -1.498001217842102,
+              -2.474606990814209
+            ],
+            "max": [
+              0.9171742796897888,
+              -0.008461415767669678,
+              2.564479351043701
+            ]
+          },
+          "embeddedTextures": 7
+        }
+      ]
+    },
+    {
+      "id": "police-negotiator",
+      "title": "Police Negotiator '80",
+      "originalTitle": "80 American Police Sedan - Low poly model",
+      "artist": "Daniel Zhabotinsky",
+      "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+      "sourceUrl": "https://sketchfab.com/3d-models/80-american-police-sedan-low-poly-model-945fd09f513f4d1ab19b6388a7ea7323",
+      "downloadUrl": "https://github.com/CloudDCrow/space-drive/tree/HEAD/public/models/popo",
+      "forward": "+X",
+      "alignToPositiveZYaw": -90,
+      "realLengthMeters": 5.2,
+      "paintMaterial": "none (generic police livery; fixed paint)",
+      "gears": 4,
+      "gameTopSpeed": 292,
+      "modifications": "Turned -90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/80-american-police-sedan-low-poly-model-945fd09f513f4d1ab19b6388a7ea7323",
+      "name": "police-negotiator",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 5541872,
+        "sha256": "591db445fcb5235b48e7bf7c45b21d36b9414e07219c6648232e8b63bf04baae",
+        "path": "source-assets/models/police-negotiator.glb",
+        "license": "source-assets/models/police-negotiator.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/police-negotiator.glb",
+          "role": "player",
+          "bytes": 459908,
+          "sha256": "a78894f418092399a3a7cecebf594e800f6e01fb61d9b538f2eef820565959a5",
+          "triangles": 20884,
+          "bounds": {
+            "min": [
+              -0.9373288154602051,
+              -1.7088153470012912e-07,
+              -2.654426336288452
+            ],
+            "max": [
+              0.9374595880508423,
+              1.589032769203186,
+              2.326059579849243
+            ]
+          },
+          "embeddedTextures": 11
+        },
+        {
+          "url": "/assets/models/police-negotiator-lod.glb",
+          "role": "lod",
+          "bytes": 91288,
+          "sha256": "698d01708d39b35278159913219dc7b4698ab05440300590945ac9411c125917",
+          "triangles": 9501,
+          "bounds": {
+            "min": [
+              -0.9312067627906799,
+              -1.7088153470012912e-07,
+              -2.6513941287994385
+            ],
+            "max": [
+              0.9375789761543274,
+              1.527100682258606,
+              2.326059579849243
+            ]
+          },
+          "embeddedTextures": 6
+        }
+      ]
+    },
+    {
+      "id": "police-phoenix",
+      "title": "Police Phoenix 455 '71",
+      "originalTitle": "American Police Muscle '71 - Low poly model",
+      "artist": "Daniel Zhabotinsky",
+      "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+      "sourceUrl": "https://sketchfab.com/3d-models/american-police-muscle-71-low-poly-model-fbd5b96599944932a71fc8c81291253c",
+      "downloadUrl": "https://github.com/roman-hural/car3dmodel.github.io/tree/HEAD/police_car",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 5.1,
+      "paintMaterial": "none (generic police livery; fixed paint)",
+      "gears": 4,
+      "gameTopSpeed": 300,
+      "modifications": "1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/american-police-muscle-71-low-poly-model-fbd5b96599944932a71fc8c81291253c",
+      "name": "police-phoenix",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 5556080,
+        "sha256": "60f4b38670e45491256a14090616e7fe4952721ae1a98c34af8c6647f9ef3d55",
+        "path": "source-assets/models/police-phoenix.glb",
+        "license": "source-assets/models/police-phoenix.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/police-phoenix.glb",
+          "role": "player",
+          "bytes": 500544,
+          "sha256": "183423cc6cb95bb4345c7694c3c462a8283041fcc12730ef6030ed9718e411d1",
+          "triangles": 26337,
+          "bounds": {
+            "min": [
+              -1.043835163116455,
+              -1.1758980278386844e-07,
+              -2.4954779148101807
+            ],
+            "max": [
+              1.0437400341033936,
+              1.51865553855896,
+              2.486422300338745
+            ]
+          },
+          "embeddedTextures": 11
+        },
+        {
+          "url": "/assets/models/police-phoenix-lod.glb",
+          "role": "lod",
+          "bytes": 91532,
+          "sha256": "f144ecacf4aeaf2473f1ecc0c3f92c2c4a9a70a21e2a65b99a2e6c18ab611af2",
+          "triangles": 9686,
+          "bounds": {
+            "min": [
+              -1.0375444889068604,
+              -1.1758980278386844e-07,
+              -2.4954779148101807
+            ],
+            "max": [
+              1.0376770496368408,
+              1.331587791442871,
+              2.4743154048919678
+            ]
+          },
+          "embeddedTextures": 6
+        }
+      ]
+    },
+    {
+      "id": "police-crownvic",
+      "title": "Police Crown Victoria '98",
+      "originalTitle": "Police car",
+      "artist": "Mateusz Woliński",
+      "authorUrl": "https://sketchfab.com/jeandiz",
+      "sourceUrl": "https://sketchfab.com/3d-models/police-car-9166b13b6ae341f4bfc093edb71d74f4",
+      "downloadUrl": "https://github.com/yigitkarakose/MyMostWanted/tree/HEAD/assets/models/police",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 5.39,
+      "paintMaterial": "none (generic police livery; fixed paint)",
+      "gears": 4,
+      "gameTopSpeed": 294,
+      "modifications": "Skinned wheels baked to static meshes (bones and animation removed); simplified from 256k triangles; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/police-car-9166b13b6ae341f4bfc093edb71d74f4",
+      "name": "police-crownvic",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 9497508,
+        "sha256": "d9ced5c7d361b30a85390c27b756356dd84420419a71d85c0aa78307f4e033e3",
+        "path": "source-assets/models/police-crownvic.glb",
+        "license": "source-assets/models/police-crownvic.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/police-crownvic.glb",
+          "role": "player",
+          "bytes": 483536,
+          "sha256": "dfe8331be7eb4c4f8394df6e261b755ad180273c5f110ba8eaadb164df3fb428",
+          "triangles": 71211,
+          "bounds": {
+            "min": [
+              -1.674239993095398,
+              0.02242995798587799,
+              -3.434574604034424
+            ],
+            "max": [
+              0.8025416135787964,
+              2.0050129890441895,
+              3.269062042236328
+            ]
+          },
+          "embeddedTextures": 6
+        },
+        {
+          "url": "/assets/models/police-crownvic-lod.glb",
+          "role": "lod",
+          "bytes": 73248,
+          "sha256": "de3cf578be957c3c5ec91a5c5e1cbc18c8241287b3ecf6268cae2bd2b7bd1ec1",
+          "triangles": 9339,
+          "bounds": {
+            "min": [
+              -1.6707500219345093,
+              0.023669973015785217,
+              -3.426964282989502
+            ],
+            "max": [
+              0.7893069982528687,
+              2.004868984222412,
+              3.265681743621826
+            ]
+          },
+          "embeddedTextures": 4
+        }
+      ]
+    },
+    {
+      "id": "police-thunderbolt",
+      "title": "Police Thunderbolt '96",
+      "originalTitle": "Thunderbolt '96 Interceptor - Low poly model",
+      "artist": "Daniel Zhabotinsky",
+      "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+      "sourceUrl": "https://sketchfab.com/3d-models/thunderbolt-96-interceptor-low-poly-model-caf7ea9fdf90462cbdc2b0edf872ead8",
+      "downloadUrl": "https://raw.githubusercontent.com/CCavins/Racetrack_maker/HEAD/public/assets/vehicles/thunderbolt.glb",
+      "forward": "+X",
+      "alignToPositiveZYaw": -90,
+      "realLengthMeters": 5.15,
+      "paintMaterial": "none (generic police livery; fixed paint)",
+      "gears": 4,
+      "gameTopSpeed": 298,
+      "modifications": "Turned -90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/thunderbolt-96-interceptor-low-poly-model-caf7ea9fdf90462cbdc2b0edf872ead8",
+      "name": "police-thunderbolt",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 1367268,
+        "sha256": "c9c7a32371f09460fc58d216557f5e69bbc0f4bbda403b217ad6bca779266644",
+        "path": "source-assets/models/police-thunderbolt.glb",
+        "license": "source-assets/models/police-thunderbolt.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/police-thunderbolt.glb",
+          "role": "player",
+          "bytes": 765328,
+          "sha256": "38688f30aa8618f34ad7e303e595e1752112777ade0644d48fd3a4920d183052",
+          "triangles": 18943,
+          "bounds": {
+            "min": [
+              -0.9731942415237427,
+              -0.006067341426387429,
+              -2.2072994709014893
+            ],
+            "max": [
+              0.973074197769165,
+              1.516798496246338,
+              2.2073004245758057
+            ]
+          },
+          "embeddedTextures": 7
+        },
+        {
+          "url": "/assets/models/police-thunderbolt-lod.glb",
+          "role": "lod",
+          "bytes": 112760,
+          "sha256": "2ff9b5689500c37e7af77ecf1b38ac1c03b7ecd4b7b994312356957c219f620a",
+          "triangles": 9711,
+          "bounds": {
+            "min": [
+              -0.9731942415237427,
+              -0.006067341426387429,
+              -2.1998400688171387
+            ],
+            "max": [
+              0.9732067584991455,
+              1.516798496246338,
+              2.1952908039093018
+            ]
+          },
+          "embeddedTextures": 6
+        }
+      ]
+    },
+    {
+      "id": "police-urban10",
+      "title": "Police Urban '10 Enforcer",
+      "originalTitle": "Urban '10 Cop Enforcer - Low poly model",
+      "artist": "Daniel Zhabotinsky",
+      "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+      "sourceUrl": "https://sketchfab.com/3d-models/urban-10-cop-enforcer-low-poly-model-745830362bb342128ef6509345606ffe",
+      "downloadUrl": "https://raw.githubusercontent.com/haider-khalil/mellow-miles/HEAD/assets/models/vehicles/urban10.glb",
+      "forward": "+X",
+      "alignToPositiveZYaw": -90,
+      "realLengthMeters": 4.8,
+      "paintMaterial": "none (generic police livery; fixed paint)",
+      "gears": 5,
+      "gameTopSpeed": 302,
+      "modifications": "Turned -90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/urban-10-cop-enforcer-low-poly-model-745830362bb342128ef6509345606ffe",
+      "name": "police-urban10",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 1510348,
+        "sha256": "4f5bf7f6f08c5e2959fe033379979674881b68b86abbb94ff231dc79fce7db61",
+        "path": "source-assets/models/police-urban10.glb",
+        "license": "source-assets/models/police-urban10.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/police-urban10.glb",
+          "role": "player",
+          "bytes": 760328,
+          "sha256": "6d16d65ac3db11d117cd6ead622ea4d9f6f42a591523125a57774ab1198e7ad7",
+          "triangles": 19470,
+          "bounds": {
+            "min": [
+              -0.9414181113243103,
+              -0.021565130911767483,
+              -2.1808054447174072
+            ],
+            "max": [
+              0.9414355754852295,
+              1.6773972511291504,
+              2.1807780265808105
+            ]
+          },
+          "embeddedTextures": 9
+        },
+        {
+          "url": "/assets/models/police-urban10-lod.glb",
+          "role": "lod",
+          "bytes": 111320,
+          "sha256": "e4d816e77304781745c901237910c91dea1da6c38baed274d7774689b6d96367",
+          "triangles": 10009,
+          "bounds": {
+            "min": [
+              -0.9414181113243103,
+              -0.021565130911767483,
+              -2.178842306137085
+            ],
+            "max": [
+              0.9415090680122375,
+              1.67733895778656,
+              2.1807780265808105
+            ]
+          },
+          "embeddedTextures": 6
+        }
+      ]
+    },
+    {
+      "id": "police-saba",
+      "title": "Police Saba V12 '95",
+      "originalTitle": "Saba V12 '95 Interceptor - Low poly model",
+      "artist": "Daniel Zhabotinsky",
+      "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+      "sourceUrl": "https://sketchfab.com/3d-models/saba-v12-95-interceptor-low-poly-model-63aa215521334cef9c4d8c4c391252ad",
+      "downloadUrl": "https://raw.githubusercontent.com/ricorewioriginal-collab/easygames/HEAD/pride-city/assets/cars/interceptor.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.6,
+      "paintMaterial": "none (generic police livery; fixed paint)",
+      "gears": 6,
+      "gameTopSpeed": 305,
+      "modifications": "From the easygames project's simplified copy; 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "attributionSource": "https://sketchfab.com/3d-models/saba-v12-95-interceptor-low-poly-model-63aa215521334cef9c4d8c4c391252ad",
+      "name": "police-saba",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 633484,
+        "sha256": "05a7ac1cc7e2572b8bb96ca20e8770b37298759fc6ce28f39d667c32fb47e3de",
+        "path": "source-assets/models/police-saba.glb",
+        "license": "source-assets/models/police-saba.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/police-saba.glb",
+          "role": "player",
+          "bytes": 164956,
+          "sha256": "d4d62e7810d2103fe690e3c6faec04a62714ea7e15261528ed097175d1fd7f37",
+          "triangles": 11997,
+          "bounds": {
+            "min": [
+              -1.096648097038269,
+              0,
+              -2.1795623302459717
+            ],
+            "max": [
+              1.0965443849563599,
+              1.5048437118530273,
+              2.408221483230591
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/police-saba-lod.glb",
+          "role": "lod",
+          "bytes": 88244,
+          "sha256": "5a7c465c9b938be3343e2457f1d3a9565efde02df0cf71a91e6e25f7a3381223",
+          "triangles": 9020,
+          "bounds": {
+            "min": [
+              -1.096648097038269,
+              0,
+              -2.1795623302459717
+            ],
+            "max": [
+              1.0965443849563599,
+              1.5050209760665894,
+              2.408221483230591
+            ]
+          },
+          "embeddedTextures": 4
+        }
+      ]
+    }
+  ],
+  "logos": [
+    {
+      "brand": "Ferrari",
+      "file": "/assets/logos/ferrari-wordmark.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ferrari_wordmark.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked"
+    },
+    {
+      "brand": "Lamborghini",
+      "file": "/assets/logos/lamborghini-wordmark.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:Lamborghini_-_logo_wordmark_(italy,_1963-).svg",
+      "status": "Public domain (Wikimedia Commons); trademarked"
+    },
+    {
+      "brand": "McLaren",
+      "file": "/assets/logos/mclaren-speedmark.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:McLaren_Speedmark.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked"
+    },
+    {
+      "brand": "McLaren",
+      "file": "/assets/logos/mclaren-wordmark.svg",
+      "source": "https://commons.wikimedia.org/wiki/File:McLaren_Automotive_logo.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked"
+    }
+  ]
+}

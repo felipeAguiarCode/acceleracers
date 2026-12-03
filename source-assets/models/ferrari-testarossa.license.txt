@@ -1,0 +1,19 @@
+Ferrari Testarossa
+Files downloaded: https://github.com/nakjun12/solo_project/tree/HEAD/client/public/3d/ferrari_testarossa (scene.gltf, scene.bin, textures/* and the license.txt shipped with them: the Sketchfab glTF export), packed unchanged into ferrari-testarossa.glb
+Downloaded and prepared: 2026-12-03
+
+license.txt shipped with the files (verbatim):
+Model Information:
+* title:	Ferrari Testarossa
+* source:	https://sketchfab.com/3d-models/ferrari-testarossa-f7b89f61ad934fa68f29e834bf355e44
+* author:	Flamestroke (https://sketchfab.com/Flamestroke)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Ferrari Testarossa" (https://sketchfab.com/3d-models/ferrari-testarossa-f7b89f61ad934fa68f29e834bf355e44) by Flamestroke (https://sketchfab.com/Flamestroke) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Game changes: PBR metal/roughness and occlusion maps removed, meshes joined and simplified (player model up to ~70k triangles, traffic/preview LOD ~9-26k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized and converted to WebP, Draco compression, scaled to the real car length and turned nose to +Z. Turned 180 degrees (the source faced -Z); body material renamed rc_paint (repaintable). 512 px textures.
+Ferrari and Testarossa are trademarks of Ferrari S.p.A.; no affiliation or endorsement is implied. Note: the original Sketchfab page was later removed by its author; the files were released under the CC BY 4.0 licence quoted above, which is irrevocable.

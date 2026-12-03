@@ -1,0 +1,65 @@
+Ferrari Dino 246 GTS (1972 targa spider)
+Derived from: "Ferrari Dino 246" by Pajac14 (https://sketchfab.com/Pajac14), CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Source page: https://sketchfab.com/3d-models/ferrari-dino-246-cb9dc5bd573340adb5317a15b498badd (no longer online; the licence is irrevocable)
+Files: the same Sketchfab glTF export as source-assets/models/ferrari-dino.glb (mirror: https://github.com/rashidmakki/car-threejs)
+Prepared: 2026-12-03
+
+Targa conversion made for this game (ferrari-dino-gts.glb is the converted model, before game optimisation):
+- roof panel removed: body paint (carpaint) and trim (Material.001) triangles above the window line between the windscreen
+  header and the rear hoop;
+- side door glass removed (windows lowered);
+- the rear quarter windows behind the doors turned into body-colour panels (carpaint), as on the GTS;
+- windscreen, rear hoop, rear window, interior, wheels and every other part unchanged.
+Rules used (model units, triangle centroids; nxMin = minimum |normal.x|):
+{
+ "cut": [
+  {
+   "mat": "^(carpaint|Material[.]001)$",
+   "y": [
+    72,
+    90
+   ],
+   "z": [
+    -42,
+    4
+   ],
+   "x": 46
+  },
+  {
+   "mat": "^glass$",
+   "y": [
+    50,
+    80
+   ],
+   "z": [
+    -5,
+    40
+   ],
+   "xMin": 38,
+   "nxMin": 0.75
+  }
+ ],
+ "recolour": [
+  {
+   "mat": "^glass$",
+   "to": "carpaint",
+   "y": [
+    50,
+    80
+   ],
+   "z": [
+    -46,
+    -5
+   ],
+   "xMin": 38,
+   "nxMin": 0.6
+  }
+ ]
+}
+
+Game changes after the conversion: PBR metal/roughness and occlusion maps removed, meshes joined and simplified (player model
+~74k triangles, traffic/preview LOD ~10k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized to
+512 px and converted to WebP, Draco compression, scaled to the real car length (4.235 m) and turned nose to +Z; body
+material (carpaint) renamed rc_paint (repaintable).
+This work is based on "Ferrari Dino 246" by Pajac14, licensed under CC-BY-4.0; modified as described above.
+Ferrari and Dino are trademarks of Ferrari S.p.A.; no affiliation or endorsement is implied.

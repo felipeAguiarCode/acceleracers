@@ -1,0 +1,18 @@
+Nissan Fairlady Z (S30)
+File downloaded: Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-155/0d9286ebb8cc426e993e1d398b874a34.glb — a snapshot of Sketchfab models published under Creative Commons licences. CC BY 4.0 cannot be revoked for copies released under it.
+Saved unchanged as nissan-fairlady-240z.glb (Sketchfab GLB export). Downloaded and prepared: 2026-12-03
+
+"asset" block of the GLB (verbatim):
+{
+ "extras": {
+  "author": "Lexyc16 (https://sketchfab.com/Lexyc16)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "source": "https://sketchfab.com/3d-models/nissan-fairlady-z-s30240z-1978-0d9286ebb8cc426e993e1d398b874a34",
+  "title": "Nissan Fairlady Z S30(240Z) 1978"
+ },
+ "generator": "Sketchfab-12.80.0",
+ "version": "2.0"
+}
+
+Game changes: PBR metal/roughness and occlusion maps removed, meshes joined and simplified (player model up to ~70k triangles, traffic/preview LOD ~9-16k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized to 512 px and converted to WebP, Draco compression, scaled to the real car length. Simplified from 197k to ~71k triangles (LOD ~10k); body material (Material.001) renamed rc_paint (repaintable).
+Nissan, Fairlady Z and 240Z are trademarks of Nissan Motor Co., Ltd. No affiliation or endorsement is implied.

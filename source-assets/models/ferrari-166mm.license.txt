@@ -1,0 +1,18 @@
+Ferrari 166 MM Barchetta (1948)
+File downloaded: Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-038/afdc016cbd5741429f0e2d910b67db61.glb — a snapshot of Sketchfab models published under Creative Commons licences. CC BY 4.0 cannot be revoked for copies released under it.
+Saved unchanged as ferrari-166mm.glb (Sketchfab GLB export). Downloaded and prepared: 2026-12-03
+
+"asset" block of the GLB (verbatim):
+{
+ "extras": {
+  "author": "SantyFrow (https://sketchfab.com/santyfrow)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "source": "https://sketchfab.com/3d-models/1948-ferrari-166-mm-barchetta-afdc016cbd5741429f0e2d910b67db61",
+  "title": "1948 Ferrari 166 MM Barchetta"
+ },
+ "generator": "Sketchfab-12.67.0",
+ "version": "2.0"
+}
+
+Game changes: PBR metal/roughness and occlusion maps removed, meshes joined and simplified (player model up to ~70k triangles, traffic/preview LOD ~9-16k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized to 512 px and converted to WebP, Draco compression, scaled to the real car length. Simplified from 786k to ~77k triangles (LOD ~16k, wire wheels reduced hardest, small cockpit parts left out of the LOD); body material (car_paint) renamed rc_paint (repaintable).
+Ferrari is a trademark of Ferrari S.p.A. No affiliation or endorsement is implied.

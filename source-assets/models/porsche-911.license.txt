@@ -1,0 +1,13 @@
+Porsche 911
+Source page: https://sketchfab.com/3d-models/porsche-911-e5d5f35870344bd4a005ef5599a63313
+Files downloaded: https://raw.githubusercontent.com/YoanMln/Porsche-Timeline/main/assets/threeJS/911/ (scene.gltf, scene.bin, textures/*.png and the license.txt shipped with them: the Sketchfab glTF export of the model), packed unchanged into porsche-911.glb
+Author: Philipp Busse (https://sketchfab.com/WoTiger)
+
+license.txt shipped with the files (verbatim):
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+This work is based on "Porsche 911" (https://sketchfab.com/3d-models/porsche-911-e5d5f35870344bd4a005ef5599a63313) by Philipp Busse (https://sketchfab.com/WoTiger) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Game changes: the dark green body paint in the texture atlas was repainted with an original white / green / red race livery (no logos or lettering added), PBR maps removed, wheels split into rc_wheel_* nodes, textures resized to 1024 px WebP, Draco compression, LOD.
+Porsche and 911 are trademarks of Dr. Ing. h.c. F. Porsche AG; no affiliation or endorsement is implied.

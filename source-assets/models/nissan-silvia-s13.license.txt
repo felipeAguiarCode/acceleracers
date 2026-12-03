@@ -1,0 +1,17 @@
+Nissan Silvia K's (S13)
+Files downloaded: https://raw.githubusercontent.com/Finatticus/mklgame/HEAD/lotsgame/assets/racer/cars/s13_lod.glb (the mklgame project's already modified copy: renamed in that game, badges, lettering, sponsor logos and plates removed, simplified with meshoptimizer, textures recompressed), with its LICENSES.txt and CREDITS.md; kept unchanged as nissan-silvia-s13.glb
+Downloaded and prepared: 2026-12-03
+
+Entry in the LICENSES.txt shipped with the file (verbatim):
+==== s13 ====
+Model Information:
+* title:	1992 Nissan Silvia S13
+* source:	https://sketchfab.com/3d-models/1992-nissan-silvia-s13-6fa8f1948f954e3b980b5e96f203815a
+* author:	bagged_ls (https://sketchfab.com/lstance)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+Game changes: PBR metal/roughness and occlusion maps removed, meshes joined and simplified (player model up to ~70k triangles, traffic/preview LOD ~9-26k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized and converted to WebP, Draco compression, scaled to the real car length and turned nose to +Z. Body material (solid) renamed rc_paint (repaintable); the steered front wheels (about 25 degrees) were straightened. 512 px textures.
+Nissan and Silvia are trademarks of Nissan Motor Co., Ltd.; no affiliation or endorsement is implied. Replaces the low-poly 180SX (Grzybek, CC BY 3.0): no realistic 180SX with an accepted licence and a downloadable file was found, so its sister coupé, the S13 Silvia (same chassis and SR20DET), takes its place.

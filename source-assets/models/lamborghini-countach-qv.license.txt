@@ -1,0 +1,18 @@
+Lamborghini Countach 5000 QV (1988)
+Files downloaded: https://github.com/0xdilo/midi-animation/tree/HEAD/public/car5 (scene.gltf, scene.bin, textures/*: the Sketchfab glTF export; no license.txt in that folder), packed unchanged into lamborghini-countach-qv.glb
+Downloaded and prepared: 2026-12-03
+
+"asset" block of the scene.gltf (verbatim):
+{
+ "extras": {
+  "author": "Ddiaz Design (https://sketchfab.com/ddiaz-design)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "source": "https://sketchfab.com/3d-models/1988-lamborghini-countach-5000-qv-884741220ecc44a886f9232f7888a7f1",
+  "title": "1988 Lamborghini Countach 5000 QV"
+ },
+ "generator": "Sketchfab-16.59.0",
+ "version": "2.0"
+}
+
+Game changes: PBR metal/roughness and occlusion maps removed, meshes joined and simplified (player model up to ~70k triangles, traffic/preview LOD ~9-26k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized and converted to WebP, Draco compression, scaled to the real car length and turned nose to +Z. Body material (CAR_Paint) renamed rc_paint (repaintable). 512 px textures.
+Lamborghini and Countach are trademarks of Automobili Lamborghini S.p.A.; no affiliation or endorsement is implied.

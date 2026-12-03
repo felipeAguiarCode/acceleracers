@@ -1,0 +1,18 @@
+Ferrari Dino 246
+Files downloaded: https://github.com/rashidmakki/car-threejs/tree/HEAD (only scene.gltf, scene.bin and textures/*: the Sketchfab glTF export; no license.txt in that repository), packed unchanged into ferrari-dino.glb
+Downloaded and prepared: 2026-12-03
+
+"asset" block of the scene.gltf (verbatim):
+{
+ "extras": {
+  "author": "Pajac14 (https://sketchfab.com/Pajac14)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "source": "https://sketchfab.com/3d-models/ferrari-dino-246-cb9dc5bd573340adb5317a15b498badd",
+  "title": "Ferrari Dino 246"
+ },
+ "generator": "Sketchfab-9.27.2",
+ "version": "2.0"
+}
+
+Game changes: PBR metal/roughness and occlusion maps removed, meshes joined and simplified (player model up to ~70k triangles, traffic/preview LOD ~9-26k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized and converted to WebP, Draco compression, scaled to the real car length and turned nose to +Z. Simplified from 264k to ~76k triangles; body material (carpaint) renamed rc_paint (repaintable). 512 px textures.
+Ferrari and Dino are trademarks of Ferrari S.p.A.; no affiliation or endorsement is implied. Note: the original Sketchfab page is no longer online; the files were released under the CC BY 4.0 licence quoted above, which is irrevocable.

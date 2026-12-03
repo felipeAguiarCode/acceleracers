@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { CARS, TRAFFIC_CARS, carTitle, createGame, engineSoundOf, type GameEvent } from '../src/game';
+import { HANDLING, getHandling } from '../src/physics/handling';
+import { ENGINE_PROFILES } from '../src/audio/engine';
+import { STYLE_RANKS, createSkillChain, stepSkills } from '../src/skills';
+
+const DIST = path.resolve(import.meta.dirname, '..', 'dist');
+
+test('the garage has 47 cars from ten makers, with unique ids and Ferrari first', () => {
+  assert.equal(CARS.length, 47);
+  assert.equal(new Set(CARS.map(car => car.id)).size, CARS.length);
+  assert.equal(CARS[0].id, 'f40');
+  assert.deepEqual([...new Set(CARS.map(car => car.brand))], ['Ferrari', 'Lamborghini', 'McLaren', 'Toyota', 'Mazda', 'Nissan', 'Honda', 'Porsche', 'Miami Cab', 'Police']);
+  assert.equal(CARS.filter(car => car.brand === 'Ferrari').length, 14);
+  assert.equal(CARS.filter(car => car.brand === 'Nissan').length, 8);
+  assert.equal(CARS.filter(car => car.brand === 'Mazda').length, 2);
+  assert.equal(CARS.filter(car => car.brand === 'Lamborghini').length, 7);
+  assert.equal(CARS.filter(car => car.brand === 'Police').length, 7);
+  for (const id of ['ferrari-testarossa', 'ferrari-512tr', 'ferrari-288gto', 'ferrari-dino', 'ferrari-dino-gts', 'ferrari-166mm', 'lamborghini-countach', 'lamborghini-countach-qv', 'lamborghini-diablo', 'nissan-silvia-s13', 'nissan-180sx', 'mazda-rx7-fd', 'honda-nsx', 'porsche-930']) assert.ok(CARS.some(car => car.id === id), id);
+  assert.ok(CARS.some(car => car.id === 'toyota-ae86' && car.name === 'Sprinter Trueno GT-APEX'));
+});
+
+/** Node names of a binary glTF (JSON chunk only). */
+function glbNodeNames(file: string): string[] {
+  const bytes = fs.readFileSync(file);
+  const length = bytes.readUInt32LE(12);
+  const json = JSON.parse(bytes.subarray(20, 20 + length).toString('utf8')) as { nodes?: { name?: string }[] };
+  return (json.nodes ?? []).map(node => node.name ?? '');
+}
+
+test('the Japanese cars, the classics and the Objaverse batch ship four separate wheel nodes (they spin in game) and a repaintable body', () => {
+  for (const id of ['toyota-ae86', 'toyota-supra', 'nissan-skyline-r34', 'nissan-silvia-s13', 'ferrari-testarossa', 'ferrari-512tr', 'ferrari-288gto', 'ferrari-dino', 'ferrari-dino-gts', 'ferrari-166mm', 'lamborghini-countach', 'lamborghini-countach-qv',
+    'mazda-rx7-fc', 'mazda-rx7-fd', 'nissan-fairlady-240z', 'nissan-skyline-r32', 'nissan-silvia-s14', 'nissan-180sx', 'nissan-sileighty', 'nissan-300zx', 'honda-nsx', 'porsche-930']) {
+    const car = CARS.find(candidate => candidate.id === id)!;
+    for (const file of [car.modelPath, car.modelPath.replace('.glb', '-lod.glb')]) {
+      const names = glbNodeNames(path.join(DIST, file));
+      for (const wheel of ['FL', 'FR', 'RL', 'RR']) assert.ok(names.includes(`rc_wheel_${wheel}`), `${file}: rc_wheel_${wheel}`);
+      const bytes = fs.readFileSync(path.join(DIST, file));
+      assert.ok(bytes.includes(Buffer.from('"rc_paint"')), `${file}: paint material`);
+    }
+    assert.ok(!car.fixedPaint);
+  }
+});
+
+test('the 911 (race livery), the Diablo SV, the yellow cab and the police cars spin four wheels and keep their baked paint', () => {
+  for (const id of ['porsche-911', 'lamborghini-diablo', 'miami-cab', ...CARS.filter(car => car.brand === 'Police').map(car => car.id)]) {
+    const car = CARS.find(candidate => candidate.id === id)!;
+    assert.ok(car.fixedPaint, `${id}: the livery is in the texture`);
+    for (const file of [car.modelPath, car.modelPath.replace('.glb', '-lod.glb')]) {
+      const names = glbNodeNames(path.join(DIST, file));
+      for (const wheel of ['FL', 'FR', 'RL', 'RR']) assert.ok(names.includes(`rc_wheel_${wheel}`), `${file}: rc_wheel_${wheel}`);
+    }
+  }
+});
+
+test('every car has its own handling, an engine sound and both model files', () => {
+  for (const car of CARS) {
+    assert.ok(HANDLING[car.id], `${car.id}: handling`);
+    assert.equal(getHandling(car.id), HANDLING[car.id]);
+    assert.ok(ENGINE_PROFILES[engineSoundOf(car.id)], `${car.id}: engine sound ${engineSoundOf(car.id)}`);
+    for (const file of [car.modelPath, car.modelPath.replace('.glb', '-lod.glb')]) {
+      const bytes = fs.readFileSync(path.join(DIST, file));
+      assert.equal(bytes.subarray(0, 4).toString('latin1'), 'glTF', `${file} is a binary glTF`);
+    }
+    // Coupés and supercars are 4 to 5 m long, the 1948 barchetta 3.6 m; the American sedans (cab, police) up to 5.4 m.
+    assert.ok(car.length > 3.5 && car.length < 5.5, `${car.id}: length ${car.length}`);
+    // A game built on any car starts and runs its gearbox.
+    const state = createGame(car.id, 'auto', 3);
+    assert.equal(state.car.id, car.id);
+  }
+});
+
+test('traffic uses a small set of existing car models', () => {
+  assert.ok(TRAFFIC_CARS.length >= 3 && TRAFFIC_CARS.length <= 8);
+  for (const car of TRAFFIC_CARS) assert.ok(CARS.includes(car));
+});
+
+test('the best style rank of the race survives the chain being lost', () => {
+  const state = createGame('458', 'manual', 7);
+  state.speed = 180;
+  state.drifting = true;
+  state.slip = 0.6;
+  const chain = createSkillChain();
+  assert.equal(chain.bestRank, -1);
+  const kinds = ['brake', 'downshift', 'flick', 'button'] as const;
+  for (let i = 0; i < 16; i++) {
+    state.driftEntryKind = kinds[i % kinds.length];
+    stepSkills(chain, state, null, [i % 2 ? { type: 'drift-transfer' } : { type: 'drift-start' }], 1 / 120);
+    for (let t = 0; t < 0.5; t += 1 / 120) stepSkills(chain, state, null, [], 1 / 120);
+  }
+  const reached = chain.rank;
+  assert.ok(reached >= 2, `rank ${reached}`);
+  assert.equal(chain.bestRank, reached);
+  const crash: GameEvent = { type: 'collision', message: 'x' };
+  stepSkills(chain, state, null, [crash], 1 / 120);
+  assert.ok(chain.rank < reached, `rank after crash ${chain.rank}`);
+  assert.equal(chain.bestRank, reached);
+  assert.ok(chain.bestRank < STYLE_RANKS.length);
+});
+
+test('car titles do not repeat a word shared by the brand and the name', () => {
+  const title = (id: string) => carTitle(CARS.find(car => car.id === id)!);
+  assert.equal(title('miami-cab'), 'Miami Cab 2001');
+  assert.equal(title('police-saba'), "Police Saba V12 '95");
+  assert.equal(title('porsche-911'), 'Porsche 911 Carrera RS');
+  assert.equal(carTitle({ brand: 'Cab', name: 'Cab' }), 'Cab Cab');
+});
+
+test('the Lexyc16 AE86 ships without the fictional shop lettering and with blank plates', () => {
+  const bytes = fs.readFileSync(path.join(DIST, 'assets/models/toyota-ae86.glb'));
+  assert.ok(!bytes.includes(Buffer.from('tofu_shop')), 'door lettering removed');
+  const credits = JSON.parse(fs.readFileSync(path.join(DIST, 'assets/vehicle-credits.json'), 'utf8')) as { vehicles: { id: string; artist: string; license: string }[] };
+  for (const id of ['toyota-ae86', 'mazda-rx7-fd', 'nissan-skyline-r32', 'honda-nsx', 'porsche-930']) {
+    const entry = credits.vehicles.find(vehicle => vehicle.id === id)!;
+    assert.equal(entry.artist, 'Lexyc16');
+    assert.equal(entry.license, 'CC BY 4.0');
+  }
+  assert.equal(credits.vehicles.find(vehicle => vehicle.id === 'ferrari-166mm')!.artist, 'SantyFrow');
+  // The 1972 Dino 246 GTS (targa spider) is a conversion of Pajac14's CC BY Dino 246: credited to the same author.
+  const gts = credits.vehicles.find(vehicle => vehicle.id === 'ferrari-dino-gts')!;
+  assert.equal(gts.artist, 'Pajac14');
+  assert.equal(gts.license, 'CC BY 4.0');
+  assert.equal(credits.vehicles.length, CARS.length);
+});

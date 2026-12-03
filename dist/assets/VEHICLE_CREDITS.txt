@@ -1,0 +1,144 @@
+MIDNIGHT MIAMI DRIFT — Vehicle model credits
+
+Ferrari F40 — “Ferrari f40” by Black Snow.
+https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository.
+
+Ferrari 458 Italia — vicent091036, distributed with the official Three.js car example.
+Original: https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6
+Example: https://threejs.org/examples/webgl_materials_car.html
+Creative Commons Attribution 4.0, recorded in the Three.js media-license audit:
+https://github.com/mrdoob/three.js/issues/23089
+License: https://creativecommons.org/licenses/by/4.0/
+
+Lamborghini Aventador SVJ — “Lamborghini Aventador with Interior” by BlackCube;
+exterior credited to 3Duae, interior credited to ultramirage10.
+https://sketchfab.com/3d-models/lamborghini-aventador-with-interior-36eb1fa54a0d4be695d4cd90c30f4ff1
+https://sketchfab.com/3Duae
+https://sketchfab.com/ultramirage10
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository.
+
+Ferrari F430 — “2005 Ferrari F430” by Ddiaz Design.
+https://skfb.ly/prtB6
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+Ferrari 488 Pista — “2019 Ferrari 488 Pista Spider” by Ddiaz Design.
+https://skfb.ly/prvMq
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+Ferrari 812 Superfast — “2017 Cavallo 812 Superfast” by Galaxy Car Showroom.
+https://skfb.ly/pDuES
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+Ferrari SF90 XX — “2023 Ferrari SF90 XX Stradale” by Ddiaz Design.
+https://skfb.ly/pqNIt
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+Ferrari 12Cilindri — “2025 Ferrari 12Cilindri” by Ddiaz Design.
+https://skfb.ly/p8NQn
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+Ferrari Roma — “2020 Ferrari Roma” by Ddiaz Design.
+https://skfb.ly/prxwE
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+Lamborghini Huracán EVO — “2019 Lamborghini Huracán EVO” by Galaxy Car Showroom.
+https://skfb.ly/pBZKS
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+Lamborghini Revuelto — “2024 Lamborghini Revuelto” by Ddiaz Design.
+https://skfb.ly/prv6Y
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+Lamborghini Temerario — “Lamborghini Temerario (2025)” by Harsh Palan.
+https://skfb.ly/pwoVt
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+McLaren F1 LM — “McLaren F1LM - Low Poly” by Ajay Gawde.
+https://skfb.ly/oBRUy
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+McLaren 570S — “2016 McLaren 570S Coupe” by Ddiaz Design.
+https://skfb.ly/prYpp
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+McLaren Elva — “2021 McLaren Elva” by Ddiaz Design.
+https://skfb.ly/prM8F
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
+
+Toyota Sprinter Trueno GT-APEX (AE86) — “Toyota AE86 Sprinter Trueno Zenki” by Martin Trafas (TinoD2).
+https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the kriogenx0/redline-web public repository (modified copy); modified again for this game.
+
+Toyota Supra RZ — “Toyota Supra MK IV (1994)” by Martin Trafas (TinoD2).
+https://sketchfab.com/3d-models/toyota-supra-mk-iv-1994-eb9bb1eb41db431cb078088ae1ce45f8
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+Downloaded through the kriogenx0/redline-web public repository (modified copy); modified again for this game.
+
+Nissan Skyline GT-R V-spec (R34) — “Nissan GTR” by David Sirera.
+https://poly.pizza/m/a_HKCtYAv2W
+Creative Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/
+Downloaded from Poly Pizza; modified for this game.
+
+Nissan 180SX Type X — “1994 Nissan 180MX” by Grzybek.
+https://poly.pizza/m/c7vlPQ8dlt
+Creative Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/
+Downloaded from Poly Pizza; modified for this game.
+
+Porsche 911 Carrera RS (race livery) — “Porsche 911” by Philipp Busse (WoTiger).
+https://sketchfab.com/3d-models/porsche-911-e5d5f35870344bd4a005ef5599a63313
+Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
+This work is based on "Porsche 911" by Philipp Busse, licensed under CC-BY-4.0.
+Downloaded through the YoanMln/Porsche-Timeline public repository (the Sketchfab
+glTF export with its license.txt); modified for this game: the body paint in the
+texture atlas was repainted with an original white/green/red race livery
+(no logos or lettering added).
+
+Miami Cab “Cab 78” (yellow taxi) — “Taxi” by Kay Lousberg (KayKit).
+https://poly.pizza/m/u5PhZQ35XG
+CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+Credit not required; given anyway. "Miami Cab" is a fictional fleet. Modified for this game:
+the body was lowered (scaled to 78% vertically about the wheel hubs).
+
+Changes made for this game: mesh simplification, Draco recompression,
+separate low-detail traffic variants, traffic texture reduction,
+scene scale/orientation normalization and paint color adjustments.
+The twelve added cars also had PBR-only materials stripped (cel shading)
+and their textures resized and re-encoded as WebP.
+The four Japanese cars were also flattened and joined per material, except
+the wheels, which were re-centred on their hubs as separate nodes so the
+game can spin and steer them (on the Supra only the rims are separate).
+
+No endorsement by any creator or car manufacturer is implied.
+
+MANUFACTURER LOGOS (car select)
+
+Ferrari wordmark — https://commons.wikimedia.org/wiki/File:Ferrari_wordmark.svg
+Lamborghini wordmark — https://commons.wikimedia.org/wiki/File:Lamborghini_-_logo_wordmark_(italy,_1963-).svg
+McLaren Speedmark — https://commons.wikimedia.org/wiki/File:McLaren_Speedmark.svg
+McLaren Automotive wordmark — https://commons.wikimedia.org/wiki/File:McLaren_Automotive_logo.svg
+Marked public domain on Wikimedia Commons (simple text/shapes) and flagged as trademarks.
+Ferrari, Lamborghini and McLaren names and logos are trademarks of their owners.
+They only identify each car's maker; no affiliation or endorsement is implied.
+Toyota, Nissan and Porsche are shown by name only, set in the game's own lettering;
+no Toyota, Nissan or Porsche logo file is included. These names are trademarks of their owners.
+The 911's livery is original to this game (green, red and white, no sponsor logos).
+
+All trademarks and copyrights associated with the manufacturers, cars, models,
+trade names, brands and visual images depicted in this game are the property
+of their respective owners.

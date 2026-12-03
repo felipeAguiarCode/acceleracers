@@ -1,0 +1,18 @@
+Lamborghini Diablo SV (1998)
+Files downloaded: https://github.com/SapienzaInteractiveGraphicsCourse/final-project-run-4-freedom/tree/HEAD/src/vehicles/cars/lamborghini_diablo_sv_1998 (scene.gltf, scene.bin, textures/*: the Sketchfab glTF export; no license.txt in that folder), packed unchanged into lamborghini-diablo.glb
+Downloaded and prepared: 2026-12-03
+
+"asset" block of the scene.gltf (verbatim; the page is https://sketchfab.com/3d-models/1998-lamborghini-diablo-sv-low-poly-cf2efc656451443882d72418c1aa6d96):
+{
+ "extras": {
+  "author": "anathlyst (https://sketchfab.com/anathlyst)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "source": "https://sketchfab.com/models/cf2efc656451443882d72418c1aa6d96",
+  "title": "1998 Lamborghini Diablo SV - Low Poly"
+ },
+ "generator": "Sketchfab-3.47.8",
+ "version": "2.0"
+}
+
+Game changes: PBR metal/roughness and occlusion maps removed, meshes joined and simplified (player model up to ~70k triangles, traffic/preview LOD ~9-26k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized and converted to WebP, Draco compression, scaled to the real car length and turned nose to +Z. Paint kept as in the texture atlas (yellow with the SV side graphics), so the colour is fixed in the car select. 1024 px textures.
+Lamborghini, Diablo and SV are trademarks of Automobili Lamborghini S.p.A.; no affiliation or endorsement is implied.

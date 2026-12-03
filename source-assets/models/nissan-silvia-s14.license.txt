@@ -1,0 +1,18 @@
+Nissan Silvia K's (S14)
+File downloaded: Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-136/f2a917a924734a89a020e7f970e55e7c.glb — a snapshot of Sketchfab models published under Creative Commons licences. CC BY 4.0 cannot be revoked for copies released under it.
+Saved unchanged as nissan-silvia-s14.glb (Sketchfab GLB export). Downloaded and prepared: 2026-12-03
+
+"asset" block of the GLB (verbatim):
+{
+ "extras": {
+  "author": "Lexyc16 (https://sketchfab.com/Lexyc16)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "source": "https://sketchfab.com/3d-models/nissan-200sx-silvia-s14-f2a917a924734a89a020e7f970e55e7c",
+  "title": "Nissan 200SX Silvia S14"
+ },
+ "generator": "Sketchfab-12.81.0",
+ "version": "2.0"
+}
+
+Game changes: PBR metal/roughness and occlusion maps removed, meshes joined and simplified (player model up to ~70k triangles, traffic/preview LOD ~9-16k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized to 512 px and converted to WebP, Draco compression, scaled to the real car length. Body material (Material.003) renamed rc_paint (repaintable).
+Nissan, Silvia and 200SX are trademarks of Nissan Motor Co., Ltd. No affiliation or endorsement is implied.

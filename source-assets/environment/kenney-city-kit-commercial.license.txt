@@ -1,0 +1,10 @@
+Source:  https://kenney.nl/assets/city-kit-commercial
+Pack:    City Kit (Commercial) 2.1 (Models/GLB format)
+Author:  Kenney (www.kenney.nl)
+License: Creative Commons Zero (CC0 1.0 Universal) - public domain dedication
+         https://creativecommons.org/publicdomain/zero/1.0/
+         Attribution not required ("Support us by crediting Kenney or www.kenney.nl (this is not mandatory)").
+Fetched: 2026-12-02 via the public "Continue without donating" download on the asset page (no login, no token).
+Original license file from the archive: License-original.txt
+
+Files kept: building-skyscraper-b, building-skyscraper-d, building-m, building-e, building-k. Top-level .glb files reference Textures/colormap.png EXTERNALLY; embedded/ holds self-contained copies; embedded/*-pastel.glb have Kenney's Textures/variation-b.png palette baked in instead of colormap.png.

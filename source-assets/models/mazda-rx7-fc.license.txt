@@ -1,0 +1,18 @@
+Mazda Savanna RX-7 (FC3S)
+File downloaded: Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-061/8ac0df459f514950ab83ac37109a06ab.glb — a snapshot of Sketchfab models published under Creative Commons licences. CC BY 4.0 cannot be revoked for copies released under it.
+Saved unchanged as mazda-rx7-fc.glb (Sketchfab GLB export). Downloaded and prepared: 2026-12-03
+
+"asset" block of the GLB (verbatim):
+{
+ "extras": {
+  "author": "Lexyc16 (https://sketchfab.com/Lexyc16)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "source": "https://sketchfab.com/3d-models/mazda-rx-7-fc-8ac0df459f514950ab83ac37109a06ab",
+  "title": "Mazda RX-7 FC"
+ },
+ "generator": "Sketchfab-12.81.0",
+ "version": "2.0"
+}
+
+Game changes: PBR metal/roughness and occlusion maps removed, meshes joined and simplified (player model up to ~70k triangles, traffic/preview LOD ~9-16k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized to 512 px and converted to WebP, Draco compression, scaled to the real car length. Fake-shadow plane under the car (Material.010) removed; body material (Material) renamed rc_paint (repaintable).
+Mazda, Savanna and RX-7 are trademarks of Mazda Motor Corporation. No affiliation or endorsement is implied.

@@ -1,0 +1,320 @@
+/**
+ * The road and its surroundings for the selected circuit: road, shoulder, lines, rails, lamps, chevrons and the
+ * stage gates are shared; the circuit's theme (world/coast.ts, world/touge.ts, world/miami.ts) adds the terrain,
+ * the background and the props. Built in 300 m chunks that are shown around the car.
+ */
+import * as THREE from 'three';
+import { addMaterial, collectResources, disposeResources } from './render/dispose';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EDGE_LINE_OFFSET, RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, type RoadSample } from './track';
+import type { Atmosphere } from './render/atmosphere';
+import { STAGES } from './stages';
+import { LANES } from './traffic';
+import { CIRCUIT, type CircuitConfig, type CircuitId } from './circuits';
+import { addInstances, getAsphaltTexture, getChevronTexture, getMatrix, getPoolTexture, getRibbon, getSignTexture, isCleared, keepClear, setClearZones, type BackgroundHooks, type Chunk, type Materials, type WorldTheme } from './world/common';
+import { addTunnels, nearTunnel, tunnelClearZones, tunnelMaterials } from './world/tunnels';
+import { COAST_THEME } from './world/coast';
+import { TOUGE_THEME } from './world/touge';
+import { MIAMI_THEME } from './world/miami';
+
+export { ROAD_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, type RoadSample };
+
+const THEMES: Record<CircuitId, WorldTheme> = { coast: COAST_THEME, touge: TOUGE_THEME, miami: MIAMI_THEME };
+const CHUNK_LENGTH = 300;
+const LAMP_STYLE = { height: 7.6, reach: 2.4, poolSize: 14, on: new THREE.Color('#ffd7a1').multiplyScalar(2.2), off: new THREE.Color('#7d858b'), pool: new THREE.Color('#ff9a52') };
+const POOL_GEOMETRY = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const KERB_LENGTH = 2.5;
+const DASH_LENGTH = 3;
+const DASH_SPACING = 9;
+/** Cat-eyes on every other guardrail post: amber on the screen-left rail, white on the right; they glow at night. */
+const REFLECTOR = { spacing: 10, amberDay: new THREE.Color(0.8, 0.45, 0.1), amberNight: new THREE.Color(2.4, 1.2, 0.2), whiteDay: new THREE.Color(0.8, 0.8, 0.78), whiteNight: new THREE.Color(1.9, 1.9, 1.85) };
+
+export interface RaceWorld {
+  readonly circuit: CircuitId;
+  /** Everything the world added to the scene (for cel conversion after a rebuild). */
+  readonly root: THREE.Group;
+  ready: Promise<void>;
+  update(distance: number, elapsed: number): void;
+  /** Time of day: sea colours and glitter, street lamps on/off, lit windows. */
+  setAtmosphere(atmosphere: Atmosphere, glitterDirection: THREE.Vector3): void;
+  setQuality(quality: 'high' | 'low'): void;
+  /** Two-way courses: a solid double yellow centre line instead of the dashed one. */
+  setTwoWay(twoWay: boolean): void;
+  dispose(): void;
+}
+
+function addCheckpoint(group: THREE.Group, distance: number, title: string, subtitle: string, finish: boolean, materials: Materials): void {
+  const sample = getRoadSample(distance);
+  const gate = new THREE.Group();
+  gate.position.copy(sample.position);
+  gate.rotation.y = sample.heading;
+  const postX = RAIL_OFFSET - 0.4;
+  for (const x of [-postX, postX]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.46, 8, 0.5), materials.metal);
+    post.position.set(x, 4, 0);
+    post.castShadow = true;
+    gate.add(post);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 1.4), materials.concrete);
+    foot.position.set(x, 0.35, 0);
+    gate.add(foot);
+  }
+  const width = postX * 2 + 1;
+  const board = new THREE.Mesh(new THREE.BoxGeometry(width, 2.3, 0.55), materials.dark);
+  board.position.y = 7.15;
+  board.castShadow = true;
+  gate.add(board);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(width - 0.6, 2.2), new THREE.MeshBasicMaterial({ map: getSignTexture(title, subtitle, CIRCUIT.id === 'coast' ? '#fd5b31' : CIRCUIT.accent) }));
+  sign.position.set(0, 7.15, -0.29);
+  sign.rotation.y = Math.PI;
+  gate.add(sign);
+  if (finish) {
+    const squares = Math.round(ROAD_HALF_WIDTH * 2 / 1.025);
+    const size = ROAD_HALF_WIDTH * 2 / squares;
+    for (let row = 0; row < 2; row++) {
+      for (let col = 0; col < squares; col++) {
+        const square = new THREE.Mesh(new THREE.PlaneGeometry(size, 1.0), (row + col) % 2 ? materials.white : materials.dark);
+        square.rotation.x = -Math.PI / 2;
+        square.position.set(-ROAD_HALF_WIDTH + size / 2 + col * size, 0.028, row - 0.5);
+        gate.add(square);
+      }
+    }
+  }
+  group.add(gate);
+}
+
+/** Shared road furniture of one chunk: rails, lamps, kerbs, lane lines and bend chevrons. */
+function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials, circuit: CircuitConfig): void {
+  const cubes = new THREE.BoxGeometry(1, 1, 1);
+  const posts: THREE.Matrix4[] = [];
+  const rails: THREE.Matrix4[] = [];
+  const dashes: THREE.Matrix4[] = [];
+  const centreDashes: THREE.Matrix4[] = [];
+  const curbs: THREE.Matrix4[][] = [[], []];
+  const chevrons: THREE.Matrix4[] = [];
+  const lampPosts: THREE.Matrix4[] = [];
+  const lampHeads: THREE.Matrix4[] = [];
+  const lampPools: THREE.Matrix4[] = [];
+  const reflectors: THREE.Matrix4[][] = [[], []];
+  const { spacing, layout } = theme.lamps;
+  const lampLateral = RAIL_OFFSET + 0.9 + (theme.lamps.lateralExtra ?? 0);
+  if (layout !== 'none') {
+    for (let s = Math.ceil(chunk.start / spacing) * spacing; s < chunk.end; s += spacing) {
+      // Tunnels have their own lights: no street lamp inside or right by a portal.
+      if (nearTunnel(circuit, s, 12)) continue;
+      const sides = layout === 'both' ? [1, -1] : [Math.round(s / spacing) % 2 ? 1 : -1];
+      for (const side of sides) {
+        const base = side * lampLateral;
+        lampPosts.push(getMatrix(s, base, LAMP_STYLE.height / 2, new THREE.Vector3(0.2, LAMP_STYLE.height, 0.2)));
+        lampPosts.push(getMatrix(s, base - side * LAMP_STYLE.reach / 2, LAMP_STYLE.height, new THREE.Vector3(LAMP_STYLE.reach + 0.2, 0.14, 0.14)));
+        lampHeads.push(getMatrix(s, base - side * (LAMP_STYLE.reach - 0.1), LAMP_STYLE.height - 0.14, new THREE.Vector3(0.95, 0.16, 0.42)));
+        lampPools.push(getMatrix(s, base - side * (LAMP_STYLE.reach + 2.4), 0.045, new THREE.Vector3(LAMP_STYLE.poolSize, 1, LAMP_STYLE.poolSize * 1.15)));
+      }
+    }
+  }
+  for (let s = Math.ceil(chunk.start / 5) * 5; s < chunk.end; s += 5) {
+    for (const side of [-1, 1]) {
+      const offset = side * RAIL_OFFSET;
+      posts.push(getMatrix(s, offset, 0.62, new THREE.Vector3(0.15, 1.24, 0.15)));
+      rails.push(getMatrix(s + 2.5, offset, 0.88, new THREE.Vector3(0.12, 0.25, 5.05)));
+      // Optical flow: a small cat-eye on every other post streams past at night.
+      if (theme.reflectors !== false && Math.round(s / 5) % (REFLECTOR.spacing / 5) === 0) {
+        reflectors[side > 0 ? 0 : 1].push(getMatrix(s, side * (RAIL_OFFSET - 0.09), 1.0, new THREE.Vector3(0.05, 0.11, 0.14)));
+      }
+    }
+  }
+  // Speed cues (OutRun-style): continuous short red/white kerbs on both edges and dense lane dashes, so the
+  // road surface itself streams past at high frequency.
+  if (theme.kerbs) {
+    for (let s = Math.ceil(chunk.start / KERB_LENGTH) * KERB_LENGTH; s < chunk.end; s += KERB_LENGTH) {
+      const tone = ((Math.round(s / KERB_LENGTH) % 2) + 2) % 2;
+      for (const side of [-1, 1]) curbs[tone].push(getMatrix(s + KERB_LENGTH / 2, side * (ROAD_HALF_WIDTH + 0.35), 0.03, new THREE.Vector3(0.75, 0.07, KERB_LENGTH + 0.02)));
+    }
+  }
+  // Lane lines halfway between lane centres; the middle one (if any) is the centre line.
+  const boundaries = LANES.slice(1).map((lane, index) => (lane + LANES[index]) / 2);
+  for (let s = Math.ceil(chunk.start / DASH_SPACING) * DASH_SPACING; s < chunk.end; s += DASH_SPACING) {
+    for (const lateral of boundaries) {
+      const matrix = getMatrix(s + DASH_LENGTH / 2, lateral, 0.027, new THREE.Vector3(0.15, 0.014, DASH_LENGTH));
+      if (Math.abs(lateral) < 0.01) centreDashes.push(matrix); else dashes.push(matrix);
+    }
+  }
+  for (let s = Math.ceil(chunk.start / 26) * 26; s < chunk.end; s += 26) {
+    const curvature = ROSSO_TRACK.curvature(s);
+    if (Math.abs(curvature) > 0.0017) {
+      // Right-hand bend (curvature > 0): the outside is the inland/screen-left side (scenery lateral > 0).
+      const side = curvature > 0 ? 1 : -1;
+      chevrons.push(getMatrix(s, side * (RAIL_OFFSET + 0.65), 1.6, new THREE.Vector3(side < 0 ? 1 : -1, 1, 1), Math.PI));
+    }
+  }
+  addInstances(chunk.group, cubes, materials.metal, posts);
+  addInstances(chunk.group, cubes, materials.lampPost, lampPosts);
+  addInstances(chunk.group, cubes, materials.lampHead, lampHeads);
+  const pools = addInstances(chunk.group, POOL_GEOMETRY, materials.lampPool, lampPools);
+  if (pools) { pools.renderOrder = 2; pools.name = 'lamp-pools'; }
+  addInstances(chunk.group, cubes, materials.rail, rails);
+  addInstances(chunk.group, cubes, materials.postReflector, reflectors[0]);
+  addInstances(chunk.group, cubes, materials.postReflectorWhite, reflectors[1]);
+  addInstances(chunk.group, cubes, materials.white, dashes);
+  chunk.centreDashes = theme.solidCentre ? null : addInstances(chunk.group, cubes, materials.white, centreDashes);
+  // Two-way centre: two solid yellow lines (hidden until a two-way course is picked, always on a mountain pass).
+  chunk.centreLines = [-0.2, 0.2].map(offset => {
+    const line = new THREE.Mesh(getRibbon(chunk.start, chunk.end, offset - 0.07, offset + 0.07, 0.024), materials.yellowLine);
+    line.visible = !!theme.solidCentre;
+    chunk.group.add(line);
+    return line;
+  });
+  addInstances(chunk.group, cubes, materials.white, curbs[0]);
+  addInstances(chunk.group, cubes, materials.red, curbs[1]);
+  addInstances(chunk.group, new THREE.PlaneGeometry(1.7, 1.25), materials.chevron, chevrons);
+}
+
+async function loadScenery(models: readonly string[], chunks: Chunk[], disposed: () => boolean): Promise<void> {
+  const loader = new GLTFLoader();
+  const results = await Promise.allSettled(models.map(async (file) => {
+    const result = await loader.loadAsync(`./assets/environment/${file}.glb`);
+    if (disposed()) return;
+    result.scene.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(result.scene);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    const normalization = new THREE.Matrix4().makeTranslation(-center.x, -bounds.min.y, -center.z);
+    const height = Math.max(size.y, 0.01);
+    result.scene.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const bakedGeometry = object.geometry.clone();
+      bakedGeometry.applyMatrix4(object.matrixWorld);
+      bakedGeometry.applyMatrix4(normalization);
+      // The Kenney nature models are unlit (KHR_materials_unlit gives MeshBasicMaterial): make them lit so the cel
+      // shading and the night darken them like everything else.
+      const source = object.material as THREE.Material;
+      const material = source instanceof THREE.MeshBasicMaterial
+        ? new THREE.MeshStandardMaterial({ name: source.name, color: source.color, map: source.map, vertexColors: source.vertexColors, transparent: source.transparent, opacity: source.opacity, alphaTest: source.alphaTest, side: source.side, roughness: 1 })
+        : source;
+      for (const chunk of chunks) {
+        // Props in a tunnel or under the hill over it are left out.
+        const placements = chunk.placements[file]?.filter(placement => !isCleared(placement.distance, placement.lateral, placement.height));
+        if (!placements?.length) continue;
+        const transforms = placements.map((placement) => {
+          const scale = placement.scale / height;
+          return getMatrix(placement.distance, placement.lateral, placement.height, new THREE.Vector3(scale, scale, scale), placement.angle);
+        });
+        const mesh = new THREE.InstancedMesh(bakedGeometry, material, transforms.length);
+        transforms.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+        mesh.castShadow = file.startsWith('tree') || file.startsWith('building');
+        mesh.receiveShadow = true;
+        mesh.computeBoundingSphere();
+        chunk.detail.add(mesh);
+      }
+    });
+  }));
+  const failures = results.flatMap((result, index) => result.status === 'rejected' ? [`${models[index]}: ${String(result.reason)}`] : []);
+  if (failures.length && !disposed()) throw new Error(`Não foi possível carregar os modelos do cenário: ${failures.join('; ')}`);
+}
+
+/** Build the world of `circuit` (it must be the selected one: the helpers sample the live centreline). */
+export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT): RaceWorld {
+  const theme = THEMES[circuit.id];
+  const root = new THREE.Group();
+  root.name = `${circuit.name} / track and environment`;
+  scene.add(root);
+  let disposed = false;
+  let quality: 'high' | 'low' = 'high';
+  const asphalt = circuit.id === 'coast' ? getAsphaltTexture() : getAsphaltTexture(62, 26);
+  const materials: Materials = {
+    road: new THREE.MeshStandardMaterial({ color: circuit.id === 'coast' ? 0x687276 : 0x585e64, map: asphalt, roughness: 0.94, metalness: 0.02 }),
+    terrain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }),
+    shoulder: new THREE.MeshStandardMaterial({ color: 0xc5b99c, roughness: 0.95 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xf3ead7, roughness: 0.8 }),
+    yellowLine: new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.8 }),
+    red: new THREE.MeshStandardMaterial({ color: 0xe86447, roughness: 0.8 }),
+    metal: new THREE.MeshStandardMaterial({ color: 0x556d72, roughness: 0.5, metalness: 0.38 }),
+    rail: new THREE.MeshStandardMaterial({ color: 0xc1c9bb, roughness: 0.5, metalness: 0.38 }),
+    concrete: new THREE.MeshStandardMaterial({ color: 0xd7c3a2, roughness: 0.9 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x123039, roughness: 0.8 }),
+    chevron: new THREE.MeshBasicMaterial({ map: circuit.id === 'touge' ? getChevronTexture('#111111', '#ffd400') : getChevronTexture(), side: THREE.DoubleSide }),
+    lampPost: new THREE.MeshStandardMaterial({ color: 0x3d474d, roughness: 0.55, metalness: 0.4 }),
+    // Unlit (not cel-converted): the bulb colour is driven by the time of day and blooms at night.
+    lampHead: new THREE.MeshBasicMaterial({ color: LAMP_STYLE.off.clone(), toneMapped: false }),
+    lampPool: new THREE.MeshBasicMaterial({ map: getPoolTexture(), color: LAMP_STYLE.pool.clone(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
+    postReflector: new THREE.MeshBasicMaterial({ color: REFLECTOR.amberNight.clone(), toneMapped: false }),
+    postReflectorWhite: new THREE.MeshBasicMaterial({ color: REFLECTOR.whiteNight.clone(), toneMapped: false }),
+    ...tunnelMaterials(circuit),
+    ...theme.materials(),
+  };
+  // Props stay out of the tunnels and the hills over them.
+  setClearZones(tunnelClearZones(circuit));
+  const background: BackgroundHooks = theme.background(root, materials);
+  const gates: [number, string, string, boolean][] = [
+    [60, ...circuit.startBanner, false],
+    ...STAGES.slice(1).map((stage): [number, string, string, boolean] => [stage.start, 'CHECKPOINT', stage.name.toUpperCase(), false]),
+    [TOTAL_LENGTH - 35, ...circuit.finishBanner, true],
+  ];
+  const chunks: Chunk[] = [];
+  for (let start = -300; start < TOTAL_LENGTH + 600; start += CHUNK_LENGTH) {
+    const group = new THREE.Group();
+    const detail = new THREE.Group();
+    group.add(detail);
+    const end = start + CHUNK_LENGTH;
+    const chunk: Chunk = { group, detail, start, end, placements: Object.fromEntries(theme.models.map(name => [name, []])) };
+    const shoulder = new THREE.Mesh(getRibbon(start, end, -SHOULDER_HALF_WIDTH, SHOULDER_HALF_WIDTH, -0.035), materials[theme.shoulderMaterial ?? 'shoulder']);
+    shoulder.receiveShadow = true;
+    group.add(shoulder);
+    const road = new THREE.Mesh(getRibbon(start, end, -ROAD_HALF_WIDTH, ROAD_HALF_WIDTH), materials.road);
+    road.receiveShadow = true;
+    group.add(road);
+    for (const side of [-1, 1] as const) {
+      group.add(new THREE.Mesh(getRibbon(start, end, side * EDGE_LINE_OFFSET - 0.065, side * EDGE_LINE_OFFSET + 0.065, 0.022), materials.white));
+    }
+    keepClear(() => theme.chunk(chunk, materials));
+    addRoadFurniture(chunk, theme, materials, circuit);
+    addTunnels(chunk, circuit, materials);
+    for (const [distance, title, subtitle, finish] of gates) {
+      if (distance >= start && distance < end) addCheckpoint(group, distance, title, subtitle, finish, materials);
+    }
+    group.visible = start < 1500 && end > -150;
+    root.add(group);
+    chunks.push(chunk);
+  }
+  const ready = loadScenery(theme.models, chunks, () => disposed);
+  return {
+    circuit: circuit.id,
+    root,
+    ready,
+    update(distance, elapsed) {
+      background.update?.(elapsed, distance);
+      const ahead = quality === 'high' ? 1350 : 900;
+      for (const chunk of chunks) {
+        chunk.group.visible = chunk.end > distance - 190 && chunk.start < distance + ahead;
+        chunk.detail.visible = chunk.end > distance - 100 && chunk.start < distance + (quality === 'high' ? 950 : 520);
+      }
+    },
+    setAtmosphere(atmosphere, glitterDirection) {
+      background.setAtmosphere?.(atmosphere, glitterDirection);
+      const lamps = atmosphere.lamps;
+      (materials.lampHead as THREE.MeshBasicMaterial).color.copy(LAMP_STYLE.off).lerp(LAMP_STYLE.on, THREE.MathUtils.smoothstep(lamps, 0.15, 0.6));
+      const pool = materials.lampPool as THREE.MeshBasicMaterial;
+      pool.opacity = 0.42 * THREE.MathUtils.smoothstep(lamps, 0.2, 0.8);
+      pool.visible = pool.opacity > 0.005;
+      const night = THREE.MathUtils.smoothstep(lamps, 0.1, 0.7);
+      (materials.postReflector as THREE.MeshBasicMaterial).color.copy(REFLECTOR.amberDay).lerp(REFLECTOR.amberNight, night);
+      (materials.postReflectorWhite as THREE.MeshBasicMaterial).color.copy(REFLECTOR.whiteDay).lerp(REFLECTOR.whiteNight, night);
+    },
+    setQuality(value) { quality = value; },
+    setTwoWay(twoWay) {
+      if (theme.solidCentre) return;
+      for (const chunk of chunks) {
+        if (chunk.centreDashes) chunk.centreDashes.visible = !twoWay;
+        for (const line of chunk.centreLines ?? []) line.visible = twoWay;
+      }
+    },
+    dispose() {
+      disposed = true;
+      scene.remove(root);
+      // Everything the circuit drew (and its base materials), except the toon ramp the whole scene shares.
+      const resources = collectResources(root);
+      for (const material of Object.values(materials)) addMaterial(resources, material);
+      disposeResources(resources, { closeImages: true });
+      asphalt.dispose();
+    },
+  };
+}

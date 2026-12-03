@@ -1,0 +1,28 @@
+Source:  Poly Pizza (https://poly.pizza) - individual model pages, direct GLB from https://static.poly.pizza/<ResourceID>.glb
+Fetched: 2026-12-02, no login, no API token. Licence read from each model page's metadata ("Licence" field).
+License: CC0 1.0 Universal (public domain) - https://creativecommons.org/publicdomain/zero/1.0/  (attribution optional)
+
+street-light-curved_nFwrlcLvM5.glb
+  Title:   Street Light
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/nFwrlcLvM5
+  GLB:     https://static.poly.pizza/9a8aac3e-d1ee-4860-b294-edca62ef50be.glb
+  Used for: touge
+
+bush_92EytlU1El.glb
+  Title:   Bush
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/92EytlU1El
+  GLB:     https://static.poly.pizza/57727111-0deb-4a85-9182-9f1371f6ca96.glb
+  Used for: touge
+
+palm-tree-curved_DsrrAYmucG.glb
+  Title:   Palm Tree
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/DsrrAYmucG
+  GLB:     https://static.poly.pizza/21d44b5b-efef-4abd-96ad-fc59e4ad373b.glb
+  Used for: miami
+

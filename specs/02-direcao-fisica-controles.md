@@ -1,0 +1,1057 @@
+# Spec 02 · Direção, física, drift e controles
+
+Pedidos do usuário com o texto original, a data, o status e como foram atendidos. Índice e processo em [README.md](README.md).
+
+## R002 · 2026-12-02 18:14 · ✅ Feito
+
+> use libs de fisicas ou libs proprias de jogos de corrida, deixe os drifts mais fluidos e com efeitos igual no outrun 2 coast 2 coast
+
+**Como ficou:** Física com Rapier (`@dimforge/rapier3d-compat`) e diretor de drift estilo OutRun 2. `src/physics/*`.
+
+## R003 · 2026-12-02 18:17 · ✅ Feito
+
+> hoje os botões de 'A' e 'D' estão trocados, conserte isso
+
+**Como ficou:** Referencial da pista corrigido (A esquerda, D direita), com teste automático.
+
+## R007 · 2026-12-02 18:28 · ✅ Feito
+
+> quero controles estilo outrun 2 coast 2 coast
+
+**Como ficou:** Mapeamento estilo OutRun 2 Coast 2 Coast. `src/input.ts`.
+
+## R009 · 2026-12-02 18:36 · ✅ Feito
+
+> hoje conforme anda o carro fica se tremendo, como se errasse o ponto de renderização, corrija isso deixe mais natural
+
+**Como ficou:** Interpolação do passo fixo, pista contínua (Hermite), câmera com mola, sombras estáveis.
+
+## R012 · 2026-12-02 18:41 · ✅ Feito
+
+> o sistema de drifts deve ser igual ao do outrun 2 e tambem permitindo fazer drifts por ajustes de marchas
+
+**Como ficou:** Drift de freio e de câmbio (shift flick e redução), transferência mantendo combo. `src/game.ts`.
+
+## R023 · 2026-12-02 19:45 · ✅ Feito
+
+> para virar para esquerda e para direita ta meio travado, lembre-se que ainda é um jogo arcade ala outrun 2 coast 2 coast
+
+**Como ficou:** Esterço mais solto, estilo OutRun 2.
+
+## R094 · 2026-12-02 23:50 · ✅ Feito
+
+> Deixe todo jogo compatível com controles xinput , controles de ps5
+>
+> Deve ser a mesma configuração de controles do que o outrun 2 de Xbox
+
+**Como ficou:** XInput e PS5 com o esquema do OutRun 2 de Xbox.
+
+## R139 · 2026-12-03 06:57 · ⏳ Pendente
+
+> Nos controles, ofereça vibração de diferentes níveis dependendo da ação como bater, derrapar ou até para efeitos de alta velocidade
+
+**Critérios de aceite:**
+- [ ] Vibração no gamepad (Gamepad API: vibrationActuator dual-rumble, ou hapticActuators) em níveis diferentes por ação: batida (forte e curta, pela severidade), raspar no guardrail (contínua média), drift (leve contínua pelo ângulo), alta velocidade (zumbido fino acima de ~250 km/h), troca de marcha (pulso curto), two-wheel (raspado/pouso).
+- [ ] Opção nas Opções/pausa: vibração Desligada / Fraca / Média / Forte, salva no cartão.
+- [ ] Sem erro em navegadores ou controles sem vibração.
+
+## R146 · 2026-12-03 06:57 · ⏳ Pendente
+
+> Crie um repo do jogo e versione antes, na sequência implemente essa spec abaixo (mas não versione)
+>
+> A principal mudança é tratar o Two-Wheel Driving como uma extensão da jogabilidade atual, e não como um novo sistema de física veicular.
+>
+> Considerando que seu jogo é altamente inspirado em OutRun 2, a mecânica deve privilegiar a fluidez das corridas, a sensação de velocidade, a facilidade de controle e o espetáculo visual. Removi todas as referências a nitro e estabeleci guardrails explícitos para impedir que o Claude Code introduza sistemas inexistentes ou modifique desnecessariamente as mecânicas atuais.
+>
+> Também simplifiquei o sistema de estabilidade para evitar que a manobra se torne excessivamente simulacionista.
+>
+> Feature Specification — Two-Wheel Driving
+>
+> 1. Objetivo
+>
+> Implementar uma mecânica de Two-Wheel Driving, inspirada em Midnight Club 3: DUB Edition, permitindo que o jogador incline lateralmente o veículo e continue dirigindo sobre duas rodas do mesmo lado.
+>
+> A mecânica deve oferecer novas possibilidades de ultrapassagem, esquiva de obstáculos e condução em alta velocidade, acompanhadas de efeitos audiovisuais característicos dos jogos de corrida arcade dos anos 2000.
+>
+> O jogo possui uma identidade de gameplay arcade altamente inspirada em OutRun 2, e essa identidade deve ser integralmente preservada.
+>
+> O objetivo não é reproduzir uma simulação realista de condução sobre duas rodas, mas adaptar essa manobra à experiência arcade que o jogo já oferece.
+>
+> ⸻
+>
+> 2. Guardrails obrigatórios
+>
+> 2.1. Preservação das mecânicas existentes
+>
+> Antes de implementar a funcionalidade, compreender como o jogo funciona atualmente, especialmente seus controles, movimentação, colisões, velocidade, curvas, câmera, veículos e efeitos audiovisuais.
+>
+> A implementação deve:
+>
+> * Preservar todas as mecânicas existentes.
+> * Preservar o comportamento convencional dos veículos.
+> * Preservar o modelo de direção arcade atual.
+> * Preservar as características de aceleração e desaceleração existentes quando a manobra estiver desativada.
+> * Preservar o comportamento das curvas.
+> * Preservar os sistemas de colisão existentes.
+> * Preservar as características individuais dos veículos.
+> * Preservar o funcionamento das pistas e do tráfego.
+> * Preservar a interface e os sistemas de progressão existentes.
+> * Reutilizar os efeitos audiovisuais existentes quando apropriado.
+> * Adaptar a nova funcionalidade às limitações e características do jogo atual.
+>
+> Nenhuma mecânica existente deve ser removida, substituída ou descaracterizada para acomodar o Two-Wheel Driving.
+>
+> 2.2. Proibição de expansão indevida de escopo
+>
+> Não implementar funcionalidades adicionais que não existam atualmente no jogo, mesmo que estejam presentes nos jogos utilizados como referência.
+>
+> Não introduzir:
+>
+> * Novos sistemas de física veicular.
+> * Novos sistemas de transmissão.
+> * Novos sistemas de recursos consumíveis.
+> * Sistemas de danos veiculares.
+> * Sistemas de capotamento.
+> * Sistemas de desgaste de pneus.
+> * Sistemas de temperatura.
+> * Sistemas de aerodinâmica.
+> * Sistemas de progressão.
+> * Sistemas de pontuação.
+> * Novas barras de recursos.
+> * Novos sistemas de habilidades especiais.
+> * Novas mecânicas de corrida não solicitadas.
+>
+> Quando uma integração depender de uma funcionalidade inexistente, simplesmente ignorar essa integração.
+>
+> Não implementar uma funcionalidade ausente exclusivamente para permitir sua integração com o Two-Wheel Driving.
+>
+> 2.3. Preservação da identidade OutRun 2
+>
+> O jogo é arcade, não um simulador.
+>
+> As referências devem ser utilizadas da seguinte maneira:
+>
+> Referência	Finalidade
+> OutRun 2	Filosofia de gameplay, fluidez, velocidade e dirigibilidade
+> Midnight Club 3	Mecânica de condução sobre duas rodas
+> Initial D Arcade Stage	Intensidade visual e sensação de velocidade
+> Wangan Midnight Maximum Tune	Apresentação de manobras em alta velocidade
+> Need for Speed da geração PS2	Efeitos audiovisuais cinematográficos
+>
+> OutRun 2 permanece como a principal referência de jogabilidade.
+>
+> A implementação deve priorizar:
+>
+> * Controles responsivos.
+> * Direção acessível.
+> * Manobras exageradas e satisfatórias.
+> * Continuidade do fluxo da corrida.
+> * Preservação da velocidade.
+> * Sensação de domínio do veículo.
+> * Espetáculo audiovisual.
+> * Facilidade de aprendizado.
+> * Profundidade baseada na habilidade do jogador.
+>
+> Não introduzir complexidade física desnecessária.
+>
+> 2.4. Limites da implementação
+>
+> Esta especificação descreve requisitos funcionais e comportamentais.
+>
+> Não impõe:
+>
+> * Arquitetura.
+> * Estrutura de pastas.
+> * Linguagem de programação.
+> * Bibliotecas.
+> * Frameworks.
+> * Padrões de projeto.
+> * Organização interna do código.
+> * Técnicas específicas de renderização.
+>
+> A implementação deve respeitar as convenções e os sistemas já utilizados pelo projeto.
+>
+> ⸻
+>
+> 3. Conceito da mecânica
+>
+> Two-Wheel Driving permite que o jogador incline o veículo lateralmente, reduzindo temporariamente sua largura efetiva e permitindo a passagem por espaços estreitos.
+>
+> Durante a manobra:
+>
+> * Duas rodas permanecem apoiadas no asfalto.
+> * As duas rodas do lado oposto ficam levantadas.
+> * O jogador mantém o controle do veículo.
+> * A largura efetiva de colisão diminui.
+> * A dirigibilidade recebe pequenas penalidades.
+> * A velocidade é amplamente preservada.
+> * Efeitos visuais e sonoros reforçam a sensação de velocidade e equilíbrio.
+>
+> A mecânica deve funcionar como uma técnica de pilotagem, não como uma habilidade especial.
+>
+> ⸻
+>
+> 4. Controles
+>
+> Utilizar um botão modificador combinado com os comandos direcionais já existentes.
+>
+> Mapeamento sugerido
+>
+> Ação	Teclado	Controle
+> Ativar modificador	Shift	LB / L1
+> Inclinar para a esquerda	Shift + esquerda	LB + direção esquerda
+> Inclinar para a direita	Shift + direita	LB + direção direita
+> Manter inclinação	Segurar Shift	Segurar LB
+> Encerrar manobra	Soltar Shift	Soltar LB
+> Acelerar	Controle atual	Controle atual
+> Frear	Controle atual	Controle atual
+> Esterçar	Controle atual	Controle atual
+>
+> O mapeamento apresentado é apenas uma sugestão.
+>
+> Caso esses comandos já estejam ocupados, adaptar a ativação aos controles disponíveis sem substituir ou prejudicar funcionalidades existentes.
+>
+> Regras de controle
+>
+> * Pressionar apenas o modificador não inicia a inclinação.
+> * A primeira entrada direcional válida determina o lado da inclinação.
+> * O lado selecionado permanece travado durante a ativação.
+> * O jogador pode soltar a direção sem perder a inclinação.
+> * Os comandos direcionais posteriores continuam controlando a trajetória.
+> * Soltar o modificador encerra a manobra.
+> * Para trocar o lado, retornar à posição normal e ativar novamente na direção oposta.
+> * Pequenas movimentações involuntárias do controle não devem ativar a manobra.
+> * A resposta inicial deve ser imediata, ainda que a animação seja progressiva.
+>
+> Não exigir que o jogador mantenha pressionada uma direção específica para continuar sobre duas rodas.
+>
+> ⸻
+>
+> 5. Direção da inclinação
+>
+> A direção deve considerar a perspectiva do veículo.
+>
+> Comando	Rodas apoiadas	Rodas levantadas
+> Esquerda	Esquerdas	Direitas
+> Direita	Direitas	Esquerdas
+>
+> Ao inclinar para a esquerda, o veículo apoia-se sobre as rodas esquerdas e levanta as direitas.
+>
+> Ao inclinar para a direita, o veículo apoia-se sobre as rodas direitas e levanta as esquerdas.
+>
+> O comportamento deve ser simétrico para ambos os lados.
+>
+> A inclinação não deve obrigar o veículo a deslocar-se lateralmente ou virar automaticamente na direção selecionada.
+>
+> ⸻
+>
+> 6. Estados comportamentais
+>
+> Os estados abaixo descrevem o comportamento esperado da mecânica, sem impor uma arquitetura específica.
+>
+> Estado	Comportamento
+> NORMAL	Veículo apoiado sobre quatro rodas
+> ENTERING	Transição para a inclinação
+> ACTIVE LEFT	Veículo apoiado sobre as rodas esquerdas
+> ACTIVE RIGHT	Veículo apoiado sobre as rodas direitas
+> UNSTABLE	Veículo apresentando dificuldade de equilíbrio
+> EXITING	Retorno progressivo às quatro rodas
+> FAILED	Interrupção forçada da manobra
+>
+> Fluxo principal
+>
+> NORMAL → ENTERING → ACTIVE → EXITING → NORMAL.
+>
+> Fluxo de recuperação
+>
+> ACTIVE → UNSTABLE → ACTIVE.
+>
+> Fluxo de falha
+>
+> ACTIVE → UNSTABLE → FAILED → EXITING → NORMAL.
+>
+> Todas as transições devem ser rápidas, fluidas e coerentes com o ritmo arcade do jogo.
+>
+> ⸻
+>
+> 7. Condições de ativação
+>
+> Permitir ativação quando:
+>
+> * O jogador estiver controlando o veículo.
+> * O veículo estiver em movimento.
+> * A velocidade mínima exigida tiver sido atingida.
+> * O jogador realizar uma entrada direcional válida.
+> * Nenhuma condição existente impedir o controle convencional do veículo.
+>
+> Não permitir ativação quando:
+>
+> * O veículo estiver parado.
+> * O veículo estiver em marcha à ré, caso essa funcionalidade exista.
+> * O jogador não possuir controle sobre o veículo.
+> * O jogo estiver executando uma transição incompatível.
+> * O veículo estiver em uma condição de acidente ou reposicionamento, caso existente.
+>
+> Evitar ativações e desativações repetitivas quando a velocidade estiver próxima do limite mínimo.
+>
+> ⸻
+>
+> 8. Parâmetros iniciais de balanceamento
+>
+> Os valores abaixo são sugestões iniciais e devem ser ajustados de acordo com a escala de velocidade, dirigibilidade e características atuais do jogo.
+>
+> Propriedade	Valor sugerido
+> Velocidade mínima de ativação	60 km/h
+> Velocidade de desativação automática	40 km/h
+> Ângulo médio de inclinação	40°
+> Ângulo máximo de inclinação	45°
+> Tempo de entrada	250 ms
+> Tempo de saída	200 ms
+> Redução da largura de colisão	30%
+> Redução da aderência lateral	15%
+> Redução da capacidade de esterçamento	15%
+> Redução da eficiência de frenagem	10%
+> Redução da aceleração	5%
+> Redução da velocidade máxima	0%
+> Tempo de recuperação após falha	400 ms
+> Inclinação máxima da câmera	4°
+> Duração máxima da manobra	Ilimitada
+>
+> Todos os valores são relativos ao comportamento convencional dos veículos.
+>
+> As penalidades devem ser suficientemente perceptíveis para criar uma decisão estratégica, mas não podem prejudicar excessivamente a fluidez da corrida.
+>
+> Caso os parâmetros não sejam compatíveis com a jogabilidade existente, adaptá-los em favor da experiência arcade.
+>
+> ⸻
+>
+> 9. Comportamento da velocidade
+>
+> A velocidade deve ser amplamente preservada durante a manobra.
+>
+> Entrada
+>
+> * Não provocar desaceleração abrupta.
+> * Não aplicar aceleração artificial.
+> * Preservar o ritmo atual do veículo.
+> * Aplicar as pequenas penalidades progressivamente.
+>
+> Durante a manobra
+>
+> * Manter a velocidade máxima convencional.
+> * Permitir aceleração normalmente, com pequena penalidade quando apropriado.
+> * Permitir frenagem normalmente.
+> * Preservar a velocidade durante ultrapassagens bem executadas.
+> * Evitar perda contínua de velocidade causada exclusivamente pela inclinação.
+>
+> Saída
+>
+> * Não provocar perda obrigatória de velocidade.
+> * Retornar progressivamente às características convencionais.
+> * Preservar o ritmo da corrida quando a manobra for encerrada corretamente.
+>
+> A principal recompensa é conseguir atravessar espaços estreitos sem precisar frear ou alterar drasticamente a trajetória.
+>
+> ⸻
+>
+> 10. Comportamento conforme a velocidade
+>
+> Velocidade	Comportamento esperado
+> Abaixo de 60 km/h	Ativação indisponível
+> 60–120 km/h	Inclinação estável
+> 120–180 km/h	Sensação mais pronunciada de movimento
+> 180–240 km/h	Efeitos audiovisuais intensificados
+> 240–300 km/h	Maior sensibilidade a comandos agressivos
+> Acima de 300 km/h	Sensação extrema de velocidade e maior risco durante impactos
+>
+> A escala deve ser adaptada às velocidades efetivamente alcançáveis no jogo.
+>
+> Velocidade elevada, isoladamente, não deve provocar falha.
+>
+> O jogador deve conseguir permanecer sobre duas rodas em alta velocidade quando estiver dirigindo de maneira adequada.
+>
+> ⸻
+>
+> 11. Dirigibilidade arcade
+>
+> O veículo deve continuar fácil e satisfatório de controlar.
+>
+> Durante a inclinação:
+>
+> * Preservar o modelo de direção atual.
+> * Reduzir discretamente a capacidade de esterçamento.
+> * Reduzir discretamente a aderência lateral.
+> * Permitir correções suaves de trajetória.
+> * Permitir ultrapassagens.
+> * Permitir curvas compatíveis com a manobra.
+> * Evitar mudanças bruscas e artificiais na trajetória.
+>
+> A manobra não deve transformar a condução em uma experiência lenta, pesada ou excessivamente técnica.
+>
+> Assistência de equilíbrio
+>
+> O veículo deve possuir um comportamento de equilíbrio assistido.
+>
+> O jogador não deve precisar:
+>
+> * Corrigir constantemente a inclinação.
+> * Alternar comandos direcionais repetidamente.
+> * Executar quick time events.
+> * Monitorar uma barra de equilíbrio.
+> * Realizar contrapesos complexos.
+> * Controlar individualmente as rodas.
+>
+> A dificuldade deve estar em escolher quando utilizar a manobra, atravessar espaços estreitos e controlar o veículo em situações de risco.
+>
+> ⸻
+>
+> 12. Estabilidade simplificada
+>
+> O equilíbrio deve ser predominantemente automático.
+>
+> A estabilidade pode ser representada conceitualmente em diferentes níveis.
+>
+> Condição	Comportamento
+> Estável	Inclinação firme e previsível
+> Levemente instável	Pequenas oscilações da carroceria
+> Instável	Oscilações perceptíveis e perda parcial de controle
+> Crítica	Risco de interrupção da manobra
+> Falha	Retorno forçado às quatro rodas
+>
+> Fatores de instabilidade
+>
+> * Mudanças direcionais muito agressivas.
+> * Colisões laterais.
+> * Impactos contra obstáculos.
+> * Curvas excessivamente fechadas.
+> * Perda de aderência significativa.
+> * Frenagens extremas, quando coerentes com a jogabilidade atual.
+>
+> Fatores de recuperação
+>
+> * Condução em linha reta.
+> * Comandos suaves.
+> * Ausência de impactos.
+> * Redução do esforço direcional.
+> * Encerramento voluntário da manobra.
+>
+> Regras fundamentais
+>
+> * Não utilizar uma barra de energia.
+> * Não limitar a duração artificialmente.
+> * Não reduzir estabilidade apenas pelo tempo de utilização.
+> * Não exigir gerenciamento manual constante.
+> * Não provocar falhas aleatórias.
+>
+> Um jogador habilidoso deve conseguir manter a manobra indefinidamente em condições adequadas.
+>
+> ⸻
+>
+> 13. Sistema de colisão
+>
+> A redução da largura efetiva de colisão representa o principal benefício estratégico do Two-Wheel Driving.
+>
+> Comportamento esperado
+>
+> * Reduzir progressivamente a largura durante a entrada.
+> * Manter a redução durante a inclinação.
+> * Restaurar progressivamente a largura durante a saída.
+> * Preservar o comprimento efetivo do veículo.
+> * Manter coerência entre a representação visual e a área de colisão.
+> * Preservar as regras convencionais de colisão do jogo.
+> * Não conceder invulnerabilidade.
+>
+> A redução sugerida é de aproximadamente 30%.
+>
+> O valor deve ser ajustado conforme a representação dos veículos e a largura disponível nas pistas.
+>
+> Exemplo conceitual
+>
+> Um veículo possui largura convencional equivalente a 100 unidades.
+>
+> Durante o Two-Wheel Driving, sua largura efetiva passa a aproximadamente 70 unidades.
+>
+> Consequentemente, o jogador consegue atravessar uma abertura que seria estreita demais durante a condução convencional.
+>
+> Retorno em espaços estreitos
+>
+> Caso o jogador encerre a inclinação enquanto estiver entre obstáculos:
+>
+> * A restauração da largura deve respeitar as colisões existentes.
+> * O veículo não pode atravessar objetos.
+> * O veículo não pode ser teleportado.
+> * Não aplicar impulsos artificiais desproporcionais.
+> * A resolução deve ser compatível com o comportamento de colisão atual.
+>
+> Não substituir o sistema de colisão existente.
+>
+> ⸻
+>
+> 14. Comportamento durante impactos
+>
+> Intensidade	Consequência sugerida
+> Leve	Pequena oscilação e redução de estabilidade
+> Moderada	Instabilidade perceptível e possível perda de velocidade
+> Severa	Interrupção da manobra e aplicação das consequências existentes
+>
+> A manobra não deve criar um novo sistema de acidentes.
+>
+> A perda de controle deve ser breve e proporcional ao impacto, permitindo que o jogador retorne rapidamente à corrida.
+>
+> Não adicionar capotamentos ou acidentes cinematográficos caso essas mecânicas não existam atualmente.
+>
+> ⸻
+>
+> 15. Animação do veículo
+>
+> A inclinação deve ser expressiva e estilizada, remetendo aos arcades da geração PlayStation 2.
+>
+> Não é necessário simular fisicamente todos os componentes do veículo.
+>
+> Entrada
+>
+> * Realizar uma pequena transferência visual de peso.
+> * Inclinar progressivamente a carroceria.
+> * Elevar as rodas do lado oposto.
+> * Manter o lado apoiado coerente com a superfície da pista.
+> * Estabilizar rapidamente o veículo.
+>
+> Durante a manobra
+>
+> * Manter a inclinação entre aproximadamente 35° e 45°.
+> * Aplicar pequenas oscilações visuais.
+> * Intensificar as oscilações durante instabilidade.
+> * Preservar a sensação de movimento das rodas.
+> * Manter a representação visual coerente com a trajetória.
+>
+> Saída
+>
+> * Reduzir progressivamente a inclinação.
+> * Aproximar as rodas levantadas da pista.
+> * Produzir uma pequena reação visual de impacto.
+> * Restaurar a posição convencional.
+>
+> Regras de apresentação
+>
+> * Não permitir que o veículo pareça flutuar.
+> * Não permitir que a carroceria atravesse visualmente o asfalto.
+> * Não permitir mudanças abruptas de posição.
+> * Não exigir novos modelos de veículos ou sistemas complexos de animação.
+> * Adaptar os efeitos à representação visual já utilizada pelo jogo.
+>
+> A apresentação visual deve ser satisfatória mesmo quando obtida por meio de aproximações arcade.
+>
+> ⸻
+>
+> 16. Efeitos visuais — VFX
+>
+> Os efeitos devem reforçar a sensação de velocidade, perigo e domínio do veículo.
+>
+> 16.1. Body Roll
+>
+> Inclinação lateral da carroceria durante a manobra.
+>
+> Características:
+>
+> * Transição rápida.
+> * Movimento progressivo.
+> * Pequenas oscilações.
+> * Sensação visual de transferência de peso.
+>
+> 16.2. Ground Sparks
+>
+> Faíscas emitidas quando a parte inferior da carroceria aparentar raspar no asfalto.
+>
+> Características:
+>
+> * Cores amarelas, laranjas e brancas.
+> * Partículas projetadas para trás.
+> * Emissão próxima ao ponto de contato aparente.
+> * Intensidade proporcional à velocidade e ao atrito.
+> * Pequenas variações de tamanho e luminosidade.
+>
+> Não exigir um novo sistema de detecção física de atrito.
+>
+> As faíscas podem utilizar aproximações visuais coerentes com a natureza arcade do jogo.
+>
+> Não emitir faíscas permanentemente sem justificativa visual.
+>
+> 16.3. Spark Trails
+>
+> Rastros luminosos produzidos pelas faíscas em alta velocidade.
+>
+> Quanto maior a velocidade, mais alongados podem ser os rastros.
+>
+> O resultado deve remeter à estética dos jogos arcade dos anos 2000.
+>
+> 16.4. Tire Smoke
+>
+> Pequenas quantidades de fumaça podem surgir nas rodas apoiadas durante esforço lateral, perda de aderência ou recuperação de estabilidade.
+>
+> Reutilizar os efeitos existentes quando disponíveis.
+>
+> Não produzir fumaça de atrito nas rodas levantadas.
+>
+> 16.5. Speed Lines
+>
+> Caso o jogo já possua linhas de velocidade, permitir uma intensificação discreta durante a manobra em velocidades elevadas.
+>
+> Não prejudicar a visibilidade da pista.
+>
+> 16.6. Radial Motion Blur
+>
+> Caso exista um efeito de desfoque de velocidade:
+>
+> * Intensificar discretamente durante manobras em alta velocidade.
+> * Preservar a região central da pista.
+> * Manter a interface legível.
+> * Evitar sobreposição excessiva de efeitos.
+>
+> Não criar um novo sistema completo de pós-processamento exclusivamente para atender à mecânica.
+>
+> 16.7. Light Trails
+>
+> Caso existam rastros luminosos nos veículos, preservar sua coerência durante a inclinação.
+>
+> Os rastros devem acompanhar visualmente a posição das lanternas.
+>
+> 16.8. Landing Impact
+>
+> Ao retornar às quatro rodas:
+>
+> * Aplicar pequena oscilação da carroceria.
+> * Produzir sensação visual de contato com o asfalto.
+> * Emitir partículas discretas quando apropriado.
+> * Transmitir sensação de peso sem prejudicar o ritmo da corrida.
+>
+> ⸻
+>
+> 17. Efeitos de câmera
+>
+> A câmera deve preservar a identidade atual do jogo.
+>
+> Os efeitos associados à manobra devem ser discretos e complementares.
+>
+> Camera Roll
+>
+> Aplicar uma pequena inclinação visual na direção da carroceria, caso seja compatível com a câmera existente.
+>
+> Condição	Inclinação sugerida
+> Condução normal	0° adicional
+> Entrada na manobra	1°
+> Inclinação estável	2°
+> Alta velocidade	3°
+> Instabilidade elevada	Até 4°
+>
+> A câmera não deve acompanhar integralmente a rotação do veículo.
+>
+> Camera Shake
+>
+> Aplicar pequenas vibrações relacionadas a:
+>
+> * Instabilidade.
+> * Atrito.
+> * Impactos.
+> * Retorno ao solo.
+>
+> Durante uma manobra estável, a vibração deve ser mínima.
+>
+> Camera Lag
+>
+> Caso seja compatível com a câmera atual, permitir um pequeno atraso visual durante a inclinação, reforçando a sensação de peso.
+>
+> Landing Camera Kick
+>
+> Aplicar um pequeno impacto visual no retorno às quatro rodas.
+>
+> Guardrails de câmera
+>
+> * Não substituir o sistema de câmera.
+> * Não alterar permanentemente o enquadramento.
+> * Não comprometer a visibilidade da pista.
+> * Não girar os elementos da interface.
+> * Não provocar vibração excessiva.
+> * Não prejudicar a percepção das curvas.
+> * Não modificar o comportamento convencional da câmera fora da manobra.
+>
+> Caso determinado efeito não seja compatível com a câmera existente, priorizar a preservação da jogabilidade.
+>
+> ⸻
+>
+> 18. Efeitos sonoros — SFX
+>
+> Quando compatíveis com o sistema de áudio existente, utilizar os seguintes efeitos:
+>
+> Efeito	Momento
+> Weight Transfer	Início da inclinação
+> Chassis Movement	Movimento da carroceria
+> Tire Squeal	Esforço lateral excessivo
+> Metal Scraping	Atrito aparente contra o asfalto
+> Spark Crackling	Emissão de faíscas
+> Wind Rush	Condução em alta velocidade
+> Landing Thump	Retorno às quatro rodas
+> Impact	Interrupção por colisão
+>
+> Regras sonoras
+>
+> * Preservar a audibilidade do motor.
+> * Preservar a trilha sonora.
+> * Evitar sons repetitivos excessivos.
+> * Evitar sons contínuos quando não houver justificativa.
+> * Ajustar a intensidade dos efeitos conforme o comportamento do veículo.
+> * Reutilizar sons existentes quando apropriado.
+> * Encerrar corretamente todos os efeitos ao finalizar a manobra.
+>
+> A identidade sonora deve ser expressiva e arcade, não necessariamente realista.
+>
+> ⸻
+>
+> 19. Compatibilidade com curvas e drift
+>
+> A fluidez das curvas é uma característica fundamental de uma jogabilidade inspirada em OutRun 2.
+>
+> A implementação deve preservar integralmente o comportamento atual das curvas e de qualquer sistema de drift existente.
+>
+> Curvas convencionais
+>
+> * Permitir condução sobre duas rodas em curvas suaves.
+> * Permitir pequenas correções de trajetória.
+> * Evitar penalidades exageradas.
+> * Aumentar discretamente a instabilidade em curvas muito agressivas.
+>
+> Drift
+>
+> Caso exista um sistema de drift:
+>
+> * Preservar seu funcionamento original.
+> * Não modificar seus parâmetros convencionais.
+> * Não substituir suas animações.
+> * Não alterar suas regras de ativação.
+>
+> Quando houver conflito entre o drift e o Two-Wheel Driving, priorizar uma transição fluida para a mecânica de condução apropriada.
+>
+> Caso seja necessário interromper o Two-Wheel Driving para executar um drift, realizar a saída rapidamente.
+>
+> Não bloquear os comandos existentes do jogador.
+>
+> Não introduzir um novo sistema de drift.
+>
+> ⸻
+>
+> 20. Aplicações estratégicas
+>
+> Narrow Gap
+>
+> Atravessar uma abertura estreita entre veículos ou obstáculos.
+>
+> Traffic Overtake
+>
+> Realizar ultrapassagens sem precisar reduzir significativamente a velocidade.
+>
+> Collision Evasion
+>
+> Evitar uma colisão quando a largura convencional do veículo impediria a passagem.
+>
+> High-Speed Maneuver
+>
+> Executar uma manobra visualmente espetacular durante uma corrida em alta velocidade.
+>
+> Precision Driving
+>
+> Utilizar a largura reduzida para navegar por situações de tráfego intenso.
+>
+> Risk and Reward
+>
+> O jogador troca uma pequena parcela de estabilidade e dirigibilidade pela capacidade de atravessar espaços estreitos.
+>
+> A manobra deve ser útil em situações específicas, sem substituir a condução convencional.
+>
+> ⸻
+>
+> 21. Feedback ao jogador
+>
+> O jogador deve compreender o estado da manobra principalmente por meio de:
+>
+> * Inclinação da carroceria.
+> * Posição das rodas.
+> * Oscilações do veículo.
+> * Faíscas.
+> * Sons.
+> * Reações da câmera.
+> * Resposta direcional.
+>
+> Caso o jogo já possua notificações de manobras, pode utilizar a mensagem:
+>
+> TWO-WHEEL DRIVING
+>
+> A notificação deve seguir o padrão visual existente.
+>
+> Não criar uma nova interface permanente.
+>
+> Não adicionar barras de equilíbrio, indicadores de recursos ou elementos que prejudiquem a visibilidade.
+>
+> ⸻
+>
+> 22. Integração com sistemas existentes
+>
+> Sistema	Comportamento esperado
+> Aceleração	Preservada, com pequena penalidade durante a manobra
+> Frenagem	Preservada, com pequena penalidade durante a manobra
+> Direção	Preservada, com pequenas limitações
+> Curvas	Compatíveis com a inclinação
+> Drift	Preservar funcionamento e evitar conflitos
+> Colisões	Respeitar regras existentes
+> Tráfego	Permitir novas possibilidades de ultrapassagem
+> Câmera	Preservar comportamento principal
+> Efeitos de velocidade	Reutilizar quando apropriado
+> Pausa	Preservar estado coerente
+> Reinício da corrida	Restaurar condição normal
+> Reposicionamento	Restaurar condição normal, quando aplicável
+>
+> Esta tabela não autoriza a criação de sistemas ausentes.
+>
+> Todas as integrações são condicionadas à existência das respectivas funcionalidades no jogo atual.
+>
+> ⸻
+>
+> 23. Casos extremos
+>
+> Validar o comportamento nas seguintes situações, quando aplicáveis:
+>
+> * Jogador solta o modificador durante a entrada.
+> * Jogador tenta ativar repetidamente a manobra.
+> * Jogador pressiona direções opostas simultaneamente.
+> * Jogador tenta trocar o lado durante a inclinação.
+> * Veículo perde velocidade.
+> * Veículo realiza uma curva fechada.
+> * Veículo colide durante a entrada.
+> * Veículo colide durante a saída.
+> * Jogador encerra a manobra em um espaço estreito.
+> * Jogador pausa durante a inclinação.
+> * Jogador reinicia a corrida durante a inclinação.
+> * Jogador mantém a manobra por um período prolongado.
+> * Jogador alterna rapidamente entre aceleração e frenagem.
+> * Jogador utiliza uma mecânica existente incompatível com a inclinação.
+>
+> Nenhuma dessas situações deve produzir estados travados, penalidades permanentes ou alterações indevidas no funcionamento convencional do veículo.
+>
+> ⸻
+>
+> 24. Anti-exploit
+>
+> Impedir que a mecânica seja utilizada para:
+>
+> * Aumentar artificialmente a velocidade máxima.
+> * Ganhar aceleração por meio de ativações repetidas.
+> * Atravessar veículos.
+> * Atravessar barreiras.
+> * Ignorar colisões.
+> * Obter impulsos artificiais.
+> * Manter a largura reduzida após finalizar a manobra.
+> * Remover penalidades convencionais de colisão.
+> * Burlar limites existentes das pistas.
+>
+> A mecânica deve oferecer vantagem legítima por meio da redução temporária da largura do veículo.
+>
+> ⸻
+>
+> 25. Critérios de aceitação
+>
+> Preservação do jogo
+>
+> * [ ]	Todas as mecânicas anteriores continuam funcionando.
+> * [ ]	Nenhuma funcionalidade inexistente foi introduzida desnecessariamente.
+> * [ ]	A identidade arcade inspirada em OutRun 2 foi preservada.
+> * [ ]	A direção convencional não foi descaracterizada.
+> * [ ]	A condução em curvas mantém sua fluidez.
+> * [ ]	O comportamento convencional dos veículos permanece inalterado fora da manobra.
+> * [ ]	Os controles existentes continuam disponíveis.
+>
+> Controles
+>
+> * [ ]	É possível ativar a manobra para ambos os lados.
+> * [ ]	O lado selecionado corresponde ao comando.
+> * [ ]	O jogador consegue dirigir enquanto mantém a inclinação.
+> * [ ]	Soltar o modificador encerra a manobra.
+> * [ ]	Não ocorrem ativações involuntárias.
+> * [ ]	A resposta dos controles é imediata.
+>
+> Gameplay
+>
+> * [ ]	A largura efetiva de colisão é reduzida.
+> * [ ]	A largura convencional é restaurada corretamente.
+> * [ ]	O veículo consegue atravessar espaços mais estreitos.
+> * [ ]	A velocidade máxima permanece inalterada.
+> * [ ]	Não ocorre desaceleração abrupta durante a entrada.
+> * [ ]	A manobra permite ultrapassagens em alta velocidade.
+> * [ ]	A dirigibilidade permanece acessível.
+> * [ ]	O jogador não precisa equilibrar manualmente o veículo.
+> * [ ]	Curvas suaves continuam possíveis.
+> * [ ]	Impactos severos podem interromper a manobra.
+> * [ ]	O uso prolongado é possível em condições adequadas.
+>
+> Apresentação visual
+>
+> * [ ]	As rodas corretas permanecem apoiadas.
+> * [ ]	A inclinação é visualmente convincente.
+> * [ ]	A entrada é suave e responsiva.
+> * [ ]	A saída possui sensação de impacto.
+> * [ ]	O veículo não parece flutuar.
+> * [ ]	Os dois lados apresentam comportamento equivalente.
+> * [ ]	Os efeitos acompanham a velocidade.
+> * [ ]	As faíscas acompanham o atrito aparente.
+> * [ ]	A câmera preserva a visibilidade da pista.
+>
+> Estabilidade e integração
+>
+> * [ ]	Nenhuma penalidade permanece após a desativação.
+> * [ ]	Não há conflitos permanentes com outras mecânicas.
+> * [ ]	A pausa não provoca inconsistências.
+> * [ ]	Reiniciar a corrida restaura o estado normal.
+> * [ ]	Colisões continuam funcionando corretamente.
+> * [ ]	Ativações repetidas não geram vantagens indevidas.
+> * [ ]	A mecânica não reduz desnecessariamente o desempenho do jogo.
+>
+> ⸻
+>
+> 26. Ordem de implementação
+>
+> Etapa 1 — Compreensão do jogo atual
+>
+> Identificar as características existentes de:
+>
+> * Controles.
+> * Movimentação.
+> * Velocidade.
+> * Curvas.
+> * Colisões.
+> * Representação dos veículos.
+> * Câmera.
+> * Efeitos audiovisuais.
+>
+> Identificar possíveis conflitos antes de introduzir a funcionalidade.
+>
+> Etapa 2 — Mecânica fundamental
+>
+> * Ativação.
+> * Seleção do lado.
+> * Inclinação.
+> * Manutenção.
+> * Desativação.
+> * Retorno à posição normal.
+>
+> Etapa 3 — Comportamento de gameplay
+>
+> * Redução da largura de colisão.
+> * Pequenas penalidades de dirigibilidade.
+> * Preservação da velocidade.
+> * Equilíbrio assistido.
+> * Resposta a impactos.
+>
+> Etapa 4 — Integração
+>
+> * Controles existentes.
+> * Curvas.
+> * Colisões.
+> * Tráfego.
+> * Câmera.
+> * Demais mecânicas presentes no jogo.
+>
+> Etapa 5 — Apresentação audiovisual
+>
+> * Inclinação expressiva.
+> * Faíscas.
+> * Rastros luminosos.
+> * Pequenas oscilações.
+> * Feedback de câmera.
+> * Efeitos sonoros.
+> * Impacto de retorno ao solo.
+>
+> Etapa 6 — Balanceamento e validação
+>
+> * Ajustar os parâmetros.
+> * Validar os casos extremos.
+> * Corrigir exploits.
+> * Validar a preservação das mecânicas existentes.
+> * Validar a fluidez da jogabilidade arcade.
+> * Executar os critérios de aceitação.
+>
+> ⸻
+>
+> 27. Resultado esperado
+>
+> O Two-Wheel Driving deve parecer uma funcionalidade natural do jogo, como se sempre tivesse feito parte da experiência original.
+>
+> O jogador deve conseguir inclinar o veículo rapidamente, atravessar espaços estreitos, ultrapassar o tráfego e retornar às quatro rodas sem interromper o fluxo da corrida.
+>
+> A mecânica deve ser:
+>
+> * Fácil de aprender.
+> * Satisfatória de executar.
+> * Visualmente espetacular.
+> * Responsiva.
+> * Útil em alta velocidade.
+> * Estratégica sem ser excessivamente complexa.
+> * Compatível com todas as mecânicas existentes.
+>
+> A referência de Midnight Club 3 deve definir a natureza da manobra, enquanto OutRun 2 deve definir a maneira como ela é sentida durante a corrida.
+>
+> Em caso de conflito entre realismo físico e diversão arcade, priorizar a diversão arcade.
+>
+> Em caso de conflito entre a nova funcionalidade e uma mecânica existente, priorizar a preservação da mecânica existente.
+>
+> Não descaracterizar o jogo para implementar a funcionalidade. Adaptar a funcionalidade ao jogo.
+>
+> Balanceamento revisado para OutRun 2
+>
+> Reduzi as penalidades em relação à especificação anterior, justamente para preservar a fluidez característica desse estilo de corrida.
+>
+> Tempo de ativação
+>
+> 250 ms
+>
+> Inclinação máxima
+>
+> 45°
+>
+> Normal
+>
+> Two-Wheel
+>
+> Velocidade máxima
+>
+> 100%
+>
+> Aceleração
+>
+> 95%
+>
+> Frenagem
+>
+> 90%
+>
+> Esterçamento
+>
+> 85%
+>
+> Aderência lateral
+>
+> 85%
+>
+> Largura de colisão
+>
+> 70%
+>
+> Parâmetros iniciais sugeridos, sujeitos ao balanceamento com a jogabilidade atual.
+>
+> A filosofia que eu adotaria para seu jogo é Arcade Handling, Cinematic Physics: controles simples e responsivos, acompanhados de comportamentos visuais exagerados que transmitem peso, perigo e velocidade sem exigir do jogador a complexidade de um simulador.
+
+**Critérios de aceite:**
+- [ ] Criar um repositório git do jogo e versionar o estado atual antes da feature (sem versionar depois).
+- [ ] Two-Wheel Driving conforme a spec do usuário: Shift (teclado) ou LB/L1 + direção para inclinar; o lado trava; soltar encerra; sem barra, sem limite de tempo, sem nitro.
+- [ ] Estados NORMAL/ENTERING/ACTIVE/UNSTABLE/EXITING/FAILED; entrada 250 ms, saída 200 ms, ângulo 35–45°; mínimo 60 km/h, desliga abaixo de 40 km/h.
+- [ ] Largura de colisão 70% (progressiva), aceleração 95%, frenagem 90%, esterço 85%, aderência lateral 85%, velocidade máxima 100%.
+- [ ] Impacto leve oscila, moderado desestabiliza, severo derruba (FAILED → 400 ms) com as consequências existentes.
+- [ ] VFX: body roll com rodas certas no chão, faíscas e rastros, fumaça só nas rodas apoiadas, pouso com tranco; câmera com roll ≤ 4°, shake mínimo e kick no pouso.
+- [ ] SFX: transferência de peso, raspado metálico, faíscas, pouso, impacto; aviso "TWO-WHEEL DRIVING" no padrão das mensagens existentes.
+- [ ] Pausa, reinício e respawn restauram o estado normal; drift tem prioridade (sai rápido do two-wheel); sem exploits de velocidade.

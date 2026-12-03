@@ -1,0 +1,355 @@
+/**
+ * Post-processing for the arcade cel look (high quality only; the light mode renders directly):
+ *   scene → ink outline (depth Laplacian) → sun glare (god rays + lens flare ghosts + anamorphic streak)
+ *         → bloom → speed blur (radial, edges only) + dynamic fisheye (barrel, by speed) → output (tone mapping, sRGB)
+ * Built on three's EffectComposer, no extra dependency.
+ */
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+
+export const POST = {
+  ink: { strength: 0.85, low: 0.012, high: 0.03, fadeStart: 90, fadeEnd: 260, color: new THREE.Color('#14102a') },
+  bloom: { strength: 0.35, radius: 0.35, threshold: 1.3 },
+  glare: { rays: 0.3, flare: 0.22, streak: 0.14, color: new THREE.Color('#ffe2a8') },
+  /** Radial speed blur: starts at this km/h, full at `full`. */
+  speedBlur: { start: 190, full: 330, amount: 0.028 },
+  /**
+   * Dynamic fisheye: barrel distortion that grows with speed (0 below `start`, `amount` at `full`). The corners
+   * stay pinned, so the frame never shows a border; the HUD is DOM and is not distorted.
+   */
+  fisheye: { start: 120, full: 340, amount: 0.11 },
+};
+
+const VERTEX = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+const InkShader = {
+  name: 'InkOutline',
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    tDepth: { value: null as THREE.Texture | null },
+    uTexel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
+    cameraNear: { value: 0.1 },
+    cameraFar: { value: 1000 },
+    uStrength: { value: POST.ink.strength },
+    uLow: { value: POST.ink.low },
+    uHigh: { value: POST.ink.high },
+    uFade: { value: new THREE.Vector2(POST.ink.fadeStart, POST.ink.fadeEnd) },
+    uInk: { value: POST.ink.color },
+  },
+  vertexShader: VERTEX,
+  fragmentShader: /* glsl */`
+    #include <packing>
+    uniform sampler2D tDiffuse;
+    uniform sampler2D tDepth;
+    uniform vec2 uTexel;
+    uniform float cameraNear;
+    uniform float cameraFar;
+    uniform float uStrength;
+    uniform float uLow;
+    uniform float uHigh;
+    uniform vec2 uFade;
+    uniform vec3 uInk;
+    varying vec2 vUv;
+    float viewDepth(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar); }
+    void main() {
+      vec4 color = texture2D(tDiffuse, vUv);
+      float d = viewDepth(vUv);
+      float l = viewDepth(vUv - vec2(uTexel.x, 0.0));
+      float r = viewDepth(vUv + vec2(uTexel.x, 0.0));
+      float u = viewDepth(vUv + vec2(0.0, uTexel.y));
+      float b = viewDepth(vUv - vec2(0.0, uTexel.y));
+      // Laplacian of view depth, relative to depth: flat surfaces (even grazing road) stay clean, silhouettes ink.
+      float near = min(min(min(l, r), min(u, b)), d);
+      float lap = abs(l + r + u + b - 4.0 * d) / max(near, 0.3);
+      float ink = smoothstep(uLow, uHigh, lap) * (1.0 - smoothstep(uFade.x, uFade.y, near));
+      color.rgb = mix(color.rgb, uInk, ink * uStrength);
+      gl_FragColor = color;
+    }`,
+};
+
+const GlareShader = {
+  name: 'SunGlare',
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    tDepth: { value: null as THREE.Texture | null },
+    cameraNear: { value: 0.1 },
+    cameraFar: { value: 1000 },
+    uSun: { value: new THREE.Vector2(0.5, 0.5) },
+    uOnScreen: { value: 0 },
+    uAspect: { value: 16 / 9 },
+    uRays: { value: POST.glare.rays },
+    uFlare: { value: POST.glare.flare },
+    uStreak: { value: POST.glare.streak },
+    uColor: { value: POST.glare.color },
+  },
+  vertexShader: VERTEX,
+  fragmentShader: /* glsl */`
+    #include <packing>
+    uniform sampler2D tDiffuse;
+    uniform sampler2D tDepth;
+    uniform float cameraNear;
+    uniform float cameraFar;
+    uniform vec2 uSun;
+    uniform float uOnScreen;
+    uniform float uAspect;
+    uniform float uRays;
+    uniform float uFlare;
+    uniform float uStreak;
+    uniform vec3 uColor;
+    varying vec2 vUv;
+    float sky(vec2 uv) {
+      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return 0.0;
+      float z = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar);
+      return smoothstep(3000.0, 9000.0, z);
+    }
+    void main() {
+      vec4 color = texture2D(tDiffuse, vUv);
+      if (uOnScreen <= 0.001) { gl_FragColor = color; return; }
+      vec2 aspect = vec2(uAspect, 1.0);
+      // Visibility of the sun disc (is it behind the cliffs / a palm?).
+      float visible = 0.0;
+      for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) visible += sky(uSun + vec2(float(x), float(y)) * 0.006);
+      visible = visible / 25.0 * uOnScreen;
+      // God rays: march toward the sun through the sky mask.
+      vec2 delta = (vUv - uSun) / 28.0 * 0.85;
+      vec2 coord = vUv;
+      float decay = 1.0;
+      float rays = 0.0;
+      for (int i = 0; i < 28; i++) {
+        coord -= delta;
+        float glow = 1.0 - smoothstep(0.0, 0.45, length((coord - uSun) * aspect));
+        rays += sky(coord) * glow * decay;
+        decay *= 0.94;
+      }
+      rays = rays / 28.0 * uRays * uOnScreen;
+      // Lens flare ghosts on the sun → centre axis, a halo and an anamorphic streak through the sun.
+      vec2 axis = vec2(0.5) - uSun;
+      float flare = 0.0;
+      vec3 tint = vec3(0.0);
+      for (int i = 0; i < 5; i++) {
+        float k = 0.35 + float(i) * 0.42;
+        vec2 ghost = uSun + axis * k * 1.6;
+        float radius = 0.025 + 0.018 * float(i % 3);
+        float dist = length((vUv - ghost) * aspect);
+        float ring = smoothstep(radius, radius * 0.6, dist);
+        vec3 hue = 0.5 + 0.5 * cos(6.2831 * (float(i) * 0.19 + vec3(0.0, 0.33, 0.67)));
+        tint += hue * ring * (0.22 - float(i) * 0.03);
+      }
+      float halo = smoothstep(0.32, 0.28, length((vUv - (uSun + axis * 0.9)) * aspect)) * smoothstep(0.26, 0.29, length((vUv - (uSun + axis * 0.9)) * aspect));
+      float streak = exp(-abs(vUv.y - uSun.y) * 140.0) * (1.0 - smoothstep(0.0, 0.6, abs(vUv.x - uSun.x)));
+      float core = exp(-length((vUv - uSun) * aspect) * 18.0);
+      color.rgb += uColor * (rays + core * 0.6 * visible);
+      color.rgb += (tint + vec3(halo * 0.08)) * uFlare * visible;
+      color.rgb += uColor * streak * uStreak * visible;
+      gl_FragColor = color;
+    }`,
+};
+
+const SpeedBlurShader = {
+  name: 'SpeedBlur',
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    uAmount: { value: 0 },
+    uFisheye: { value: 0 },
+    uCenter: { value: new THREE.Vector2(0.5, 0.45) },
+    uAspect: { value: 16 / 9 },
+  },
+  vertexShader: VERTEX,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse;
+    uniform float uAmount;
+    uniform float uFisheye;
+    uniform vec2 uCenter;
+    uniform float uAspect;
+    varying vec2 vUv;
+    void main() {
+      // Barrel distortion normalised to the corner: the centre swells, the edges bow, the corners stay put.
+      vec2 uv = vUv;
+      if (uFisheye > 0.0005) {
+        vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+        float corner = 0.25 * (uAspect * uAspect + 1.0);
+        p *= (1.0 + uFisheye * dot(p, p)) / (1.0 + uFisheye * corner);
+        uv = p / vec2(uAspect, 1.0) + 0.5;
+      }
+      vec2 dir = uv - uCenter;
+      float mask = smoothstep(0.22, 0.7, length(dir * vec2(uAspect, 1.0)));
+      float amount = uAmount * mask;
+      if (amount < 0.0005) { gl_FragColor = texture2D(tDiffuse, uv); return; }
+      vec4 sum = vec4(0.0);
+      for (int i = 0; i < 8; i++) sum += texture2D(tDiffuse, uv - dir * amount * float(i) / 7.0);
+      gl_FragColor = sum / 8.0;
+    }`,
+};
+
+/**
+ * Sun occlusion probe: the share of a small disc around the sun that sees the sky (scene depth), written to a
+ * 1×1 target and read back asynchronously. The lens flare overlay (render/sunFlare.ts) fades with it.
+ */
+const SunProbeShader = {
+  uniforms: {
+    tDepth: { value: null as THREE.Texture | null },
+    uSun: { value: new THREE.Vector2(0.5, 0.5) },
+    uRadius: { value: new THREE.Vector2(0.01, 0.018) },
+    cameraNear: { value: 0.1 },
+    cameraFar: { value: 1000 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+  `,
+  fragmentShader: /* glsl */ `
+    #include <packing>
+    uniform sampler2D tDepth;
+    uniform vec2 uSun;
+    uniform vec2 uRadius;
+    uniform float cameraNear;
+    uniform float cameraFar;
+    void main() {
+      float visible = 0.0;
+      for (int x = -3; x <= 3; x++) for (int y = -3; y <= 3; y++) {
+        vec2 uv = uSun + vec2(float(x), float(y)) / 3.0 * uRadius;
+        float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+        float z = -perspectiveDepthToViewZ(texture2D(tDepth, clamp(uv, 0.0, 1.0)).x, cameraNear, cameraFar);
+        visible += inside * smoothstep(3000.0, 9000.0, z);
+      }
+      gl_FragColor = vec4(vec3(visible / 49.0), 1.0);
+    }
+  `,
+};
+
+export interface PostFrame {
+  speedKmh: number;
+  /** World direction toward the sun disc (the moon at night). */
+  sunDirection: THREE.Vector3;
+  /** Glare scale (1 = POST.glare), tint, and bloom for the time of day. */
+  glare?: number;
+  glareColor?: THREE.Color;
+  bloomStrength?: number;
+  bloomThreshold?: number;
+  /** Scale of the speed fisheye (1 on the chase cameras, less from the bumper; speedKmh is 0 in menus). */
+  fisheye?: number;
+}
+
+export interface PostPipeline {
+  render(frame: PostFrame): void;
+  /** 0..1: how much of the sun disc is unoccluded (read back a frame or two late; 0 when off screen). */
+  readonly sunVisibility: number;
+  setSize(width: number, height: number, pixelRatio: number): void;
+  dispose(): void;
+}
+
+export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): PostPipeline {
+  const size = renderer.getSize(new THREE.Vector2());
+  const ratio = renderer.getPixelRatio();
+  // The scene renders into its own multisampled target with a depth texture; the composer chain starts from
+  // it (its own buffers have no depth, so the depth texture is never attached while it is sampled).
+  const sceneTarget = new THREE.WebGLRenderTarget(size.x * ratio, size.y * ratio, {
+    type: THREE.HalfFloatType,
+    samples: 4,
+    depthTexture: new THREE.DepthTexture(size.x * ratio, size.y * ratio, THREE.UnsignedIntType),
+  });
+  const chainTarget = new THREE.WebGLRenderTarget(size.x * ratio, size.y * ratio, { type: THREE.HalfFloatType, depthBuffer: false });
+  const composer = new EffectComposer(renderer, chainTarget);
+  // textureID 'tSource' does not exist: the ink pass reads the scene target set below, not the read buffer.
+  const ink = new ShaderPass(InkShader, 'tSource');
+  ink.uniforms.tDiffuse.value = sceneTarget.texture;
+  ink.uniforms.tDepth.value = sceneTarget.depthTexture;
+  const glare = new ShaderPass(GlareShader);
+  glare.uniforms.tDepth.value = sceneTarget.depthTexture;
+  const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), POST.bloom.strength, POST.bloom.radius, POST.bloom.threshold);
+  const speed = new ShaderPass(SpeedBlurShader);
+  composer.addPass(ink);
+  composer.addPass(glare);
+  composer.addPass(bloom);
+  composer.addPass(speed);
+  composer.addPass(new OutputPass());
+  const sunPoint = new THREE.Vector3();
+  const toSun = new THREE.Vector3();
+  const forward = new THREE.Vector3();
+  const probeTarget = new THREE.WebGLRenderTarget(1, 1, { type: THREE.UnsignedByteType, depthBuffer: false });
+  const probeMaterial = new THREE.ShaderMaterial({ ...SunProbeShader, uniforms: THREE.UniformsUtils.clone(SunProbeShader.uniforms), depthTest: false, depthWrite: false });
+  probeMaterial.uniforms.tDepth.value = sceneTarget.depthTexture;
+  const probeQuad = new FullScreenQuad(probeMaterial);
+  const probePixel = new Uint8Array(4);
+  let probePending = false;
+  let probeFrame = 0;
+  let sunVisibility = 0;
+
+  /** Every third frame while the sun is on screen: occlusion around it, read back without stalling. */
+  function probeSun(onScreen: boolean): void {
+    if (!onScreen) { sunVisibility = 0; return; }
+    if (probePending || (probeFrame++ % 3) !== 0) return;
+    probeMaterial.uniforms.uSun.value.copy(glare.uniforms.uSun.value);
+    probeMaterial.uniforms.uRadius.value.set(0.012 / camera.aspect, 0.012);
+    probeMaterial.uniforms.cameraNear.value = camera.near;
+    probeMaterial.uniforms.cameraFar.value = camera.far;
+    renderer.setRenderTarget(probeTarget);
+    probeQuad.render(renderer);
+    renderer.setRenderTarget(null);
+    probePending = true;
+    renderer.readRenderTargetPixelsAsync(probeTarget, 0, 0, 1, 1, probePixel)
+      .then(() => { sunVisibility = probePixel[0] / 255; })
+      .catch(() => { sunVisibility = 0; })
+      .finally(() => { probePending = false; });
+    // three leaves its pixel-pack buffer bound while the read is in flight, which breaks any synchronous
+    // readPixels in the meantime (the car thumbnails came out blank). It binds it again itself to collect the data.
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  }
+
+  return {
+    get sunVisibility() { return sunVisibility; },
+    render(frame) {
+      for (const pass of [ink, glare]) {
+        pass.uniforms.cameraNear.value = camera.near;
+        pass.uniforms.cameraFar.value = camera.far;
+      }
+      const scale = Math.max(1, sceneTarget.height / 720);
+      ink.uniforms.uTexel.value.set(scale / sceneTarget.width, scale / sceneTarget.height);
+      // Sun on screen?
+      camera.getWorldDirection(forward);
+      toSun.copy(frame.sunDirection).normalize();
+      const facing = forward.dot(toSun);
+      sunPoint.copy(camera.position).addScaledVector(toSun, 1000).project(camera);
+      const inside = Math.abs(sunPoint.x) < 1.25 && Math.abs(sunPoint.y) < 1.25 && facing > 0;
+      glare.uniforms.uSun.value.set(sunPoint.x * 0.5 + 0.5, sunPoint.y * 0.5 + 0.5);
+      glare.uniforms.uOnScreen.value = inside ? THREE.MathUtils.smoothstep(facing, 0.35, 0.8) * (1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(sunPoint.x), Math.abs(sunPoint.y)), 0.9, 1.25)) : 0;
+      glare.uniforms.uAspect.value = camera.aspect;
+      const glareScale = frame.glare ?? 1;
+      glare.uniforms.uRays.value = POST.glare.rays * glareScale;
+      glare.uniforms.uFlare.value = POST.glare.flare * glareScale;
+      glare.uniforms.uStreak.value = POST.glare.streak * glareScale;
+      glare.uniforms.uColor.value.copy(frame.glareColor ?? POST.glare.color);
+      if (glareScale <= 0.001) glare.uniforms.uOnScreen.value = 0;
+      bloom.strength = frame.bloomStrength ?? POST.bloom.strength;
+      bloom.threshold = frame.bloomThreshold ?? POST.bloom.threshold;
+      speed.uniforms.uAspect.value = camera.aspect;
+      speed.uniforms.uAmount.value = POST.speedBlur.amount * THREE.MathUtils.smoothstep(frame.speedKmh, POST.speedBlur.start, POST.speedBlur.full);
+      speed.uniforms.uFisheye.value = POST.fisheye.amount * THREE.MathUtils.smoothstep(frame.speedKmh, POST.fisheye.start, POST.fisheye.full) * (frame.fisheye ?? 1);
+      renderer.setRenderTarget(sceneTarget);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      probeSun(inside && glare.uniforms.uOnScreen.value > 0.001);
+      composer.render();
+    },
+    setSize(width, height, pixelRatio) {
+      sceneTarget.setSize(Math.round(width * pixelRatio), Math.round(height * pixelRatio));
+      composer.setPixelRatio(pixelRatio);
+      composer.setSize(width, height);
+      bloom.resolution.set(width, height);
+    },
+    dispose() {
+      composer.dispose();
+      probeQuad.dispose();
+      probeMaterial.dispose();
+      probeTarget.dispose();
+      sceneTarget.dispose();
+      chainTarget.dispose();
+      bloom.dispose();
+    },
+  };
+}

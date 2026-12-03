@@ -1,0 +1,15 @@
+Police Thunderbolt '96
+Files downloaded: https://raw.githubusercontent.com/CCavins/Racetrack_maker/HEAD/public/assets/vehicles/thunderbolt.glb (that project's copy, compressed with Draco + WebP, shapes unchanged) with its SKETCHFAB_ATTRIBUTION.txt; kept unchanged as police-thunderbolt.glb
+Downloaded and prepared: 2026-12-03
+
+Entry in the SKETCHFAB_ATTRIBUTION.txt shipped with the file (verbatim; "CC Attribution" is Sketchfab's name for CC BY 4.0):
+5. Thunderbolt '96 Interceptor - Low poly model
+   Author: Daniel Zhabotinsky
+   URL: https://sketchfab.com/3d-models/thunderbolt-96-interceptor-low-poly-model-caf7ea9fdf90462cbdc2b0edf872ead8
+   License: CC Attribution
+   Local id: thunderbolt
+
+Models were compressed (Draco + WebP) for web delivery; originals remain © their authors under the licenses above.
+
+Game changes: PBR metal/roughness and occlusion maps removed, meshes joined and simplified (player model up to ~70k triangles, traffic/preview LOD ~9-26k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized and converted to WebP, Draco compression, scaled to the real car length and turned nose to +Z. Turned -90 degrees (the source lay along X). Paint kept as in the texture. 1024 px textures.
+Generic livery, no real police agency; Thunderbolt is the author's fictional name.
