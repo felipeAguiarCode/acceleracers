@@ -74,8 +74,13 @@ export const HYPE_LINES = [
     'COUNTER-STEER CHAMP!', "THAT'S A PHOTO!", 'SHOWTIME!', 'HANDS OF A SURGEON!', 'MIAMI NIGHTS!', 'BIG ANGLE ENERGY!'],
   ['MAN, THIS IS INSANE!', 'I FEEL THE NEED... FOR SPEED!', 'UNSTOPPABLE!', 'YOU ARE A LEGEND!', 'BOW DOWN TO THE KING!', 'ON FIRE!', 'ABSOLUTELY UNREAL!', 'NOBODY DRIFTS LIKE YOU!',
     'GODLIKE!', 'OUT OF THIS WORLD!', 'TOUGE LEGEND!', 'SIDEWAYS SUPREME!', 'THE NIGHT IS YOURS!', 'PURE ADRENALINE!', "CAN'T BE STOPPED!",
-    'MAXIMUM ATTACK!', 'HALL OF FAME!', 'THE ROAD BOWS TO YOU!', 'RIVALS IN THE MIRROR!', 'PERFECTION!'],
+    'MAXIMUM ATTACK!', 'HALL OF FAME!', 'THE ROAD BOWS TO YOU!', 'RIVALS IN THE MIRROR!', 'PERFECTION!',
+    // R354: the player's own line; also given for sure on the first epic drift of a race (HYPE.kingAt).
+    'YOU ARE THE DRIFT KING!'],
 ] as const;
+
+/** R354: the player's line, a hype line of the skill chain box (R353 had it among the side drift calls). */
+export const HYPE_KING = 'YOU ARE THE DRIFT KING!';
 
 export const HYPE = {
   /** Minimum seconds between two hype lines. */
@@ -84,6 +89,11 @@ export const HYPE = {
   every: 12,
   /** Skill-count milestones (every N skills). */
   skillsMilestone: 8,
+  /**
+   * R354: the first drift of a race that lasts this long (the top drift multiplier, ×5 from 10 s in src/game.ts)
+   * gets YOU ARE THE DRIFT KING! right away, without waiting for the gap after the last line.
+   */
+  kingAt: 10,
 } as const;
 
 export const STYLE_RANKS = [
@@ -167,8 +177,9 @@ export interface SkillChain {
   driftTier: number;
   recent: RecentSkill[];
   counts: Partial<Record<SkillId, number>>;
-  /** Hype lines: cooldown, time since the last one, how many shown (rotation). */
-  hype: { cooldown: number; since: number; count: number; last: string };
+  /** Hype lines: cooldown, time since the last one, how many shown (rotation); `crowned`: R354, the race's first
+   *  epic drift already got YOU ARE THE DRIFT KING!. */
+  hype: { cooldown: number; since: number; count: number; last: string; crowned: boolean };
   categories: Set<SkillCategory>;
   history: SkillId[];
   style: number;
@@ -198,7 +209,7 @@ function newDrift(active: boolean, start = 0): DriftTrack {
 export function createSkillChain(): SkillChain {
   return {
     active: false, skills: 0, skillPoints: 0, driftPoints: 0, multiplier: 1, idle: 0, chainTime: 0, driftTier: 0,
-    recent: [], counts: {}, hype: { cooldown: 0, since: 0, count: 0, last: '' }, categories: new Set(), history: [], style: 0, rank: -1, bestRank: -1, styleIdle: 0, bestChain: 0,
+    recent: [], counts: {}, hype: { cooldown: 0, since: 0, count: 0, last: '', crowned: false }, categories: new Set(), history: [], style: 0, rank: -1, bestRank: -1, styleIdle: 0, bestChain: 0,
     drift: newDrift(false),
     traffic: { passed: [], closePasses: [], passStreak: 0, wrongWay: 0 },
     draft: createDraftRun(),
@@ -267,6 +278,19 @@ function hype(chain: SkillChain, out: SkillEvent[], force = false): void {
   chain.hype.cooldown = HYPE.gap;
   chain.hype.since = 0;
   out.push({ type: 'hype', text, level });
+}
+
+/**
+ * R354: the first drift of a race that reaches the top multiplier gets the player's line in the skill chain box,
+ * for sure and right away (only a line already on its way stays ahead of it, in the HUD's queue).
+ */
+function crown(chain: SkillChain, out: SkillEvent[]): void {
+  chain.hype.crowned = true;
+  chain.hype.count += 1;
+  chain.hype.last = HYPE_KING;
+  chain.hype.cooldown = HYPE.gap;
+  chain.hype.since = 0;
+  out.push({ type: 'hype', text: HYPE_KING, level: 2 });
 }
 
 function award(chain: SkillChain, id: SkillId, out: SkillEvent[], points: number = SKILLS[id].points): void {
@@ -348,6 +372,9 @@ export function stepSkills(chain: SkillChain, state: GameState, traffic: Traffic
     const beta = Math.abs(state.slip);
     drift.maxBeta = Math.max(drift.maxBeta, beta);
     const once = (id: SkillId, condition: boolean) => { if (condition && !drift.awarded.has(id)) { drift.awarded.add(id); award(chain, id, out); } };
+    // R354: before the feats of this step, so a milestone's or a rank's line (which come with the MARATHON DRIFT at
+    // 10 s) does not go ahead of it in the HUD's queue: its gap holds them back.
+    if (!chain.hype.crowned && chain.active && state.driftTime >= HYPE.kingAt) crown(chain, out);
     while (chain.driftTier < CHAIN.driftTiers.length && state.comboScore >= CHAIN.driftTiers[chain.driftTier].at) {
       award(chain, CHAIN.driftTiers[chain.driftTier].id, out);
       chain.driftTier += 1;

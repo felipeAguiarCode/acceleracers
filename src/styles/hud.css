@@ -682,6 +682,28 @@ body.hud-lite #hud :is(.rh-tach, .rh-revs)::before { background: rgba(6, 10, 18,
 }
 .rh-call[data-tone='red'] .rh-call-burst::before { background: linear-gradient(90deg, transparent, rgba(255, 60, 40, .3) 30%, rgba(255, 190, 170, .55) 50%, rgba(255, 60, 40, .3) 70%, transparent); }
 .rh-call[data-tone='red'] small { color: #fff; background: linear-gradient(180deg, #ff4a3a, #a8000c); }
+/* The king's chrome (R353): the line of the drift that reaches ×5 (LET'S GO! since R354…). Platinum into gold
+   into a royal magenta, a violet outline with a gold rim, a gold-and-violet streak and a royal tab; bigger, and it
+   stays 2 s (the size shrinks in src/ui/driftCall.ts when a long line would not fit its side). */
+.rh-call.king b { font-size: clamp(38px, 5.4vw, 78px); letter-spacing: .03em; }
+.rh-call[data-tone='king'] b {
+  background-image: linear-gradient(180deg, #ffffff 0%, #fff3c4 24%, #ffd23a 42%, #ff9a1a 50%, #ff2f8e 54%, #ffb3dc 72%, #fff7e0 100%);
+  filter: drop-shadow(2px 0 0 #2a0638) drop-shadow(-2px 0 0 #2a0638) drop-shadow(0 2px 0 #2a0638) drop-shadow(0 -2px 0 #2a0638)
+    drop-shadow(0 0 1px #ffd23a) drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 22px rgba(255, 70, 190, .6));
+}
+.rh-call[data-tone='king'] .rh-call-burst::before {
+  background: linear-gradient(90deg, transparent, rgba(160, 60, 255, .34) 22%, rgba(255, 214, 80, .62) 50%, rgba(255, 60, 170, .34) 78%, transparent);
+  height: 54%;
+  top: 18%;
+}
+.rh-call[data-tone='king'] small {
+  color: #ffe9a8;
+  letter-spacing: .26em;
+  background: linear-gradient(180deg, #7a1fd0, #3b0a78);
+  box-shadow: 0 0 0 2px #ffcf3a, 0 3px 0 rgba(0, 0, 0, .55);
+}
+.rh-call.king.on { animation-duration: 2s; }
+.rh-call.king.on .rh-call-burst::before { animation-duration: 2s; }
 /* The duel's calls (R216, R256): the same words, motion, slant and places as the drift calls (the sides, at 52%);
    the player's on the left, the rival's on the right, the shared ones on either side in turn. placeDuelCall keeps
    them off the right while the rival's phone is up and off a side a drift word holds; with both taken, the duel

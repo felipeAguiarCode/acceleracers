@@ -61,7 +61,7 @@ node development/specs/specs.mjs pending          # deve mostrar só o que de fa
 - **Arquivos do scratchpad** com o caminho absoluto completo.
 - **Sem perguntas e sem oferecer próximos passos** no final.
 - **Algo não verificado ou que falhou:** diga claramente, com o motivo.
-- **Não faça commit.** Existe uma pasta `.git`, mas o usuário não pediu commits.
+- **Não faça commit sem pedido.** O repositório tem remoto privado no GitHub (`origin`, felipeAguiarCode/rosso-coast). A `main` é a única fonte de verdade (R356). Quando o usuário pedir commit: commit de tudo numa branch de trabalho (sem `.env` nem `.claude/settings.local.json`), merge na `main`, push da `main` e remoção da branch mesclada, local e no GitHub. A aprovação de um commit não vale para o trabalho seguinte.
 
 ## Lições dos pedidos anteriores
 

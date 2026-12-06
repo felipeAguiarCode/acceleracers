@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, type GameEvent } from '../src/game';
 import type { TrafficCar, TrafficState } from '../src/traffic';
 import { COURSES, DEFAULT_COURSE } from '../src/courses';
-import { CHAIN, HYPE, HYPE_LINES, STYLE_RANKS, chainTimeLeft, createSkillChain, stepSkills, styleRankOf, type SkillEvent } from '../src/skills';
+import { CHAIN, HYPE, HYPE_KING, HYPE_LINES, STYLE_RANKS, chainTimeLeft, createSkillChain, stepSkills, styleRankOf, type SkillEvent } from '../src/skills';
 
 const STEP = 1 / 120;
 
@@ -204,4 +204,100 @@ test('drift techniques: feint, manji swing, bullet entry, angle king and clean e
   awarded.push(...names(stepSkills(chain, state, null, [{ type: 'drift-bank', value: 900 }], STEP)));
   for (const id of ['bulletEntry', 'feint', 'manji', 'angleKing', 'cleanExit']) assert.ok(awarded.includes(id), `${id} in ${awarded.join(', ')}`);
   assert.equal(awarded.filter(id => id === 'feint').length, 1, 'one feint per drift');
+});
+
+/** R354: a race of drifts of these lengths (s), with a 3 s straight between them; the hype lines and when they came. */
+function driftRace(lengths: number[], chain = createSkillChain()) {
+  const state = race();
+  const lines: { text: string; level: number; at: number; driftTime: number }[] = [];
+  let clock = 0;
+  const run = (events: GameEvent[]) => {
+    for (const event of stepSkills(chain, state, null, events, STEP)) {
+      if (event.type === 'hype') lines.push({ text: event.text, level: event.level, at: clock, driftTime: state.drifting ? state.driftTime : 0 });
+    }
+  };
+  for (const length of lengths) {
+    state.drifting = true;
+    state.driftEntryKind = 'brake';
+    state.slip = 0.6;
+    state.driftTime = 0;
+    run([{ type: 'drift-start' }]);
+    for (let t = 0; t < length; t += STEP) {
+      clock += STEP;
+      state.driftTime += STEP;
+      state.comboScore = Math.round(state.driftTime * 300);
+      run([]);
+    }
+    state.drifting = false;
+    run([{ type: 'drift-bank', value: state.comboScore }]);
+    for (let t = 0; t < 3; t += STEP) { clock += STEP; run([]); }
+  }
+  return { lines, chain };
+}
+
+test('R354: YOU ARE THE DRIFT KING! is a hype line of the skill chain box, among the biggest ones', () => {
+  assert.equal(HYPE_KING, 'YOU ARE THE DRIFT KING!');
+  assert.ok((HYPE_LINES[2] as readonly string[]).includes(HYPE_KING));
+  assert.ok(!(HYPE_LINES[0] as readonly string[]).includes(HYPE_KING) && !(HYPE_LINES[1] as readonly string[]).includes(HYPE_KING));
+  assert.equal(HYPE.kingAt, 10);
+  // Not longer than the longest line the box already showed (I FEEL THE NEED... FOR SPEED!).
+  assert.ok(HYPE_KING.length <= Math.max(...HYPE_LINES.flat().filter(line => line !== HYPE_KING).map(line => line.length)));
+});
+
+test('R354: the first drift of a race that reaches 10 s gets YOU ARE THE DRIFT KING! in the box, right away, once', () => {
+  // Short of 10 s: never forced (the rotation of the top ranks may still pick it, as any other big line).
+  assert.equal(driftRace([9.5, 8, 9.9]).chain.hype.crowned, false);
+  const { lines, chain } = driftRace([6, 12, 11, 13]);
+  const kings = lines.filter(line => line.text === HYPE_KING);
+  assert.ok(kings.length >= 1, 'no drift king line');
+  // The first: during the second drift (the first one past 10 s), at 10 s, in the biggest style.
+  assert.ok(Math.abs(kings[0].driftTime - HYPE.kingAt) < 2 * STEP, `at ${kings[0].driftTime.toFixed(3)} s of drift`);
+  assert.equal(kings[0].level, 2);
+  assert.equal(chain.hype.crowned, true);
+  // Only once forced: the later 10 s drifts do not get it again at 10 s.
+  assert.ok(!kings.slice(1).some(line => Math.abs(line.driftTime - HYPE.kingAt) < 2 * STEP), 'forced twice in a race');
+  // Never the same line twice in a row in the box.
+  for (let i = 1; i < lines.length; i++) assert.notEqual(lines[i].text, lines[i - 1].text);
+});
+
+test('R354: it comes even right after another hype line, and a new race crowns again', () => {
+  const chain = createSkillChain();
+  const state = race();
+  state.drifting = true;
+  state.driftEntryKind = 'brake';
+  state.slip = 0.6;
+  state.driftTime = 0;
+  stepSkills(chain, state, null, [{ type: 'drift-start' }], STEP);
+  // A hype line just went out: its gap is still running.
+  chain.hype.cooldown = HYPE.gap;
+  chain.hype.last = 'GODLIKE!';
+  state.driftTime = HYPE.kingAt;
+  const events = stepSkills(chain, state, null, [], STEP);
+  assert.ok(events.some(event => event.type === 'hype' && event.text === HYPE_KING), 'held back by the gap');
+  assert.ok(chain.hype.cooldown >= HYPE.gap - 1e-9, 'the gap starts again after it');
+  // A new race (main.ts makes a new chain): crowned again.
+  const next = driftRace([11]);
+  assert.ok(next.lines.some(line => line.text === HYPE_KING && Math.abs(line.driftTime - HYPE.kingAt) < 2 * STEP));
+});
+
+test('R354: nothing goes ahead of it: the MARATHON DRIFT at 10 s landing on a milestone does not push another line first', () => {
+  // Found in a real headless drift: the milestone's line went out in the same step, first, and the HUD's queue showed
+  // the drift king 2 s late.
+  const chain = createSkillChain();
+  const state = race();
+  state.drifting = true;
+  state.driftEntryKind = 'brake';
+  state.slip = 0.6;
+  state.driftTime = 0;
+  stepSkills(chain, state, null, [{ type: 'drift-start' }], STEP);
+  state.driftTime = 9.99;
+  stepSkills(chain, state, null, [], STEP);
+  // The next skill (MARATHON DRIFT, at 10 s) is a milestone, and no line is cooling down.
+  chain.skills = HYPE.skillsMilestone - 1;
+  chain.hype.cooldown = 0;
+  state.driftTime = HYPE.kingAt;
+  const events = stepSkills(chain, state, null, [], STEP);
+  assert.ok(events.some(event => event.type === 'skill' && event.id === 'marathonDrift'), 'no MARATHON DRIFT');
+  const lines = events.filter(event => event.type === 'hype').map(event => (event as { text: string }).text);
+  assert.deepEqual(lines, [HYPE_KING]);
 });

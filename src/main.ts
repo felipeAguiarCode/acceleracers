@@ -2192,11 +2192,16 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   padToast(connected = true, id = 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)') { padToast.show(connected, id, controls.padBindings); },
   /** Tests only: leave the loading screen once loaded (players cannot skip it, R196). */
   skipLoading() { return loading.forceLeave(); },
-  /** R202: show a drift call now (screenshots), the louder kind with `strong`. */
-  driftCall(strong = false, side = 1, index?: number) {
-    const pool = strong ? DRIFT_CALL_WORDS.strong : DRIFT_CALL_WORDS.normal;
-    driftCallView.show({ ...pool[index ?? Math.floor(Math.random() * pool.length)], strong }, side);
+  /** R202: show a drift call now (screenshots), the louder kind with `strong`; R353: a king's line with `'king'`. */
+  driftCall(strong: boolean | 'king' = false, side = 1, index?: number) {
+    const king = strong === 'king';
+    const pool = king ? DRIFT_CALL_WORDS.king : strong ? DRIFT_CALL_WORDS.strong : DRIFT_CALL_WORDS.normal;
+    const word = pool[index ?? Math.floor(Math.random() * pool.length)];
+    driftCallView.show({ ...word, strong: !!strong, ...(king ? { king: true, tone: 'king' as const } : {}) }, side);
+    return word.text;
   },
+  /** R353: the drift call pools (the drift-calls scenario walks every line). */
+  driftCallWords() { return DRIFT_CALL_WORDS; },
   /**
    * OUTRUN (R204–R211): start a duel now (from the menus, the pause or a result), as the menus would set it up;
    * resolves once loaded (the loading screen, the rival's arrival and the VS screen still run: skipLoading(),

@@ -432,3 +432,44 @@ Não verificado: uma GPU dedicada.
   - na conferência final, os **Alto-falantes Realtek(R) Audio** voltaram como OK, e o Windows tem de novo o dispositivo padrão: sem mudo, volume em 11%. Não houve reinício (boot de 29/11) e o script não rodou (não há log); a causa da volta não foi identificada.
 - **Arquivos:** `development/headless/driver.mjs`, `development/headless/run.mjs`, `development/README.md`, `.docs/technical/fps-benchmark.md`, `.docs/technical/audio-voice-pool.md` e README.
 - **Não verificado:** se o som sai nos alto-falantes. Não dá para ouvir daqui; foi conferido só o estado do dispositivo e o nível do AudioContext.
+
+## R355 · 2026-12-06 20:44 · ✅ Feito
+
+> Limpe qualquer coisa temporária para liberar memória, limpe arquivos temporários
+
+**Critérios de aceite:**
+- [x] Saídas temporárias do projeto apagadas: development/output (capturas e relatórios headless, benches, prévias geradas), que é ignorado pelo git e regenerável
+- [x] Arquivos temporários da sessão apagados: o scratchpad (scripts, logs, capturas, o venv das fontes) e perfis do Chrome headless que tenham sobrado no TEMP
+- [x] Memória liberada: processos iniciados pela sessão (servidores do jogo, Chrome headless, Node) encerrados; nada de outros programas do usuário
+- [x] Nada versionado, nenhum asset do usuário e nada de outras sessões é apagado; o espaço liberado é medido e relatado
+
+**Como ficou:** **Feito.**
+
+- **`development/output`:** de 2.784 MB para 1.175 MB (1,6 GB liberados). Saíram 306 pastas de capturas e relatórios headless, benches, perfis e quadros do vídeo do título.
+  - Ficaram as prévias entregues para ouvir e escolher, que só se refazem com renderizações longas: `music` (742 MB), `noir-jazz` (424 MB, a única cópia renderizada do jazz) e `tracks` (9 MB).
+- **TEMP:**
+  - saiu o scratchpad de uma sessão anterior deste projeto: 4,6 GB em 28.517 arquivos, parado desde 05/12. Antes, conferido que nenhuma outra sessão do projeto estava aberta;
+  - o scratchpad desta sessão (163 MB, com o venv das fontes) é apagado no fim, depois do commit.
+- **Não mexido:**
+  - as pastas temporárias de outros projetos e sessões;
+  - um dump de 30/11 de origem desconhecida;
+  - o cache do tsx;
+  - nada versionado, nenhum asset.
+- **Processos:** nenhum desta sessão estava rodando (os testes headless fecham servidor e Chrome no fim). O `node scripts/serve.mjs` na porta 8080 continua: veio do `npm start` às 08:40, e nenhum comando desta sessão o abriu.
+- **Disco C:** 9,3 GB livres depois da limpeza.
+
+## R356 · 2026-12-06 21:02 · ✅ Feito
+
+> ao final commit tudo, faça um merge de branchs necessarias e mantenham a branch principal como unica fonte de verdade
+
+**Critérios de aceite:**
+- [x] Todo o trabalho pendente (R353 a R356 e as artes novas dos rivais em source-assets) commitado na branch de trabalho, sem segredos (.env, .claude/settings.local.json)
+- [x] A branch de trabalho atualizacao-2026-12-06 mesclada na main, e a main enviada ao GitHub
+- [x] A main fica como única fonte de verdade: a branch já mesclada é apagada local e no GitHub; só a main sobra, e ela é a branch padrão do repositório
+
+**Como ficou:** **Feito.**
+
+- Todo o trabalho foi commitado na branch `atualizacao-2026-12-06`: R353 a R356, mais as artes novas e removidas dos rivais em `source-assets/rivals/.unused`. Antes, conferido que não havia `.env` nem `.claude/settings.local.json` entre os arquivos.
+- A `main` recebeu a branch por merge fast-forward (a `main` era ancestral dela, então não houve conflito) e foi enviada ao GitHub (`origin`, repositório privado).
+- A branch mesclada foi apagada local e no GitHub. Só a `main` sobra, e ela é a branch padrão do repositório.
+- A rotina ficou na skill `rosso-finish-request` e na memória: commit só a pedido; quando pedido, merge na `main`, push e remoção da branch.

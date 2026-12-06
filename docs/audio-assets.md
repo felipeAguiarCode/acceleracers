@@ -68,7 +68,7 @@ read as data (ffmpeg decoding, fontTools subsetting with `python -I`); nothing d
 | `assets/fonts/YujiSyuku-subset.woff2` | font |  | Kinuta Font Factory | Yuji Syuku Regular | https://github.com/google/fonts/tree/main/ofl/yujisyuku | [OFL-1.1](https://openfontlicense.org/open-font-license-official-text/) |
 | `assets/fonts/ShipporiMinchoB1-ExtraBold-subset.woff2` | font |  | FONTDASU | Shippori Mincho B1 ExtraBold | https://github.com/google/fonts/tree/main/ofl/shipporiminchob1 | [OFL-1.1](https://openfontlicense.org/open-font-license-official-text/) |
 
-Totals: runtime audio 10.30 MiB in 38 files; fonts 770 KiB.
+Totals: runtime audio 10.30 MiB in 38 files; fonts 774 KiB.
 The only attribution-required item is the CC BY 3.0 tire squeal loop; its full credit line is in `dist/assets/CREDITS.txt`.
 Licenses were re-checked on every source page on 2026-12-02, 2026-12-03, 2026-12-05 (result stored per entry in `assets.manifest.json` as `licenseCheck`).
 DSEG declares the Reserved Font Name "DSEG", so its release WOFF2 files are shipped byte-for-byte (no subsetting).

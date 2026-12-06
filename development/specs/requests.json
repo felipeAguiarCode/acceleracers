@@ -4103,6 +4103,62 @@
     "Testes atualizados (R346 e os que fixavam 3 créditos), cenários headless que gastam créditos continuam funcionando (inserem fichas suficientes); README, memória e verificação atualizados"
    ],
    "note": "**Feito.** Cada ficha agora vale **1 crédito** (`COIN_CREDITS = 1`; era 3), com o teto de 9 créditos (nove fichas).\n\n- **Onde vale:** o \"qualquer tecla\" do título, o Enter sem crédito no setup, no CONTINUE? e no resultado, e a tecla 1 em qualquer tela.\n- **A tarifa** sai no singular, por `coinRate()` em `src/ui/credits.ts`: \"1 COIN · 1 CREDIT\" no título e no setup sem crédito, e \"INSERT COIN · 1 COIN = 1 CREDIT\" no resultado sem crédito.\n- **O som de créditos novos** toca um bipe por crédito comprado: agora um só (`CREDITS_RING.pips = COIN_CREDITS`).\n- **Headless:**\n  - **`coin-key`** (0 problemas, 0 erros):\n    - título: 01, e o 1 do numérico dá 02;\n    - licença: o 1 escreve;\n    - MODE SELECT: sete fichas de 03 a 09, depois MAX;\n    - corrida 01 e pausa 02, com o aviso;\n    - capa 03; resultado 04, no contador;\n    - R gasta um (3);\n    - CONTINUE? 04; GAME OVER 05, no contador.\n  - **`continue`** (0 problemas): depois da largada ganha duas fichas pela tecla 1. Sem crédito, o primeiro Enter pôs 1 crédito e o segundo continuou.\n  - **Capturas:** a tarifa no título em 1024×768 e 1920×1080, e no resultado.\n- **Arquivos:** `src/ui/credits.ts`, `src/audio/arcade.ts`, `src/ui/arcadeMenu.ts`, `src/ui/resultScreen.ts` e comentários em `coinSlot.ts`, `continueScreen.ts` e `main.ts`. Cenários `coin-key` e `continue`.\n- **Testes:** `tests/r352-one-credit.test.ts` (2 testes); `tests/r346-coin-key.test.ts` atualizado.\n- **Docs e memória:** README (título, ficha a qualquer momento, CONTINUE?, rodapé, comandos), `development/README.md`, memória `coin-key-anywhere`."
+  },
+  {
+   "id": 353,
+   "ts": "2026-12-06T20:11:42.709Z",
+   "theme": "04-efeitos-drift-e-colisao",
+   "status": "feito",
+   "text": "Mas cool frases que aparecem durante o Drift aparece, deve ter frases como \"you are the Drift King\"",
+   "criteria": [
+    "O repertório de gritos de drift cresce bastante: mais frases nos dois níveis de hoje (normal a partir de 4 s, forte a partir de 7 s), todas em inglês com a linha em japonês, nomes e frases originais",
+    "Um nível novo, de rei, para o drift épico: ao chegar no multiplicador máximo (×5, 10 s de drift) aparece uma frase como YOU ARE THE DRIFT KING!, uma vez por drift, sem depender do sorteio; a primeira de cada corrida é YOU ARE THE DRIFT KING!",
+    "O nível de rei tem visual próprio (cromado de rei) e fica um pouco mais na tela; nunca se sobrepõe a outro grito; as regras de raridade dos outros níveis (R202) continuam",
+    "Frases longas cabem na tela: o tamanho se ajusta para a frase caber no lado dela em 1280×720, 1920×1080 e 1024×768, sem cortar",
+    "A fonte japonesa (subconjunto) ganha os caracteres novos; testes de unidade e checagem headless com capturas"
+   ],
+   "note": "**Feito.**\n\n- **Repertório:** os gritos de drift passaram de 8 + 6 para 16 frases no nível normal (a partir de 4 s) e 14 no forte (a partir de 7 s), todas em inglês com a linha em japonês.\n- **Nível do rei:** no ×5 (10 s de drift) sai sempre uma frase de rei, uma por drift, sem sorteio, num repertório de 10 frases.\n  - A primeira de cada corrida é YOU ARE THE DRIFT KING! (お前がドリフトキングだ!). As seguintes variam sem repetir a anterior.\n  - Uma corrida nova (`reset`) volta a coroar com DRIFT KING.\n- **Visual do rei:** cromado próprio (branco, ouro e magenta com contorno violeta, faixa violeta e ouro, aba roxa e dourada), fonte maior, 2 s na tela contra 1,3 s das outras.\n- **Sem sobrepor:** a frase do rei espera a anterior sair e mais 0,2 s, e o sorteio normal fica quieto logo antes dos 10 s. Os níveis normal e forte seguem as regras do R202 (45%, 2 por drift, 11 s de silêncio).\n- **Frases longas cabem:** `callFontScale` encolhe a fonte até a frase caber em 48% da tela no lado dela.\n  - Em 1024×768, YOU ARE THE DRIFT KING! fica em 40,5 px, na caixa 18–428 px; NOBODY DRIFTS LIKE YOU!, em 39,3 px.\n  - Em 1280×720, 50,7 px; em 1920×1080, 76 px.\n- **Fonte:** o subconjunto japonês da Dela Gothic One foi regenerado e cobre os 426 caracteres japoneses do `src/` (alguns de pedidos antigos também faltavam). Tamanho: de 69.160 para 72.736 bytes.\n\n**Arquivos:**\n- `src/ui/driftCall.ts`: `DRIFT_KING`, o nível `king`, `kingAt`/`kingLife`/`kingGap`, `CALL_FIT`, `callFontScale` e `fitCall`;\n- `src/styles/hud.css`: `.rh-call.king`, `data-tone='king'`;\n- `src/main.ts`: `debug driftCall('king')` e `driftCallWords`;\n- `tests/driftCall.test.ts`;\n- `development/headless/scenarios/drift-calls.mjs`, cenário novo;\n- `dist/assets/fonts/DelaGothicOne-subset.woff2`;\n- README, `development/README.md`, `docs/verification.md`.\n\n**Verificação:**\n- `drift-calls`, com som, nas três resoluções: 80 medidas cada, 0 problemas, 0 erros de console. Todos os glifos estão presentes, e o cromado do rei aparece em todas as frases de rei. A folha de contato foi vista.\n- smoke: 40,3 FPS, 0 erros.\n- `npm test` 568/568, `tsc` limpo, build ok.\n\n**Não verificado no jogo:** um drift real de 10 s disparando a frase do rei. Está coberto pelos testes de unidade. No headless, as frases foram mostradas pelo hook de debug."
+  },
+  {
+   "id": 354,
+   "ts": "2026-12-06T20:44:29.001Z",
+   "theme": "06-hud-e-pontuacao",
+   "status": "feito",
+   "text": "O you are the drift king não é nessas cool frases ai, é naquelas que aparecem enquanto se faz drift , embaixo da caixa de combo de drift\n\nPara não desperdiçar essa que você criou aí na lateral troque ela por \" lets' go\"\n\nE implemente a do drift king naquelas caixas de combo de drift (a mesma que aparece \"i feel the Need, the Need for speed\")",
+   "criteria": [
+    "Nas frases laterais do drift (os gritos do R202/R353), YOU ARE THE DRIFT KING! sai e LET'S GO! (レッツゴー!) entra no lugar dela: é a primeira frase do nível de ×5 de cada corrida, com o mesmo cromado, tempo na tela e regras do R353",
+    "YOU ARE THE DRIFT KING! passa a ser uma frase da caixa de combo de drift (a linha embaixo da caixa da corrente, a mesma das frases como I FEEL THE NEED... FOR SPEED!), com o mesmo estilo dessas frases",
+    "Garantida no drift épico: o primeiro drift de cada corrida que chega a 10 s (×5) mostra YOU ARE THE DRIFT KING! na caixa de combo, sem esperar o intervalo das outras frases; depois ela também entra no sorteio das frases dos ranks altos (S a SSS)",
+    "A frase cabe na caixa de combo em 1280×720, 1920×1080 e 1024×768; testes de unidade e checagem headless com captura"
+   ],
+   "note": "**Feito.**\n\n- **Lateral:** LET'S GO! (レッツゴー!) entrou no lugar de YOU ARE THE DRIFT KING! como primeira frase do nível do rei de cada corrida (`LETS_GO`). O cromado, os 2 s na tela e as regras do R353 continuam.\n- **Caixa de combo:** YOU ARE THE DRIFT KING! virou uma frase da linha embaixo da caixa da corrente (`HYPE_KING`, no nível S a SSS das `HYPE_LINES`, a mesma linha de I FEEL THE NEED... FOR SPEED!).\n  - É garantida no primeiro drift de cada corrida que chega a 10 s (×5, `HYPE.kingAt`): sai na hora, sem esperar o intervalo de 7 s, no estilo maior (`hype-2`), e na frente de qualquer outra frase daquele passo.\n  - Depois ela também entra no sorteio do nível mais alto.\n- **Defeito achado e corrigido:** num drift real, a frase do marco de skills (que vem com o MARATHON DRIFT aos 10 s) saía antes, e a fila do HUD atrasava o drift king para 12,29 s. Agora a coroa vem antes das skills do passo. Um teste novo cobre o caso e falha com a ordem antiga.\n- **Fonte:** os glifos de レッツゴー! já estavam no subconjunto, então a fonte não mudou.\n\n**Verificação**\n- Cenário novo `drift-king`: drifts reais de mais de 10 s dirigidos por script na via subterrânea, com som.\n  - Nas três resoluções, aos 10,01 s, aparecem YOU ARE THE DRIFT KING! na caixa (embaixo da caixa da corrente, sem encostar) e LET'S GO! ao lado (no cromado do rei, dentro da sua metade).\n  - Com dois drifts (1280×720), o segundo deu MIDNIGHT LEGEND! na lateral e nenhum drift king repetido na caixa.\n  - 0 problemas e 0 erros de console. A folha de contato foi vista.\n  - Isso cobre também o que ficou sem verificar no R353 (um drift real disparando a frase do rei).\n- Smoke: 0 erros.\n- `npm test` 572/572, `tsc` limpo, build ok.\n\n**Arquivos**\n- `src/skills.ts`: `HYPE_KING`, `HYPE.kingAt`, `hype.crowned`, `crown`;\n- `src/ui/driftCall.ts`: `LETS_GO`;\n- `src/styles/hud.css` (comentário);\n- `tests/skills.test.ts` (+4) e `tests/driftCall.test.ts`;\n- `development/headless/scenarios/drift-king.mjs`;\n- README, `development/README.md`, `docs/verification.md`."
+  },
+  {
+   "id": 355,
+   "ts": "2026-12-06T20:44:29.091Z",
+   "theme": "11-sistema",
+   "status": "feito",
+   "text": "Limpe qualquer coisa temporária para liberar memória, limpe arquivos temporários",
+   "criteria": [
+    "Saídas temporárias do projeto apagadas: development/output (capturas e relatórios headless, benches, prévias geradas), que é ignorado pelo git e regenerável",
+    "Arquivos temporários da sessão apagados: o scratchpad (scripts, logs, capturas, o venv das fontes) e perfis do Chrome headless que tenham sobrado no TEMP",
+    "Memória liberada: processos iniciados pela sessão (servidores do jogo, Chrome headless, Node) encerrados; nada de outros programas do usuário",
+    "Nada versionado, nenhum asset do usuário e nada de outras sessões é apagado; o espaço liberado é medido e relatado"
+   ],
+   "note": "**Feito.**\n\n- **`development/output`:** de 2.784 MB para 1.175 MB (1,6 GB liberados). Saíram 306 pastas de capturas e relatórios headless, benches, perfis e quadros do vídeo do título.\n  - Ficaram as prévias entregues para ouvir e escolher, que só se refazem com renderizações longas: `music` (742 MB), `noir-jazz` (424 MB, a única cópia renderizada do jazz) e `tracks` (9 MB).\n- **TEMP:**\n  - saiu o scratchpad de uma sessão anterior deste projeto: 4,6 GB em 28.517 arquivos, parado desde 05/12. Antes, conferido que nenhuma outra sessão do projeto estava aberta;\n  - o scratchpad desta sessão (163 MB, com o venv das fontes) é apagado no fim, depois do commit.\n- **Não mexido:**\n  - as pastas temporárias de outros projetos e sessões;\n  - um dump de 30/11 de origem desconhecida;\n  - o cache do tsx;\n  - nada versionado, nenhum asset.\n- **Processos:** nenhum desta sessão estava rodando (os testes headless fecham servidor e Chrome no fim). O `node scripts/serve.mjs` na porta 8080 continua: veio do `npm start` às 08:40, e nenhum comando desta sessão o abriu.\n- **Disco C:** 9,3 GB livres depois da limpeza."
+  },
+  {
+   "id": 356,
+   "ts": "2026-12-06T21:02:52.291Z",
+   "theme": "11-sistema",
+   "status": "feito",
+   "text": "ao final commit tudo, faça um merge de branchs necessarias e mantenham a branch principal como unica fonte de verdade",
+   "criteria": [
+    "Todo o trabalho pendente (R353 a R356 e as artes novas dos rivais em source-assets) commitado na branch de trabalho, sem segredos (.env, .claude/settings.local.json)",
+    "A branch de trabalho atualizacao-2026-12-06 mesclada na main, e a main enviada ao GitHub",
+    "A main fica como única fonte de verdade: a branch já mesclada é apagada local e no GitHub; só a main sobra, e ela é a branch padrão do repositório"
+   ],
+   "note": "**Feito.**\n\n- Todo o trabalho foi commitado na branch `atualizacao-2026-12-06`: R353 a R356, mais as artes novas e removidas dos rivais em `source-assets/rivals/.unused`. Antes, conferido que não havia `.env` nem `.claude/settings.local.json` entre os arquivos.\n- A `main` recebeu a branch por merge fast-forward (a `main` era ancestral dela, então não houve conflito) e foi enviada ao GitHub (`origin`, repositório privado).\n- A branch mesclada foi apagada local e no GitHub. Só a `main` sobra, e ela é a branch padrão do repositório.\n- A rotina ficou na skill `rosso-finish-request` e na memória: commit só a pedido; quando pedido, merge na `main`, push e remoção da branch."
   }
  ]
 }

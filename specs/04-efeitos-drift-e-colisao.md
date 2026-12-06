@@ -296,3 +296,43 @@ Todas as cenas estão mais rápidas que no bench do R334, quando nove falhavam p
 **Arquivos:** `src/wreck.ts`, `src/render/wreckFx.ts`, `src/traffic.ts`, `src/physics/vehicle.ts`, `src/renderer.ts`, `src/render/effects.ts`, `src/render/impact.ts`, `src/audio/sfx.ts`, `src/game.ts`, `src/slipstream.ts`, `src/main.ts` (debug `rearEnd`, `wrecks`), `development/headless/scenarios/crash.mjs`, `development/headless/scenarios/crash-ab.mjs`, README (Reação das batidas), `docs/verification.md`, `.docs/technical/particle-pools.md`.
 
 **Testes:** `tests/r338-crashes.test.ts`, com 12 testes. `npm test` 529/529, `tsc` limpo, `npm run build` ok, `smoke` a 41,5 FPS com 0 erros.
+
+## R353 · 2026-12-06 20:11 · ✅ Feito
+
+> Mas cool frases que aparecem durante o Drift aparece, deve ter frases como "you are the Drift King"
+
+**Critérios de aceite:**
+- [x] O repertório de gritos de drift cresce bastante: mais frases nos dois níveis de hoje (normal a partir de 4 s, forte a partir de 7 s), todas em inglês com a linha em japonês, nomes e frases originais
+- [x] Um nível novo, de rei, para o drift épico: ao chegar no multiplicador máximo (×5, 10 s de drift) aparece uma frase como YOU ARE THE DRIFT KING!, uma vez por drift, sem depender do sorteio; a primeira de cada corrida é YOU ARE THE DRIFT KING!
+- [x] O nível de rei tem visual próprio (cromado de rei) e fica um pouco mais na tela; nunca se sobrepõe a outro grito; as regras de raridade dos outros níveis (R202) continuam
+- [x] Frases longas cabem na tela: o tamanho se ajusta para a frase caber no lado dela em 1280×720, 1920×1080 e 1024×768, sem cortar
+- [x] A fonte japonesa (subconjunto) ganha os caracteres novos; testes de unidade e checagem headless com capturas
+
+**Como ficou:** **Feito.**
+
+- **Repertório:** os gritos de drift passaram de 8 + 6 para 16 frases no nível normal (a partir de 4 s) e 14 no forte (a partir de 7 s), todas em inglês com a linha em japonês.
+- **Nível do rei:** no ×5 (10 s de drift) sai sempre uma frase de rei, uma por drift, sem sorteio, num repertório de 10 frases.
+  - A primeira de cada corrida é YOU ARE THE DRIFT KING! (お前がドリフトキングだ!). As seguintes variam sem repetir a anterior.
+  - Uma corrida nova (`reset`) volta a coroar com DRIFT KING.
+- **Visual do rei:** cromado próprio (branco, ouro e magenta com contorno violeta, faixa violeta e ouro, aba roxa e dourada), fonte maior, 2 s na tela contra 1,3 s das outras.
+- **Sem sobrepor:** a frase do rei espera a anterior sair e mais 0,2 s, e o sorteio normal fica quieto logo antes dos 10 s. Os níveis normal e forte seguem as regras do R202 (45%, 2 por drift, 11 s de silêncio).
+- **Frases longas cabem:** `callFontScale` encolhe a fonte até a frase caber em 48% da tela no lado dela.
+  - Em 1024×768, YOU ARE THE DRIFT KING! fica em 40,5 px, na caixa 18–428 px; NOBODY DRIFTS LIKE YOU!, em 39,3 px.
+  - Em 1280×720, 50,7 px; em 1920×1080, 76 px.
+- **Fonte:** o subconjunto japonês da Dela Gothic One foi regenerado e cobre os 426 caracteres japoneses do `src/` (alguns de pedidos antigos também faltavam). Tamanho: de 69.160 para 72.736 bytes.
+
+**Arquivos:**
+- `src/ui/driftCall.ts`: `DRIFT_KING`, o nível `king`, `kingAt`/`kingLife`/`kingGap`, `CALL_FIT`, `callFontScale` e `fitCall`;
+- `src/styles/hud.css`: `.rh-call.king`, `data-tone='king'`;
+- `src/main.ts`: `debug driftCall('king')` e `driftCallWords`;
+- `tests/driftCall.test.ts`;
+- `development/headless/scenarios/drift-calls.mjs`, cenário novo;
+- `dist/assets/fonts/DelaGothicOne-subset.woff2`;
+- README, `development/README.md`, `docs/verification.md`.
+
+**Verificação:**
+- `drift-calls`, com som, nas três resoluções: 80 medidas cada, 0 problemas, 0 erros de console. Todos os glifos estão presentes, e o cromado do rei aparece em todas as frases de rei. A folha de contato foi vista.
+- smoke: 40,3 FPS, 0 erros.
+- `npm test` 568/568, `tsc` limpo, build ok.
+
+**Não verificado no jogo:** um drift real de 10 s disparando a frase do rei. Está coberto pelos testes de unidade. No headless, as frases foram mostradas pelo hook de debug.

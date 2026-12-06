@@ -3041,3 +3041,58 @@ Teste no navegador headless e sem som (`--mute-audio`, R215), com `?debug`, serv
   - `coin-key`;
   - `continue`;
   - `duel-screens` (`--win=1` e `--win=0`).
+
+## R353 · Mais frases de drift e YOU ARE THE DRIFT KING! (2026-12-06)
+
+**Pedido:** "Mas cool frases que aparecem durante o Drift aparece, deve ter frases como "you are the Drift King""
+
+- **Antes:** 8 frases no drift longo (a partir de 4 s) e 6 no muito longo (a partir de 7 s), todas sorteadas (45% por chance, no máximo 2 por drift, 11 s de silêncio). Nenhuma frase para o drift épico.
+- **Depois:**
+  - **Repertório:** 16 frases no nível normal (+8: NICE ANGLE!, SMOOTH!, SIDEWAYS!, STYLISH!, CLEAN LINE!, BURN RUBBER!, SMOKE IT UP!, LOOKING GOOD!) e 14 no forte (+8: SMOKE SHOW!, PURE STYLE!, INSANE ANGLE!, ON FIRE!, SIDEWAYS MASTER!, TIRE SLAYER!, CROWD GOES WILD!, THAT'S HOW IT'S DONE!), cada uma com a linha em japonês.
+  - **Nível do rei** (10 frases): ao chegar ao ×5 (10 s de drift), sempre uma frase de rei, uma por drift, sem sorteio. A primeira de cada corrida é **YOU ARE THE DRIFT KING!** (お前がドリフトキングだ!); as seguintes são sorteadas sem repetir a anterior (KING OF THE NIGHT!, LEGENDARY!, MIDNIGHT LEGEND!, NOBODY DRIFTS LIKE YOU!, DRIFT GOD!, BOW TO THE KING!, THE ROAD IS YOURS!, ABSOLUTE KING!, HALL OF FAME!). `reset()` (corrida nova) volta a coroar com YOU ARE THE DRIFT KING!.
+  - **Sem sobrepor:** a frase do rei não espera os 11 s nem conta nas 2 por drift, mas espera a frase anterior sair e mais 0,2 s (`kingGap`); o sorteio normal fica quieto logo antes dos 10 s (`kingAt − life − kingGap`), para a do rei não ser adiada. Depois dela, o silêncio de 11 s vale para as outras. As regras do R202 continuam iguais para os níveis normal e forte.
+  - **Cromado do rei** (`.rh-call.king`, `data-tone='king'`): fonte maior (`clamp(38px, 5.4vw, 78px)`), degradê branco, ouro e magenta com contorno violeta, aro dourado e brilho rosa; faixa de luz violeta e ouro; aba roxa com letras douradas. Fica 2 s na tela (`kingLife`), contra 1,3 s das outras.
+  - **Frases longas cabem:** `callFontScale` encolhe a fonte até a frase caber em 48% da largura no lado dela (90% no meio, `CALL_FIT`), medido antes do reflow da animação.
+  - **Fonte japonesa:** o subconjunto da Dela Gothic One foi regenerado com `prepare-assets --only=font-dela-gothic-one` (o fontvenv foi reparado com `python -m venv --upgrade`). Ele agora cobre os 426 caracteres japoneses do `src/` (alguns de pedidos anteriores ao R353 também faltavam, porque o subconjunto não era regenerado desde o R301). Tamanho: de 69.160 para 72.736 bytes; os glifos antigos continuam. `make-menu-revs` recolocou as aceleradas do menu no `audio-index.json`, que ficou idêntico.
+- **Conferido** (cenário novo `drift-calls`, com som, um percurso por nível, as 40 frases nos dois lados: 80 medidas por resolução):
+  - **1024×768:** 0 problemas, 0 erros de console. 10 medidas encolhidas: YOU ARE THE DRIFT KING! em 40,5 px, caixa 18–428 px (esquerda) e 591–1008 px (direita); NOBODY DRIFTS LIKE YOU! em 39,3 px; THAT'S HOW IT'S DONE! em 44,9 px. SIDEWAYS MASTER! cabe sem encolher (51,2 px).
+  - **1280×720:** 0 problemas, 0 erros. 10 encolhidas: YOU ARE THE DRIFT KING! em 50,7 px (21–525 px), NOBODY DRIFTS LIKE YOU! em 49,2 px, THAT'S HOW IT'S DONE! em 56,2 px.
+  - **1920×1080:** 0 problemas, 0 erros. 4 encolhidas (só as duas frases de rei mais longas): YOU ARE THE DRIFT KING! em 76 px (29–752 px), NOBODY DRIFTS LIKE YOU! em 73,8 px. As do nível forte ficam no tamanho do CSS (70 px).
+  - **Glifos:** `document.fonts.check` verdadeiro em todas as linhas japonesas, nas três resoluções.
+  - **Cromado:** todas as frases de rei com `data-tone='king'` e a classe `king`. Na folha de contato, o cromado do rei aparece sem cobrir os medidores, a placa da curva nem a corrente de skills.
+  - **Smoke** (1280×720): 40,3 FPS, 0 erros, corrida com drift.
+- **Não verificado no jogo:** um drift real de 10 s disparando a frase do rei. Isso está coberto pelos testes de unidade; no headless as frases foram mostradas pelo `__rossoDebug.driftCall`.
+- **Testes:** `tests/driftCall.test.ts` (8 testes, 4 do R202 e 4 novos): os do R202 ajustados (a frase do rei fica fora do silêncio, mas nunca sobre outra frase); os novos cobrem os tamanhos dos repertórios, frases únicas, maiúsculas e com até 24 caracteres; uma frase de rei por drift de 10 s ou mais, nunca antes do ×5; a primeira da corrida é DRIFT KING, as seguintes variam (6 ou mais diferentes); `reset` volta a coroar; e `callFontScale`.
+- **Checagens:** `npm test` 568/568, `tsc` limpo, `npm run build` ok.
+
+## R354 · YOU ARE THE DRIFT KING! na caixa de combo, LET'S GO! na lateral (2026-12-06)
+
+**Pedido:** "O you are the drift king não é nessas cool frases ai, é naquelas que aparecem enquanto se faz drift , embaixo da caixa de combo de drift / Para não desperdiçar essa que você criou aí na lateral troque ela por " lets' go" / E implemente a do drift king naquelas caixas de combo de drift (a mesma que aparece "i feel the Need, the Need for speed")"
+
+- **Antes (R353):** YOU ARE THE DRIFT KING! era a primeira frase lateral do nível do rei (×5, 10 s). As frases da caixa de combo (`HYPE_LINES`, a linha embaixo da caixa da corrente, onde já aparecia I FEEL THE NEED... FOR SPEED!) não tinham essa frase.
+- **Depois:**
+  - **Lateral:** LET'S GO! (レッツゴー!) entrou no lugar dela (`LETS_GO` em `src/ui/driftCall.ts`). É a primeira frase do nível do rei de cada corrida, com o mesmo cromado, os 2 s na tela e as regras do R353. As outras 9 frases do rei continuam.
+  - **Caixa de combo:** YOU ARE THE DRIFT KING! (`HYPE_KING`) entrou no nível mais alto das `HYPE_LINES` (S a SSS, agora com 21 frases). O primeiro drift de cada corrida que chega a 10 s (`HYPE.kingAt`, o ×5 de `src/game.ts`) a recebe com certeza, na hora: ela não espera os 7 s depois da frase anterior, sai no estilo maior (`hype-2`, 24 px) e reinicia os 7 s para as outras. A marca fica na cadeia de skills, que é recriada a cada corrida.
+  - **Na frente das outras:** a primeira rodada headless num drift real mostrou um defeito. Aos 10 s, o MARATHON DRIFT caiu num marco de skills, e a frase do marco ("CAN'T BE STOPPED!") saiu no mesmo passo, antes. A fila do HUD mostrou o drift king só aos 12,29 s. Agora a coroa vem antes das skills do passo, e o intervalo dela segura a frase do marco. Um teste de unidade cobre o caso; ele falha com a ordem antiga (conferido trocando a ordem e restaurando).
+  - Os glifos de レッツゴー! já estavam no subconjunto da Dela Gothic One (conferido no cmap com fontTools), então a fonte não mudou.
+- **Conferido** (cenário novo `drift-king`, com som): drifts reais dirigidos por script na reta da via subterrânea (Kawazoko Dive, curso livre, 0 carros de trânsito), sem `debug` para as frases.
+  - **1280×720, dois drifts:** o primeiro durou 12,7 s, sem batidas. Aos 10,01 s, YOU ARE THE DRIFT KING! na caixa (`hype-2`, caixa 468–812 × 208–246 px, embaixo da `.rh-chain`, que vai até 172) e LET'S GO! / レッツゴー! ao lado no cromado do rei (caixa 172–450 px), no mesmo quadro. No segundo drift, aos 10 s, a lateral foi MIDNIGHT LEGEND! e a caixa não repetiu o drift king. 0 problemas, 0 erros.
+  - **1024×768:** aos 10,01 s, caixa 340–684 × 208–246 e LET'S GO! em 138–364 px. 0 problemas, 0 erros.
+  - **1920×1080:** aos 10,01 s, caixa 788–1132 × 208–246 e LET'S GO! em 316–629 px. 0 problemas, 0 erros.
+  - **Capturas** (folha de contato vista): a frase embaixo da caixa de combo sem encostar em nada, e LET'S GO! dentro da sua metade nas três resoluções.
+  - Isso também cobre o que ficou sem verificar no R353: um drift real de 10 s dispara a frase do rei.
+  - **Smoke:** 28,5 FPS, 0 erros. Os 40,3 FPS do R353 foram medidos com a máquina menos ocupada; a mudança não mexe no desenho.
+- **Testes:**
+  - `tests/skills.test.ts` com 4 testes novos (13 no arquivo): a frase no nível mais alto; o drift king forçado só uma vez por corrida, aos 10 s, no estilo maior; sem esperar o intervalo e de novo numa corrida nova; nada na frente dele quando o MARATHON DRIFT cai num marco;
+  - `tests/driftCall.test.ts` (8): LET'S GO! no lugar, e nenhuma frase lateral com DRIFT KING.
+- **Checagens:** `npm test` 572/572, `tsc` limpo, `npm run build` ok.
+
+## R355 · Limpeza de temporários (2026-12-06)
+
+**Pedido:** "Limpe qualquer coisa temporária para liberar memória, limpe arquivos temporários"
+
+- **`development/output`** (ignorado pelo git): de 2.784 MB para 1.175 MB, ou seja, 1,6 GB liberados. Saíram 306 pastas de capturas e relatórios headless, benches, perfis e quadros do vídeo do título. Ficaram as prévias que foram entregues para ouvir e escolher, que só se refazem com renderizações longas: `music` (3 lotes do gerador de eurobeat, 742 MB), `noir-jazz` (lote e vitrine do jazz, 424 MB; é a única cópia renderizada) e `tracks` (prévias do gerador de pistas, 9 MB).
+- **TEMP do sistema:** saiu o scratchpad de uma sessão anterior deste projeto (`claude/5297b3281bda136b/3173c217…/scratchpad`, 4,6 GB em 28.517 arquivos, sem mudança desde 05/12 11:24). Antes, conferido que nenhuma outra sessão deste projeto estava aberta. O scratchpad desta sessão (163 MB, com o venv das fontes) foi apagado no fim, depois do commit.
+- **Não mexido:** as pastas temporárias de outros projetos e de outras sessões (FloatFrameCam, retro-champions, code-inbox, outras pastas do Claude), um dump de 30/11 de origem desconhecida, o cache do tsx, nada versionado e nenhum asset.
+- **Memória (processos):** nenhum processo desta sessão estava rodando. Os servidores e o Chrome dos testes headless fecham sozinhos no fim de cada rodada. O servidor `node scripts/serve.mjs` na porta 8080 continua: foi aberto às 08:40 por `cmd.exe /c` (o `npm start`), e nenhum comando desta sessão o abriu.
+- **Disco C:** 9,3 GB livres depois da limpeza, antes de apagar o scratchpad desta sessão.

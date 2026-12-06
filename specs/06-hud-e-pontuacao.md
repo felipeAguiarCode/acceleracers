@@ -838,3 +838,43 @@ As capturas foram vistas: nada cobre o corte de batida do rival nem a caixa dele
   Em 1024×768 e 1920×1080 os drifts por teclado não chegaram a confirmar (0 = 0). O caso da batida fica coberto pelo teste de unidade. Nada cortado nas três resoluções.
 - **Arquivos:** `src/game.ts`, `src/ui/resultScreen.ts`, `src/ui/battleResult.ts`, `src/main.ts` e `src/styles/cabinet.css` (`.rs-wide`).
 - **Testes:** `tests/r349-drift-points.test.ts` (2 testes): dois drifts confirmados somam, o terceiro numa batida contra a parede não; a placa e a linha do duelo.
+
+## R354 · 2026-12-06 20:44 · ✅ Feito
+
+> O you are the drift king não é nessas cool frases ai, é naquelas que aparecem enquanto se faz drift , embaixo da caixa de combo de drift
+>
+> Para não desperdiçar essa que você criou aí na lateral troque ela por " lets' go"
+>
+> E implemente a do drift king naquelas caixas de combo de drift (a mesma que aparece "i feel the Need, the Need for speed")
+
+**Critérios de aceite:**
+- [x] Nas frases laterais do drift (os gritos do R202/R353), YOU ARE THE DRIFT KING! sai e LET'S GO! (レッツゴー!) entra no lugar dela: é a primeira frase do nível de ×5 de cada corrida, com o mesmo cromado, tempo na tela e regras do R353
+- [x] YOU ARE THE DRIFT KING! passa a ser uma frase da caixa de combo de drift (a linha embaixo da caixa da corrente, a mesma das frases como I FEEL THE NEED... FOR SPEED!), com o mesmo estilo dessas frases
+- [x] Garantida no drift épico: o primeiro drift de cada corrida que chega a 10 s (×5) mostra YOU ARE THE DRIFT KING! na caixa de combo, sem esperar o intervalo das outras frases; depois ela também entra no sorteio das frases dos ranks altos (S a SSS)
+- [x] A frase cabe na caixa de combo em 1280×720, 1920×1080 e 1024×768; testes de unidade e checagem headless com captura
+
+**Como ficou:** **Feito.**
+
+- **Lateral:** LET'S GO! (レッツゴー!) entrou no lugar de YOU ARE THE DRIFT KING! como primeira frase do nível do rei de cada corrida (`LETS_GO`). O cromado, os 2 s na tela e as regras do R353 continuam.
+- **Caixa de combo:** YOU ARE THE DRIFT KING! virou uma frase da linha embaixo da caixa da corrente (`HYPE_KING`, no nível S a SSS das `HYPE_LINES`, a mesma linha de I FEEL THE NEED... FOR SPEED!).
+  - É garantida no primeiro drift de cada corrida que chega a 10 s (×5, `HYPE.kingAt`): sai na hora, sem esperar o intervalo de 7 s, no estilo maior (`hype-2`), e na frente de qualquer outra frase daquele passo.
+  - Depois ela também entra no sorteio do nível mais alto.
+- **Defeito achado e corrigido:** num drift real, a frase do marco de skills (que vem com o MARATHON DRIFT aos 10 s) saía antes, e a fila do HUD atrasava o drift king para 12,29 s. Agora a coroa vem antes das skills do passo. Um teste novo cobre o caso e falha com a ordem antiga.
+- **Fonte:** os glifos de レッツゴー! já estavam no subconjunto, então a fonte não mudou.
+
+**Verificação**
+- Cenário novo `drift-king`: drifts reais de mais de 10 s dirigidos por script na via subterrânea, com som.
+  - Nas três resoluções, aos 10,01 s, aparecem YOU ARE THE DRIFT KING! na caixa (embaixo da caixa da corrente, sem encostar) e LET'S GO! ao lado (no cromado do rei, dentro da sua metade).
+  - Com dois drifts (1280×720), o segundo deu MIDNIGHT LEGEND! na lateral e nenhum drift king repetido na caixa.
+  - 0 problemas e 0 erros de console. A folha de contato foi vista.
+  - Isso cobre também o que ficou sem verificar no R353 (um drift real disparando a frase do rei).
+- Smoke: 0 erros.
+- `npm test` 572/572, `tsc` limpo, build ok.
+
+**Arquivos**
+- `src/skills.ts`: `HYPE_KING`, `HYPE.kingAt`, `hype.crowned`, `crown`;
+- `src/ui/driftCall.ts`: `LETS_GO`;
+- `src/styles/hud.css` (comentário);
+- `tests/skills.test.ts` (+4) e `tests/driftCall.test.ts`;
+- `development/headless/scenarios/drift-king.mjs`;
+- README, `development/README.md`, `docs/verification.md`.
