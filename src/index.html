@@ -9,12 +9,13 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff5b3a'/%3E%3Cpath d='M19 47V16h18q14 0 14 11 0 8-8 10l9 10H39L27 33v14zm8-22v6h10q4 0 4-3t-4-3z' fill='white'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./styles/arcade-menu.css">
-  <link rel="stylesheet" href="./styles/attract.css">
-  <link rel="stylesheet" href="./styles/menu-signs.css">
+  <link rel="stylesheet" href="./styles/cabinet.css">
   <link rel="stylesheet" href="./styles/hud.css">
+  <link rel="stylesheet" href="./styles/controls.css">
   <link rel="stylesheet" href="./styles/cover-sfx.css">
-  <link rel="stylesheet" href="./styles/menu-r4.css">
+  <link rel="stylesheet" href="./styles/battle.css">
+  <link rel="stylesheet" href="./styles/continue.css">
+  <link rel="stylesheet" href="./styles/wangan.css">
 </head>
 <body>
   <div id="viewport" aria-label="Jogo de corrida tridimensional"></div>
@@ -33,7 +34,7 @@
     </div>
   </header>
 
-  <main id="garage" class="ar-root" aria-label="Menu principal"></main>
+  <main id="garage" class="cab-root" aria-label="Menu principal"></main>
 
   <div id="sfx-layer" aria-hidden="true"></div>
   <section id="hud" class="rh hidden"></section>
@@ -43,11 +44,14 @@
 
   <div id="touch-controls" class="touch-controls hidden" aria-label="Controles de toque"><div class="touch-steering"><button data-input="left" aria-label="Virar à esquerda">◁</button><button data-input="right" aria-label="Virar à direita">▷</button></div><div class="touch-shift"><button id="touch-down" aria-label="Reduzir marcha">Q −</button><button id="touch-up" aria-label="Subir marcha">E +</button></div><div class="touch-pedals"><button data-input="handbrake">DRIFT</button><button data-input="brake">FREIO</button><button class="touch-gas" data-input="throttle">GÁS</button></div></div>
 
-  <div id="pause-overlay" class="overlay am-overlay hidden"></div>
+  <div id="pause-overlay" class="overlay cab-overlay hidden"></div>
 
   <div id="cover-overlay" class="mc-root hidden" aria-label="Capa de revista"></div>
 
   <div id="result-overlay" class="rs-root hidden" aria-label="Resultado"></div>
+  <div id="versus-overlay" class="vs-root hidden" aria-label="Duelo"></div>
+  <div id="battle-result" class="br-root hidden" aria-label="Resultado do duelo"></div>
+  <div id="continue-screen" class="ct-root hidden" aria-label="Continue"></div>
 
   <dialog id="info-dialog" class="info-dialog"><button id="close-dialog" class="dialog-close" aria-label="Fechar">×</button><div id="dialog-content"></div></dialog>
   <div id="error-overlay" class="overlay hidden"><section class="pause-card"><h2>UM PIT STOP.</h2><p id="error-message">Não foi possível iniciar o jogo.</p><button class="start-button" id="reload-button">TENTAR NOVAMENTE</button></section></div>

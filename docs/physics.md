@@ -14,6 +14,7 @@ Units: metres, km/h for gameplay speed, radians internally. Positive steering, s
 | Drift director | `src/physics/director.ts` | The GRIP → ENTRY → DRIFT → RECOVERY state machine and its control laws (pure functions). |
 | Tuning | `src/physics/handling.ts` | Every per-car constant and shared gain, adjustable in the browser with the `?debug` overlay. |
 | Traffic | `src/traffic.ts` | Seeded traffic in both directions, stepped inside the same fixed step. |
+| Two wheels | `src/twoWheel.ts` | The two-wheel driving state machine (pure functions): phases, balance, impacts, width and handling scales. |
 
 Order inside one step: `beginStep` → traffic and kinematic bodies → vehicle control → `world.step()` → contacts and near misses → telemetry back into the game state → respawn check → `endStep`.
 
@@ -23,7 +24,7 @@ The world is **flat**: gravity is 0, the player is a dynamic body that only tran
 
 - **Player:** a rounded cuboid sized from the car length, with CCD on and no sleeping. Low friction and slight restitution, so wall hits glance off instead of sticking.
 - **Guard rails:** 10 m cuboids with their inner faces at ±9.55 m, kept in a sliding window around the player (60 m behind, 140 m ahead).
-- **Traffic:** kinematic cuboids moved with `setNextKinematic*`, so the solver sees their real velocity. Oncoming cars are rotated 180°.
+- **Traffic:** kinematic cuboids moved with `setNextKinematic*`, so the solver sees their real velocity. Oncoming cars are rotated 180°. Since R295 they are a pool bound to the logical cars inside a bubble around the driven cars (see below).
 - **Collision groups:** player, rail and traffic. After a respawn the player ignores traffic for 1.5 s.
 
 Control acts on **velocities, not forces**. Each step the director rotates the velocity vector and sets the angular velocity; Rapier then resolves the contacts. Persistent `addForce` calls are avoided.
@@ -114,6 +115,27 @@ Severity comes from the approach speed along the contact normal, using the veloc
 - **Traffic:** one `traffic` collision at the start of contact: −2 s, with speed loss scaled by the closing speed. A head-on hit with an oncoming car is the worst case.
 - **Near miss:** passing a car with less than about 1.7 m of clearance, without contact.
 
+## Two-wheel driving
+
+An extension of the normal steering, not a separate vehicle model. `stepTwoWheel` runs inside `vehicle.step`, right after `beginStep`, and its scales feed the existing code paths:
+
+- **Input:** a modifier (left Shift; the right stick or R3 on a gamepad) plus a direction. The lean starts on a fresh press of either one, at **60 km/h** or more, with no drift running and no recent crash or respawn ghost. The first side locks; the direction can then be released and steers normally. Releasing the modifier ends the move.
+- **Phases:** NORMAL → ENTERING (250 ms) → ACTIVE ⇄ UNSTABLE → EXITING (200 ms) → NORMAL, plus FAILED (400 ms: a short lurch, then the drop). The body angle sits between 35° and 45° and never goes past 45°.
+- **Handling while up** (eased in and out with the lean):
+
+  | | Scale | Applied in |
+  | --- | --- | --- |
+  | Collider width | 0.70 | `collider.setHalfExtents` on the player's rounded cuboid (0.98 m → 0.686 m half width) |
+  | Acceleration | 0.95, fading to 1 between 85% and 97% of top speed | `integrateSpeed` (`accelScale`), so the top speed is unchanged |
+  | Braking | 0.90 | `integrateSpeed` (`brakeScale`) |
+  | Steering | 0.85 | the steering input before `smoothSteering` |
+  | Lateral grip | 0.85 | the director's `gripScale` (grip cap and limit only; the drift law is untouched) |
+
+- **Balance:** there is no bar and no time limit. Fast steering changes at very high speed, hard braking and rail contact drain it; corners alone wobble the car but never knock it down. Below 0.55 the phase is UNSTABLE and the wobble grows; above 0.72 calm driving recovers it. Nothing is random.
+- **Exits:** releasing the modifier lands normally. A drift trigger wins: the car comes down in 120 ms and the drift starts as before. Below **40 km/h** it drops by itself. After a forced exit or a fall the modifier must be released before the next lean.
+- **Impacts:** each collision event goes to `twoWheelImpact(severity)`: light (below 0.5) wobbles, moderate (0.5 to 0.95) makes it unstable, severe knocks it down. The usual collision rules still apply.
+- **Events:** `two-wheel-start` (message `TWO-WHEEL DRIVING`, value = side), `two-wheel-land` (severity = landing strength) and `two-wheel-fail`. `model.reset()` and respawns return to NORMAL at full width.
+
 ## Course, traffic and clock
 
 There are three **circuits** (`src/circuits.ts`). `selectCircuit(id)` swaps the live bindings that the rest of the game reads (`STAGES`, `TOTAL_DISTANCE`, `ROSSO_TRACK`, the road profile and `LANES`) before a race:
@@ -133,7 +155,14 @@ Every course runs the whole circuit; the **courses are difficulty levels** (`src
 
 On the free run (`noTraffic`), missions that need traffic (overtakes and near misses) are never drawn.
 
-Traffic is seeded (xorshift) and recycled far ahead once it falls 75 m behind, always into a lane of its own direction. Only cars going the player's way count as overtakes; dodging an oncoming car counts as a near miss.
+Traffic is seeded (xorshift) and recycled far ahead once it falls 75 m behind, always into a lane of its own direction.
+
+**Traffic bodies: pool and bubble (R295).** The logical cars all advance every step, and everything the player sees, hears and scores reads them. Only the physics bodies are pooled (`src/physics/trafficPool.ts`, wired in `createCarWorld`):
+
+- **The pool.** `min(20, course cars)` kinematic bodies, none on a course without traffic, made at the first reset after the driven cars. Free bodies are parked at y −40, far down the z axis, disabled, with no collision groups. A body goes available → reserved (bound and teleported onto its car, contacts off) → active (contacts with the player on, after one step following the car) → releasing → available. It grows by 4 when dry (counted, logged). A new circuit builds a new world and a new pool.
+- **The bubble.** Measured along the course from each driven car. The active zone runs from −40 m to +40 m, the preparation zone to +80 m, and each edge is pushed out by the closing speed (plus 15 m/s) over 1.5 s. The retention zone adds 30 m before a release. A car keeps its body for 2.5 s after a contact and while it touches anything. The bubble is judged every 6 steps; active bodies follow every step.
+- **Why the order of creation matters.** Rapier orients a contact pair by collider handle, and a body's handle depends on when it was made. Pool colliders made before the player's collider flip the pair's normal and change the outcome of contacts, so the pool is created lazily, after the driven cars. With that, `development/perf/traffic.ts` gives bit-identical races with the pool on and off in every single-car run. The duel run parts at one step where two rail contacts begin together: the broad phase's discovery order follows its tree of every collider, and the game without the pool parts from itself at the same step when one far static box is added. The duel's own logic (AI, overtakes, SP) never reads the bodies.
+ Only cars going the player's way count as overtakes; dodging an oncoming car counts as a near miss.
 
 Missions are drawn from a seeded generator, and their targets grow with the stage (level 0–3). Each completed mission adds points and 4 seconds, and each checkpoint adds 1,000 points plus the course bonus. The result rank (S/A/B/C, D on time-out) needs score, drift distance and missions together; the targets assume the full road and scale with the distance actually run.
 
@@ -146,4 +175,4 @@ Missions are drawn from a seeded generator, and their targets grow with the stag
 - `collide(state, 'traffic' | 'wall', severity)` and `registerNearMiss(state)` are the rule hooks the physics layer calls.
 - `score` holds confirmed points; `comboScore` is the live, unbanked drift.
 
-The tests cover the gearbox, drift techniques and transfers, director convergence, rails and CCD at 97 m/s, traffic in both directions, near misses, the five-stage clock, the courses, skills, interpolation, deterministic replay and a 200-script fuzz run.
+The tests cover the gearbox, drift techniques and transfers, two-wheel driving (phases, limits, impacts, a gap that only fits on two wheels, unchanged top speed in six cars), director convergence, rails and CCD at 97 m/s, traffic in both directions, near misses, the five-stage clock, the courses, skills, interpolation, deterministic replay and a 200-script fuzz run.

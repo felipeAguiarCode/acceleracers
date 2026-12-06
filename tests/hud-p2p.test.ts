@@ -1,0 +1,84 @@
+// R300: the POINT-TO-POINT HUD has no bars on top; the position (1/2, 2/2) at the top left with the distance left in
+// a striped bar and TOTAL TIME, the advantage in metres at the top right. The OUTRUN keeps its bars.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { resolve } from 'node:path';
+import { createBattle, stepBattle, type BattleCar } from '../src/battle/rules.ts';
+import { raceTime } from '../src/ui/battleHud.ts';
+
+const root = resolve(import.meta.dirname, '..');
+const read = (...parts: string[]) => fs.readFileSync(resolve(root, ...parts), 'utf8');
+const rule = (css: string, selector: string) => {
+  const at = css.indexOf(`
+${selector} {`); // the rule at the start of a line, not a compound selector ending in it
+  assert.ok(at >= 0, `${selector} exists`);
+  return css.slice(at, css.indexOf('}', at));
+};
+
+test('R300: POINT-TO-POINT hides the whole top line and REMAIN DISTANCE; OUTRUN keeps them', () => {
+  const css = read('src', 'styles', 'battle.css');
+  assert.match(css, /\.bh\[data-rule='race'\] \.bh-top, \.bh\[data-rule='race'\] \.bh-remain \{ display: none; \}/);
+  // The position block and the advantage exist only in the POINT-TO-POINT.
+  assert.match(css, /\.bh-pos, \.bh-adv \{ display: none; \}/);
+  assert.match(css, /\.bh\[data-rule='race'\] \.bh-pos \{ display: grid; \}/);
+  assert.match(css, /\.bh\[data-rule='race'\] \.bh-adv \{ display: flex; \}/);
+  assert.doesNotMatch(css, /\.bh-tug/, 'the tug of war is gone');
+  assert.doesNotMatch(css, /\.bh\[data-rule='sp'\][^{]*\{[^}]*display: none/, 'nothing is hidden in the OUTRUN');
+  const hud = read('src', 'ui', 'battleHud.ts');
+  assert.doesNotMatch(hud, /bh-tug|tugOfWar/);
+  assert.match(hud, /<div class="bh-bar bh-bar-player">/, 'the SP bars stay for the OUTRUN');
+});
+
+test('R300: the position block sits at the top left: big slanted numerals, the km bar beside, TOTAL TIME under', () => {
+  const hud = read('src', 'ui', 'battleHud.ts');
+  const block = /<div class="bh-pos" data-k="pos">([\s\S]*?)\n    <\/div>/.exec(hud)?.[1] ?? '';
+  assert.match(block, /<div class="bh-pos-rank" data-k="posRank"><b data-k="posValue">-<\/b><span>\/2<\/span><\/div>/);
+  assert.match(block, /<div class="bh-pos-km"><i data-k="posBar"><\/i><div class="bh-seg">.*<span data-k="posKm">.*<em>km<\/em><\/div>/);
+  assert.match(block, /<small>TOTAL TIME<\/small><b data-k="posTime">/);
+  assert.match(hud, /<div class="bh-adv" data-k="adv"><small>ADVANTAGE<\/small><b data-k="advArrow"><\/b>.*<span data-k="advValue">.*<em>m<\/em><\/div>/);
+  const css = read('src', 'styles', 'battle.css');
+  assert.match(rule(css, '.bh-pos'), /position: absolute; left: 22px; top: 10px; grid-template-columns: auto auto; grid-template-areas: 'rank km' 'time time'/);
+  assert.match(rule(css, '.bh-pos-rank'), /font: 900 italic 66px/);
+  assert.match(rule(css, '.bh-pos-km'), /transform: skewX\(-20deg\)/);
+  assert.match(rule(css, '.bh-pos-km > i'), /transform: scaleX\(var\(--left\)\)/);
+  assert.match(rule(css, '.bh-pos-km > i'), /repeating-linear-gradient/, 'striped bar');
+  // The advantage sits over the rival's box (top 86px) at the right.
+  assert.match(rule(css, '.bh-adv'), /top: 18px; right: max\(20px, calc\(50vw - 590px\)\)/);
+  assert.match(css, /\.bh-adv\[data-lead='1'\] \{ --adv: #6fe3ff; \}/);
+  assert.match(css, /\.bh-adv\[data-lead='0'\] \{ --adv: #ff6b5a; \}/);
+});
+
+test('R300: the position follows the rules\' leader, which changes only past 0.5 m (no flicker side by side)', () => {
+  const hud = read('src', 'ui', 'battleHud.ts');
+  assert.match(hud, /const position = battle && duel \? \(battle\.leader === 0 \? '1' : '2'\) : '-';/);
+  // The distance left is the player's own: the rival ahead adds its gap.
+  assert.match(hud, /const left = battle \? Math\.max\(0, battle\.remain \+ Math\.max\(0, battle\.gap\)\) : null;/);
+  assert.match(hud, /text\('posTime', raceTime\(battle\?\.elapsed \?\? 0\)\);/);
+  assert.match(hud, /if \(rule === 'race'\) pointToPoint\(view\);/);
+  const battle = createBattle({ rule: 'race', length: 5000, start: 0, spMax: [100, 100] });
+  const car = (distance: number): BattleCar => ({ distance, scraping: false });
+  const step = (player: number, rival: number) => { stepBattle(battle, [car(player), car(rival)], [[], []], 1 / 60); return battle.leader === 0 ? 1 : 2; };
+  assert.equal(step(100, 99), 1);
+  assert.equal(step(100, 100.3), 1, 'the rival 0.3 m ahead: still 1/2');
+  assert.equal(step(100, 100.8), 2, 'the rival 0.8 m ahead: 2/2');
+  assert.equal(step(100.2, 100), 2, 'the player 0.2 m ahead: still 2/2');
+  assert.equal(step(101, 100), 1);
+  // The player 2/2, 30 m behind: 30 m more to go than the leader.
+  step(1000, 1030);
+  assert.equal(battle.remain + Math.max(0, battle.gap), 5000 - 1000);
+});
+
+test('R300: TOTAL TIME reads like the arcade boards (minutes\'seconds"hundredths)', () => {
+  assert.equal(raceTime(0), '0\'00"00');
+  assert.equal(raceTime(31.35), '0\'31"35');
+  assert.equal(raceTime(75.5), '1\'15"50');
+  assert.equal(raceTime(600.004), '10\'00"00');
+  assert.equal(raceTime(-1), '0\'00"00');
+});
+
+test('R300: the rival box takes a second line for the longest car instead of cutting it', () => {
+  const css = read('src', 'styles', 'battle.css');
+  assert.match(rule(css, '.bh-rbox-info span.bh-rbox-car'), /white-space: normal;.*-webkit-line-clamp: 2/);
+  assert.match(read('src', 'ui', 'battleHud.ts'), /text\('rboxCar', \(rival\.car \?\? ''\)\.replace\(\/-\/g, '-\\u2060'\)\);/, 'no break inside RX-7');
+});

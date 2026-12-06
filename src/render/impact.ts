@@ -11,9 +11,12 @@ import * as THREE from 'three';
 export interface ImpactEffects {
   /**
    * A hit at `position`: `velocity` is the car's (m/s), `away` the unit direction from the obstacle back toward the
-   * road, `severity` 0.35..1.4 and `paint` the car's colour (for the body fragments).
+   * road, `severity` 0.35..1.4 and `paint` the car's colour (for the body fragments); `otherPaint`, the colour of
+   * the car that was hit (R338: chips of both paints).
    */
-  hit(position: THREE.Vector3, velocity: THREE.Vector3, away: THREE.Vector3, severity: number, paint: THREE.Color): void;
+  hit(position: THREE.Vector3, velocity: THREE.Vector3, away: THREE.Vector3, severity: number, paint: THREE.Color, otherPaint?: THREE.Color): void;
+  /** R338: loose fragments only (no flash, no light): a wreck landing or scraping, `count` pieces in `paint`. */
+  debris(position: THREE.Vector3, velocity: THREE.Vector3, away: THREE.Vector3, count: number, paint: THREE.Color): void;
   /** Rail contact this frame (its point), or null. */
   scrape(point: THREE.Vector3 | null): void;
   update(dt: number): void;
@@ -146,10 +149,10 @@ export function createImpactEffects(scene: THREE.Scene): ImpactEffects {
   }
 
   return {
-    hit(at, velocity, away, severity, paint) {
+    hit(at, velocity, away, severity, paint, otherPaint) {
       const level = Math.min(1.4, Math.max(0.35, severity));
       const count = Math.round(IMPACT.debris[quality] * level);
-      for (let i = 0; i < count; i++) spawnShard(at, velocity, away, level, paint);
+      for (let i = 0; i < count; i++) spawnShard(at, velocity, away, level, otherPaint && i % 2 ? otherPaint : paint);
       flash.position.copy(at);
       flash.material.rotation = Math.random() * Math.PI;
       flashAge = 0;
@@ -157,6 +160,10 @@ export function createImpactEffects(scene: THREE.Scene): ImpactEffects {
       burst = Math.max(burst, IMPACT.lightPeak * level);
       light.position.copy(at).addScaledVector(away, 0.6);
       light.position.y += 0.4;
+    },
+    debris(at, velocity, away, count, paint) {
+      const total = Math.round(count * (quality === 'high' ? 1 : 0.5));
+      for (let i = 0; i < total; i++) spawnShard(at, velocity, away, 0.6, paint);
     },
     scrape(point) {
       scraping = !!point;

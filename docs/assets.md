@@ -1,6 +1,6 @@
 # Vehicle assets
 
-Retrieved and prepared on 2026-12-02 and 2026-12-03. These are downloaded third-party 3D vehicle models, not procedural substitutes. The garage has forty-seven cars in ten categories: the three of the first release, twelve added later from the same supercar3d repository (its Porsche was skipped because it is CC BY-SA), four Japanese classics (Toyota Sprinter Trueno GT-APEX AE86, Toyota Supra, Nissan Skyline GT-R R34 and Nissan Silvia K's S13), a Porsche 911 in an original race livery, a 2001 yellow cab, seven classics (Ferrari Dino 246, 288 GTO, Testarossa and 512 TR; Lamborghini Countach 5000 QV, Countach 25th Anniversary and Diablo SV), seven police cars in their own category and, from the Objaverse 1.0 dataset, eleven more classics: the Ferrari 166 MM Barchetta spider (SantyFrow) and, by Lexyc16, the Mazda RX-7 FC3S and FD3S, Nissan Fairlady Z S30, Skyline GT-R R32, Silvia S14, 180SX, Sileighty and 300ZX Z32, Honda NSX and Porsche 911 Turbo 930. The AE86 now uses Lexyc16's model too (the earlier one by Martin Trafas was replaced). On 2026-12-03 the low-poly Skyline, the low-poly 180SX and the cartoon KayKit cab were replaced by realistic models: every car model must be realistic. A forty-seventh car, the 1972 Ferrari Dino 246 GTS (targa spider), is a conversion made for this game of the CC BY 4.0 Dino 246 by Pajac14 (see "Dino 246 GTS" below). Runtime files are bundled locally and do not depend on live model-hosting URLs.
+Retrieved and prepared on 2026-12-02 and 2026-12-03. These are downloaded third-party 3D vehicle models, not procedural substitutes. The garage has forty-nine cars in ten categories: the three of the first release, twelve added later from the same supercar3d repository (its Porsche was skipped because it is CC BY-SA), four Japanese classics (Toyota Sprinter Trueno GT-APEX AE86, Toyota Supra, Nissan Skyline GT-R R34 and Nissan Silvia K's S13), a Porsche 911 in an original race livery, a 2001 yellow cab, seven classics (Ferrari Dino 246, 288 GTO, Testarossa and 512 TR; Lamborghini Countach 5000 QV, Countach 25th Anniversary and Diablo SV), seven police cars in their own category and, from the Objaverse 1.0 dataset, thirteen more classics: the Ferrari 166 MM Barchetta spider (SantyFrow), a street-tuned Mazda RX-7 FD3S (wallon) and, by Lexyc16, the Mazda RX-7 FC3S, FD3S and MX-5 Miata NA, Nissan Fairlady Z S30, Skyline GT-R R32, Silvia S14, 180SX, Sileighty and 300ZX Z32, Honda NSX and Porsche 911 Turbo 930. The AE86 now uses Lexyc16's model too (the earlier one by Martin Trafas was replaced). On 2026-12-03 the low-poly Skyline, the low-poly 180SX and the cartoon KayKit cab were replaced by realistic models: every car model must be realistic. A forty-seventh car, the 1972 Ferrari Dino 246 GTS (targa spider), is a conversion made for this game of the CC BY 4.0 Dino 246 by Pajac14 (see "Dino 246 GTS" below). Runtime files are bundled locally and do not depend on live model-hosting URLs.
 
 ## Included models and attribution
 
@@ -26,6 +26,8 @@ Retrieved and prepared on 2026-12-02 and 2026-12-03. These are downloaded third-
 | Ferrari 166 MM Barchetta | [“1948 Ferrari 166 MM Barchetta” by SantyFrow](https://sketchfab.com/3d-models/1948-ferrari-166-mm-barchetta-afdc016cbd5741429f0e2d910b67db61) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Objaverse 1.0 GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-038/afdc016cbd5741429f0e2d910b67db61.glb) |
 | Mazda Savanna RX-7 (FC3S) | [“Mazda RX-7 FC” by Lexyc16](https://sketchfab.com/3d-models/mazda-rx-7-fc-8ac0df459f514950ab83ac37109a06ab) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Objaverse 1.0 GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-061/8ac0df459f514950ab83ac37109a06ab.glb) |
 | Mazda RX-7 Type R (FD3S) | [“Mazda RX-7 FD” by Lexyc16](https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Objaverse 1.0 GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-000/d35ff630df614771b82e7b2f59035b1e.glb) |
+| Mazda RX-7 Street (FD3S) | [“Mazda RX-7” by wallon](https://sketchfab.com/3d-models/mazda-rx-7-45cb02e634ed477a9a04bb19813443f2) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Objaverse 1.0 GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-122/45cb02e634ed477a9a04bb19813443f2.glb) |
+| Mazda MX-5 Miata (NA) | [“Mazda Miata MX-5 NA” by Lexyc16](https://sketchfab.com/3d-models/mazda-miata-mx-5-na-d51fcd44b74f4daf8012c41e0400c041) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Objaverse 1.0 GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-108/d51fcd44b74f4daf8012c41e0400c041.glb) |
 | Nissan Fairlady Z (S30) | [“Nissan Fairlady Z S30(240Z) 1978” by Lexyc16](https://sketchfab.com/3d-models/nissan-fairlady-z-s30240z-1978-0d9286ebb8cc426e993e1d398b874a34) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Objaverse 1.0 GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-155/0d9286ebb8cc426e993e1d398b874a34.glb) |
 | Nissan Skyline GT-R (R32) | [“Nissan Skyline R32 GT-R” by Lexyc16](https://sketchfab.com/3d-models/nissan-skyline-r32-gt-r-8810e677eca543a6b840cf67dd064aa4) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Objaverse 1.0 GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-146/8810e677eca543a6b840cf67dd064aa4.glb) |
 | Nissan Silvia K's (S14) | [“Nissan 200SX Silvia S14” by Lexyc16](https://sketchfab.com/3d-models/nissan-200sx-silvia-s14-f2a917a924734a89a020e7f970e55e7c) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Objaverse 1.0 GLB](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-136/f2a917a924734a89a020e7f970e55e7c.glb) |
@@ -65,57 +67,59 @@ The source downloads are retained in `source-assets/models/`. The runtime player
 
 | Runtime file | Role | Triangles | File bytes | Embedded textures |
 | --- | --- | ---: | ---: | ---: |
-| `dist/assets/models/ferrari-f40.glb` | Player | 50,871 | 283,228 | 0 |
-| `dist/assets/models/ferrari-f40-lod.glb` | Traffic | 5,783 | 63,976 | 0 |
-| `dist/assets/models/ferrari-458.glb` | Player | 78,579 | 503,440 | 0 |
-| `dist/assets/models/ferrari-458-lod.glb` | Traffic | 8,373 | 83,032 | 0 |
-| `dist/assets/models/lamborghini-aventador.glb` | Player | 85,160 | 4,649,716 | 16 |
-| `dist/assets/models/lamborghini-aventador-lod.glb` | Traffic | 10,120 | 102,940 | 0 |
+| `dist/assets/models/ferrari-f40.glb` | Player | 50,871 | 296,684 | 0 |
+| `dist/assets/models/ferrari-f40-lod.glb` | Traffic | 5,783 | 72,676 | 0 |
+| `dist/assets/models/ferrari-458.glb` | Player | 78,579 | 498,172 | 0 |
+| `dist/assets/models/ferrari-458-lod.glb` | Traffic | 8,373 | 87,384 | 0 |
+| `dist/assets/models/lamborghini-aventador.glb` | Player | 85,160 | 4,704,500 | 16 |
+| `dist/assets/models/lamborghini-aventador-lod.glb` | Traffic | 10,120 | 120,640 | 0 |
 
-The twelve added cars went through a pipeline written for the cel-shaded look (glTF Transform 4 + meshoptimizer + sharp + Draco):
+The twelve added cars went through a pipeline written for the cel-shaded look (glTF Transform 4 + meshoptimizer + sharp + Draco), kept as `development/models/optimize-cars.mjs` with each car's settings in `development/models/cars.config.mjs` (its LOD target is now 9k triangles):
 
 1. Glass that used `KHR_materials_transmission` becomes alpha-blended; transmission, clearcoat, specular and the other PBR-only extensions are dropped, with the metal/roughness and occlusion maps (the toon shader never reads them).
 2. The paint material is renamed `rc_paint` so the game can recolour it.
 3. Hierarchy flattened, primitives joined per material, vertices welded, then simplified to about 70k triangles (player) and about 8k (LOD). Interior and engine parts are removed from the LOD.
-4. Textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP (`EXT_texture_webp`), then Draco.
+4. Textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP (`EXT_texture_webp`), then Draco. Since R329/R334 the maps are rebuilt from the source images (up to 1024 px, LOD 256 px, WebP quality 95): see "Sharper textures" at the end; the byte sizes in the tables of this section predate it.
 
 Some faceted LODs stop simplifying above the target (Huracán EVO 35k, Temerario 28k, 488 Pista 19k): their seams block the collapse. They are not used in traffic, only for the car select thumbnails and as the stand-in while the player model loads.
 
 | Runtime file | Role | Triangles | File bytes | Embedded textures |
 | --- | --- | ---: | ---: | ---: |
-| `dist/assets/models/ferrari-f430.glb` | Player | 54,936 | 600,532 | 16 |
-| `dist/assets/models/ferrari-f430-lod.glb` | Traffic / thumbnail | 8,362 | 134,432 | 15 |
-| `dist/assets/models/ferrari-488.glb` | Player | 71,607 | 670,620 | 16 |
-| `dist/assets/models/ferrari-488-lod.glb` | Traffic / thumbnail | 18,699 | 229,532 | 13 |
-| `dist/assets/models/ferrari-812.glb` | Player | 53,604 | 575,648 | 13 |
-| `dist/assets/models/ferrari-812-lod.glb` | Traffic / thumbnail | 8,709 | 104,224 | 8 |
-| `dist/assets/models/ferrari-sf90.glb` | Player | 72,602 | 763,056 | 28 |
-| `dist/assets/models/ferrari-sf90-lod.glb` | Traffic / thumbnail | 8,726 | 139,036 | 12 |
-| `dist/assets/models/ferrari-12cilindri.glb` | Player | 72,873 | 862,316 | 32 |
-| `dist/assets/models/ferrari-12cilindri-lod.glb` | Traffic / thumbnail | 8,409 | 121,780 | 16 |
-| `dist/assets/models/ferrari-roma.glb` | Player | 70,154 | 688,404 | 27 |
-| `dist/assets/models/ferrari-roma-lod.glb` | Traffic / thumbnail | 8,046 | 113,900 | 11 |
-| `dist/assets/models/lamborghini-huracan.glb` | Player | 77,181 | 848,940 | 30 |
-| `dist/assets/models/lamborghini-huracan-lod.glb` | Traffic / thumbnail | 35,344 | 308,004 | 16 |
-| `dist/assets/models/lamborghini-revuelto.glb` | Player | 73,299 | 917,740 | 32 |
-| `dist/assets/models/lamborghini-revuelto-lod.glb` | Traffic / thumbnail | 13,926 | 155,688 | 9 |
-| `dist/assets/models/lamborghini-temerario.glb` | Player | 70,868 | 1,085,024 | 24 |
-| `dist/assets/models/lamborghini-temerario-lod.glb` | Traffic / thumbnail | 27,593 | 188,900 | 4 |
-| `dist/assets/models/mclaren-f1lm.glb` | Player | 12,758 | 165,544 | 12 |
-| `dist/assets/models/mclaren-f1lm-lod.glb` | Traffic / thumbnail | 8,950 | 82,108 | 6 |
-| `dist/assets/models/mclaren-570s.glb` | Player | 57,933 | 445,776 | 15 |
-| `dist/assets/models/mclaren-570s-lod.glb` | Traffic / thumbnail | 7,938 | 101,224 | 5 |
-| `dist/assets/models/mclaren-elva.glb` | Player | 69,983 | 746,852 | 21 |
-| `dist/assets/models/mclaren-elva-lod.glb` | Traffic / thumbnail | 11,035 | 129,512 | 11 |
+| `dist/assets/models/ferrari-f430.glb` | Player | 54,930 | 617,340 | 16 |
+| `dist/assets/models/ferrari-f430-lod.glb` | Traffic / thumbnail | 8,362 | 144,132 | 15 |
+| `dist/assets/models/ferrari-488.glb` | Player | 71,607 | 685,764 | 16 |
+| `dist/assets/models/ferrari-488-lod.glb` | Traffic / thumbnail | 18,699 | 240,144 | 13 |
+| `dist/assets/models/ferrari-812.glb` | Player | 53,604 | 588,328 | 13 |
+| `dist/assets/models/ferrari-812-lod.glb` | Traffic / thumbnail | 8,709 | 113,484 | 8 |
+| `dist/assets/models/ferrari-sf90.glb` | Player | 72,602 | 787,232 | 28 |
+| `dist/assets/models/ferrari-sf90-lod.glb` | Traffic / thumbnail | 8,726 | 151,160 | 12 |
+| `dist/assets/models/ferrari-12cilindri.glb` | Player | 72,873 | 885,028 | 32 |
+| `dist/assets/models/ferrari-12cilindri-lod.glb` | Traffic / thumbnail | 8,409 | 132,104 | 16 |
+| `dist/assets/models/ferrari-roma.glb` | Player | 70,154 | 693,668 | 27 |
+| `dist/assets/models/ferrari-roma-lod.glb` | Traffic / thumbnail | 8,046 | 122,432 | 11 |
+| `dist/assets/models/lamborghini-huracan.glb` | Player | 77,181 | 877,236 | 30 |
+| `dist/assets/models/lamborghini-huracan-lod.glb` | Traffic / thumbnail | 35,344 | 323,828 | 16 |
+| `dist/assets/models/lamborghini-revuelto.glb` | Player | 73,299 | 937,716 | 32 |
+| `dist/assets/models/lamborghini-revuelto-lod.glb` | Traffic / thumbnail | 13,926 | 161,892 | 9 |
+| `dist/assets/models/lamborghini-temerario.glb` | Player | 70,868 | 1,129,336 | 24 |
+| `dist/assets/models/lamborghini-temerario-lod.glb` | Traffic / thumbnail | 27,593 | 209,280 | 4 |
+| `dist/assets/models/mclaren-f1lm.glb` | Player | 12,758 | 172,560 | 12 |
+| `dist/assets/models/mclaren-f1lm-lod.glb` | Traffic / thumbnail | 8,950 | 87,628 | 6 |
+| `dist/assets/models/mclaren-570s.glb` | Player | 57,933 | 486,552 | 15 |
+| `dist/assets/models/mclaren-570s-lod.glb` | Traffic / thumbnail | 7,938 | 121,496 | 5 |
+| `dist/assets/models/mclaren-elva.glb` | Player | 69,983 | 763,680 | 21 |
+| `dist/assets/models/mclaren-elva-lod.glb` | Traffic / thumbnail | 11,035 | 138,768 | 11 |
 
 All images in the Aventador player GLB are embedded buffer views, and none of these models has an external image URI. The Ferrari models intentionally use material colors rather than missing texture references.
 
 The four Japanese cars use a separate script (glTF Transform 4: dequantize, drop meshopt and quantization, flatten). Before joining by material, the four wheels are cut out: every primitive of a wheel is merged into one mesh, re-centred on the hub and placed on its own node `rc_wheel_FL`, `rc_wheel_FR`, `rc_wheel_RL` or `rc_wheel_RR`. The rest then goes through dedup (keeping unique names, so the paint material is not merged with a twin), simplification, WebP and Draco, as above. On the Supra the four tyres are a single mesh in the source, so only the rims are separate and spin.
 
+The AE86 rows are the Lexyc16 Trueno (see the table at the top), rebuilt for R263 with the optimizer of the classics (`gltf-tools/optimize-v2.mjs`). The geometric wheel search of that script had cut out only the hub caps: the rims, the inner tyre walls and part of the tread stayed on the body, so on screen the wheels did not really turn. The source keeps each wheel in its own group (`Circle.001`, `Circle.002`, `Circle.003` and `Circle.005`), so a new option (`wheelParents`) tags every primitive under those four groups before flattening and takes each group whole to its corner: rim, tyre and sidewall now sit on `rc_wheel_FL/FR/RL/RR` and spin together. The car select, the RIVAL SELECT demo (MAFUNI and TAICHI SUZUKI) and the race show the wheels turning.
+
 | Runtime file | Role | Triangles | File bytes | Embedded textures |
 | --- | --- | ---: | ---: | ---: |
-| `dist/assets/models/toyota-ae86.glb` | Player | 70,470 | 724,204 | 19 |
-| `dist/assets/models/toyota-ae86-lod.glb` | Traffic / preview | 10,040 | 89,412 | 5 |
+| `dist/assets/models/toyota-ae86.glb` | Player | 25,984 | 130,988 | 1 |
+| `dist/assets/models/toyota-ae86-lod.glb` | Traffic / preview | 9,945 | 68,056 | 1 |
 | `dist/assets/models/toyota-supra.glb` | Player | 70,021 | 552,656 | 18 |
 | `dist/assets/models/toyota-supra-lod.glb` | Traffic / preview | 9,215 | 92,832 | 10 |
 
@@ -222,15 +226,19 @@ The new models are turned offline ("baked"), so none of them needs a `MODEL_YAW`
 
 The 911's livery was baked offline (scratchpad tool `gltf-tools/livery.mjs`): the dark green body texels of its 4K atlas were found by colour, each one's object-space point came from rasterising the body triangles in UV space, and an original scheme (white body, a green lower body rising toward the tail, a red pinstripe, a green/red centre stripe over the lid and roof) set the colour, keeping the original shading as a luminance ratio. No logo or lettering was added. The cab is now the realistic 2001 Crown Victoria taxi by 8sianDude (33,866 triangles, 1024 px textures), at its real 5.39 m length; the earlier cartoon KayKit cab was dropped.
 
-The yaw of each added car (`MODEL_YAW` in `src/renderer.ts`) was checked on screen in the static showroom shot, where the nose must face the camera. The 488 Pista's paint texture is a livery (white base with navy stripes), so the game tints it instead of replacing it.
+The "Rotation to +Z" column is the turn from the source file; it is now baked into every runtime file (see "Spinning wheels" below), so the game applies no per-model yaw. The direction was checked on screen in the car select, where the nose must point right. The 488 Pista's paint texture is a livery (white base with navy stripes), so the game tints it instead of replacing it.
 
 ### Loading
 
-At start the game loads every LOD (about 2.1 MB in all) and only the player model of the selected car. Choosing another car shows its LOD at once, downloads its player model, swaps it in, and warms up the cars on either side of the list. Traffic uses seven of the models (`TRAFFIC_CARS` in `src/game.ts`) to keep the instanced draw calls down.
+At start the game loads every LOD (49 files, 5,376,796 bytes in all) and only the player model of the selected car. Choosing another car in the car select waits up to 350 ms (`HI_RES_WAIT_MS` in `src/renderer.ts`) for its player model; if the model is slower, the LOD is shown until it arrives and is swapped in. The cars on either side of the list are warmed up meanwhile. Outside the car select there is no wait: the car changes at once, on its LOD if the player model has not arrived, so a race never starts on the previous car's model. Traffic uses seven of the models (`TRAFFIC_CARS` in `src/game.ts`) to keep the instanced draw calls down.
 
 Forward direction was checked from actual headlight versus rear-light material bounds, not inferred from the filename. Normalize the final scene to the configured length using a world-space bounding box; center X/Z and align minimum Y to the road surface after scaling. Do not apply another 90-degree X rotation to the glTF scene: its root already converts the source coordinate system to Y-up.
 
-The four Japanese cars, the 911, the cab, the three 80s classics and the seven police cars (player and LOD files) carry the wheel nodes `rc_wheel_FL`, `rc_wheel_FR`, `rc_wheel_RL` and `rc_wheel_RR`, each with its origin at the hub. The renderer spins them by distance travelled over the wheel radius (the rears faster while drifting) and steers the fronts with the wheel. 458 wheel groups `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr` survive in its player version but are not animated. The other assets combine wheels with the body; do not rotate whole meshes that happen to contain all four wheels.
+The four Japanese cars, the 911, the cab, the three 80s classics and the seven police cars (player and LOD files) carry the wheel nodes `rc_wheel_FL`, `rc_wheel_FR`, `rc_wheel_RL` and `rc_wheel_RR`, each with its origin at the hub. The renderer spins them by distance travelled over the wheel radius (the rears faster while drifting) and steers the fronts with the wheel. Since the wheel cut described below, every car in the game (all 47, player and LOD files) has these four nodes.
+
+### Spinning wheels (the fifteen original supercars)
+
+The F40, 458, Aventador and the twelve cars added after them had their wheels joined to the body. A script (scratchpad tool `gltf-tools/wheels-cut.mjs`, glTF Transform 4) reopens each player and LOD file, dequantizes and flattens it, bakes the turn to +Z into the vertices (458, 812 and Huracán 180°, Temerario 90°), finds the four tyre zones geometrically (the same search as the Objaverse optimizer: round, upright pieces near each corner), moves everything inside each tyre (rim, disc, calliper, tyre) onto a node `rc_wheel_FL/FR/RL/RR` at the hub, prunes and re-encodes with Draco. Materials, textures and triangle counts are unchanged (only the split adds a few vertices on the cut). The renderer rolls the player's, the title rival's and the car select car's wheels by distance travelled over the wheel radius and steers the fronts; traffic is instanced, so each wheel part is drawn per car as pose × hub × spin × part, with the spin from the distance that car has covered. The previous files are kept outside the build.
 
 Full per-file SHA-256 hashes, bounds, byte sizes, model sources, original-file provenance, and runtime filenames are recorded in `dist/assets/vehicle-credits.json`.
 
@@ -266,3 +274,36 @@ So the 1972 **Dino 246 GTS** ("Gran Turismo Spider", Ferrari's name for the targ
 and turns the rear quarter windows behind the doors into body-colour panels, as on the GTS. The windscreen, the rear hoop with its window, the interior and the wheels are unchanged. The result then goes through the same optimizer as the other cars (paint `rc_paint`, wheels split, simplification to ~74k triangles and a ~10k LOD, WebP, Draco). It is credited to Pajac14 with the conversion described in every credits file.
 
 The user accepted this conversion as the classic spider of the request (2026-12-03), rather than downloading the Ddiaz Design "1995 Ferrari F50 Spider" (CC BY 4.0, Sketchfab only, login required) with their own account.
+
+## Deora II, RX-7 and MX-5 (2026-12-04)
+
+Request R246: realistic models with separate, spinning wheels of the Deora II, the Mazda RX-7 and the Mazda Miata MX-5.
+
+- **Mazda MX-5 Miata (NA)**: "Mazda Miata MX-5 NA" by Lexyc16 ([page](https://sketchfab.com/3d-models/mazda-miata-mx-5-na-d51fcd44b74f4daf8012c41e0400c041), CC BY 4.0), from the Objaverse 1.0 dataset. 51k triangles kept in the player model, a ~9k LOD, body material renamed `rc_paint`.
+- **Mazda RX-7 Street (FD3S)**: "Mazda RX-7" by wallon ([page](https://sketchfab.com/3d-models/mazda-rx-7-45cb02e634ed477a9a04bb19813443f2), CC BY 4.0), from the Objaverse 1.0 dataset: a lowered FD on wide wire-spoke wheels, more detailed than the stock FD by Lexyc16, so it was added as a fourth Mazda instead of replacing the FD (AGENT NITRO drives the stock FD in OUTRUN). Before optimisation the tyre-maker lettering on both sidewalls and a small decal text in the wheel texture were painted over and flattened in the normal map, and the glass was darkened (there is no cabin behind it). 361k triangles were simplified to ~78k; the steered front wheels were straightened. Its LOD cuts the wheels and the chrome parts with the sloppy simplifier first (`sloppyWheels`, `sloppyMats`), otherwise the body lost most of its faces and the car select thumbnail showed only wheels.
+- **Deora II**: not added. No realistic model under CC0, CC BY 3.0 or CC BY 4.0 can be downloaded without an account. Searched: the Objaverse 1.0 index (every name with "deora"), public Sketchfab search, GitHub, OpenGameArt, Printables, Cults3D and CGTrader. Found and rejected: rips from Hot Wheels games (Hot Wheels Unleashed, Planet Hot Wheels, a Teku asset) and their re-uploads, a Minecraft-style voxel model, and a single-mesh AI-generated model without separable wheels; the printable and store models are not CC licensed or are single meshes for 3D printing. One fan-made model, "Hot Wheels: Deora II" by krylovdan01 on Sketchfab (CC BY, 54k faces), is only downloadable with a Sketchfab login and is not in Objaverse; it can be integrated with the same pipeline if the owner downloads it with their own account (the toy brand logo would be removed). Deora II is a Mattel design; no toy-brand name or logo is used in the game.
+
+## Sharper textures (R329, R334, 2026-12-05)
+
+Requests R329 and R334: on the high quality the car models looked over-compressed. Three things blurred them: maps shrunk to 512 px (128 px on the LOD) and saved as WebP at quality 80–82, 4× anisotropic filtering, and the frame governor dropping the resolution. This section covers the maps; the filtering and the resolution are in `.docs/technical/high-quality-sharpness.md`.
+
+`development/models/upgrade-textures.mjs` rebuilds the maps of the runtime files from the original downloads, in place, without touching geometry, materials or the wheel nodes:
+
+```bash
+node development/models/upgrade-textures.mjs <modelsDir> <sourceDir> <outDir> [--hi=1024] [--lod=256] [--budget=64] [--quality=95] [--only=id,id] [--survey] [--lod-only]
+node development/models/refresh-credits.mjs --report=<outDir>/textures.json   # sizes, sha256 and a modifications note in vehicle-credits.json
+```
+
+1. Every image of a runtime GLB that a drawn slot uses (base colour, emissive, normal) is matched against the images of the car's source file: 32×32 thumbnails first, then the mean and worst 16 px block difference at the runtime size (thresholds: thumbnail 10, mean 4.5, block 14 on a 0–255 scale). A map that was edited for the game (logos painted over, a livery, a blanked plate) does not match its source and is kept as it was.
+2. A matched map is re-encoded from the source at WebP quality 95, and raised to the source's size up to 1024 px (player) or 256 px (LOD) where the source is larger. Maps that already had the source's size are only re-encoded (no more quality-80 artefacts).
+3. A per-car GPU budget (64 MB, or the car's current size if it is already above) is kept by stepping the normal maps down first. The Aventador stays the largest car at 76 MB, unchanged.
+4. The GLB binary chunk is rewritten with the new image buffer views, all views re-laid on 4-byte boundaries.
+
+| Files (49 cars) | Maps raised | Maps re-encoded only | Kept (edited or no source match) | Download before → after | GPU memory before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Player | 123 | 298 | 101 (+3 undrawn) | 27,649 KB → 40,446 KB | 592 MB → 1,012 MB (all cars; one is in memory at a time, mean 20.7 MB) |
+| LOD (traffic, thumbnails) | 200 | 52 | 18 | 5,252 KB → 7,205 KB | 19 MB → 65.6 MB (all 50 LODs load at start) |
+
+The worst 16 px block difference left between a rebuilt map and its old runtime map is 13.9 (player) and 13 (LOD), under the 14 threshold. The first cars (the Ferraris and Lamborghinis from the supercar3d set) have 512 px sources, so their player maps were only re-encoded; their LODs went from 128 to 256 px. The previous files are kept outside the build in `development/output/cars-r329-before`; the tool's report is `development/output/cars-hd/textures.json`.
+
+Each changed car's `modifications` in `dist/assets/vehicle-credits.json` ends with "Textures rebuilt from the source images (2026)…" (46 cars), and the file sizes and SHA-256 hashes there were refreshed (91 of 98 files changed).

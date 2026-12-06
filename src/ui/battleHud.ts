@@ -1,0 +1,385 @@
+/**
+ * Duel HUD (R205), laid over the race HUD in the OUTRUN and the POINT-TO-POINT (styles: src/styles/battle.css).
+ *
+ * - Top band, as in the highway duels of the genre: the player's name and orange SP bar on the left, the
+ *   rival's green bar and name on the right (no small faces on the bars since R219: the rival's face lives in its
+ *   box), and between them a seven-segment counter with the gap in
+ *   metres (▲ ahead, ▼ behind). The POINT-TO-POINT has no bars on top (R300, see below).
+ * - The rival's box (R213) at the right, under the SP bar: a big face that keeps changing expression (crossfade and
+ *   a little pop on each change), the background colour of its mood (calm, ahead, dominant, close fight, behind,
+ *   on the brink; pulsing when it is losing), RIVAL, the nickname, the name and the car. src/battle/mood.ts decides
+ *   the faces. It sits wholly under the SP bar (R225). Faces change with the arcade cut (R222); the portrait moves
+ *   with the reaction (shake, scare, jolt, swagger, hops, shiver, rage…; R224) and a manga mark pops on it with the
+ *   anime stings (vein, sweat drop, exclamation, sparkle, notes, gloom lines; R226). Since R234 an effect layer
+ *   over the portrait plays each reaction's effect (impact ring, glass crack, glitch, lightning, sparkles,
+ *   afterimages, speed lines, screentone, wind, gloom) and an ambience behind and over it follows the mood: a gold
+ *   aura when dominant, purple with rising sparkles while it taunts or shows off (R236), flames when furious, a
+ *   heartbeat on the brink, faint speed lines in a close fight.
+ * - REMAIN DISTANCE at the bottom left, in seven segments, over the gearbox and the map (OUTRUN).
+ * - POINT-TO-POINT (R300), in the spirit of the highway arcade machines with an own drawing: the player's position
+ *   in the duel at the top left (1/2 or 2/2 in big slanted numerals, following the lead with the rules' 0.5 m
+ *   tolerance), the player's distance to the goal in a striped bar beside it and TOTAL TIME under them; at the top
+ *   right, over the rival's box, the ADVANTAGE in metres (▲ ahead, ▼ behind). No SP bars, no tug of war, and no
+ *   REMAIN DISTANCE at the bottom (the distance shows once).
+ * - The top (R250): two thin bars, the player's from the left up to "SP" in the middle and the rival's from there to
+ *   the right, each emptying toward its outer end; the names under them and the gap counter over the "SP".
+ * - The rival on screen (R248): a big R over a gold V-chevron above its car, or an arrow at the edge with the distance.
+ * - Calls: who leads, SP low, FINAL STRETCH, the rival's start, and "SP −8" jumping off a bar. (The slipstream shows
+ *   as the DRAFTING counter, src/ui/draftMeter.ts, in every mode since R292.)
+ * - The rival's words (R229, R230; src/ui/rivalTalk.ts): the crash cut-in at the left (its big face and a mocking
+ *   line) and its phone under its box (ringing, typing, the bubbles), the next-corner box stepping aside meanwhile.
+ * The race HUD hides its TIME, missions, checkpoints, stage line and score while this is on (`data-game`).
+ */
+import { BATTLE, spShare, type BattleRule, type BattleState } from '../battle/rules';
+import { faceBox, setFaceExpression } from '../battle/faces';
+import { MOOD_STYLE, type AnimeSting, type BoxVfx, type MoodView } from '../battle/mood';
+import type { PhaseState } from '../battle/phase';
+import { createRivalPhone, createTauntCutIn, type PhoneSound, type TalkSpeaker } from './rivalTalk';
+
+/** The rival box's nick: 21px in battle.css, and the smallest a long one may shrink to (R340). */
+const NICK_BASE_PX = 21;
+const NICK_MIN_PX = 14;
+
+export interface BattleHudDriver { id: string; name: string; nick?: string; color?: string; car?: string; nickJp?: string }
+
+export interface RivalMarker {
+  /** Screen position (0..1 of the viewport) of the point over the rival's roof. */
+  x: number;
+  y: number;
+  /** In front of the camera and inside the frame. */
+  onScreen: boolean;
+  /** Metres to the rival (along the road; negative behind). */
+  distance: number;
+}
+
+export interface BattleHudView {
+  battle: BattleState | null;
+  phase: PhaseState;
+  /** Rival distance − player distance (m). */
+  gap: number;
+  marker: RivalMarker | null;
+}
+
+export interface BattleHud {
+  show(rule: BattleRule, player: BattleHudDriver, rival: BattleHudDriver): void;
+  hide(): void;
+  update(view: BattleHudView, dt: number): void;
+  spHit(car: 0 | 1, amount: number): void;
+  /** The rival's face and mood this frame (R213). */
+  mood(view: MoodView): void;
+  /** The crash cut-in (R229): its big face with `expression` and the line, for `seconds`. */
+  taunt(line: string, expression: string, seconds: number): void;
+  /** A phone message (R230): one or more bubbles. */
+  phone(messages: readonly string[]): void;
+  /** Run the cut-in and the phone on the game's clock (0 while paused or in the crash shot). */
+  talk(dt: number): void;
+  /** What is up now (debug and tests). */
+  readonly talking: { taunt: string | null; phone: string[] | null };
+}
+
+export interface BattleHudSounds {
+  type(): void;
+  phone(cue: PhoneSound): void;
+}
+
+const pad = (value: number, size: number) => String(Math.max(0, Math.round(value))).padStart(size, '!');
+/** Kilometres in the seven-segment face: 12.3, or !3.4 (the "!" is a blank digit), --.- before the duel. */
+const kmText = (km: number | null) => km === null ? '--.-' : km >= 10 ? km.toFixed(1) : `!${km.toFixed(1)}`;
+/** Total time as the arcade boards write it: 0'31"35 (minutes, seconds, hundredths). */
+export const raceTime = (seconds: number) => {
+  const hundredths = Math.max(0, Math.floor(seconds * 100 + 1e-6)); // 31.35 s is 3134.99… hundredths in binary
+  return `${Math.floor(hundredths / 6000)}'${String(Math.floor(hundredths / 100) % 60).padStart(2, '0')}"${String(hundredths % 100).padStart(2, '0')}`;
+};
+
+/** Manga marks (R226), original line drawings (viewBox 40 × 40). */
+const MANGA_MARK: Record<AnimeSting, string> = {
+  // Anger: the cross-shaped vein.
+  anger: '<svg viewBox="0 0 40 40"><g fill="none" stroke-linecap="round" stroke-width="5"><path d="M8 15q7 1 8-7M24 8q1 7 8 8M32 24q-7 1-8 8M16 32q-1-7-8-8"/></g></svg>',
+  // Sweat: a big drop sliding down.
+  sweat: '<svg viewBox="0 0 40 40"><path d="M20 4C14 15 10 21 10 27a10 10 0 0 0 20 0c0-6-4-12-10-23z"/><path class="hi" d="M15 26q0-4 3-8" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  // Panic: two drops and the wobble lines.
+  panic: '<svg viewBox="0 0 40 40"><path d="M12 6c-4 7-6 11-6 14a6 6 0 0 0 12 0c0-3-2-7-6-14zM29 14c-3 5-4 8-4 10a4.5 4.5 0 0 0 9 0c0-2-1-5-5-10z"/><path class="ln" d="M4 34q4-3 8 0t8 0 8 0 8 0" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  // Surprise: the exclamation with the burst lines.
+  surprise: '<svg viewBox="0 0 40 40"><path d="M17 5h7l-1.5 20h-4z"/><circle cx="20.5" cy="31.5" r="3.5"/><g class="ln" fill="none" stroke-width="2.5" stroke-linecap="round"><path d="M7 9l4 4M34 9l-4 4M5 22h5M36 22h-5"/></g></svg>',
+  // Shock: the jagged double exclamation.
+  shock: '<svg viewBox="0 0 40 40"><path d="M7 4h7l-1.5 21h-4zM24 4h7l-1.5 21h-4z"/><circle cx="10.5" cy="32" r="3.5"/><circle cx="27.5" cy="32" r="3.5"/></svg>',
+  // Sparkle: a four-point twinkle and a small one.
+  sparkle: '<svg viewBox="0 0 40 40"><path d="M16 2l3 11 11 3-11 3-3 11-3-11-11-3 11-3z"/><path d="M32 22l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z"/></svg>',
+  // Laugh: two notes bouncing.
+  laugh: '<svg viewBox="0 0 40 40"><path d="M14 6v18.5A5 5 0 1 0 17 29V12l10-3v12.5A5 5 0 1 0 30 26V4z"/></svg>',
+  // Despair: the gloom lines over the head.
+  despair: '<svg viewBox="0 0 40 40"><g class="ln" fill="none" stroke-width="2.5" stroke-linecap="round"><path d="M6 4v18M12 4v26M18 4v14M24 4v24M30 4v16M36 4v22"/></g></svg>',
+};
+
+/** The four-point star of the effects (R234). */
+const STAR = '<svg viewBox="0 0 40 40"><path d="M20 0l4.2 15.8L40 20l-15.8 4.2L20 40l-4.2-15.8L0 20l15.8-4.2z"/></svg>';
+const CRACK = 'M62 38L48 18 52 3M62 38 86 25 99 30M62 38 81 60 97 63M62 38 58 66 44 84 47 99M62 38 34 46 14 40 1 47M48 18 35 13M81 60 78 79M34 46 27 63M58 66 70 82';
+
+/** The effects' art (original, R234): drawn over the portrait, removed after `VFX_TIME` ms. */
+const VFX_ART: Record<BoxVfx, string> = {
+  impact: '<b></b>',
+  crack: `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="ck-s" d="${CRACK}"/><path class="ck-l" d="${CRACK}"/><circle cx="62" cy="38" r="3.5"/></svg>`,
+  glitch: '<b></b><b></b>',
+  bolt: '<svg class="bolt-l" viewBox="0 0 30 100"><path d="M19 0 7 42h9L4 100l23-62h-10L25 0z"/></svg><svg class="bolt-r" viewBox="0 0 30 100"><path d="M19 0 7 42h9L4 100l23-62h-10L25 0z"/></svg>',
+  sparkle: [[-14, -12, 0, 1], [96, -16, 0.08, 0.8], [108, 58, 0.16, 1.1], [-20, 78, 0.22, 0.75], [52, 104, 0.12, 0.9]]
+    .map(([x, y, d, s]) => `<b style="--x:${x}%;--y:${y}%;--d:${d}s;--s:${s}">${STAR}</b>`).join(''),
+  ghost: '',
+  speedlines: '',
+  halftone: '',
+  wind: '<b></b><b></b><b></b><b></b>',
+  gloom: '',
+};
+const VFX_TIME: Record<BoxVfx, number> = { impact: 650, crack: 1500, glitch: 900, bolt: 750, sparkle: 1300, ghost: 750, speedlines: 1100, halftone: 950, wind: 1000, gloom: 1700 };
+
+export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): BattleHud {
+  const root = document.createElement('div');
+  root.className = 'bh hidden';
+  root.innerHTML = `
+    <div class="bh-top">
+      <div class="bh-bar bh-bar-player"><i data-k="playerFill"></i></div>
+      <div class="bh-mid">
+        <div class="bh-counter"><small data-k="counterLabel">DISTANCE</small><div class="bh-seg"><span class="bh-ghost">888</span><span data-k="counter">!!0</span></div><em data-k="arrow"></em></div>
+        <b class="bh-sp">SP</b>
+      </div>
+      <div class="bh-bar bh-bar-rival"><i data-k="rivalFill"></i></div>
+      <b class="bh-name bh-name-player" data-k="playerName"></b>
+      <b class="bh-name bh-name-rival" data-k="rivalName"></b>
+    </div>
+    <div class="bh-rbox" data-k="rbox">
+      <div class="bh-rbox-info"><small><em data-k="rboxJp"></em>RIVAL</small><b data-k="rboxNick"></b><span data-k="rboxName"></span><span class="bh-rbox-car" data-k="rboxCar"></span><i class="bh-rbox-mood" data-k="rboxMood"></i></div>
+      <div class="bh-rbox-face" data-k="rboxFace"><div class="bh-rbox-fx" data-k="rboxFx"></div><div class="bh-rbox-mark" data-k="rboxMark"></div></div>
+    </div>
+    <div class="bh-remain"><small>REMAIN DISTANCE</small><div class="bh-seg"><span class="bh-ghost">88.8</span><span data-k="remain">!0.0</span></div><em>km</em></div>
+    <div class="bh-pos" data-k="pos">
+      <div class="bh-pos-rank" data-k="posRank"><b data-k="posValue">-</b><span>/2</span></div>
+      <div class="bh-pos-km"><i data-k="posBar"></i><div class="bh-seg"><span class="bh-ghost">88.8</span><span data-k="posKm">!0.0</span></div><em>km</em></div>
+      <div class="bh-pos-time"><small>TOTAL TIME</small><b data-k="posTime">0'00"00</b></div>
+    </div>
+    <div class="bh-adv" data-k="adv"><small>ADVANTAGE</small><b data-k="advArrow"></b><div class="bh-seg"><span class="bh-ghost">888</span><span data-k="advValue">!!0</span></div><em>m</em></div>
+    <div class="bh-marker" data-k="marker"><svg viewBox="0 0 64 74" aria-hidden="true"><defs><linearGradient id="bhm-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8cc6"/><stop offset=".45" stop-color="#f0328c"/><stop offset="1" stop-color="#b30f5c"/></linearGradient><linearGradient id="bhm-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a6"/><stop offset=".4" stop-color="#ffc928"/><stop offset="1" stop-color="#e08a00"/></linearGradient></defs><text class="bhm-r" x="32" y="21">R</text><path class="bhm-v" d="M3 35h13l16 17 16-17h13L32 69z"/><path class="bhm-d" d="M32 33l9 9-9 9-9-9z"/></svg></div>
+    <div class="bh-edge" data-k="edge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 16H3z"/></svg><small data-k="edgeDistance"></small></div>
+    <div class="bh-pops" data-k="pops"></div>`;
+  hud.append(root);
+  // The mood's ambience behind the portrait and the effect layer over it (R234).
+  const ambience = document.createElement('div');
+  ambience.className = 'bh-rbox-amb';
+  const vfxLayer = document.createElement('div');
+  vfxLayer.className = 'bh-rbox-vfx';
+  let vfxTimer = 0;
+  const cutIn = createTauntCutIn(root, () => sounds?.type());
+  const phone = createRivalPhone(root, hud, cue => sounds?.phone(cue));
+  let speaker: TalkSpeaker = { id: '', nick: '', nickJp: '', color: '#3ddc6a' };
+  const el = Object.fromEntries(Array.from(root.querySelectorAll<HTMLElement>('[data-k]')).map(node => [node.dataset.k!, node])) as Record<string, HTMLElement>;
+  let rule: BattleRule = 'sp';
+  let rivalFace: HTMLElement | null = null;
+  let moodChanges = -1;
+  let moodTier = '';
+  let moodFx = -1;
+  let moodSting = -1;
+  let moodVfx = -1;
+  const text = (key: string, value: string) => { if (el[key].textContent !== value) el[key].textContent = value; };
+  /**
+   * The rival box's nick whole on one line (R340): a long one (LADY KNUCKLES, TROUBLE & DOUBLE, NAMELESS LEADER) shrinks
+   * to the box instead of ending in "…". Measured again when the fonts arrive (Saira loads after the first layout) and
+   * whenever the box gets a size.
+   */
+  const fitNick = () => {
+    const nick = el.rboxNick;
+    nick.style.fontSize = '';
+    const room = nick.clientWidth;
+    if (!(room > 0)) return;
+    // The text's own width, to the subpixel (scrollWidth rounds, and a 164.4 px nick in a 164 px box still ends in
+    // "…"), in layout pixels (the HUD may be scaled). Step by step: the letter spacing does not shrink with the font.
+    const range = document.createRange();
+    range.selectNodeContents(nick);
+    const scale = nick.getBoundingClientRect().width / nick.offsetWidth || 1;
+    const need = () => range.getBoundingClientRect().width / scale;
+    let size = NICK_BASE_PX;
+    for (let i = 0; i < 16 && need() > room - 1 && size > NICK_MIN_PX; i++) {
+      size = Math.max(NICK_MIN_PX, Math.floor(size * Math.min(0.98, (room - 1) / need()) * 10) / 10);
+      nick.style.fontSize = `${size}px`;
+    }
+  };
+  // The HUD is still hidden while the duel loads: measure again whenever the nick gets a size (shown, resized).
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitNick).observe(el.rboxNick);
+  /** A custom property written only when it changes (R293). */
+  const setVar = (node: HTMLElement, name: string, value: string) => { if (node.style.getPropertyValue(name) !== value) node.style.setProperty(name, value); };
+  /** A reaction's effect over the portrait (R234); afterimages copy the face as it is. */
+  const showVfx = (kind: BoxVfx) => {
+    const node = document.createElement('i');
+    node.className = `vfx vfx-${kind}`;
+    node.innerHTML = VFX_ART[kind];
+    const portrait = rivalFace?.querySelector<HTMLElement>('.face-portrait');
+    if (kind === 'ghost' && portrait) {
+      for (const side of ['a', 'b']) {
+        const copy = portrait.cloneNode(true) as HTMLElement;
+        copy.className = `face-portrait vfx-ghost-${side}`;
+        node.append(copy);
+      }
+    }
+    vfxLayer.replaceChildren(node);
+    window.clearTimeout(vfxTimer);
+    vfxTimer = window.setTimeout(() => node.remove(), VFX_TIME[kind]);
+  };
+  let markTimer = 0;
+  /** A manga mark on the portrait's corner for a moment: the vein, the sweat drop, the exclamation… (R226). */
+  const showMark = (sting: AnimeSting) => {
+    const mark = document.createElement('i');
+    mark.className = `bh-mark mark-${sting}`;
+    mark.innerHTML = MANGA_MARK[sting];
+    el.rboxMark.replaceChildren(mark);
+    window.clearTimeout(markTimer);
+    markTimer = window.setTimeout(() => mark.remove(), 1400);
+  };
+  const restart = (node: HTMLElement, cls: string) => { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); };
+  /** POINT-TO-POINT (R300): position, the player's distance to the goal, total time and the advantage. */
+  const pointToPoint = (view: BattleHudView) => {
+    const battle = view.battle;
+    const duel = view.phase.phase === 'duel' || view.phase.phase === 'result';
+    // The rules' leader already changes only past 0.5 m, so the position does not flicker side by side.
+    const position = battle && duel ? (battle.leader === 0 ? '1' : '2') : '-';
+    text('posValue', position);
+    if (el.posRank.dataset.pos !== position) el.posRank.dataset.pos = position;
+    const left = battle ? Math.max(0, battle.remain + Math.max(0, battle.gap)) : null; // the rival ahead: its gap more to go
+    text('posKm', kmText(left === null ? null : left / 1000));
+    setVar(el.posBar, '--left', battle && battle.length > 0 ? Math.min(1, (left ?? 0) / battle.length).toFixed(3) : '1');
+    text('posTime', raceTime(battle?.elapsed ?? 0));
+    text('advValue', pad(Math.min(999, Math.abs(view.gap)), 3));
+    const lead = duel ? (view.gap < -0.5 ? '1' : view.gap > 0.5 ? '0' : '') : '';
+    text('advArrow', lead === '1' ? '▲' : lead === '0' ? '▼' : '');
+    if (el.adv.dataset.lead !== lead) el.adv.dataset.lead = lead;
+  };
+
+  const hudApi: BattleHud = {
+    show(nextRule, player, rival) {
+      rule = nextRule;
+      hud.dataset.game = 'battle';
+      root.classList.remove('hidden');
+      root.dataset.rule = nextRule;
+      const big = faceBox(rival.id, rival.name, { size: 'xl', side: 'rival', label: false, expression: 'smirk' });
+      vfxLayer.replaceChildren();
+      el.rboxFx.replaceChildren(ambience, big, vfxLayer);
+      el.rboxFx.className = 'bh-rbox-fx';
+      el.rboxMark.replaceChildren();
+      delete el.rbox.dataset.flaunt;
+      rivalFace = big;
+      text('rboxNick', rival.nick ?? rival.name);
+      text('rboxName', rival.name);
+      // R300: the car may take two lines, but never split at a hyphen (RX-7, GT-R): a word joiner holds it together.
+      text('rboxCar', (rival.car ?? '').replace(/-/g, '-\u2060'));
+      text('rboxJp', rival.nickJp ?? '');
+      fitNick();
+      void document.fonts?.ready.then(fitNick);
+      moodChanges = -1;
+      moodTier = '';
+      moodFx = -1;
+      moodSting = -1;
+      moodVfx = -1;
+      text('playerName', player.name);
+      text('rivalName', rival.nick ?? rival.name);
+      root.style.setProperty('--rival-color', rival.color ?? '#3ddc6a');
+      speaker = { id: rival.id, nick: rival.nick ?? rival.name, nickJp: rival.nickJp ?? '', color: rival.color ?? '#3ddc6a' };
+      cutIn.hide();
+      phone.hide();
+      text('counterLabel', nextRule === 'sp' ? 'DISTANCE' : 'GAP');
+      el.pops.replaceChildren();
+    },
+    hide() {
+      delete hud.dataset.game;
+      root.classList.add('hidden');
+      cutIn.hide();
+      phone.hide();
+    },
+    taunt(line, expression, seconds) { cutIn.show(speaker, line, expression, seconds); },
+    phone(messages) { phone.show(messages, speaker.color); },
+    talk(dt) { cutIn.update(dt); phone.update(dt); },
+    get talking() { return { taunt: cutIn.showing ? cutIn.line : null, phone: phone.showing ? phone.landed : null }; },
+    update(view, _dt) {
+      const now = performance.now();
+      const battle = view.battle;
+      const sp0 = battle ? spShare(battle, 0) : 1;
+      const sp1 = battle ? spShare(battle, 1) : 1;
+      // Written only when they move (R293: a new value every frame restarted their transition each frame).
+      setVar(el.playerFill, '--fill', sp0.toFixed(3));
+      setVar(el.rivalFill, '--fill', sp1.toFixed(3));
+      el.playerFill.parentElement!.classList.toggle('low', rule === 'sp' && sp0 <= BATTLE.low);
+      el.rivalFill.parentElement!.classList.toggle('low', rule === 'sp' && sp1 <= BATTLE.low);
+      // Counter: the gap in metres, with who leads once the duel is on.
+      text('counter', pad(Math.min(999, Math.abs(view.gap)), 3));
+      text('arrow', view.phase.phase === 'duel' || view.phase.phase === 'result' ? (view.gap < -0.5 ? '▲' : view.gap > 0.5 ? '▼' : '') : '');
+      const remain = battle ? battle.remain / 1000 : null;
+      text('remain', kmText(remain));
+      if (rule === 'race') pointToPoint(view);
+      root.classList.toggle('final', !!battle?.finalStretch);
+      // The rival on screen: the R chevron over its roof, or the edge arrow when it is out of the frame.
+      const marker = view.marker;
+      const showMarker = !!marker && marker.onScreen && Math.abs(marker.distance) < 400 && Math.abs(marker.distance) > 6;
+      el.marker.classList.toggle('on', showMarker);
+      if (marker && showMarker) {
+        const scale = Math.max(0.4, Math.min(1, 46 / Math.max(10, Math.abs(marker.distance))));
+        el.marker.style.transform = `translate(${(marker.x * 100).toFixed(2)}vw, ${(marker.y * 100).toFixed(2)}vh) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
+      }
+      const showEdge = !!marker && !marker.onScreen && Math.abs(marker.distance) < 600;
+      el.edge.classList.toggle('on', showEdge);
+      if (marker && showEdge) {
+        const behind = marker.distance < 0;
+        const x = Math.max(0.06, Math.min(0.94, marker.x));
+        el.edge.style.transform = `translate(${(x * 100).toFixed(2)}vw, ${behind ? 'calc(100vh - 150px)' : '96px'}) translate(-50%, 0) rotate(${behind ? 180 : 0}deg)`;
+        el.edge.dataset.behind = behind ? '1' : '0';
+        text('edgeDistance', `${Math.round(Math.abs(marker.distance))} m`);
+      }
+    },
+    spHit(car, amount) {
+      const pop = document.createElement('b');
+      pop.className = `bh-pop bh-pop-${car === 0 ? 'player' : 'rival'}`;
+      pop.textContent = `SP −${amount}`;
+      el.pops.append(pop);
+      window.setTimeout(() => pop.remove(), 1300);
+      const bar = (car === 0 ? el.playerFill : el.rivalFill).parentElement!;
+      restart(bar, 'hit');
+    },
+    mood(view) {
+      if (view.tier !== moodTier) {
+        moodTier = view.tier;
+        const style = MOOD_STYLE[view.tier];
+        el.rbox.dataset.tier = view.tier;
+        el.rbox.style.setProperty('--mood-from', style.from);
+        el.rbox.style.setProperty('--mood-to', style.to);
+        el.rbox.classList.toggle('pulse', style.pulse);
+        text('rboxMood', `${style.jp} ${style.label}`);
+      }
+      if (view.changes !== moodChanges) {
+        const first = moodChanges < 0;
+        moodChanges = view.changes;
+        if (rivalFace) setFaceExpression(rivalFace, view.expression, first ? false : 'cut');
+      }
+      // The portrait's move (R224): restarted on every new one, even the same move again.
+      if (view.fxId !== moodFx) {
+        const first = moodFx < 0;
+        moodFx = view.fxId;
+        if (!first && view.fx !== 'none') {
+          el.rboxFx.className = 'bh-rbox-fx';
+          void el.rboxFx.offsetWidth;
+          el.rboxFx.classList.add(`fx-${view.fx}`);
+        }
+      }
+      // The manga mark of the sting (R226).
+      if (view.stingId !== moodSting) {
+        const first = moodSting < 0;
+        moodSting = view.stingId;
+        if (!first && view.sting) showMark(view.sting);
+      }
+      // The reaction's effect (R234) and the show-off aura (R236).
+      if (view.vfxId !== moodVfx) {
+        const first = moodVfx < 0;
+        moodVfx = view.vfxId;
+        if (!first && view.vfx) showVfx(view.vfx);
+      }
+      if (view.flaunt !== (el.rbox.dataset.flaunt === '1')) {
+        if (view.flaunt) el.rbox.dataset.flaunt = '1';
+        else delete el.rbox.dataset.flaunt;
+      }
+    },
+  };
+  return hudApi;
+}

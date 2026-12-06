@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { RAIL_OFFSET, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint } from '../track';
-import { UP, addInstances, canvasTexture, createWater, ease, getMatrix, getTerrainStrip, hash, raceCentre, setWaterAtmosphere, type Chunk, type Materials, type WorldTheme } from './common';
+import { UP, addInstances, markGuardrails, canvasTexture, createWater, ease, getMatrix, getTerrainStrip, hash, raceCentre, setWaterAtmosphere, type Chunk, type Materials, type WorldTheme } from './common';
 
 const WATER = -1.5;
 const CITY_GROUND = 3;
@@ -67,13 +67,15 @@ function groundUnder(s: number, roadY: number): number {
  * Buildings: lit cel colour from the instance colour, a window grid in world space on the walls (warm or cool,
  * lit at random at night) and plain roofs. Fogged like the rest of the scene.
  */
-function buildingMaterial(window: { width: number; height: number; lit: number; glass: number }): THREE.ShaderMaterial {
+export function buildingMaterial(window: { width: number; height: number; lit: number; glass: number; glow?: number; vary?: number }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     fog: true,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
       uNight: { value: 1 },
       uLight: { value: new THREE.Color(1, 1, 1) },
       uWindow: { value: new THREE.Vector4(window.width, window.height, window.lit, window.glass) },
+      uGlow: { value: window.glow ?? 1.7 },
+      uVary: { value: window.vary ?? 0 },
     }]),
     vertexShader: `
       #include <common>
@@ -99,7 +101,7 @@ function buildingMaterial(window: { width: number; height: number; lit: number; 
     fragmentShader: `
       #include <common>
       #include <fog_pars_fragment>
-      uniform float uNight; uniform vec3 uLight; uniform vec4 uWindow;
+      uniform float uNight; uniform vec3 uLight; uniform vec4 uWindow; uniform float uGlow; uniform float uVary;
       varying vec3 vWorld; varying vec3 vNormalW; varying vec3 vTint; varying float vSeed;
       float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       void main() {
@@ -117,7 +119,8 @@ function buildingMaterial(window: { width: number; height: number; lit: number; 
         vec3 glass = vec3(0.08, 0.12, 0.2) * uLight + 0.04;
         color = mix(color, glass, pane * uWindow.w);
         vec3 warm = h21(id.yx + 7.3) > 0.75 ? vec3(0.62, 0.92, 1.0) : vec3(1.0, 0.8, 0.48);
-        color += pane * lit * warm * uNight * 1.7;
+        // Lit windows: some brighter, some dimmer (uVary), so a facade is not a wall of identical squares.
+        color += pane * lit * warm * uNight * uGlow * (1.0 - uVary * h21(id + 3.7));
         gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -127,7 +130,7 @@ function buildingMaterial(window: { width: number; height: number; lit: number; 
 }
 
 /** A neon sign board: glowing word on a dark panel (generic words, drawn here). */
-function neonSign(word: string, color: string): THREE.CanvasTexture {
+export function neonSign(word: string, color: string): THREE.CanvasTexture {
   return canvasTexture(512, 160, ctx => {
     ctx.fillStyle = '#0b0718';
     ctx.fillRect(0, 0, 512, 160);
@@ -146,7 +149,7 @@ function neonSign(word: string, color: string): THREE.CanvasTexture {
 }
 
 /** Green highway guide sign (US style, drawn here). */
-function guideSign(top: string, bottom: string): THREE.CanvasTexture {
+export function guideSign(top: string, bottom: string): THREE.CanvasTexture {
   return canvasTexture(1024, 320, ctx => {
     ctx.fillStyle = '#0d6b3a';
     ctx.fillRect(0, 0, 1024, 320);
@@ -205,13 +208,20 @@ function addSkyline(root: THREE.Group, material: THREE.Material, tops: THREE.Mat
   }
 }
 
+/**
+ * Night light of the Miami buildings: windows below the bloom threshold, each a little brighter or dimmer, so Brickell
+ * and Ocean Drive glow without turning into white walls that wash out the HUD (R057 "iluminação muito estourada"; the
+ * same fix the Neon Highway got). Neon signs a touch softer too.
+ */
+export const MIAMI_LIGHT = { windows: { towers: 0.55, deco: 0.62, vary: 0.5 }, signs: 1.1 };
+
 export const MIAMI_THEME: WorldTheme = {
   models: ['miami_palm', 'miami_palm_curved', 'miami_deco_a', 'miami_deco_b', 'miami_tower_a', 'miami_tower_b', 'miami_lifeguard'],
   lamps: { spacing: 40, layout: 'both' },
   kerbs: false,
   materials: () => ({
-    towers: buildingMaterial({ width: 3.4, height: 3.7, lit: 0.42, glass: 0.75 }),
-    deco: buildingMaterial({ width: 4.2, height: 3.9, lit: 0.55, glass: 0.55 }),
+    towers: buildingMaterial({ width: 3.4, height: 3.7, lit: 0.42, glass: 0.75, glow: MIAMI_LIGHT.windows.towers, vary: MIAMI_LIGHT.windows.vary }),
+    deco: buildingMaterial({ width: 4.2, height: 3.9, lit: 0.55, glass: 0.55, glow: MIAMI_LIGHT.windows.deco, vary: MIAMI_LIGHT.windows.vary }),
     beacon: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3030').multiplyScalar(2), toneMapped: false }),
     neon: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
     neonCyan: new THREE.MeshBasicMaterial({ color: new THREE.Color('#29e7ff').multiplyScalar(2.2), toneMapped: false }),
@@ -219,7 +229,7 @@ export const MIAMI_THEME: WorldTheme = {
     gantry: new THREE.MeshStandardMaterial({ color: 0x8c949a, roughness: 0.5, metalness: 0.4 }),
     lighthouse: new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.7 }),
     lamp: new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff2c4').multiplyScalar(2.5), toneMapped: false }),
-    ...Object.fromEntries(SIGN_WORDS.map(([word, color]) => [`sign-${word}`, new THREE.MeshBasicMaterial({ map: neonSign(word, color), toneMapped: false, color: new THREE.Color(1.35, 1.35, 1.35) })])),
+    ...Object.fromEntries(SIGN_WORDS.map(([word, color]) => [`sign-${word}`, new THREE.MeshBasicMaterial({ map: neonSign(word, color), toneMapped: false, color: new THREE.Color(MIAMI_LIGHT.signs, MIAMI_LIGHT.signs, MIAMI_LIGHT.signs) })])),
     ...Object.fromEntries(GUIDES.map(([s, top, bottom]) => [`guide-${s}`, new THREE.MeshBasicMaterial({ map: guideSign(top, bottom) })])),
   }),
   background(root, materials) {
@@ -360,7 +370,7 @@ export const MIAMI_THEME: WorldTheme = {
     towerColors.forEach((color, index) => towerMesh?.setColorAt(index, color));
     const neonMesh = addInstances(chunk.group, cubes, materials.neon, neon);
     neonColors.forEach((color, index) => neonMesh?.setColorAt(index, color));
-    addInstances(chunk.group, cubes, materials.neonCyan, rails);
+    markGuardrails(chunk, addInstances(chunk.group, cubes, materials.neonCyan, rails));
     addInstances(chunk.group, cubes, materials.pier, piers);
     addInstances(chunk.group, cubes, materials.gantry, gantries);
     const plane = new THREE.PlaneGeometry(1, 1);

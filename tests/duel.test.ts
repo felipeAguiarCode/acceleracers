@@ -1,0 +1,285 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { applyLaunch, createGame, getRpm, type GameEvent, type GameInput, type GameState } from '../src/game.ts';
+import { createTrack, ROSSO_TRACK, type Track } from '../src/track.ts';
+import { createTraffic, LANES, type TrafficState } from '../src/traffic.ts';
+import { COURSES } from '../src/courses.ts';
+import { initPhysics } from '../src/physics/rapier.ts';
+import { createDuelModel, type CarContact, type DuelModel } from '../src/physics/vehicle.ts';
+import { getHandling } from '../src/physics/handling.ts';
+import { widthScale } from '../src/twoWheel.ts';
+import { rivalById, rivalCar } from '../src/battle/rivals.ts';
+import { aiStep, createDriver, type AiDriver } from '../src/ai/driver.ts';
+
+const R = await initPhysics();
+const STEP = 1 / 120;
+const STRAIGHT = createTrack({ heading: () => 0, elevation: () => 0, start: -200, end: 6000 });
+const models = new Map<Track, DuelModel>();
+const modelFor = (track: Track) => {
+  if (!models.has(track)) models.set(track, createDuelModel(R, track));
+  return models.get(track)!;
+};
+const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+const BRAKE: GameInput = { throttle: 0, brake: 1, steer: 0, handbrake: false };
+
+function rivalState(id: string, seed: number, at: { distance: number; lateral: number; speed: number }): GameState {
+  const profile = rivalById(id);
+  const state = createGame(profile.carId, 'auto', seed, 0, undefined, false, { rules: 'ai', car: rivalCar(profile) });
+  state.speed = at.speed;
+  state.gear = 5;
+  state.rpm = getRpm(state);
+  state.distance = at.distance;
+  state.lateral = at.lateral;
+  return state;
+}
+
+/** Traffic made of exactly these cars (km/h, direction −1 oncoming). */
+function placed(cars: { distance: number; lateral: number; speed: number; direction?: 1 | -1 }[]): TrafficState {
+  const traffic = createTraffic(3, cars.length);
+  traffic.cars.forEach((car, i) => {
+    const spec = cars[i];
+    Object.assign(car, { distance: spec.distance, previousDistance: spec.distance, lateral: spec.lateral, speed: spec.speed, direction: spec.direction ?? 1, lane: Math.max(0, LANES.indexOf(spec.lateral)), previousDelta: 0, passed: false });
+  });
+  return traffic;
+}
+
+interface Tally { traffic: number; wall: number; car: number; respawn: number }
+const tally = (): Tally => ({ traffic: 0, wall: 0, car: 0, respawn: 0 });
+function count(into: Tally, events: GameEvent[]) {
+  for (const event of events) {
+    if (event.type === 'collision' && event.kind) into[event.kind] += 1;
+    if (event.type === 'respawn') into.respawn += 1;
+  }
+}
+
+/** One rival alone on the straight (a parked car far behind fills the second slot). */
+function solo(id: string, traffic: TrafficState, at: { distance: number; lateral: number; speed: number }, seconds: number, oncoming: number[] = []) {
+  const state = rivalState(id, 1, at);
+  const parked = createGame('458', 'auto', 2, 0, undefined, false, { rules: 'ai' });
+  parked.speed = 0;
+  parked.distance = -150;
+  parked.lateral = -6.15;
+  const model = modelFor(STRAIGHT);
+  model.reset([state, parked], traffic);
+  const driver = createDriver(rivalById(id), 7);
+  const hits = tally();
+  let lean = 0;
+  for (let i = 0; i < Math.round(seconds / STEP); i++) {
+    const input = aiStep(driver, { self: state, other: null, traffic: traffic.cars, track: STRAIGHT, handling: getHandling(state.car.id), mode: 'duel', duelMeters: 1000, oncoming }, STEP).input;
+    count(hits, model.step([state, parked], traffic, [input, BRAKE], STEP).events[0]);
+    lean = Math.max(lean, 1 - widthScale(state.twoWheel));
+  }
+  return { state, driver, hits, lean };
+}
+
+test('the rival goes around a slow car', () => {
+  for (const id of ['trouble-double', 'agent-nitro']) {
+    const traffic = placed([{ distance: 500, lateral: 2.05, speed: 70 }]);
+    const { state, hits } = solo(id, traffic, { distance: 300, lateral: 2.05, speed: 200 }, 9);
+    assert.deepEqual(hits, tally(), `${id}: clean`);
+    assert.ok(state.distance > 800, `${id}: past it (${state.distance.toFixed(0)} m)`);
+    assert.ok(state.speed > 200, `${id}: without standing on the brakes`);
+  }
+});
+
+test('the rival leans onto two wheels through a gap between two cars', () => {
+  const wall = [-6.15, -2.05, 2.05, 6.15].map(lateral => ({ distance: 520, lateral, speed: 90 }));
+  const { hits, lean, driver, state } = solo('agent-nitro', placed(wall), { distance: 300, lateral: 2.05, speed: 220 }, 8);
+  assert.deepEqual(hits, tally());
+  assert.ok(driver.stats.leans >= 1 && lean > 0.2, `on two wheels (${lean.toFixed(2)})`);
+  assert.ok(state.distance > 700);
+});
+
+test('the rival gets out of the way of an oncoming car', () => {
+  const traffic = placed([{ distance: 900, lateral: -2.05, speed: 100, direction: -1 }]);
+  const { hits, state } = solo('trouble-double', traffic, { distance: 300, lateral: -2.05, speed: 200 }, 6, [-6.15, -2.05]);
+  assert.deepEqual(hits, tally());
+  assert.ok(state.lateral > 0, 'back on its own side');
+});
+
+test('the rival tucks into the slipstream and goes past its top speed', () => {
+  const profile = rivalById('nana-f');
+  const states = [0, 1].map(i => rivalState(profile.id, 1 + i, { distance: i ? 400 : 419.4, lateral: 2.05, speed: 220 }));
+  const traffic = createTraffic(1, 0);
+  const model = modelFor(STRAIGHT);
+  model.reset(states, traffic);
+  const drivers = [createDriver(profile, 3), createDriver(profile, 4)];
+  let draft = 0;
+  let over = -Infinity;
+  for (let i = 0; i < 14 / STEP; i++) {
+    const inputs = states.map((s, k) => aiStep(drivers[k], { self: s, other: states[1 - k], traffic: traffic.cars, track: STRAIGHT, handling: getHandling(s.car.id), mode: 'duel', duelMeters: 1000 }, STEP).input);
+    model.step(states, traffic, inputs, STEP);
+    draft = Math.max(draft, states[1].draft);
+    over = Math.max(over, states[1].speed - states[1].car.maxSpeed);
+  }
+  assert.ok(draft > 0.5, `drafting (${draft.toFixed(2)})`);
+  assert.ok(over > 3, `faster than its own top speed (${over.toFixed(1)} km/h over)`);
+});
+
+function pair(a: { distance: number; lateral: number; speed: number }, b: { distance: number; lateral: number; speed: number }, inputs: [GameInput, GameInput], seconds: number, track = STRAIGHT) {
+  const states = [a, b].map((at, i) => {
+    const state = createGame('458', 'auto', 1 + i, 0, undefined, false, { rules: i ? 'ai' : 'battle' });
+    state.speed = at.speed;
+    state.gear = 4;
+    state.rpm = getRpm(state);
+    state.distance = at.distance;
+    state.lateral = at.lateral;
+    return state;
+  });
+  const traffic = createTraffic(1, 0);
+  const model = modelFor(track);
+  model.reset(states, traffic);
+  const contacts: CarContact[] = [];
+  const hits = [tally(), tally()];
+  const blame: number[][] = [[], []];
+  for (let i = 0; i < Math.round(seconds / STEP); i++) {
+    const out = model.step(states, traffic, inputs, STEP);
+    contacts.push(...out.contacts);
+    out.events.forEach((events, k) => {
+      count(hits[k], events);
+      for (const event of events) if (event.type === 'collision' && event.kind === 'car') blame[k].push(event.blame ?? 1);
+    });
+  }
+  return { states, contacts, hits, blame };
+}
+
+test('car-to-car contact: the car that swerves takes the blame, the other is pushed aside', () => {
+  const { states, contacts, blame } = pair({ distance: 300, lateral: -1.3, speed: 120 }, { distance: 300, lateral: 1.3, speed: 120 },
+    [{ throttle: 0.5, brake: 0, steer: 0.6, handbrake: false }, { throttle: 0.5, brake: 0, steer: 0, handbrake: false }], 1.5);
+  assert.ok(contacts.length >= 1);
+  assert.ok(contacts[0].blame[0] > 0.7, `blame ${contacts[0].blame[0].toFixed(2)}`);
+  assert.ok(contacts[0].severity >= 0.25 && contacts[0].severity <= 1.6);
+  assert.ok(blame[0][0] > 0.7 && blame[1][0] < 0.3, 'each car gets its own share');
+  assert.ok(states[1].lateral > 2.3, 'the victim was shoved');
+  assert.ok(Number.isFinite(contacts[0].x) && Number.isFinite(contacts[0].z));
+});
+
+test('car-to-car contact: running into the back of the other car is the trailing car\'s fault', () => {
+  const { contacts } = pair({ distance: 290, lateral: 0, speed: 170 }, { distance: 300, lateral: 0, speed: 100 },
+    [{ throttle: 1, brake: 0, steer: 0, handbrake: false }, { throttle: 0.3, brake: 0, steer: 0, handbrake: false }], 1.5);
+  assert.ok(contacts.length >= 1);
+  assert.ok(contacts[0].blame[0] > 0.8);
+  assert.ok(contacts[0].severity > 1);
+});
+
+test('each car meets its own guard rails, even far from the other', () => {
+  const { hits } = pair({ distance: 300, lateral: 0, speed: 120 }, { distance: 2500, lateral: 0, speed: 150 },
+    [{ throttle: 0.5, brake: 0, steer: 0, handbrake: false }, { throttle: 0.5, brake: 0, steer: 1, handbrake: false }], 3);
+  assert.ok(hits[1].wall >= 1);
+  assert.equal(hits[0].wall, 0);
+});
+
+/** Two rivals racing each other on the coast in rush-hour traffic. */
+function coastDuel(seed: number, seconds: number, ids: [string, string]) {
+  const states = ids.map((id, i) => rivalState(id, seed + i, { distance: 300 + i * 12, lateral: i ? 2.05 : 6.15, speed: 140 }));
+  const traffic = createTraffic(seed * 7 + 3, COURSES[2].traffic);
+  const model = modelFor(ROSSO_TRACK);
+  model.reset(states, traffic);
+  const drivers: AiDriver[] = ids.map((id, i) => createDriver(rivalById(id), seed * 31 + i));
+  const start = states.map(s => s.distance);
+  const hits = [tally(), tally()];
+  let finite = true;
+  let multiplier = 0;
+  for (let i = 0; i < Math.round(seconds / STEP); i++) {
+    const inputs = states.map((s, k) => aiStep(drivers[k], { self: s, other: states[1 - k], traffic: traffic.cars, track: ROSSO_TRACK, handling: getHandling(s.car.id), mode: 'duel', duelMeters: s.distance - start[k] }, STEP).input);
+    const out = model.step(states, traffic, inputs, STEP);
+    out.events.forEach((events, k) => count(hits[k], events));
+    for (const s of states) {
+      if (!Number.isFinite(s.distance) || !Number.isFinite(s.lateral) || !Number.isFinite(s.speed)) finite = false;
+      if (s.drifting) multiplier = Math.max(multiplier, s.multiplier);
+    }
+  }
+  return { states, drivers, hits, finite, multiplier, km: states.map((s, k) => (s.distance - start[k]) / 1000) };
+}
+
+test('two rivals duel on the coast in traffic: fast, rarely hitting anything, drifting and leaning', () => {
+  const total = { km: 0, traffic: 0, wall: 0, respawn: 0, drifts: 0, leans: 0 };
+  let multiplier = 0;
+  for (const seed of [1, 2, 3]) {
+    const run = coastDuel(seed, 45, ['trouble-double', 'agent-nitro']);
+    assert.ok(run.finite, `seed ${seed}: no NaN`);
+    run.states.forEach((_, k) => {
+      total.km += run.km[k];
+      total.traffic += run.hits[k].traffic;
+      total.wall += run.hits[k].wall;
+      total.respawn += run.hits[k].respawn;
+      total.drifts += run.drivers[k].stats.drifts;
+      total.leans += run.drivers[k].stats.leans;
+    });
+    multiplier = Math.max(multiplier, run.multiplier);
+  }
+  const avg = total.km / (6 * 45) * 3600;
+  assert.ok(avg > 170, `average ${avg.toFixed(0)} km/h`);
+  assert.ok(total.traffic / total.km < 0.5, `${(total.traffic / total.km).toFixed(2)} traffic hits per km`);
+  assert.ok(total.wall <= 1 && total.respawn <= 1, JSON.stringify(total));
+  assert.ok(total.drifts >= 2 && multiplier >= 2, `drifts ${total.drifts}, best multiplier ${multiplier}`);
+  assert.ok(total.leans >= 3, `leans ${total.leans}`);
+});
+
+test('the duel is deterministic', () => {
+  const a = coastDuel(5, 12, ['mike-777', 'nana-f']);
+  const b = coastDuel(5, 12, ['mike-777', 'nana-f']);
+  assert.deepEqual(a.states.map(s => [s.distance, s.lateral, s.speed]), b.states.map(s => [s.distance, s.lateral, s.speed]));
+  assert.deepEqual(a.drivers.map(d => d.stats), b.drivers.map(d => d.stats));
+});
+
+test('a whole session (R212): side by side on the grid, nothing moves until the green, then the duel from the line', async () => {
+  const { createBattleSession, gridLanes, placeOnGrid } = await import('../src/battle/session.ts');
+  const { PHASE } = await import('../src/battle/phase.ts');
+  // PAPER LANTERN drives a manual gearbox: the AI must shift by itself (it never did before R212).
+  const profile = rivalById('trouble-double');
+  assert.equal(profile.transmission, 'manual');
+  const player = createGame('458', 'auto', 11, 0, undefined, true, { rules: 'battle' });
+  const rival = createGame(profile.carId, profile.transmission, 12, 0, undefined, true, { rules: 'ai', car: rivalCar(profile) });
+  player.distance = 400;
+  const slots = gridLanes(LANES, []);
+  placeOnGrid(player, rival, slots);
+  const traffic = createTraffic(4, 0);
+  const model = modelFor(ROSSO_TRACK);
+  model.reset([player, rival], traffic);
+  const session = createBattleSession(model, player, rival, traffic, ROSSO_TRACK, getHandling(rival.car.id), {
+    rule: 'sp', distance: 'short', difficulty: 'normal', rival: profile, rivalGrip: 1, oncoming: [], seed: 5,
+  });
+  assert.equal(session.phase.phase, 'grid');
+  assert.ok(Math.abs(rival.distance - player.distance) < 1e-3, 'level at the line');
+  const line = player.distance;
+  assert.ok(Math.abs(rival.lateral - player.lateral) > 3, 'in the next lane');
+  assert.equal(player.speed + rival.speed, 0);
+  assert.equal(player.gear + rival.gear, 2);
+  const seen: string[] = [];
+  const drive = (seconds: number, throttle = 1) => {
+    for (let i = 0; i < Math.round(seconds / STEP); i++) {
+      // Hold the lane: a light correction toward it keeps the player off the rails.
+      const steer = clamp((slots.player - player.lateral) * 0.08, -0.3, 0.3);
+      const out = session.step({ throttle, brake: 0, steer, handbrake: false }, STEP);
+      for (const event of out.phase) seen.push(event.type);
+      if (session.phase.phase === 'grid') assert.equal(out.rivalInput.throttle, 0);
+    }
+  };
+  // The start lights: full throttle on the grid moves nobody, and there is no duel yet.
+  drive(1);
+  assert.equal(player.distance, line);
+  assert.ok(Math.abs(rival.distance - line) < 1e-3);
+  assert.equal(session.battle, null);
+  // The green: each car launches from the revs it holds.
+  player.rpm = 0.655 * player.car.redline;
+  rival.rpm = 0.5 * rival.car.redline;
+  assert.equal(applyLaunch(player), 'perfect');
+  assert.equal(applyLaunch(rival), 'good');
+  session.go();
+  assert.equal(session.phase.phase, 'duel');
+  assert.equal(session.battle!.start, line);
+  assert.equal(session.battle!.length, 5000);
+  drive(7);
+  assert.ok(Number.isFinite(rival.distance) && rival.distance > line + 80, `the rival races (${(rival.distance - line).toFixed(0)} m)`);
+  assert.ok(rival.gear >= 3, `the rival shifted up by itself (gear ${rival.gear}, ${rival.speed.toFixed(0)} km/h)`);
+  assert.ok(player.distance > line + 80);
+  const behind = session.battle!.gap > 0 ? 0 : 1;
+  session.battle!.sp[behind] = 0.01;
+  session.setGap(behind === 0 ? 60 : -60);
+  drive(0.3);
+  assert.equal(session.battle!.outcome?.winner, behind === 0 ? 1 : 0);
+  assert.equal(session.phase.phase, 'result');
+  drive(PHASE.resultHold + 0.2);
+  assert.ok(seen.includes('result-ready'));
+});

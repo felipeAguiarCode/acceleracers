@@ -7,15 +7,22 @@
 import * as THREE from 'three';
 import { getToonRamp } from './toon';
 
-/** Geometries, materials and textures reachable from some objects. */
+/**
+ * Geometries, materials and textures reachable from some objects, and (R294) the instanced meshes: an
+ * InstancedMesh owns GPU buffers of its own (its instance matrices and colours), which only its own dispose()
+ * frees. Disposing the geometry and the material is not enough: before R294 every circuit change left the matrix
+ * buffers of all its props on the GPU (from about 450 on the highway to 3100 on the coast), and the GPU process grew
+ * by about 250 MB for every six races.
+ */
 export interface Resources {
   geometries: Set<THREE.BufferGeometry>;
   materials: Set<THREE.Material>;
   textures: Set<THREE.Texture>;
+  instanced?: Set<THREE.InstancedMesh>;
 }
 
 export function emptyResources(): Resources {
-  return { geometries: new Set(), materials: new Set(), textures: new Set() };
+  return { geometries: new Set(), materials: new Set(), textures: new Set(), instanced: new Set() };
 }
 
 /** A material and the textures it samples. */
@@ -30,6 +37,7 @@ export function collectResources(root: THREE.Object3D, into: Resources = emptyRe
   root.traverse(object => {
     const node = object as THREE.Object3D & { geometry?: unknown; material?: THREE.Material | THREE.Material[] };
     if (node.geometry instanceof THREE.BufferGeometry) into.geometries.add(node.geometry);
+    if ((object as THREE.InstancedMesh).isInstancedMesh) (into.instanced ??= new Set()).add(object as THREE.InstancedMesh);
     if (node.material) for (const material of Array.isArray(node.material) ? node.material : [node.material]) addMaterial(into, material);
   });
   return into;
@@ -43,6 +51,7 @@ export function disposeResources(resources: Resources, options: { keep?: Resourc
   const { keep, closeImages = false } = options;
   const ramp = getToonRamp();
   for (const geometry of resources.geometries) if (!keep?.geometries.has(geometry)) geometry.dispose();
+  for (const mesh of resources.instanced ?? []) if (!keep?.instanced?.has(mesh)) mesh.dispose();
   for (const material of resources.materials) if (!keep?.materials.has(material)) material.dispose();
   for (const texture of resources.textures) {
     if (texture === ramp || keep?.textures.has(texture)) continue;

@@ -69,6 +69,9 @@ export const HANDLING: Record<string, HandlingConfig> = {
   'ferrari-166mm': { ...TWITCHY, mass: 820, inertia: 1350, wheelbase: 2.2, gripAccel: 17.5, betaMax: 46 * DEG, kick: 1.85, neutralTime: 0.4 },
   'mazda-rx7-fc': { ...TWITCHY, mass: 1220, inertia: 2100, wheelbase: 2.43, gripAccel: 18.5, betaMax: 45 * DEG, kick: 1.75 },
   'mazda-rx7-fd': { ...TWITCHY, mass: 1260, inertia: 2150, wheelbase: 2.425, gripAccel: 19.5, betaMax: 44 * DEG, kick: 1.75 },
+  // R246: the lowered street FD grips a touch more on its wide wheels; the MX-5 is the lightest, most forgiving roadster.
+  'mazda-rx7-street': { ...TWITCHY, mass: 1250, inertia: 2120, wheelbase: 2.425, gripAccel: 20, betaMax: 45 * DEG, kick: 1.8 },
+  'mazda-mx5-na': { ...TWITCHY, mass: 960, inertia: 1450, wheelbase: 2.265, gripAccel: 18, betaMax: 46 * DEG, kick: 1.85, neutralTime: 0.4 },
   'nissan-fairlady-240z': { ...TWITCHY, mass: 1050, inertia: 1750, wheelbase: 2.305, gripAccel: 17.5, betaMax: 46 * DEG, kick: 1.8, neutralTime: 0.42 },
   'nissan-skyline-r32': { ...HEAVY, mass: 1430, inertia: 2650, wheelbase: 2.615, gripAccel: 21, betaMin: 20 * DEG, betaMax: 37 * DEG, kick: 1.3 },
   'nissan-silvia-s14': { ...TWITCHY, mass: 1240, inertia: 2150, wheelbase: 2.525, gripAccel: 19, betaMax: 45 * DEG, kick: 1.75 },

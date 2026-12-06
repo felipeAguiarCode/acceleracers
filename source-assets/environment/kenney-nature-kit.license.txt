@@ -8,3 +8,8 @@ Fetched: 2026-12-02 via the public "Continue without donating" download on the a
 Original license file from the archive: License-original.txt
 
 Files kept: tree_pineTallD_detailed, tree_cone_dark, plant_bushDetailed, rock_tallA, rock_largeD, cliff_large_stone, tree_palmDetailedTall (.glb, self-contained, material colours, KHR_materials_unlit)
+
+
+R281 (2026-12-04), converted by gltf-tools/r281-opt.mjs:
+- coast_agave.glb  <- plant_bushDetailed, coloured an agave blue-green (coast, sea-side sand).
+- touge_fern.glb   <- plant_bushDetailed, coloured a deep forest green, double-sided (touge, fern undergrowth).

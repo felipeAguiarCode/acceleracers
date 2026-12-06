@@ -1,0 +1,15 @@
+{
+  "name": "rosso-coast-development",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Support tools of ROSSO COAST (model optimisation and contact sheets). The game itself does not need them: install with `npm install --prefix development`.",
+  "dependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "draco3dgltf": "1.5.9",
+    "meshoptimizer": "1.3.0",
+    "sharp": "0.35.6"
+  }
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CARS, TOTAL_DISTANCE, collide, createGame, getGearLimit, getRpm, registerNearMiss, shiftGear, stepGame } from '../src/game.ts';
+import { CARS, LAUNCH, TOTAL_DISTANCE, applyLaunch, collide, createGame, getGearLimit, getRpm, launchGrade, launchLiftAngle, registerNearMiss, revInPlace, shiftGear, stepGame } from '../src/game.ts';
 import type { GameInput, GameState, RoadState } from '../src/game.ts';
 
 const STRAIGHT: RoadState = { curvature: 0, halfWidth: 8.5 };
@@ -290,4 +290,76 @@ test('every course runs all five stages with its own clock', async () => {
   assert.equal(state.stageIndex, 4);
   assert.ok(events.some(event => event.type === 'checkpoint'));
   assert.equal(state.status, 'running');
+});
+
+test('start lights: the engine revs freely at the line, never moves the car, and the limiter bounces (R180)', () => {
+  const state = createGame(CARS[0].id, 'manual');
+  state.rpm = LAUNCH.idle;
+  for (let i = 0; i < 60; i++) revInPlace(state, 1, 1 / 60);
+  assert.equal(state.speed, 0);
+  assert.ok(state.rpm < state.car.redline && state.rpm >= state.car.redline - LAUNCH.limiterCut - 600, `limiter ${state.rpm}`);
+  for (let i = 0; i < 120; i++) revInPlace(state, 0, 1 / 60);
+  assert.equal(state.rpm, LAUNCH.idle);
+  // Half pedal settles inside the range, well under the limiter.
+  for (let i = 0; i < 120; i++) revInPlace(state, 0.5, 1 / 60);
+  assert.ok(state.rpm > state.car.redline * 0.4 && state.rpm < state.car.redline * 0.7, `half pedal ${state.rpm}`);
+});
+
+test('launch grade from the revs at the green: bog, good, perfect, wheelspin (R180)', () => {
+  const car = CARS[0];
+  assert.equal(launchGrade(car, LAUNCH.idle), 'bog');
+  assert.equal(launchGrade(car, car.redline * 0.5), 'good');
+  assert.equal(launchGrade(car, car.redline * 0.66), 'perfect');
+  assert.equal(launchGrade(car, car.redline * 0.8), 'good');
+  assert.equal(launchGrade(car, car.redline * 0.9), 'spin');
+  assert.equal(launchGrade(car, car.redline * 0.97), 'spin');
+});
+
+test('a perfect launch pulls away harder than a bogged one and lights the nitro (R180)', () => {
+  const run = (rpmShare: number) => {
+    const state = createGame(CARS[0].id, 'manual');
+    state.rpm = state.car.redline * rpmShare;
+    const grade = applyLaunch(state);
+    advance(state, 1.2);
+    return { grade, speed: state.speed, boost: state.shiftBoost, spin: state.launchSpin };
+  };
+  const perfect = run(0.66);
+  const bog = run(0.2);
+  const spin = run(0.98);
+  assert.equal(perfect.grade, 'perfect');
+  assert.equal(bog.grade, 'bog');
+  assert.equal(spin.grade, 'spin');
+  assert.ok(perfect.speed > bog.speed + 5, `perfect ${perfect.speed} vs bog ${bog.speed}`);
+  assert.ok(perfect.speed > spin.speed + 5, `perfect ${perfect.speed} vs spin ${spin.speed}`);
+  assert.ok(spin.spin > 0, 'wheelspin smoke still clearing');
+  const fresh = createGame(CARS[0].id, 'manual');
+  fresh.rpm = fresh.car.redline * 0.66;
+  applyLaunch(fresh);
+  assert.ok(fresh.shiftBoost > 0 && fresh.launchBoost > 0, 'perfect start: nitro on');
+});
+
+test('R193: the perfect start is a tiny slot in the middle; it lifts the front, smokes the rear tyres and boosts', () => {
+  const [low, high] = LAUNCH.perfect;
+  assert.ok(high - low <= 0.06, `perfect slot ${low}..${high} should be tiny`);
+  assert.ok(low > LAUNCH.good[0] && high < LAUNCH.good[1], 'inside the good band');
+  const middle = (LAUNCH.good[0] + LAUNCH.good[1]) / 2;
+  assert.ok(Math.abs((low + high) / 2 - middle) < 0.04, 'in the middle of the meter');
+  const car = CARS[0];
+  assert.equal(launchGrade(car, car.redline * (low - 0.02)), 'good');
+  assert.equal(launchGrade(car, car.redline * (high + 0.02)), 'good');
+  const start = (share: number) => { const state = createGame(car.id, 'manual'); state.rpm = car.redline * share; applyLaunch(state); return state; };
+  const perfect = start((low + high) / 2);
+  const good = start(low - 0.03);
+  assert.equal(perfect.launchGrade, 'perfect');
+  assert.ok(perfect.launchLift > 0 && good.launchLift === 0, 'only a perfect start lifts the front');
+  assert.ok(perfect.launchSpin >= 0.5 && good.launchSpin === 0, 'a perfect start smokes the rear tyres');
+  assert.ok(perfect.launchScale > good.launchScale && perfect.shiftBoost > 1, 'and pushes harder, with the boost');
+  // The lift profile: nose up quickly, a few degrees at most, back down by the end.
+  const peak = Math.max(...Array.from({ length: 60 }, (_, i) => launchLiftAngle(LAUNCH.lift.time * (1 - i / 60))));
+  assert.ok(peak > 0.04 && peak < 0.1, `peak lift ${peak}`);
+  assert.ok(launchLiftAngle(LAUNCH.lift.time - 0.2) > 0.8 * LAUNCH.lift.angle, 'up within 0.2 s');
+  assert.equal(launchLiftAngle(0), 0);
+  assert.ok(Math.abs(launchLiftAngle(0.01)) < 0.012, 'settled at the end');
+  advance(perfect, LAUNCH.lift.time + 0.1);
+  assert.equal(perfect.launchLift, 0, 'the lift timer runs out');
 });

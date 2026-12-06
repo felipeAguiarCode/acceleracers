@@ -12,9 +12,9 @@
     }
   },
   "dist/assets/fonts/DelaGothicOne-subset.woff2": {
-    "key": "24c7741eb6474790841c244c81758605fb2bce10dd58f346276000b9a2729019",
+    "key": "cf6e5c79aebd4bc09efc583618ca8875c2353df85f21544526cce56bd44b84cd",
     "meta": {
-      "bytes": 53588
+      "bytes": 69160
     }
   },
   "dist/assets/licenses/DelaGothicOne-OFL.txt": {
@@ -42,9 +42,9 @@
     }
   },
   "dist/assets/fonts/YujiSyuku-subset.woff2": {
-    "key": "db4a16e689536039b18744df2483fbf6cc9186f241356536be2c82fea7a2aab5",
+    "key": "2ba8a72ac93b30c7f397a47766dd7a72ebcd4c708991a08a9c2e0b703f192698",
     "meta": {
-      "bytes": 293176
+      "bytes": 367408
     }
   },
   "dist/assets/licenses/YujiSyuku-OFL.txt": {
@@ -54,15 +54,27 @@
     }
   },
   "dist/assets/fonts/ShipporiMinchoB1-ExtraBold-subset.woff2": {
-    "key": "81578fcd41522a8cfdcad07f0960543e66d004eec7328f3e5aa6fb1dde7cab85",
+    "key": "fb14f161f4baa64d7d3ee79c1af6185280ed967ad5140e581b1a91228186b98b",
     "meta": {
-      "bytes": 115604
+      "bytes": 148064
     }
   },
   "dist/assets/licenses/ShipporiMinchoB1-OFL.txt": {
     "key": "beb92a8353654ce50ca7c2aa87632b35f59e45571103e98d0ad03506bb8a4bcb",
     "meta": {
       "bytes": 4399
+    }
+  },
+  "dist/assets/fonts/MPLUS1p-ExtraBold-subset.woff2": {
+    "key": "0b944dbff11a2b54800f0e4812d0ee7182eec6ab210e109da6dced0fbb5a64fa",
+    "meta": {
+      "bytes": 57540
+    }
+  },
+  "dist/assets/licenses/MPLUS1p-OFL.txt": {
+    "key": "64b0564008e79604acdc29cd542d1bd4d3f6a52a1d1f7f4c5d901fcd15466e48",
+    "meta": {
+      "bytes": 4389
     }
   }
 }

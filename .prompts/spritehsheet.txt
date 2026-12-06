@@ -1,0 +1,888 @@
+# **Master Prompt — Anime Racing Character Sprite Sheet**
+
+Este será o seu **prompt mestre reutilizável para criação de personagens**, funcionando como um padrão de direção artística para o seu fangame de Initial D e Wangan Midnight.
+
+Conferi as dimensões dos spritesheets que criamos anteriormente. A especificação técnica é:
+
+Resolução total
+
+# **1448 × 1086**
+
+Pixels
+
+Resolução por sprite
+
+# **362 × 362**
+
+Pixels
+
+Quantidade de expressões
+
+# **12**
+
+Aspect ratio
+
+# **4:3**
+
+**Magenta — Chroma key**
+
+\#F704FB · Cor predominante na última referência
+
+## **Mapa oficial de expressões**
+
+Vou estabelecer como padrão a ordem clássica da cartela do presidiário e da Ganguro, que você utilizou como referência para os slots. Algumas gerações posteriores apresentaram pequenas variações nessas emoções.
+
+## **01**
+
+Neutro
+
+L1 C1
+
+## **02**
+
+Sorriso sutil
+
+L1 C2
+
+## **03**
+
+Sorridente
+
+L1 C3
+
+## **04**
+
+Gargalhada
+
+L1 C4
+
+## **05**
+
+Preocupado
+
+L2 C1
+
+## **06**
+
+Bravo
+
+L2 C2
+
+## **07**
+
+Surpreso
+
+L2 C3
+
+## **08**
+
+Apavorado
+
+L2 C4
+
+## **09**
+
+Triste
+
+L3 C1
+
+## **10**
+
+Aliviado
+
+L3 C2
+
+## **11**
+
+Furioso
+
+L3 C3
+
+## **12**
+
+Aprovação
+
+L3 C4
+
+## **Prompt completo**
+
+Copie integralmente o prompt abaixo e altere apenas a seção `CHARACTER DESIGN` sempre que quiser criar um personagem novo. Recomendo anexar também um dos spritesheets anteriores como referência visual.
+
+# ANIME RACING CHARACTER — MASTER SPRITESHEET GENERATION PROMPT
+
+## 1. OBJECTIVE
+
+Crie um spritesheet profissional de expressões faciais de um personagem para um jogo de corrida arcade japonês, inspirado na direção artística dos jogos Initial D Arcade Stage e Wangan Midnight Maximum Tune.
+
+O resultado será utilizado como asset gráfico em um videogame, especificamente em interfaces de diálogos, encontros com rivais, telas de versus, reações durante corridas, vitórias, derrotas e acontecimentos narrativos.
+
+O personagem deve pertencer visualmente ao mesmo universo artístico dos spritesheets fornecidos como referência.
+
+Não reinvente a direção artística, a estrutura da imagem, o enquadramento ou a organização das expressões.
+
+A identidade do personagem é variável. Todo o restante deve permanecer padronizado.
+
+---
+
+## 2. CHARACTER DESIGN
+
+Esta é a seção responsável exclusivamente pela definição do novo personagem.
+
+- **Nome:** [NOME DO PERSONAGEM]
+- **Gênero:** [GÊNERO]
+- **Idade aparente:** [IDADE]
+- **Aparência física:** [CARACTERÍSTICAS FÍSICAS]
+- **Tom de pele:** [TOM DE PELE]
+- **Formato do rosto:** [FORMATO DO ROSTO]
+- **Tipo físico:** [TIPO FÍSICO]
+- **Cabelo:** [COR, CORTE E ESTILO]
+- **Olhos:** [COR E FORMATO]
+- **Barba ou maquiagem:** [DESCRIÇÃO, SE APLICÁVEL]
+- **Outfit:** [ROUPAS DO PERSONAGEM]
+- **Acessórios:** [ÓCULOS, BONÉ, BRINCOS, LUVAS ETC.]
+- **Personalidade:** [PERSONALIDADE]
+- **Vibe:** [ATMOSFERA E ATITUDE DO PERSONAGEM]
+- **Inspiração visual:** [PERSONAGENS, ESTÉTICAS OU REFERÊNCIAS]
+- **Características marcantes:** [DETALHES EXCLUSIVOS]
+- **Intensidade emocional:** [CONTIDA, NORMAL OU EXAGERADA]
+
+Utilize as inspirações como referências para desenvolver uma identidade visual própria, preservando as características solicitadas.
+
+Todos os 12 retratos devem representar exatamente esse mesmo personagem.
+
+---
+
+## 3. ART DIRECTION
+
+### Estilo artístico principal
+
+Utilize uma estética de anime e mangá japonês de corrida automobilística, inspirada nos jogos arcade japoneses do final dos anos 1990 e início dos anos 2000.
+
+Combine as seguintes características:
+
+- Initial D Arcade Stage character portrait aesthetic.
+- Wangan Midnight Maximum Tune character illustration aesthetic.
+- Traditional Japanese racing manga.
+- Retro seinen anime.
+- Hand-drawn Japanese animation.
+- High-detail character portrait illustration.
+- Classic arcade fighting game portraits.
+- Visual novel character expression sprites.
+- Traditional inked manga artwork.
+- Semi-realistic anime anatomy.
+- Old-school Japanese character design.
+
+A arte deve parecer uma ilustração oficial de personagem de um jogo arcade japonês, e não uma ilustração genérica produzida por inteligência artificial.
+
+Preserve uma estética madura, expressiva, estilizada e levemente dramática.
+
+Evite transformar o personagem em uma representação chibi, cartoon infantil, anime moderno genérico ou personagem tridimensional.
+
+---
+
+## 4. LINE ART
+
+O trabalho de linhas deve apresentar:
+
+- Contornos externos pretos, fortes e bem definidos.
+- Linhas internas mais finas e precisas.
+- Espessura de linhas variável.
+- Traços orgânicos com aparência de desenho manual.
+- Linhas angulares nas regiões do rosto, mandíbula e nariz.
+- Sobrancelhas expressivas e detalhadas.
+- Contornos precisos dos olhos e da boca.
+- Mechas de cabelo individualmente definidas.
+- Dobras das roupas desenhadas manualmente.
+- Detalhes anatômicos discretos.
+- Hachuras tradicionais de mangá.
+- Cross-hatching nas regiões de sombra.
+- Pequenas linhas de expressão facial quando necessário.
+
+Os contornos devem permanecer nítidos e legíveis mesmo quando o sprite for reduzido para uma pequena imagem dentro da interface do jogo.
+
+Não utilize contornos excessivamente arredondados, infantis ou artificiais.
+
+---
+
+## 5. COLORING AND PAINTING STYLE
+
+### Técnica de pintura
+
+Utilize pintura digital inspirada em técnicas tradicionais de animação japonesa.
+
+A técnica predominante deve ser **high-detail cel shading**, combinada com sombreamento de mangá.
+
+Características obrigatórias:
+
+- Cel shading com sombras bem delimitadas.
+- Contraste forte entre áreas iluminadas e sombreadas.
+- Sombras duras e expressivas.
+- Pequenas transições suaves apenas quando necessárias.
+- Cores sólidas cuidadosamente selecionadas.
+- Highlights desenhados manualmente.
+- Hachuras nas regiões de sombra profunda.
+- Sombras projetadas pelo cabelo sobre o rosto.
+- Sombreamento detalhado abaixo da mandíbula.
+- Sombreamento anatômico no pescoço.
+- Sombras nas dobraduras e detalhes das roupas.
+- Reflexos controlados em materiais metálicos.
+- Reflexos gráficos em óculos e superfícies brilhantes.
+
+### Pintura da pele
+
+- Tons de pele naturais e quentes, respeitando a identidade do personagem.
+- Sombras em tons mais profundos e ligeiramente quentes.
+- Destaques sutis na testa, nariz e maçãs do rosto.
+- Sombras bem definidas nas laterais do rosto.
+- Ausência de textura fotográfica.
+- Ausência de poros hiper-realistas.
+- Aparência de ilustração pintada à mão.
+
+### Pintura do cabelo
+
+- Mechas volumosas e bem definidas.
+- Grandes massas de sombra.
+- Reflexos seguindo a direção dos fios.
+- Highlights com acabamento gráfico.
+- Contraste entre regiões iluminadas e escuras.
+- Silhueta consistente em todas as expressões.
+
+### Pintura das roupas
+
+- Dobras estruturadas e coerentes.
+- Sombras profundas com contornos definidos.
+- Highlights adequados ao tipo de tecido.
+- Detalhes de costuras, golas, zíperes, botões e acessórios.
+- Textura ilustrada, não fotográfica.
+- Mesmas cores e materiais em todos os sprites.
+
+Não utilize pintura aquarela, pintura a óleo, renderização 3D, iluminação fotográfica, acabamento plástico ou airbrush excessivamente suave.
+
+---
+
+## 6. LIGHTING
+
+Utilize uma iluminação dramática, porém controlada, típica de retratos de personagens de jogos japoneses.
+
+- Luz principal superior e levemente lateral.
+- Iluminação relativamente quente sobre o personagem.
+- Sombras profundas abaixo do queixo.
+- Sombras angulares nas laterais do rosto.
+- Destaques bem definidos no cabelo.
+- Contraste suficiente para leitura em dimensões reduzidas.
+- Pequenas sombras de oclusão entre cabelo, pele e roupas.
+
+A posição e a intensidade da iluminação devem permanecer consistentes em todos os 12 quadros.
+
+Não altere a fonte de luz de acordo com a expressão.
+
+Não permita que o fundo magenta produza reflexos rosas sobre a pele, roupas ou acessórios do personagem.
+
+---
+
+## 7. ANATOMY AND CHARACTER PROPORTIONS
+
+Utilize anatomia de anime semi-realista e madura.
+
+- Proporções humanas estilizadas.
+- Anatomia facial coerente.
+- Pescoço proporcional ao tipo físico.
+- Mandíbula e maçãs do rosto bem estruturadas.
+- Olhos expressivos, sem proporções exageradamente grandes, salvo quando especificado no design.
+- Nariz definido por linhas e sombras.
+- Boca anatomicamente coerente.
+- Ombros proporcionais ao personagem.
+- Silhueta facilmente reconhecível.
+
+As características físicas específicas do personagem devem prevalecer sobre qualquer tendência de criar rostos genéricos.
+
+Não embeleze, rejuvenesça, envelheça, emagreça ou modifique automaticamente o personagem entre os quadros.
+
+---
+
+## 8. CAMERA AND FRAMING
+
+Todos os sprites devem utilizar o mesmo padrão de câmera.
+
+### Tipo de enquadramento
+
+- Head-and-shoulders portrait.
+- Close-up character portrait.
+- Bust portrait.
+- Three-quarter view.
+- Character dialogue avatar.
+
+O enquadramento deve mostrar:
+
+- Cabeça.
+- Rosto.
+- Cabelo.
+- Pescoço.
+- Ombros.
+- Parte superior do peito.
+- Acessórios próximos ao rosto.
+
+### Posicionamento
+
+- Personagem voltado predominantemente para a esquerda da imagem.
+- Ângulo de aproximadamente três quartos.
+- Rotação moderada da cabeça.
+- Leve perspectiva de baixo para cima, transmitindo personalidade e presença.
+- Rosto ocupando a região principal do quadro.
+- Ombros próximos à extremidade inferior.
+- Cabelo próximo à extremidade superior.
+- Enquadramento fechado, seguindo os spritesheets de referência.
+
+O personagem deve ocupar aproximadamente a mesma proporção visual em todos os quadros.
+
+Pequenas inclinações naturais da cabeça são permitidas para transmitir emoções.
+
+Não altere o zoom, a distância da câmera ou a escala geral do personagem entre os slots.
+
+Não utilize retratos de corpo inteiro.
+
+Não utilize enquadramentos até a cintura.
+
+Não permita que partes do personagem invadam slots adjacentes.
+
+---
+
+## 9. SPRITESHEET TECHNICAL SPECIFICATIONS
+
+Crie uma única imagem contendo exatamente 12 sprites.
+
+### Canvas
+
+- Width: 1448 pixels.
+- Height: 1086 pixels.
+- Aspect ratio: 4:3.
+- Orientation: Landscape.
+- Output format: PNG.
+- Color mode: RGB.
+
+### Grid
+
+- Columns: 4.
+- Rows: 3.
+- Total sprites: 12.
+- Cell width: 362 pixels.
+- Cell height: 362 pixels.
+- Cell aspect ratio: 1:1.
+- Horizontal gutter: 0 pixels.
+- Vertical gutter: 0 pixels.
+- Outer margin: 0 pixels.
+
+Todos os slots devem possuir exatamente as mesmas dimensões.
+
+A distribuição deve seguir obrigatoriamente esta matriz:
+
+| Coluna 1 | Coluna 2 | Coluna 3 | Coluna 4 |
+| -------- | -------- | -------- | -------- |
+| 01       | 02       | 03       | 04       |
+| 05       | 06       | 07       | 08       |
+| 09       | 10       | 11       | 12       |
+
+Os números são apenas referências de organização. Não devem aparecer na imagem final.
+
+Não crie uma quarta linha.
+
+Não crie uma quinta coluna.
+
+Não gere 16 expressões.
+
+Não gere slots adicionais.
+
+Não utilize painéis de dimensões diferentes.
+
+Não utilize layouts de colagem.
+
+Não adicione divisórias visíveis entre os quadros.
+
+---
+
+## 10. EXPRESSION MAPPING
+
+A ordem das expressões é obrigatória e não pode ser modificada.
+
+Cada slot representa um estado emocional específico utilizado pelo sistema de diálogos e reações do jogo.
+
+### ROW 1 — Neutral and positive emotions
+
+#### SLOT 01 — NEUTRAL / IDLE
+
+Expressão neutra e característica da personalidade do personagem.
+
+- Boca fechada ou naturalmente relaxada.
+- Olhos em estado normal.
+- Sobrancelhas relaxadas.
+- Cabeça em posição natural.
+- Sem símbolos de emoção.
+- Sem gestos adicionais.
+
+Este é o retrato principal do personagem e deve estabelecer sua identidade visual.
+
+#### SLOT 02 — SMIRK / SUBTLE SMILE
+
+Sorriso discreto, confiante ou levemente provocador.
+
+- Um dos cantos da boca levemente elevado.
+- Olhar confiante.
+- Sobrancelhas relaxadas.
+- Pequena mudança na expressão.
+- Boca preferencialmente fechada.
+
+O sorriso deve refletir a personalidade individual do personagem.
+
+#### SLOT 03 — HAPPY / SMILING
+
+Expressão claramente feliz, sorridente e comunicativa.
+
+- Sorriso aberto.
+- Dentes discretamente visíveis.
+- Olhos expressivos.
+- Aparência amigável, divertida ou provocadora.
+- Boca naturalmente aberta.
+
+Deve representar felicidade ou uma fala descontraída.
+
+#### SLOT 04 — LAUGHING
+
+Gargalhada intensa e espontânea.
+
+- Boca amplamente aberta.
+- Dentes visíveis.
+- Olhos fechados ou semicerrados.
+- Cabeça levemente inclinada para trás.
+- Expressão de diversão intensa.
+
+Não transforme o personagem em uma caricatura deformada.
+
+---
+
+### ROW 2 — Tension and negative reactions
+
+#### SLOT 05 — WORRIED / NERVOUS
+
+Expressão de preocupação, insegurança ou nervosismo.
+
+- Sobrancelhas levemente levantadas ou contraídas.
+- Boca discretamente aberta.
+- Olhar preocupado.
+- Uma gota de suor em estilo anime na lateral do rosto.
+- Tensão facial moderada.
+
+Deve parecer que o personagem percebeu que algo não está saindo como esperado.
+
+#### SLOT 06 — ANGRY / FOCUSED
+
+Expressão de irritação, seriedade ou raiva contida.
+
+- Sobrancelhas fortemente contraídas.
+- Olhar intenso.
+- Mandíbula tensionada.
+- Boca fechada ou dentes levemente pressionados.
+- Cabeça ligeiramente inclinada para baixo.
+- Postura competitiva.
+
+Não utilize o símbolo vermelho de fúria neste slot.
+
+A intensidade deve ser menor que a do slot 11.
+
+#### SLOT 07 — SURPRISED
+
+Expressão de surpresa repentina.
+
+- Olhos arregalados.
+- Sobrancelhas elevadas.
+- Boca parcialmente aberta.
+- Cabeça ligeiramente recuada.
+- Pequeno símbolo gráfico branco de surpresa próximo à cabeça.
+
+Deve transmitir uma reação instantânea a um acontecimento inesperado.
+
+#### SLOT 08 — SHOCKED / PANICKED
+
+Expressão de susto intenso, pânico ou desespero.
+
+- Olhos muito arregalados.
+- Boca amplamente aberta.
+- Sobrancelhas elevadas e tensionadas.
+- Gota de suor visível.
+- Expressão significativamente mais intensa que a do slot 07.
+
+Deve parecer uma reação extrema durante uma situação crítica.
+
+---
+
+### ROW 3 — Emotional and dramatic reactions
+
+#### SLOT 09 — SAD / DISAPPOINTED
+
+Expressão de tristeza, derrota ou decepção.
+
+- Cabeça levemente abaixada.
+- Olhos fechados ou direcionados para baixo.
+- Sobrancelhas contraídas de maneira triste.
+- Boca fechada ou levemente curvada para baixo.
+- Uma lágrima discreta, quando compatível com a personalidade.
+- Postura emocionalmente abatida.
+
+Personagens mais frios ou reservados podem demonstrar tristeza silenciosa.
+
+#### SLOT 10 — RELIEVED / SIGHING
+
+Expressão de alívio, cansaço ou suspiro.
+
+- Olhos fechados.
+- Cabeça levemente inclinada para trás.
+- Músculos faciais relaxados.
+- Boca discretamente aberta ou relaxada.
+- Pequena nuvem branca de suspiro em estilo mangá.
+
+Deve transmitir a sensação de recuperar a compostura após um momento de tensão.
+
+#### SLOT 11 — FURIOUS / RAGE
+
+Expressão de raiva extrema.
+
+- Sobrancelhas fortemente contraídas.
+- Olhar agressivo e penetrante.
+- Mandíbula fortemente tensionada.
+- Dentes cerrados ou boca aberta em um grito.
+- Cabeça ligeiramente inclinada para frente.
+- Símbolo vermelho clássico de fúria de anime próximo à testa.
+
+Esta deve ser a expressão de raiva mais intensa de todo o spritesheet.
+
+Preserve a anatomia e a identidade facial do personagem.
+
+#### SLOT 12 — APPROVAL / SIGNATURE POSE
+
+Expressão positiva de aprovação, confiança ou vitória.
+
+- Sorriso confiante.
+- Olhar determinado ou amigável.
+- Gesto de positivo com o polegar.
+- Pequeno brilho amarelo opcional em estilo mangá.
+- Pose compatível com a personalidade do personagem.
+
+O gesto deve permanecer inteiramente dentro do slot.
+
+Esta é a pose de encerramento e celebração do personagem.
+
+---
+
+## 11. CHARACTER CONSISTENCY
+
+A consistência visual é uma regra absoluta.
+
+O personagem do slot 01 deve ser utilizado como referência de identidade para todos os outros slots.
+
+Preserve rigorosamente:
+
+- Mesmo formato do rosto.
+- Mesmo formato da mandíbula.
+- Mesmo nariz.
+- Mesmo formato dos olhos.
+- Mesma cor dos olhos.
+- Mesma cor de pele.
+- Mesmo corte de cabelo.
+- Mesmo comprimento do cabelo.
+- Mesmo volume do cabelo.
+- Mesmas proporções faciais.
+- Mesma idade aparente.
+- Mesmo tipo físico.
+- Mesmo outfit.
+- Mesmas cores das roupas.
+- Mesmos acessórios.
+- Mesma maquiagem.
+- Mesma barba.
+- Mesmas tatuagens.
+- Mesmas cicatrizes.
+- Mesmos detalhes assimétricos.
+- Mesmo posicionamento de brincos e piercings.
+- Mesma direção de iluminação.
+- Mesmo estilo de line art.
+- Mesmo estilo de pintura.
+- Mesmo nível de detalhamento.
+
+Não altere o design para acomodar determinada expressão.
+
+Apenas os seguintes elementos podem variar:
+
+- Posição das sobrancelhas.
+- Abertura dos olhos.
+- Posição do olhar.
+- Formato e abertura da boca.
+- Tensão dos músculos faciais.
+- Pequenas inclinações da cabeça.
+- Símbolos gráficos de emoção.
+- Gestos explicitamente necessários à expressão.
+
+Se o personagem utiliza capacete, máscara ou óculos escuros, mantenha esses acessórios durante todas as expressões.
+
+Adapte as emoções por meio da linguagem corporal, inclinação da cabeça, gestos e símbolos de mangá.
+
+Não revele o rosto de personagens cuja identidade deve permanecer oculta.
+
+Caso o design possua dois personagens juntos, ambos devem aparecer em todos os 12 slots, mantendo suas posições relativas e identidades individuais.
+
+---
+
+## 12. PERSONALITY PRESERVATION
+
+Todas as expressões devem ser interpretadas de acordo com a personalidade especificada em CHARACTER DESIGN.
+
+Um personagem sério deve apresentar emoções mais contidas.
+
+Um personagem arrogante deve apresentar sorrisos provocadores.
+
+Um personagem tímido deve apresentar reações mais delicadas.
+
+Um personagem excêntrico pode apresentar expressões mais intensas.
+
+Um personagem maduro deve apresentar reações mais controladas.
+
+Um personagem alegre deve transmitir energia positiva.
+
+Um vilão pode apresentar sorrisos ameaçadores.
+
+Entretanto, a categoria emocional de cada slot deve permanecer reconhecível.
+
+Não altere a ordem das expressões para acomodar a personalidade.
+
+---
+
+## 13. MANGA EMOTION SYMBOLS
+
+Utilize símbolos tradicionais de anime somente quando previstos no mapeamento de expressões.
+
+Símbolos permitidos:
+
+- Gota branca de suor.
+- Símbolo branco de surpresa.
+- Símbolo vermelho de fúria.
+- Pequena nuvem branca de suspiro.
+- Pequeno brilho amarelo de aprovação.
+- Lágrimas discretas.
+
+Todos os símbolos devem apresentar:
+
+- Contornos definidos.
+- Aparência desenhada manualmente.
+- Cores sólidas.
+- Tamanho moderado.
+- Posicionamento coerente.
+- Compatibilidade com o estilo artístico.
+
+Não utilize emojis modernos.
+
+Não utilize balões de fala.
+
+Não utilize textos ou onomatopeias.
+
+Não adicione símbolos decorativos desnecessários.
+
+---
+
+## 14. BACKGROUND AND CHROMA KEY
+
+O fundo deve ser completamente magenta.
+
+- Background color: #F704FB.
+- Background type: Solid color.
+- Background opacity: 100%.
+- Background lighting: None.
+- Background texture: None.
+
+O fundo será removido posteriormente por chroma key durante a preparação dos assets do jogo.
+
+Não utilize:
+
+- Gradientes.
+- Cenários.
+- Objetos decorativos.
+- Paisagens.
+- Carros.
+- Ambientes urbanos.
+- Sombras projetadas sobre o fundo.
+- Texturas.
+- Vinhetas.
+- Partículas.
+- Iluminação ambiental.
+- Efeitos de profundidade.
+- Bordas.
+- Molduras.
+- Transparência.
+
+O fundo deve permanecer uniforme em todos os 12 slots.
+
+Evite utilizar no personagem a mesma tonalidade de magenta empregada no fundo. Caso o personagem possua roupas ou acessórios rosas, utilize tonalidades suficientemente diferentes para facilitar a remoção do chroma key.
+
+---
+
+## 15. REFERENCE IMAGE HANDLING
+
+Caso um spritesheet de referência seja anexado, utilize-o como padrão visual obrigatório.
+
+Reproduza da referência:
+
+- Direção artística.
+- Técnica de pintura.
+- Estilo de traços.
+- Espessura dos contornos.
+- Complexidade dos detalhes.
+- Estilo de hachuras.
+- Técnica de sombreamento.
+- Contraste.
+- Enquadramento.
+- Escala dos retratos.
+- Ângulo da câmera.
+- Composição.
+- Distribuição dos slots.
+- Dimensões.
+- Estilo dos símbolos emocionais.
+- Cor do fundo.
+
+Não reproduza a identidade física ou as roupas do personagem de referência, exceto quando explicitamente solicitado.
+
+A referência determina como o novo personagem deve ser desenhado.
+
+A seção CHARACTER DESIGN determina quem será desenhado.
+
+A seção EXPRESSION MAPPING determina a posição exata de cada emoção.
+
+---
+
+## 16. NEGATIVE PROMPT
+
+3D render, CGI, photorealistic, realistic photography, Pixar style, Disney cartoon, western cartoon, chibi, super deformed character, kawaii proportions, generic modern anime, generic AI anime face, watercolor, oil painting, painterly brush strokes, excessive airbrush, plastic skin, glossy plastic face, soft blurry shading, excessive gradients, excessive bloom, neon rim lighting, photorealistic skin texture, low detail, unfinished line art, blurry outlines, inconsistent line thickness, inconsistent shading, distorted anatomy, deformed face, asymmetrical eyes, malformed hands, extra fingers, missing fingers, duplicate face, duplicate expression, inconsistent character identity, inconsistent hairstyle, inconsistent hair color, inconsistent clothing, changing accessories, changing facial structure, changing age, changing body type, changing camera angle, changing character scale, full body portrait, waist-up portrait, cropped face, excessive empty space, inconsistent panel size, uneven grid, panel overlap, collage layout, visible panel borders, frames, gutters, margins, decorative background, landscape, city background, cars, background shadows, gradient background, transparent background, magenta color spill, speech bubbles, captions, numbers, subtitles, typography, watermark, signature, UI elements, 16 panels, 15 panels, extra expressions, missing expressions, fourth row, fifth column, wrong expression order.
+
+---
+
+## 17. FINAL VALIDATION CHECKLIST
+
+Antes de finalizar a imagem, verifique visualmente:
+
+- Existem exatamente 12 retratos.
+- Existem exatamente 4 colunas.
+- Existem exatamente 3 linhas.
+- A proporção total é 4:3.
+- A resolução solicitada é 1448 × 1086 pixels.
+- Todos os slots são quadrados.
+- Cada slot possui 362 × 362 pixels.
+- Todos os retratos representam o mesmo personagem.
+- O outfit é consistente.
+- Os acessórios são consistentes.
+- As características faciais são consistentes.
+- A iluminação é consistente.
+- O enquadramento é consistente.
+- A pintura segue o padrão artístico de referência.
+- Cada expressão está na posição correta.
+- Nenhuma expressão está duplicada.
+- O fundo é magenta uniforme.
+- Não existem bordas, margens ou divisórias.
+- Não existem textos ou numeração.
+- Nenhum sprite invade outro slot.
+- Não existem elementos externos aos retratos.
+- O resultado possui acabamento profissional de videogame.
+
+Caso algum requisito não seja atendido, corrija a composição antes de finalizar.
+
+---
+
+## 18. FINAL OUTPUT INSTRUCTION
+
+Gere uma única imagem final em formato PNG.
+
+A imagem deve ser um spritesheet profissional de personagem para um jogo de corrida japonês, com exatamente 12 expressões em uma grade regular de 4 colunas por 3 linhas.
+
+Preserve a direção artística, a pintura, a composição, a anatomia estilizada, o enquadramento e o nível de detalhamento das referências fornecidas.
+
+Não apresente explicações, legendas, títulos, textos, mockups ou demonstrações de interface dentro da imagem.
+
+Renderize exclusivamente o spritesheet final.
+
+**MASTER RULE: Same art style. Same rendering technique. Same character identity across all panels. Same framing. Same grid. Same expression order. Only the character design changes.**
+
+## **Coordenadas para implementação no jogo**
+
+Como todos os sprites seguem a mesma estrutura, você poderá utilizar um único sistema de recorte para todos os personagens.
+
+| Index | Expression ID | X    | Y   |
+| ----- | ------------- | ---- | --- |
+| 0     | `neutral`     | 0    | 0   |
+| 1     | `smirk`       | 362  | 0   |
+| 2     | `happy`       | 724  | 0   |
+| 3     | `laughing`    | 1086 | 0   |
+| 4     | `worried`     | 0    | 362 |
+| 5     | `angry`       | 362  | 362 |
+| 6     | `surprised`   | 724  | 362 |
+| 7     | `shocked`     | 1086 | 362 |
+| 8     | `sad`         | 0    | 724 |
+| 9     | `relieved`    | 362  | 724 |
+| 10    | `furious`     | 724  | 724 |
+| 11    | `approval`    | 1086 | 724 |
+
+### **Constantes em TypeScript**
+
+```
+export const SPRITESHEET_CONFIG = {
+  width: 1448,
+  height: 1086,
+  columns: 4,
+  rows: 3,
+  spriteWidth: 362,
+  spriteHeight: 362,
+  backgroundColor: "#F704FB",
+} as const;
+
+export const EXPRESSIONS = {
+  neutral: 0,
+  smirk: 1,
+  happy: 2,
+  laughing: 3,
+  worried: 4,
+  angry: 5,
+  surprised: 6,
+  shocked: 7,
+  sad: 8,
+  relieved: 9,
+  furious: 10,
+  approval: 11,
+} as const;
+
+export type Expression = keyof typeof EXPRESSIONS;
+
+export const getSpritePosition = (expression: Expression) => {
+  const index = EXPRESSIONS[expression];
+  const { columns, spriteWidth, spriteHeight } = SPRITESHEET_CONFIG;
+
+  return {
+    x: (index % columns) * spriteWidth,
+    y: Math.floor(index / columns) * spriteHeight,
+    width: spriteWidth,
+    height: spriteHeight,
+  };
+};
+```
+
+## **Referências visuais recomendadas**
+
+Para conseguir a maior consistência possível, recomendo sempre anexar os mesmos dois spritesheets como referências fixas.
+
+**Character Style Reference**
+
+A Ganguro ou a personagem inspirada na Sydney Sweeney.
+
+Define a pintura, os traços, os detalhes faciais e o acabamento.
+
+**Expression Layout Reference**
+
+O presidiário de barba e roupa listrada.
+
+Define o enquadramento, as proporções e a ordem das 12 expressões.
+
+**Importante:** mesmo com um prompt extremamente detalhado, geradores de imagens não garantem precisão absoluta de pixels, quantidade de quadros ou consistência facial. Por isso, mantenha uma etapa de validação e normalização dos assets antes de importá-los para o jogo.
+
+Dessa maneira, você terá uma espécie de **Character Art Bible**, com um contrato visual e técnico padronizado para todos os personagens futuros.

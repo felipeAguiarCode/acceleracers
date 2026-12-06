@@ -5,24 +5,52 @@
  * - sfx: tire squeal, wind rush, guardrail hits and scrape, crashes, backfires, Doppler pass-bys, bass rumble,
  *   nitro whoosh (CC0/CC-BY samples, synth layers and fallbacks);
  * - tunnel reverb on the engine and effects while the car is in a tunnel (mixer.setTunnel, circuits.tunnelAt);
- * - arcade: original synthesized cabinet blips, countdown, checkpoint / GOAL / TIME UP fanfares, skill stingers;
- * - music: the original Coast FM loop.
+ * - arcade: original synthesized cabinet blips, countdown, checkpoint / GOAL / TIME UP fanfares, skill stingers, and
+ *   the short engine blips of the main menus (cut from the CC0 engine recordings, development/assets/make-menu-revs.mjs);
+ * - music: the eurobeat radio, original songs composed in the project (development/audio-studio/eurobeat/eurobeat.ts) and pre-rendered to
+ *   MP3 by `npm run music` (dist/assets/audio/music/); nothing is synthesized while the game runs;
+ * - menu music (R347): the menus' own song (the generator's select style), streamed by a radio of its own on the music
+ *   bus from the title to the setup, cut by LET'S RACE (R348) and let go during races (src/audio/menuMusic.ts).
  * The AudioContext is created only by start() (a user gesture).
  */
 import { engineSoundOf, type GameEvent, type GameState } from './game';
 import { tunnelAt } from './circuits';
 import { createAudioLibrary, type AudioLibrary } from './audio/assets';
-import { createArcadeSounds, ARCADE_SAMPLE_IDS, type ArcadeSounds, type ResultCue, type UiCue } from './audio/arcade';
-import { createNoise, VoicePool, type SynthKit } from './audio/core';
+import { createArcadeSounds, ARCADE_SAMPLE_IDS, type ArcadeSounds, type BattleCue, type ResultCue, type UiCue } from './audio/arcade';
+import { createNoise, setSmooth, VoicePool, type SynthKit } from './audio/core';
+import { createContinueMusic, type ContinueMusic } from './audio/continueMusic';
 import { createEngineSound, type EngineSound } from './audio/engine';
+import { createMenuMusic, type MenuMusic, type MenuMusicDebug } from './audio/menuMusic';
 import { createMixer, DEFAULT_VOLUMES, type Mixer, type Volumes } from './audio/mixer';
-import { createCoastFm, type CoastFm } from './audio/music';
+import { createEurobeatRadio, type EurobeatRadio, type MusicTrackInfo } from './audio/music';
 import { createSfx, SFX_IDS, type PassingCar, type SfxInput, type SfxPlayer } from './audio/sfx';
+import type { AnimeSting } from './battle/mood';
 
-export type { UiCue, ResultCue } from './audio/arcade';
+export type { UiCue, ResultCue, BattleCue } from './audio/arcade';
 export type { Volumes } from './audio/mixer';
+export type { MusicTrackInfo } from './audio/music';
 
 export interface AudioInput { throttle: number; brake: number }
+
+/**
+ * The OUTRUN rival as heard (R207): its own engine, placed by where it is. `distance` is along the road
+ * (positive ahead), `across` sideways in the view (positive to the right, m), `closing` the speed it comes at the
+ * player (m/s, negative when pulling away).
+ */
+export interface RivalSound { state: GameState; throttle: number; distance: number; across: number; closing: number }
+
+/** Rival engine mix: level by distance, pan, the air's lowpass, and a small Doppler on the revs. */
+export const RIVAL_MIX = { gain: 0.9, near: 10, power: 1.3, aheadBoost: 1.15, silentBeyond: 350, panWidth: 4, maxPan: 0.8, lowpassMin: 900, lowpassNear: 16000, lowpassFalloff: 25, sound: 343, dopplerMin: 0.94, dopplerMax: 1.06 } as const;
+
+/** Level, pan, lowpass and Doppler rate for the rival's engine (pure, for tests). */
+export function rivalMix(distance: number, across: number, closing: number): { gain: number; pan: number; lowpass: number; doppler: number } {
+  const d = Math.hypot(distance, across);
+  const gain = d > RIVAL_MIX.silentBeyond ? 0 : RIVAL_MIX.gain / (1 + (d / RIVAL_MIX.near) ** RIVAL_MIX.power) * (distance > 0 ? RIVAL_MIX.aheadBoost : 1);
+  const pan = Math.max(-RIVAL_MIX.maxPan, Math.min(RIVAL_MIX.maxPan, across / (Math.abs(across) + RIVAL_MIX.panWidth)));
+  const lowpass = Math.max(RIVAL_MIX.lowpassMin, RIVAL_MIX.lowpassNear / (1 + d / RIVAL_MIX.lowpassFalloff));
+  const doppler = Math.max(RIVAL_MIX.dopplerMin, Math.min(RIVAL_MIX.dopplerMax, RIVAL_MIX.sound / (RIVAL_MIX.sound - closing)));
+  return { gain, pan, lowpass, doppler };
+}
 
 export interface RaceAudio {
   readonly enabled: boolean;
@@ -31,25 +59,54 @@ export interface RaceAudio {
   start(): Promise<void>;
   setEnabled(enabled: boolean): void;
   setMusicEnabled(enabled: boolean): void;
+  /** A race starts: the music moves on to the next song (from its intro). */
+  newRace(): void;
+  /** R347: every frame, true while the menus' song should play (the menu screens, not under LET'S RACE). */
+  updateMenuMusic(playing: boolean): void;
+  /** R348: LET'S RACE cuts the menus' song (a dive to silence by the shutter's slam). */
+  cutMenuMusic(): void;
+  /** Called when a song starts from its beginning ("now playing"). */
+  onMusicTrack(listener: (track: MusicTrackInfo) => void): void;
   setVolumes(volumes: Partial<Volumes>): void;
   setCameraMode(mode: string): void;
-  /** `traffic`: the cars around the player, for the Doppler pass-bys. */
-  update(state: GameState, active: boolean, dt: number, input?: AudioInput, traffic?: readonly PassingCar[]): void;
+  /** Crash slow motion (R199) 0..1: the mix goes muffled. */
+  setSlowMotion(amount: number): void;
+  /** `traffic`: the cars around the player, for the Doppler pass-bys; `rival`: the duel rival's engine (R207). */
+  update(state: GameState, active: boolean, dt: number, input?: AudioInput, traffic?: readonly PassingCar[], rival?: RivalSound | null): void;
+  /** OUTRUN: build the rival's engine and decode its car's recordings (null: drop it). */
+  prepareRival(carId: string | null): Promise<void>;
+  /** OUTRUN cues (relay click, arrival screech, license card, VS impact, win/lose, low SP, lead). */
+  playBattle(cue: BattleCue): void;
+  /** The rival's anime sting (R226). */
+  playAnime(sting: AnimeSting): void;
   playEvent(event: GameEvent): void;
   playUi(cue: UiCue): void;
   /** Car select: a short throttle blip of the chosen car (real CC0 recording: idle, rev up, fall, rev again). */
   playRev(carId: string): void;
+  /** Loading screen: decode this car's engine recordings now (resolves at once without audio). */
+  prepareCar(carId: string): Promise<void>;
   /** GOAL / NEW RECORD / TIME UP fanfare (and a quiet CC0 jingle after it). */
   playResult(cue: ResultCue, rank?: string): void;
+  /**
+   * CONTINUE? (R337): `count` starts the second of tension music of a number (9…1, 0 the last beat); `hit` the loss
+   * banner, `gameover` the end sting, `resume` the CONTINUE stab, `stop` silence.
+   */
+  continueCount(count: number): void;
+  playContinue(cue: 'hit' | 'gameover' | 'resume' | 'stop'): void;
   /** Drift skill chain cues (see src/ui/driftHud.ts). */
   playSkill(level: number): void;
   playStyleRank(rank: number): void;
   playChainBanked(points: number): void;
   playChainLost(): void;
+  /** The DRAFTING counter (R292): a run starts (`in`) or banks its points (`bank`). */
+  playDraft(kind: 'in' | 'bank', points?: number): void;
   /** Diagnostics: context state, output RMS, active voices and decoded samples. */
-  debug(): { state: string; level: number; voices: number; loaded: number; failed: number; tunnel: number } | null;
+  debug(): { state: string; level: number; voices: number; loaded: number; failed: number; bytes: number; tunnel: number; music: ReturnType<EurobeatRadio['debug']>; menu: MenuMusicDebug; continue: ReturnType<ContinueMusic['debug']> } | null;
   dispose(): void;
 }
+
+/** The rival's engine and its chain: engine → lowpass → level → pan → the engine bus. */
+interface RivalVoice { engine: EngineSound; filter: BiquadFilterNode; gain: GainNode; panner: StereoPannerNode; carId: string }
 
 interface Graph {
   context: AudioContext;
@@ -59,7 +116,9 @@ interface Graph {
   engine: EngineSound;
   sfx: SfxPlayer;
   arcade: ArcadeSounds;
-  music: CoastFm;
+  continueMusic: ContinueMusic;
+  music: EurobeatRadio;
+  menuMusic: MenuMusic;
 }
 
 const NO_INPUT: AudioInput = { throttle: 0, brake: 0 };
@@ -76,6 +135,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
   let graph: Graph | undefined;
   let enabled = false;
   let musicEnabled = false;
+  let musicListener: ((track: MusicTrackInfo) => void) | undefined;
   let disposed = false;
   let lastActive = false;
   let lastEventTime = -10;
@@ -84,6 +144,40 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
   let cameraMode = 'outrun';
   let currentGear = 1;
   const sfxInput: SfxInput = { throttle: 0, brake: 0, traffic: undefined };
+  let rivalVoice: RivalVoice | null = null;
+  let rivalWanted: string | null = null;
+
+  function ensureRivalVoice(g: Graph, carId: string): Promise<void> {
+    if (!rivalVoice) {
+      const { context } = g;
+      const filter = context.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = RIVAL_MIX.lowpassMin;
+      const gain = context.createGain();
+      gain.gain.value = 0;
+      const panner = context.createStereoPanner();
+      filter.connect(gain).connect(panner).connect(g.mixer.engineEq.low);
+      rivalVoice = { engine: createEngineSound(g.kit, g.library, filter), filter, gain, panner, carId: '' };
+    }
+    rivalVoice.carId = carId;
+    return rivalVoice.engine.setCar(carId);
+  }
+
+  function dropRivalVoice(): void {
+    if (!rivalVoice) return;
+    rivalVoice.engine.silence();
+    rivalVoice.engine.dispose();
+    rivalVoice.filter.disconnect();
+    rivalVoice.gain.disconnect();
+    rivalVoice.panner.disconnect();
+    rivalVoice = null;
+  }
+
+  function silenceRival(): void {
+    if (!rivalVoice || !graph) return;
+    rivalVoice.engine.silence();
+    setSmooth(rivalVoice.gain.gain, 0, graph.context, 0.05);
+  }
 
   function build(context: AudioContext): Graph {
     const kit: SynthKit = { context, pool: new VoicePool(56), noise: createNoise(context) };
@@ -92,14 +186,17 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     mixer.setCameraMode(cameraMode);
     const engine = createEngineSound(kit, library, mixer.engineEq.low);
     const sfx = createSfx(kit, library, mixer.buses.sfx);
-    const arcade = createArcadeSounds(kit, library, mixer.buses.ui, mixer.buses.sfx, (amount, seconds) => mixer.duck(amount, seconds));
-    const music = createCoastFm(kit, mixer.buses.music);
+    const arcade = createArcadeSounds(kit, library, mixer.buses.ui, mixer.jingles, (amount, seconds) => mixer.duck(amount, seconds));
+    const continueMusic = createContinueMusic(kit, mixer.jingles, (amount, seconds) => mixer.duck(amount, seconds));
+    const music = createEurobeatRadio(context, mixer.buses.music);
+    if (musicListener) music.onTrack(musicListener);
+    const menuMusic = createMenuMusic(context, mixer.buses.music);
     // UI, effects and the car select's rev clips stay loaded; each car's engine recordings load with the car
     // (engine.setCar) and are released when another car takes over.
     const revIds = [...new Set(Object.values(REV_CLIPS).map(clip => clip.id))];
     library.pin(revIds);
     void library.ready.then(() => library.preload([...ARCADE_SAMPLE_IDS, ...SFX_IDS, ...revIds]));
-    return { context, kit, library, mixer, engine, sfx, arcade, music };
+    return { context, kit, library, mixer, engine, sfx, arcade, continueMusic, music, menuMusic };
   }
 
   const running = () => !!graph && !disposed && graph.context.state === 'running';
@@ -121,6 +218,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     if (!graph) return;
     graph.engine.silence();
     graph.sfx.silence();
+    silenceRival();
     graph.mixer.setTunnel(0);
     graph.music.update(false);
   }
@@ -137,10 +235,15 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       if (!value) silenceDriving();
     },
     setMusicEnabled(value) { musicEnabled = value; },
+    newRace() { graph?.music.newRace(); },
+    updateMenuMusic(playing) { if (running()) graph!.menuMusic.update(playing && enabled); },
+    cutMenuMusic() { graph?.menuMusic.cut(); },
+    onMusicTrack(listener) { musicListener = listener; graph?.music.onTrack(listener); },
     setVolumes(next) { volumes = { ...volumes, ...next }; graph?.mixer.setVolumes(next); },
     setCameraMode(mode) { cameraMode = mode; graph?.mixer.setCameraMode(mode); },
+    setSlowMotion(amount) { graph?.mixer.setSlowMotion(amount); },
 
-    update(state, active, dt, input = NO_INPUT, traffic) {
+    update(state, active, dt, input = NO_INPUT, traffic, rival) {
       currentGear = state.gear;
       if (!running()) return;
       const g = graph!;
@@ -159,7 +262,28 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       g.sfx.update(state, sfxInput, dt);
       g.mixer.setTunnel(tunnelAt(state.distance));
       g.music.update(musicEnabled);
+      if (rival && rivalWanted) {
+        if (!rivalVoice || rivalVoice.carId !== rival.state.car.id) void ensureRivalVoice(g, rival.state.car.id);
+        const mix = rivalMix(rival.distance, rival.across, rival.closing);
+        const voice = rivalVoice!;
+        if (mix.gain <= 0.001) silenceRival();
+        else {
+          // The revs are heard Doppler-shifted (a copy of the state with the rpm scaled).
+          voice.engine.update({ ...rival.state, rpm: rival.state.rpm * mix.doppler }, { throttle: rival.throttle }, dt);
+          setSmooth(voice.gain.gain, mix.gain, g.context, 0.06);
+          setSmooth(voice.panner.pan, mix.pan, g.context, 0.06);
+          setSmooth(voice.filter.frequency, mix.lowpass, g.context, 0.08);
+        }
+      } else if (rivalVoice) silenceRival();
     },
+    prepareRival(carId) {
+      rivalWanted = carId;
+      if (!carId) { dropRivalVoice(); return Promise.resolve(); }
+      if (!graph || disposed) return Promise.resolve();
+      return ensureRivalVoice(graph, carId);
+    },
+    playBattle(cue) { if (enabled && running()) graph!.arcade.battle(cue); },
+    playAnime(sting) { if (enabled && running()) graph!.arcade.anime(sting); },
 
     playEvent(event) {
       if (!enabled || !running()) return;
@@ -187,10 +311,15 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       }
     },
     playUi(cue) { if (enabled && running()) graph!.arcade.ui(cue); },
+    prepareCar(carId) {
+      if (!graph || disposed) return Promise.resolve();
+      return graph.engine.setCar(carId);
+    },
     playRev(carId) {
       if (!enabled || !running()) return;
       const g = graph!;
       const clip = REV_CLIPS[engineSoundOf(carId)] ?? REV_CLIPS.f40;
+      g.arcade.stopRev();
       void g.library.load(clip.id).then(buffer => {
         if (!buffer || !running()) return;
         const { context } = g;
@@ -210,20 +339,33 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       });
     },
     playResult(cue, rank) { if (enabled && running()) graph!.arcade.result(cue, rank); },
+    continueCount(count) { if (enabled && running()) graph!.continueMusic.count(count); },
+    playContinue(cue) {
+      if (!graph) return;
+      if (cue === 'stop' || !enabled || !running()) { graph.continueMusic.stop(); return; }
+      if (cue === 'hit') graph.continueMusic.hit();
+      else if (cue === 'gameover') graph.continueMusic.gameOver();
+      else graph.continueMusic.resume();
+    },
     playSkill(level) { if (enabled && running()) graph!.arcade.skill(level); },
     playStyleRank(rank) { if (enabled && running()) graph!.arcade.styleRank(rank); },
     playChainBanked(points) { if (enabled && running()) graph!.arcade.chainBanked(points); },
     playChainLost() { if (enabled && running()) graph!.arcade.chainLost(); },
+    playDraft(kind, points) { if (enabled && running()) graph!.arcade.draft(kind, points); },
     debug() {
       if (!graph) return null;
-      return { state: graph.context.state, level: graph.mixer.level(), voices: graph.kit.pool.voices.size, ...graph.library.stats(), tunnel: graph.mixer.tunnel };
+      return { state: graph.context.state, level: graph.mixer.level(), buses: graph.mixer.busLevels(), voices: graph.kit.pool.voices.size, ...graph.library.stats(), tunnel: graph.mixer.tunnel, music: graph.music.debug(), menu: graph.menuMusic.debug(), continue: graph.continueMusic.debug() };
     },
 
     dispose() {
       disposed = true;
       if (!graph) return;
       graph.kit.pool.stopAll();
+      graph.continueMusic.stop();
       graph.engine.dispose();
+      dropRivalVoice();
+      graph.music.dispose();
+      graph.menuMusic.dispose();
       graph.sfx.dispose();
       graph.mixer.dispose();
       void graph.context.close().catch(() => undefined);

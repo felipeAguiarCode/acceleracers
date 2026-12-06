@@ -1,7 +1,12 @@
 /**
- * Circuits: the coast road (the original course), a mountain pass run downhill at night (touge) and a night
- * run through Miami. Each one has its own centreline, road width, lanes, stages and clock scale; the courses
- * (difficulty levels, courses.ts) apply on top of any circuit.
+ * Circuits: the coast road (the original course), a mountain pass run downhill at night (touge), a cherry-blossom
+ * downhill on a rugged mountain road (sakura, R268), a skyway of high bridges and circular loops over the sea
+ * (shiosai, R287), a night run
+ * through Miami, a dead-straight six-lane highway through a city at night (an acceleration run) and an underground
+ * expressway, one tube almost from end to end (underground, R305). Each one has
+ * its own centreline, road width, lanes, stages and clock scale; the courses (difficulty levels, courses.ts)
+ * apply on top of any circuit, and a circuit may give each course its own take (`courses`: the highway's wrong-way
+ * runs).
  *
  * `selectCircuit` swaps the live bindings in stages.ts, track.ts, traffic.ts and the road limits of the drift
  * director, so the rules, the physics, the scenery and the HUD all follow the selected circuit.
@@ -9,11 +14,13 @@
  */
 import { COAST_STAGES, setStages, type Stage } from './stages';
 import { COAST_PROFILE, COAST_TRACK, createTrack, setActiveTrack, type RoadProfile, type Track } from './track';
+import { gradeElevation, pieceHeading, smoothstep, stagesByLength, stagesOf, type Piece } from './trackPieces';
 import { COAST_LANES, setLanes } from './traffic';
 import { COMMON } from './physics/handling';
+import { COURSES, getCourse, variantCourse, type CourseConfig, type CourseVariant } from './courses';
 import type { TimeOfDay } from './render/atmosphere';
 
-export type CircuitId = 'coast' | 'touge' | 'miami';
+export type CircuitId = 'coast' | 'touge' | 'sakura' | 'shiosai' | 'miami' | 'highway' | 'underground';
 
 export interface CircuitConfig {
   id: CircuitId;
@@ -46,6 +53,24 @@ export interface CircuitConfig {
   tunnels: readonly Tunnel[];
   /** A hill over each tunnel (mountain roads); a city tunnel has only its portals. */
   tunnelHill: boolean;
+  /**
+   * The circuit's own take on some courses (names, traffic, clock), by course id; null: a course this circuit does not
+   * run (R305: the underground expressway has four, one per traffic level).
+   */
+  courses?: Partial<Record<CourseConfig['id'], CourseVariant | null>>;
+  /** A straight acceleration run: speed missions only (no drift missions). */
+  straight?: boolean;
+  /** World height of the sea under a skyway (R287): the circuit select shows how high the road runs over it. */
+  seaLevel?: number;
+  /**
+   * Extreme speed in its tunnels (R305): this much more speed blur and speed lines once inside (0..1), on top of what
+   * the tube's walls and lights already stream past.
+   */
+  tunnelRush?: number;
+  /** Height of the street over an underground road (R305): the circuit card says how far under it the road runs. */
+  streetLevel?: number;
+  /** The HUD note when the car hits the side (R305: the tube has a wall, not a guardrail); default NO GUARD-RAIL. */
+  wallNote?: string;
 }
 
 /** One tunnel: course distances of its portals, and the names on the portal sign. */
@@ -59,62 +84,7 @@ export interface Tunnel {
 /** Distance (m) over which a portal fades the tunnel in: from 10 m before it to `TUNNEL_FADE` m inside. */
 export const TUNNEL_FADE = 30;
 
-/** One piece of road: a straight of `straight` m, then an arc of `radius` m turning `degrees` (+ right). */
-type Piece = readonly [straight: number, radius: number, degrees: number];
-
-const DEG = Math.PI / 180;
-
-/**
- * Heading function of a road made of straights and arcs. Curvature is piecewise constant, then box-filtered
- * over `transition` m: the filter keeps every bend's total turn and gives clothoid-like entries and exits.
- */
-function pieceHeading(start: number, end: number, pieces: readonly Piece[], transition = 36, initialHeading = 0): (distance: number) => number {
-  const count = Math.ceil(end - start) + 2;
-  const curvature = new Float64Array(count);
-  let cursor = 0;
-  for (const [straight, radius, degrees] of pieces) {
-    cursor += straight;
-    const length = radius * Math.abs(degrees) * DEG;
-    const kappa = Math.sign(degrees) / radius;
-    for (let i = Math.round(cursor); i < Math.min(count, Math.round(cursor + length)); i++) curvature[i] = kappa;
-    cursor += length;
-  }
-  const half = Math.max(1, Math.round(transition / 2));
-  const prefix = new Float64Array(count + 1);
-  for (let i = 0; i < count; i++) prefix[i + 1] = prefix[i] + curvature[i];
-  const smoothed = new Float64Array(count);
-  for (let i = 0; i < count; i++) smoothed[i] = (prefix[Math.min(count, i + half + 1)] - prefix[Math.max(0, i - half)]) / (half * 2 + 1);
-  const headings = new Float64Array(count);
-  headings[0] = initialHeading;
-  // Right-positive curvature: the heading decreases through a right-hand bend.
-  for (let i = 1; i < count; i++) headings[i] = headings[i - 1] - (smoothed[i - 1] + smoothed[i]) / 2;
-  return (distance: number) => {
-    const x = Math.min(count - 1.000001, Math.max(0, distance - start));
-    const i = Math.floor(x);
-    return headings[i] + (headings[i + 1] - headings[i]) * (x - i);
-  };
-}
-
-/** Elevation from a grade function, integrated on a 1 m table. */
-function gradeElevation(start: number, end: number, top: number, grade: (distance: number) => number): (distance: number) => number {
-  const count = Math.ceil(end - start) + 2;
-  const heights = new Float64Array(count);
-  heights[0] = top;
-  for (let i = 1; i < count; i++) heights[i] = heights[i - 1] + grade(start + i - 0.5);
-  return (distance: number) => {
-    const x = Math.min(count - 1.000001, Math.max(0, distance - start));
-    const i = Math.floor(x);
-    return heights[i] + (heights[i + 1] - heights[i]) * (x - i);
-  };
-}
-
-const smooth = (a: number, b: number, value: number) => {
-  const t = Math.min(1, Math.max(0, (value - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
-const stagesOf = (length: number, list: readonly [id: string, name: string, jp: string][]): Stage[] =>
-  list.map(([id, name, jp], index) => ({ id, name, jp, start: index * length, end: (index + 1) * length, length }));
+const smooth = smoothstep;
 
 // ------------------------------------------------------------------ touge: Tsukimi pass, downhill at night
 
@@ -140,6 +110,40 @@ const TOUGE_PIECES: readonly Piece[] = [
   [100, 260, 42], [120, 300, -48], [150, 82, 150], [160, 220, -44], [120, 240, 30], [140, 180, -36],
 ];
 
+/**
+ * The pass's five runs (R244): no traffic on any of them (a pure drift downhill), so each level is its own clock,
+ * from a free practice run to one at the limit. Sized by a speed-envelope estimate of the descent (about 50–60 s a
+ * stage at the limit, the hairpins slowest): the free run and the first descent leave plenty of room, the attack a
+ * fair margin, the night downhill little, and the last one only a clean run through the hairpins.
+ */
+const TOUGE_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
+  free: {
+    name: 'MOONLIGHT PRACTICE', jp: '月夜の練習走行', tag: 'FREE RUN · 練習', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
+    text: 'A serra vazia e o relógio folgado: para decorar os grampos, achar os pontos de freada e treinar a descida de lado.',
+    time: { start: 120, bonus: 90 },
+  },
+  easy: {
+    name: 'FIRST DESCENT', jp: 'はじめての下り', tag: 'BEGINNER · 初級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
+    text: 'Primeira descida: tempo de sobra nos quatro trechos para aprender a frear antes, jogar a traseira e sair limpo de cada curva.',
+    time: { start: 104, bonus: 78 },
+  },
+  normal: {
+    name: 'TOUGE ATTACK', jp: '峠アタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
+    text: 'O relógio começa a contar de verdade: os cinco grampos do Hairpin Alley pedem entrada limpa e drift até a saída.',
+    time: { start: 98, bonus: 72 },
+  },
+  hard: {
+    name: 'NIGHT DOWNHILL', jp: '夜のダウンヒル', tag: 'ADVANCED · 上級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
+    text: 'Pouca folga: só fecha quem desce os grampos de lado sem encostar no guard-rail e acelera cedo nas retas da floresta.',
+    time: { start: 90, bonus: 66 },
+  },
+  expert: {
+    name: 'GENKAI DOWNHILL', jp: '限界ダウンヒル', tag: 'EXPERT · 超級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
+    text: 'O relógio no limite: um erro em qualquer trecho e acabou. Para quem já desce a serra de cor, do cume até o lago.',
+    time: { start: 84, bonus: 61 },
+  },
+};
+
 function tougeGrade(distance: number): number {
   const base = 0.028 + 0.034 * smooth(1700, 2300, distance) * (1 - smooth(4000, 4600, distance)) + 0.012 * smooth(5800, 6400, distance);
   // Irregular mountain road: crests, dips and short steep drops.
@@ -148,6 +152,114 @@ function tougeGrade(distance: number): number {
   const endFlat = 1 - smooth(TOUGE_LENGTH + 40, TOUGE_LENGTH + 260, distance);
   return -(base + rough) * startFlat * endFlat;
 }
+
+
+// ------------------------------------------------------------------ sakura: Hanafubuki pass, downhill through the cherry trees (R268)
+
+/**
+ * Four long stages, 12.9 km in all (R276: each about 3 km or more, room to link drifts; the reference map's rhythm,
+ * stretched). The curves follow it on a layout of their own: S-bends along the ridge and a first hairpin off its end,
+ * a traverse down to five hairpins zig-zagging down the face and the sweepers out of them, the long lobe with its
+ * wavy run and the double hairpin, then the last face, the loop at its foot and the run out to the valley.
+ */
+const SAKURA_STAGES: Stage[] = stagesByLength([
+  ['ridge', 'Kasumi Ridge', '霞の尾根', 3000],
+  ['switchbacks', 'Tsuzura Switchbacks', 'つづら折り', 3300],
+  ['yozakura', 'Yozakura Sweep', '夜桜スイープ', 3200],
+  ['valley', 'Hanami Valley', '花見谷ゴール', 3400],
+]);
+const SAKURA_LENGTH = SAKURA_STAGES[SAKURA_STAGES.length - 1].end;
+/**
+ * A wide mountain road (R275): two lanes each way, 3.5 m each (14.4 m of asphalt), so two cars fit side by side with
+ * room to spare in either direction, and a version with traffic has its lanes ready.
+ */
+export const SAKURA_PROFILE: RoadProfile = { roadHalfWidth: 7.2, shoulderHalfWidth: 7.9, edgeLineOffset: 6.95, railOffset: 8.5, length: SAKURA_LENGTH, gradeShare: 1 };
+export const SAKURA_LANES: readonly number[] = [-5.25, -1.75, 1.75, 5.25];
+
+/** The pass, as built (the first straight runs 300 m before the start line). */
+const SAKURA_PIECES: readonly Piece[] = [
+  // Stage 1 (0–3000): along the ridge, S-bends weaving over the crest, sweepers, and the first hairpin off its end.
+  [470, 320, 16], [60, 160, -55], [30, 120, 70], [35, 115, -78], [30, 130, 64], [80, 240, -34], [40, 100, 86], [30, 95, -92],
+  [90, 260, 22], [60, 170, -50], [40, 140, 62], [100, 300, -22], [50, 125, 40], [90, 54, 130],
+  // Stage 2 (3000–6300): the traverse down the face, five hairpins zig-zagging down it, the sweepers out of them.
+  [260, 220, -36], [60, 170, 50], [50, 150, -56], [60, 200, 46],
+  [110, 50, -172], [125, 48, 174], [120, 46, -176], [125, 48, 172], [125, 50, -174],
+  [130, 190, 44], [70, 150, -52], [80, 210, 50], [70, 160, -36],
+  // Stage 3 (6300–9500): the long lobe, the wavy run, the double hairpin and the sweepers back across the slope.
+  [300, 230, 80], [60, 260, -30], [60, 150, 50], [40, 140, -55], [50, 160, 46], [40, 145, -40], [40, 230, 30], [80, 64, 100], [60, 62, 95],
+  [110, 170, -64], [70, 150, -60], [80, 170, 44], [70, 130, -60], [90, 240, 30], [60, 120, -40],
+  // Stage 4 (9500–12900): the last face: sweepers, the loop at its foot, the run out to the valley and the finish.
+  [170, 280, 30], [90, 230, -44], [100, 170, 50], [70, 140, -60], [80, 120, 72], [90, 200, -40], [80, 80, -125], [80, 115, 58],
+  [80, 150, -50], [90, 260, 36], [100, 180, -40], [100, 300, 28], [200, 400, -20],
+];
+
+/** Crests and dips of the rugged road (R268): course distance, height (m, + crest / - dip) and half-width (m). */
+export const SAKURA_BUMPS: readonly (readonly [at: number, height: number, half: number])[] = [
+  [420, 2.2, 42], [760, -1.7, 38], [1180, 2.6, 40], [1560, -2.0, 44], [1960, 2.4, 42], [2330, -2.2, 40],
+  [3230, 2.0, 40], [3620, -2.4, 42], [5300, 2.6, 44], [5980, -1.8, 38], [6200, 2.2, 40],
+  [6560, 2.8, 46], [6960, -2.0, 40], [7330, 2.4, 40], [7620, -1.8, 38], [8300, 2.2, 42], [8700, -2.4, 44], [9080, 2.6, 42], [9420, -1.6, 38],
+  [9780, 2.8, 44], [10150, -2.2, 42], [10520, 2.4, 40], [10800, -1.8, 36], [11380, 2.2, 40], [12150, -2.4, 46], [12480, 2.2, 40], [12760, -1.5, 38],
+];
+
+/** How steep each stage falls on average: the ridge gently, the switchbacks down the face, the lobe, the last face. */
+const SAKURA_FALL = [0.03, 0.065, 0.045, 0.05] as const;
+
+function sakuraGrade(distance: number): number {
+  let base: number = SAKURA_FALL[0];
+  for (let i = 1; i < SAKURA_STAGES.length; i++) {
+    const at = SAKURA_STAGES[i].start;
+    base += (SAKURA_FALL[i] - SAKURA_FALL[i - 1]) * smooth(at - 160, at + 160, distance);
+  }
+  // A rough mountain road: rolls, short steep drops and kicks back uphill on the ridge.
+  const rough = 0.026 * Math.sin(distance / 85 + 0.7) + 0.018 * Math.sin(distance / 33 + 1.3) + 0.01 * Math.sin(distance / 19 + 0.4);
+  const startFlat = smooth(-60, 240, distance);
+  const endFlat = 1 - smooth(SAKURA_LENGTH + 40, SAKURA_LENGTH + 260, distance);
+  return -(base + rough) * startFlat * endFlat;
+}
+
+let sakuraFlow: ((distance: number) => number) | null = null;
+
+/** Elevation of the pass: the graded descent plus the crests and dips (flat at the start line). */
+export function sakuraElevation(distance: number): number {
+  sakuraFlow ??= gradeElevation(-300, SAKURA_LENGTH + 900, 670, sakuraGrade);
+  let bumps = 0;
+  for (const [at, height, half] of SAKURA_BUMPS) bumps += height * Math.exp(-(((distance - at) / half) ** 2));
+  return sakuraFlow(distance) + bumps;
+}
+
+/**
+ * The pass's five runs (no traffic: a drift downhill like the moon-viewing pass), the clock tightening by level. Set
+ * from a speed-envelope run of the course (about 311 s for the 12.9 km at a 12 m/s² cornering budget: 77 / 90 / 74 /
+ * 71 s a stage) with the same margins as the moon-viewing pass level by level: from 1.7× that time over the whole run
+ * on the free run to 1.17× on the expert one, the first stage a little roomier (the start covers it alone).
+ */
+const SAKURA_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
+  free: {
+    name: 'PETAL PRACTICE', jp: '花びらの練習走行', tag: 'FREE RUN · 練習', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
+    text: 'A serra vazia e o relógio folgado: para decorar as lombadas, os grampos em ziguezague e as cristas cegas entre as cerejeiras.',
+    time: { start: 174, bonus: 138 },
+  },
+  easy: {
+    name: 'FIRST BLOSSOM', jp: 'はじめての桜', tag: 'BEGINNER · 初級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
+    text: 'Primeira descida: tempo de sobra para aprender a frear antes das quedas e a segurar o carro nas ondulações do asfalto.',
+    time: { start: 151, bonus: 118 },
+  },
+  normal: {
+    name: 'SAKURA ATTACK', jp: '桜アタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
+    text: 'O relógio começa a apertar: os cinco grampos da Tsuzura pedem entrada limpa, e o laço do Yozakura, drift até a saída.',
+    time: { start: 141, bonus: 110 },
+  },
+  hard: {
+    name: 'YOZAKURA DOWNHILL', jp: '夜桜ダウンヒル', tag: 'ADVANCED · 上級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
+    text: 'Pouca folga: só fecha quem desce de lado sem encostar no guard-rail e não tira o pé nas cristas cegas.',
+    time: { start: 132, bonus: 101 },
+  },
+  expert: {
+    name: 'HANAFUBUKI LIMIT', jp: '花吹雪リミット', tag: 'EXPERT · 超級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
+    text: 'O relógio no limite: um erro em qualquer trecho e acabou. Do alto do Kasumi até o vale, no meio das pétalas.',
+    time: { start: 122, bonus: 93 },
+  },
+};
 
 // ------------------------------------------------------------------ Miami: the city at night
 
@@ -186,6 +298,238 @@ function miamiElevation(distance: number): number {
     + 0.6 * Math.sin(distance / 210);
 }
 
+// ------------------------------------------------------------------ highway: Akari City at night, dead straight
+
+const HIGHWAY_STAGE = 2200;
+const HIGHWAY_STAGES = stagesOf(HIGHWAY_STAGE, [
+  ['gate', 'Akari Gate', '灯りゲート'],
+  ['canyon', 'Glass Canyon', 'ガラスの谷'],
+  ['harbor', 'Harbor Span', 'ハーバー大橋'],
+  ['neon', 'Neon Elevated', 'ネオン高架'],
+  ['final', 'Final Mile', 'ファイナル・マイル'],
+]);
+const HIGHWAY_LENGTH = HIGHWAY_STAGES[HIGHWAY_STAGES.length - 1].end;
+/** Six 3.9 m lanes, wide shoulders: a big city expressway. */
+export const HIGHWAY_LANES: readonly number[] = [-9.75, -5.85, -1.95, 1.95, 5.85, 9.75];
+export const HIGHWAY_PROFILE: RoadProfile = { roadHalfWidth: 12.2, shoulderHalfWidth: 13.4, edgeLineOffset: 11.85, railOffset: 14, length: HIGHWAY_LENGTH };
+/** Street level of the city (m); the road climbs onto the harbour bridge and the elevated, and dips under the last block. */
+export const HIGHWAY_GROUND = 4;
+
+/** Elevation of the highway: flat launch at the toll gate, the harbour bridge, the neon elevated, the underpass. */
+export function highwayElevation(distance: number): number {
+  const bridge = 20 * smooth(4300, 5000, distance) * (1 - smooth(6100, 6800, distance));
+  const elevated = 9 * smooth(6000, 6600, distance) * (1 - smooth(8500, 8950, distance));
+  const underpass = -6.5 * smooth(9000, 9280, distance) * (1 - smooth(9820, 10100, distance));
+  // Gentle swells on the street-level stretches (none at the start line, where the launch happens).
+  const swell = 0.5 * Math.sin(distance / 170) * smooth(500, 900, distance) * (1 - smooth(4100, 4300, distance));
+  return HIGHWAY_GROUND + bridge + elevated + underpass + swell;
+}
+
+const ALL_HIGHWAY_LANES = HIGHWAY_LANES.map((_, index) => index);
+
+/**
+ * The highway's five runs: no traffic, light traffic, light traffic on the wrong way (every car comes at the
+ * player), heavy traffic, heavy traffic on the wrong way. Clocks sized for a flat-out straight: flat out, the
+ * first stage (the launch) takes 30–36 s and the others 24–30 s, from the fastest car to the slowest.
+ */
+const HIGHWAY_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
+  free: {
+    name: 'OPEN ROAD', jp: 'オープンロード', flowLabel: 'SEM TRÂNSITO', densityLabel: 'ZERO',
+    text: 'A highway vazia: nenhum carro, só você, o câmbio e o velocímetro. Para medir a arrancada.',
+    time: { start: 60, bonus: 42 },
+  },
+  easy: {
+    name: 'LATE NIGHT', jp: 'レイトナイト', flowLabel: 'MÃO ÚNICA', densityLabel: 'LEVE',
+    text: 'Madrugada: pouco trânsito, todo no seu sentido. Troque de faixa sem tirar o pé.',
+    traffic: { count: 14, oncomingLanes: [], oncomingShare: 0, speed: [80, 120], spacing: 75 },
+    time: { start: 50, bonus: 36 },
+  },
+  normal: {
+    name: 'WRONG WAY', jp: '逆走', flowLabel: 'CONTRAMÃO', densityLabel: 'LEVE',
+    text: 'Pouco trânsito, mas você está na contramão: todos os carros vêm de frente, nas seis faixas.',
+    traffic: { count: 14, wrongWay: true, oncomingLanes: ALL_HIGHWAY_LANES, oncomingShare: 1, oncomingSpeed: [85, 125], spacing: 80 },
+    time: { start: 52, bonus: 37 },
+  },
+  hard: {
+    name: 'RUSH HOUR', jp: 'ラッシュアワー', flowLabel: 'MÃO ÚNICA', densityLabel: 'PESADO',
+    text: 'Hora do rush: as seis faixas cheias, todas no seu sentido. Costure entre os carros a 300 por hora.',
+    traffic: { count: 34, oncomingLanes: [], oncomingShare: 0, speed: [70, 115], spacing: 30 },
+    time: { start: 54, bonus: 38 },
+  },
+  expert: {
+    name: 'WRONG WAY RUSH', jp: '逆走ラッシュ', flowLabel: 'CONTRAMÃO', densityLabel: 'INTENSO',
+    text: 'Trânsito pesado e você na contramão: as seis faixas vêm de frente, cheias. Sem respiro.',
+    traffic: { count: 34, wrongWay: true, oncomingLanes: ALL_HIGHWAY_LANES, oncomingShare: 1, oncomingSpeed: [85, 130], spacing: 34 },
+    time: { start: 56, bonus: 39 },
+  },
+};
+
+// ------------------------------------------------------------------ shiosai: Shiosai Skyway, bridges over the sea (R287)
+
+/**
+ * Laid out by the base-track generator (`npm run track -- --style=bridge --seed=10 --name=shiosai`, R287): a skyway
+ * of high bridges over the sea at night, 13 km in four long stages, eleven circular areas (keyhole loops round a
+ * constant-radius circle of 200-230 degrees, R 57-65 m) and six hairpins between tight esses, so every stage is a
+ * drift chain; four main spans (two suspension, two cable-stayed) and two islands, each crossed through a tunnel.
+ * No traffic: a pure drift run, like the passes, the levels only change the clock.
+ */
+const SHIOSAI_STAGES: Stage[] = stagesByLength([
+  ['viaduct', 'Shiokaze Viaduct', '潮風高架橋', 3300],
+  ['loops', 'Kamome Loops', 'かもめループ', 3100],
+  ['ohashi', 'Tsukinami Ohashi', '月波大橋', 3200],
+  ['bay', 'Isaribi Bay', '漁火湾', 3400],
+]);
+const SHIOSAI_LENGTH = SHIOSAI_STAGES[SHIOSAI_STAGES.length - 1].end;
+export const SHIOSAI_PROFILE: RoadProfile = { roadHalfWidth: 7.2, shoulderHalfWidth: 7.9, edgeLineOffset: 6.95, railOffset: 8.5, length: SHIOSAI_LENGTH, gradeShare: 1 };
+export const SHIOSAI_LANES: readonly number[] = [-5.25, -1.75, 1.75, 5.25];
+
+/** The road, as built (the first straight runs 300 m before the start line). */
+export const SHIOSAI_PIECES: readonly Piece[] = [
+  // Stage 1 (0–3300): lead, chicane, esses, loop, loop, span, hairpin, loop.
+  [480, 318, 23], [25, 71, -35], [15, 75, 30], [35, 134, -62], [55, 125, 56], [60, 124, -77], [60, 137, 68], [105, 52, 28],
+  [10, 61, -214], [10, 55, 27], [85, 54, -28], [5, 59, 228], [10, 49, -33], [560, 1152, -5], [125, 63, -158], [80, 54, -25],
+  [5, 61, 200], [10, 52, -24],
+  // Stage 2 (3300–6400): snake, span, loop, snake, island, loop, hairpin.
+  [50, 84, 87], [50, 75, -87], [30, 61, 89], [435, 1152, -6], [95, 50, 24], [5, 57, -218], [10, 56, 32], [35, 62, 85],
+  [40, 61, -85], [50, 64, 86], [40, 63, -73], [260, 311, 31], [100, 59, -27], [10, 63, 219], [10, 51, -27], [95, 64, -172],
+  // Stage 3 (6400–9600): sBend, loop, loop, hairpin, hairpin, span, hairpin, loop, hairpin.
+  [70, 153, -52], [30, 160, 55], [115, 54, -26], [5, 60, 222], [10, 59, -28], [70, 52, 29], [5, 57, -213], [5, 55, 32],
+  [110, 66, 167], [100, 65, -173], [505, 1074, -7], [115, 61, 160], [115, 50, 28], [10, 65, -213], [10, 51, 27], [105, 62, 172],
+  // Stage 4 (9600–13000): span, loop, loop, island, sweeper, snake, loop, finish.
+  [440, 1198, -5], [80, 56, 25], [10, 62, -220], [10, 53, 31], [80, 59, -23], [10, 63, 207], [5, 51, -23], [230, 301, -30],
+  [170, 351, -25], [50, 84, -103], [35, 63, 80], [55, 75, -90], [90, 55, -30], [10, 62, 228], [10, 60, -33], [480, 383, 10],
+];
+
+/**
+ * Elevation of the skyway: the deck 30 m over the sea (world 0 is the sea level of world/shiosai.ts), a hump over
+ * each main span (the shipping lane under it) and down onto the two islands, where the tunnels go.
+ */
+export function shiosaiElevation(distance: number): number {
+  const rises = 0;
+  const bumps = 21 * Math.exp(-(((distance - 2310) / 347) ** 2)) + 19 * Math.exp(-(((distance - 4030) / 280) ** 2)) + -13 * Math.exp(-(((distance - 5460) / 420) ** 2)) + 16 * Math.exp(-(((distance - 8400) / 313) ** 2)) + 15 * Math.exp(-(((distance - 10010) / 280) ** 2)) + -15 * Math.exp(-(((distance - 11300) / 420) ** 2));
+  return 30 + rises + bumps + 1.2 * Math.sin(distance / 210) * smooth(500, 900, distance);
+}
+
+/**
+ * The five runs (R287), from a speed-envelope run of the skyway (382 s: 97 / 93 / 96 / 97 s a stage) with the
+ * margins of the Hanafubuki pass: no traffic on any of them, each level is its own clock.
+ */
+const SHIOSAI_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
+  free: {
+    name: 'SEA BREEZE PRACTICE', jp: '潮風の練習走行', tag: 'FREE RUN · 練習', flowLabel: 'PONTES', densityLabel: 'ZERO',
+    text: 'As pontes vazias e o relógio folgado: para decorar os laços, achar o raio de cada círculo e treinar o drift longo sobre o mar.',
+    time: { start: 216, bonus: 166 },
+  },
+  easy: {
+    name: 'FIRST CROSSING', jp: 'はじめての渡橋', tag: 'BEGINNER · 初級', flowLabel: 'PONTES', densityLabel: 'ZERO',
+    text: 'Primeira travessia: tempo de sobra para entrar de lado nos laços, segurar o círculo inteiro e sair limpo para o próximo vão.',
+    time: { start: 187, bonus: 142 },
+  },
+  normal: {
+    name: 'LOOP ATTACK', jp: 'ループアタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'PONTES', densityLabel: 'ZERO',
+    text: 'O relógio começa a apertar: os onze laços pedem drift do começo ao fim do círculo, sem encostar no guard-rail.',
+    time: { start: 174, bonus: 134 },
+  },
+  hard: {
+    name: 'MIDNIGHT SPANS', jp: '真夜中の大橋', tag: 'ADVANCED · 上級', flowLabel: 'PONTES', densityLabel: 'ZERO',
+    text: 'Pouca folga: só fecha quem emenda os laços e os grampos de lado e acelera cedo nos grandes vãos sobre o mar.',
+    time: { start: 162, bonus: 122 },
+  },
+  expert: {
+    name: 'GENKAI SKYWAY', jp: '限界スカイウェイ', tag: 'EXPERT · 超級', flowLabel: 'PONTES', densityLabel: 'ZERO',
+    text: 'O relógio no limite: um laço aberto demais e acabou. Para quem já cruza a baía de cor, do viaduto ao porto dos barcos de pesca.',
+    time: { start: 151, bonus: 112 },
+  },
+};
+
+// ------------------------------------------------------------------ underground: Infinita Underground Expressway (R305)
+
+/**
+ * Laid out by the base-track generator (`npm run track -- --style=underground --seed=2 --name=underground`, R305): an
+ * expressway under Akari City at night, 13.8 km in four long stages and one tube from just past the start line to just
+ * before the goal (13.4 km). Long straights of 0.9-1.3 km taken flat out, few bends, and each stage has one short
+ * rough section, an S of R 172-239 m that drops, kicks up and drops again; the middle stages dive under a river and a
+ * canal. Three one-way lanes; the four runs are the traffic levels (none, light, intermediate, heavy).
+ */
+const UNDERGROUND_STAGES: Stage[] = stagesByLength([
+  ['portal', 'Sodium Portal', 'ナトリウム坑口', 3500],
+  ['river', 'Kawazoko Dive', '川底ダイブ', 3400],
+  ['canal', 'Unga Crossing', '運河横断', 3500],
+  ['exit', 'Last Light', '出口の光', 3400],
+]);
+const UNDERGROUND_LENGTH = UNDERGROUND_STAGES[UNDERGROUND_STAGES.length - 1].end;
+/** Three 3.6 m lanes between the tube's walls (a narrow shoulder and a raised walkway on each side). */
+export const UNDERGROUND_LANES: readonly number[] = [-3.6, 0, 3.6];
+export const UNDERGROUND_PROFILE: RoadProfile = { roadHalfWidth: 6.2, shoulderHalfWidth: 7.2, edgeLineOffset: 5.9, railOffset: 7.6, length: UNDERGROUND_LENGTH, gradeShare: 1 };
+/** How deep the tube runs under the street (m). */
+export const UNDERGROUND_DEPTH = 14;
+
+/** The road, as built (the first straight runs 300 m before the start line). */
+const UNDERGROUND_PIECES: readonly Piece[] = [
+  // Stage 1 (0–3500): out of the open cut into the portal, a long run, the first rough S, another run, a sweeper.
+  [475, 290, -16], [1115, 2294, 5], [75, 172, 42], [35, 232, -44], [915, 2090, 7], [120, 281, 50],
+  // Stage 2 (3500–6900): two long runs (the dive under the river), the rough S, a long run.
+  [1135, 2463, -6], [1005, 2517, -5], [80, 202, 51], [25, 183, -58], [1160, 2268, -6],
+  // Stage 3 (6900–10400): a long run, the rough S, the longest run (the dive under the canal).
+  [1200, 2316, 6], [60, 195, 51], [20, 203, -45], [1285, 2230, -6],
+  // Stage 4 (10400–13800): a long run, the last rough S, a sweeper and up out of the tube to the goal.
+  [1100, 2042, 5], [60, 239, 58], [25, 227, -53], [100, 333, 41], [465, 494, -19],
+];
+
+/** Jolts of the rough sections (dip, kick, dip) and the dives under the river and the canal: course distance, height (m), half-width (m). */
+export const UNDERGROUND_BUMPS: readonly (readonly [at: number, height: number, half: number])[] = [
+  [1620, -2.5, 43], [1800, 2.5, 42], [2030, -2, 37], [5420, -9, 332], [6190, -2.8, 41], [6400, 2.1, 50],
+  [6650, -2.2, 43], [8610, -8, 318], [9480, -3, 50], [9680, 2.4, 42], [9900, -2.5, 39], [12690, -2.4, 53],
+  [12950, 2.1, 42], [13240, -1.9, 47],
+];
+
+/**
+ * Elevation of the road: the start line in an open cut a metre down, down into the tube (the portal where the crown
+ * passes under the street), the jolts and the dives, and back up into the open for the goal.
+ */
+export function undergroundElevation(distance: number): number {
+  const depth = smooth(-100, 500, distance) * (1 - smooth(UNDERGROUND_LENGTH - 450, UNDERGROUND_LENGTH + 100, distance));
+  let bumps = 0;
+  for (const [at, height, half] of UNDERGROUND_BUMPS) bumps += height * Math.exp(-(((distance - at) / half) ** 2));
+  const swell = 0.5 * Math.sin(distance / 210) * smooth(600, 1000, distance) * (1 - smooth(UNDERGROUND_LENGTH - 1000, UNDERGROUND_LENGTH - 600, distance));
+  return -UNDERGROUND_DEPTH * depth + bumps + swell;
+}
+
+/**
+ * The four runs (R305), one per traffic level: none, light, intermediate and heavy, all one way in the three lanes.
+ * Clocks checked with a whole AI run in Node (development/tracks/clock.ts): 204.5 s with no traffic (58 / 50 /
+ * 48.5 / 48 s a stage, as the generator's envelope said); with each run's traffic in the three lanes 275 / 314 / 313 s.
+ * The clocks give 1.63 / 1.42 / 1.44 / 1.47 times the empty run (the Neon Highway: 1.49 / 1.26 / 1.30 / 1.34 with six
+ * lanes), 0.94 to 1.06 times the AI's runs in traffic. No fifth run.
+ */
+const UNDERGROUND_COURSES: Partial<Record<CourseConfig['id'], CourseVariant | null>> = {
+  free: {
+    name: 'EMPTY TUBE', jp: '無人のチューブ', tag: 'FREE RUN · 練習', flowLabel: 'SEM TRÂNSITO', densityLabel: 'ZERO',
+    text: 'O túnel vazio: nenhum carro, só as luzes de sódio passando por cima. Para decorar os trechos acidentados e cravar o pé nas retas.',
+    traffic: { count: 0 },
+    time: { start: 94, bonus: 80 },
+  },
+  easy: {
+    name: 'LAST TRAIN GONE', jp: '終電のあと', tag: 'LIGHT · 小', flowLabel: 'MÃO ÚNICA', densityLabel: 'LEVE',
+    text: 'Depois do último trem: pouco trânsito, todo no seu sentido, nas três faixas. Costure de leve sem tirar o pé.',
+    traffic: { count: 10, oncomingLanes: [], oncomingShare: 0, speed: [85, 125], spacing: 90 },
+    time: { start: 80, bonus: 70 },
+  },
+  normal: {
+    name: 'NIGHT FREIGHT', jp: '夜間物流', tag: 'MEDIUM · 中', flowLabel: 'MÃO ÚNICA', densityLabel: 'MÉDIO',
+    text: 'Trânsito intermediário: carros e entregas da madrugada ocupam as faixas. Ache a brecha antes de cada trecho acidentado.',
+    traffic: { count: 20, oncomingLanes: [], oncomingShare: 0, speed: [75, 115], spacing: 55 },
+    time: { start: 82, bonus: 71 },
+  },
+  hard: {
+    name: 'GRIDLOCK RUSH', jp: '渋滞ラッシュ', tag: 'HEAVY · 大', flowLabel: 'MÃO ÚNICA', densityLabel: 'PESADO',
+    text: 'Muito trânsito: as três faixas cheias, parede dos dois lados e teto em cima. Cada brecha dura um piscar de olhos a 300 por hora.',
+    traffic: { count: 34, oncomingLanes: [], oncomingShare: 0, speed: [65, 105], spacing: 32 },
+    time: { start: 84, bonus: 72 },
+  },
+  expert: null,
+};
+
 // ------------------------------------------------------------------ registry
 
 function lazyTrack(build: () => Track): () => Track {
@@ -216,14 +560,58 @@ export const CIRCUITS: readonly CircuitConfig[] = [
       elevation: gradeElevation(-300, TOUGE_LENGTH + 900, 330, tougeGrade),
       start: -300, end: TOUGE_LENGTH + 800, step: 2,
     })),
-    // A pure drift downhill: no traffic on any course, the levels only change the clock.
+    // A pure drift downhill: no traffic on any course, the levels only change the clock (the pass's own runs, R244).
     trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'night',
+    courses: TOUGE_COURSES,
     startBanner: ['TSUKIMI TOUGE', 'DOWNHILL · 月見峠'], finishBanner: ['GOAL', 'MIZUUMI · 湖畔'],
     previewShare: [0.04, 0.33, 0.56, 0.8, 0.18],
     tunnelHill: true,
     tunnels: [
       { start: 4300, end: 4650, name: 'SHIRAKABA TUNNEL', jp: '白樺トンネル' },
       { start: 7300, end: 7650, name: 'KOHAN TUNNEL', jp: '湖畔トンネル' },
+    ],
+  },
+  {
+    id: 'sakura', name: 'HANAFUBUKI TOUGE', jp: '花吹雪峠ダウンヒル', tag: 'SAKURA DOWNHILL · 桜', place: 'KASUMI-DAKE · JAPÃO', accent: '#ff8fc8',
+    text: 'Descida de serra entre cerejeiras em flor, à noite: 12,9 km em quatro trechos longos para o drift, pista larga de quatro faixas e muito acidentada, com lombadas, quedas e cristas cegas, cinco grampos em ziguezague e pétalas voando no farol.',
+    stages: SAKURA_STAGES, profile: SAKURA_PROFILE, lanes: SAKURA_LANES,
+    track: lazyTrack(() => createTrack({
+      heading: pieceHeading(-300, SAKURA_LENGTH + 900, SAKURA_PIECES, 30),
+      elevation: sakuraElevation,
+      start: -300, end: SAKURA_LENGTH + 800, step: 2,
+    })),
+    // A pure drift downhill: no traffic on any course, the levels only change the clock.
+    trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'night',
+    courses: SAKURA_COURSES,
+    startBanner: ['HANAFUBUKI TOUGE', 'DOWNHILL · 花吹雪峠'], finishBanner: ['GOAL', 'HANAMI VALLEY · 花見谷'],
+    previewShare: [0.05, 0.27, 0.52, 0.76, 0.16],
+    tunnelHill: true,
+    // Through a spur after the switchbacks, and under the last ridge before the valley floor.
+    tunnels: [
+      { start: 5420, end: 5780, name: 'KASUMI TUNNEL', jp: '霞トンネル' },
+      { start: 11560, end: 11920, name: 'SAKURAZAKA TUNNEL', jp: '桜坂トンネル' },
+    ],
+  },
+  {
+    id: 'shiosai', name: 'SHIOSAI SKYWAY', jp: '潮騒スカイウェイ', tag: 'SEA BRIDGES · 海の橋', place: 'KAZEURA-WAN · JAPÃO', accent: '#4ff0d2',
+    text: 'Pontes altas sobre o mar, à noite: 13 km em quatro trechos longos, onze laços circulares e seis grampos que pedem drift do começo ao fim, quatro grandes vãos pênseis e estaiados e duas ilhas atravessadas por túneis.',
+    stages: SHIOSAI_STAGES, profile: SHIOSAI_PROFILE, lanes: SHIOSAI_LANES,
+    track: lazyTrack(() => createTrack({
+      heading: pieceHeading(-300, SHIOSAI_LENGTH + 900, SHIOSAI_PIECES, 30),
+      elevation: shiosaiElevation,
+      start: -300, end: SHIOSAI_LENGTH + 800, step: 2,
+    })),
+    // A pure drift run over the bridges: no traffic on any course, the levels only change the clock.
+    trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'night',
+    courses: SHIOSAI_COURSES,
+    startBanner: ['SHIOSAI SKYWAY', 'SEA BRIDGES · 潮騒'], finishBanner: ['GOAL', 'ISARIBI BAY · 漁火湾'],
+    previewShare: [0.165, 0.35, 0.64, 0.77, 0.115],
+    tunnelHill: true,
+    seaLevel: 0,
+    // Through the two islands (the generator's calm stretches, kept clear of the main spans).
+    tunnels: [
+      { start: 5280, end: 5640, name: 'HOTARU-JIMA TUNNEL', jp: '蛍島トンネル' },
+      { start: 11120, end: 11480, name: 'UOMI TUNNEL', jp: '魚見トンネル' },
     ],
   },
   {
@@ -244,6 +632,50 @@ export const CIRCUITS: readonly CircuitConfig[] = [
       { start: 8200, end: 8600, name: 'BRICKELL UNDERPASS', jp: 'ブリッケル・アンダーパス' },
     ],
   },
+  {
+    id: 'highway', name: 'NEON HIGHWAY', jp: 'ネオン・ハイウェイ', tag: 'STRAIGHT · 直線', place: 'AKARI CITY · NOITE', accent: '#ff8a1e',
+    text: 'Arrancada na cidade à noite: 11 km de highway de seis faixas sem uma curva, entre arranha-céus acesos, a ponte do porto e o elevado de neon. Acelerador no fundo e câmbio.',
+    stages: HIGHWAY_STAGES, profile: HIGHWAY_PROFILE, lanes: HIGHWAY_LANES,
+    track: lazyTrack(() => createTrack({
+      heading: () => 0,
+      elevation: highwayElevation,
+      start: -300, end: HIGHWAY_LENGTH + 800, step: 2,
+    })),
+    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'night',
+    startBanner: ['NEON HIGHWAY', 'AKARI CITY · 灯り市'], finishBanner: ['GOAL', 'FINAL MILE'],
+    previewShare: [0.03, 0.27, 0.5, 0.7, 0.9],
+    tunnelHill: false,
+    // A covered stretch between the glass towers (the canyon's lid park) and the underpass under the last block.
+    tunnels: [
+      { start: 2760, end: 3070, name: 'CANYON COVER', jp: 'キャニオン・カバー' },
+      { start: 9300, end: 9750, name: 'AKARI UNDERPASS', jp: '灯りアンダーパス' },
+    ],
+    courses: HIGHWAY_COURSES,
+    straight: true,
+  },
+  {
+    id: 'underground', name: 'INFINITA UNDERGROUND EXPRESSWAY', jp: '無限地下高速', tag: 'UNDERGROUND · 地下', place: 'AKARI CITY · SUBSOLO', accent: '#ffb21e',
+    text: 'Um túnel que não acaba, à noite sob Akari City: 13,8 km de via expressa subterrânea de três faixas, retas longas no talo sob as luzes de sódio e poucos trechos curtos, acidentados e tortos. Quatro níveis de trânsito, de nenhum a muito.',
+    stages: UNDERGROUND_STAGES, profile: UNDERGROUND_PROFILE, lanes: UNDERGROUND_LANES,
+    track: lazyTrack(() => createTrack({
+      heading: pieceHeading(-300, UNDERGROUND_LENGTH + 900, UNDERGROUND_PIECES, 36),
+      elevation: undergroundElevation,
+      start: -300, end: UNDERGROUND_LENGTH + 800, step: 2,
+    })),
+    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'night',
+    courses: UNDERGROUND_COURSES,
+    startBanner: ['INFINITA UNDERGROUND', 'EXPRESSWAY · 無限地下高速'], finishBanner: ['GOAL', 'LAST LIGHT · 出口の光'],
+    // One spot per run (four): the portal, the river dive, a rough S, the canal dive.
+    previewShare: [0.03, 0.39, 0.47, 0.62],
+    tunnelHill: false,
+    // One tube from the portal past the start line to the one before the goal.
+    tunnels: [
+      { start: 200, end: 13620, name: 'INFINITA TUNNEL', jp: '無限トンネル' },
+    ],
+    tunnelRush: 1,
+    wallNote: 'NA PAREDE',
+    streetLevel: 0,
+  },
 ];
 
 export let CIRCUIT: CircuitConfig = CIRCUITS[0];
@@ -258,7 +690,7 @@ export function selectCircuit(id: string | null | undefined): CircuitConfig {
   CIRCUIT = circuit;
   setStages(circuit.stages);
   setActiveTrack(circuit.track(), circuit.profile);
-  setLanes(circuit.lanes);
+  setLanes(circuit.lanes, circuit.profile.railOffset);
   // The carve law starts steering away from the edge 2.4 m inside it; off-road begins 0.6 m inside.
   COMMON.edgeStart = circuit.profile.roadHalfWidth - 2.4;
   COMMON.offRoadLateral = circuit.profile.roadHalfWidth - 0.6;
@@ -278,6 +710,37 @@ export function tunnelAt(distance: number, circuit: CircuitConfig = CIRCUIT): nu
     inside = Math.max(inside, t * t * (3 - 2 * t));
   }
   return inside;
+}
+
+/** R305: how much harder the radial blur works inside a tunnel built for speed (the speed lines: SPEED_LINES.tunnelBoost). */
+export const TUNNEL_RUSH = { blur: 0.3 };
+
+/** The circuit's tunnel rush at `distance` (0 in the open or on circuits without one … its `tunnelRush` deep inside). */
+export function tunnelRushAt(distance: number, circuit: CircuitConfig = CIRCUIT): number {
+  return (circuit.tunnelRush ?? 0) * tunnelAt(distance, circuit);
+}
+
+const circuitCourseCache = new Map<CircuitId, readonly CourseConfig[]>();
+
+/** The five courses as `circuit` (default: the selected one) runs them: its own variants applied, built once. */
+export function circuitCourses(circuit: CircuitConfig = CIRCUIT): readonly CourseConfig[] {
+  let list = circuitCourseCache.get(circuit.id);
+  if (!list) {
+    // A course the circuit does not run (null) is left out (R305).
+    list = COURSES.filter(course => circuit.courses?.[course.id] !== null).map(course => variantCourse(course, circuit.courses?.[course.id] ?? undefined));
+    circuitCourseCache.set(circuit.id, list);
+  }
+  return list;
+}
+
+/**
+ * One course (by id, the default for an unknown id) as `circuit` runs it; on a circuit that does not run it, its
+ * hardest course below that level (R305: the expert run on the underground expressway is its heavy traffic).
+ */
+export function circuitCourse(id: string | null | undefined, circuit: CircuitConfig = CIRCUIT): CourseConfig {
+  const base = getCourse(id);
+  const list = circuitCourses(circuit);
+  return list.find(course => course.id === base.id) ?? list.filter(course => course.level <= base.level).at(-1) ?? list[0];
 }
 
 /** The course's clock on this circuit. */

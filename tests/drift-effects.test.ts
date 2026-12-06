@@ -97,3 +97,19 @@ test('only the player in a race heats up (the title duel keeps plain smoke)', ()
   assert.equal(effects.stats().flames, 0);
   effects.dispose();
 });
+
+test('setting the same quality every frame keeps the smoke (the duel rival sets it each frame, R212 fix)', () => {
+  const effects = createDriftEffects(new THREE.Scene());
+  const frame = driftFrame({ heat: false });
+  let peak = 0;
+  for (let i = 0; i < 90; i++) {
+    effects.setQuality('high');
+    effects.update(STEP, frame);
+    peak = Math.max(peak, effects.stats().smoke);
+  }
+  // A frame's worth is a handful of puffs; 1.5 s of drift keeps well over a hundred alive.
+  assert.ok(peak > 100, `smoke alive ${peak}`);
+  effects.setQuality('low');
+  assert.equal((effects.update(STEP, driftFrame({ active: false })), effects.stats().smoke), 0, 'a real change still clears the pools');
+  effects.dispose();
+});

@@ -17,6 +17,11 @@ export interface TrafficConfig {
   oncomingSpeed: readonly [number, number];
   /** Average gap between cars when a race starts (m). */
   spacing: number;
+  /**
+   * Wrong way (contramão): the player drives against the flow of a one-way road. Every car comes the other way,
+   * in every lane, at `oncomingSpeed` (then `oncomingLanes` and `oncomingShare` are not used).
+   */
+  wrongWay?: boolean;
 }
 
 export interface CourseTime {
@@ -42,6 +47,30 @@ export interface CourseConfig {
 }
 
 export const COURSE_LEVELS = 4;
+
+/** A circuit's own take on a course (same slot and level, its own name, traffic or clock). */
+export interface CourseVariant {
+  name?: string;
+  jp?: string;
+  tag?: string;
+  text?: string;
+  flowLabel?: string;
+  densityLabel?: string;
+  traffic?: Partial<TrafficConfig>;
+  time?: Partial<CourseTime>;
+}
+
+/** `course` with a circuit's variant applied (the course itself when there is none). */
+export function variantCourse(course: CourseConfig, variant?: CourseVariant): CourseConfig {
+  if (!variant) return course;
+  const { traffic, time, ...labels } = variant;
+  return { ...course, ...labels, traffic: { ...course.traffic, ...traffic }, time: { ...course.time, ...time } };
+}
+
+/** Whether the course has cars coming the other way (two-way road or wrong way). */
+export function hasOncoming(traffic: TrafficConfig): boolean {
+  return traffic.count > 0 && (!!traffic.wrongWay || (traffic.oncomingLanes.length > 0 && traffic.oncomingShare > 0));
+}
 
 export const COURSES: readonly CourseConfig[] = [
   {

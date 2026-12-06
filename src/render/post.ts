@@ -1,7 +1,8 @@
 /**
  * Post-processing for the arcade cel look (high quality only; the light mode renders directly):
  *   scene → ink outline (depth Laplacian) → sun glare (god rays + lens flare ghosts + anamorphic streak)
- *         → bloom → speed blur (radial, edges only) + dynamic fisheye (barrel, by speed) → output (tone mapping, sRGB)
+ *         → bloom → speed blur (radial, edges only) + the slipstream's wind tunnel + dynamic fisheye (barrel, by
+ *         speed) → output (tone mapping, sRGB)
  * Built on three's EffectComposer, no extra dependency.
  */
 import * as THREE from 'three';
@@ -22,6 +23,12 @@ export const POST = {
    * stay pinned, so the frame never shows a border; the HUD is DOM and is not distorted.
    */
   fisheye: { start: 120, full: 340, amount: 0.11 },
+  /**
+   * The slipstream's wind tunnel (R292, NFS Underground 2 style): at full charge a strong radial blur that reaches
+   * further in than the speed blur (from `inner` to `outer`, in screen heights from the centre), the edges cooled
+   * toward blue (`cool`) and darkened (`darken`). The middle, where the car ahead is, stays sharp.
+   */
+  draftBlur: { amount: 0.045, inner: 0.12, outer: 0.62, cool: 0.55, darken: 0.22 },
 };
 
 const VERTEX = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -154,6 +161,7 @@ const SpeedBlurShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null },
     uAmount: { value: 0 },
+    uDraft: { value: 0 },
     uFisheye: { value: 0 },
     uCenter: { value: new THREE.Vector2(0.5, 0.45) },
     uAspect: { value: 16 / 9 },
@@ -162,6 +170,7 @@ const SpeedBlurShader = {
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
     uniform float uAmount;
+    uniform float uDraft;
     uniform float uFisheye;
     uniform vec2 uCenter;
     uniform float uAspect;
@@ -176,12 +185,19 @@ const SpeedBlurShader = {
         uv = p / vec2(uAspect, 1.0) + 0.5;
       }
       vec2 dir = uv - uCenter;
-      float mask = smoothstep(0.22, 0.7, length(dir * vec2(uAspect, 1.0)));
-      float amount = uAmount * mask;
+      float radius = length(dir * vec2(uAspect, 1.0));
+      float mask = smoothstep(0.22, 0.7, radius);
+      // The slipstream's tunnel (R292) reaches further in than the speed blur, the centre still clear.
+      float tunnel = uDraft * smoothstep(${POST.draftBlur.inner.toFixed(3)}, ${POST.draftBlur.outer.toFixed(3)}, radius);
+      float amount = uAmount * mask + ${POST.draftBlur.amount.toFixed(4)} * tunnel;
       if (amount < 0.0005) { gl_FragColor = texture2D(tDiffuse, uv); return; }
       vec4 sum = vec4(0.0);
       for (int i = 0; i < 8; i++) sum += texture2D(tDiffuse, uv - dir * amount * float(i) / 7.0);
-      gl_FragColor = sum / 8.0;
+      vec4 color = sum / 8.0;
+      // Cold and a little darker toward the edges, with the charge.
+      color.rgb = mix(color.rgb, color.rgb * vec3(0.78, 0.9, 1.08), tunnel * ${POST.draftBlur.cool.toFixed(3)});
+      color.rgb *= 1.0 - ${POST.draftBlur.darken.toFixed(3)} * tunnel * tunnel;
+      gl_FragColor = color;
     }`,
 };
 
@@ -232,6 +248,15 @@ export interface PostFrame {
   bloomThreshold?: number;
   /** Scale of the speed fisheye (1 on the chase cameras, less from the bumper; speedKmh is 0 in menus). */
   fisheye?: number;
+  /** Extra share of the speed blur (two-wheel driving adds a touch); 0 when absent. Centre stays clear. */
+  blurBoost?: number;
+  /** The slipstream's charge 0..1 (R292): the wind tunnel; 0 when absent. */
+  draft?: number;
+  /**
+   * Read the sun's occlusion back (the daytime lens flare needs it); off at night (R293). The read back waits for the
+   * GPU to finish the frame in Chrome: every third frame it took a third of the CPU time at night for nothing.
+   */
+  probe?: boolean;
 }
 
 export interface PostPipeline {
@@ -239,6 +264,8 @@ export interface PostPipeline {
   /** 0..1: how much of the sun disc is unoccluded (read back a frame or two late; 0 when off screen). */
   readonly sunVisibility: number;
   setSize(width: number, height: number, pixelRatio: number): void;
+  /** R293: the scene target's multisampling (the governor drops it on its last steps); rebuilt only on a change. */
+  setSamples(samples: number): void;
   dispose(): void;
 }
 
@@ -328,13 +355,20 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       bloom.strength = frame.bloomStrength ?? POST.bloom.strength;
       bloom.threshold = frame.bloomThreshold ?? POST.bloom.threshold;
       speed.uniforms.uAspect.value = camera.aspect;
-      speed.uniforms.uAmount.value = POST.speedBlur.amount * THREE.MathUtils.smoothstep(frame.speedKmh, POST.speedBlur.start, POST.speedBlur.full);
+      speed.uniforms.uAmount.value = POST.speedBlur.amount * THREE.MathUtils.smoothstep(frame.speedKmh, POST.speedBlur.start, POST.speedBlur.full) * (1 + Math.min(0.3, frame.blurBoost ?? 0));
+      speed.uniforms.uDraft.value = Math.min(1, Math.max(0, frame.draft ?? 0));
       speed.uniforms.uFisheye.value = POST.fisheye.amount * THREE.MathUtils.smoothstep(frame.speedKmh, POST.fisheye.start, POST.fisheye.full) * (frame.fisheye ?? 1);
       renderer.setRenderTarget(sceneTarget);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
-      probeSun(inside && glare.uniforms.uOnScreen.value > 0.001);
+      probeSun(frame.probe !== false && inside && glare.uniforms.uOnScreen.value > 0.001);
       composer.render();
+    },
+    setSamples(samples) {
+      if (sceneTarget.samples === samples) return;
+      sceneTarget.samples = samples;
+      // three rebuilds the framebuffers (and the depth texture) on the next use of a disposed target.
+      sceneTarget.dispose();
     },
     setSize(width, height, pixelRatio) {
       sceneTarget.setSize(Math.round(width * pixelRatio), Math.round(height * pixelRatio));

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CIRCUITS, CIRCUIT, circuitTime, selectCircuit } from '../src/circuits';
+import { CIRCUITS, CIRCUIT, circuitCourses, circuitTime, selectCircuit } from '../src/circuits';
 import { STAGES, TOTAL_DISTANCE } from '../src/stages';
 import { ROAD_HALF_WIDTH, ROSSO_TRACK, createFlatSample } from '../src/track';
 import { LANES } from '../src/traffic';
@@ -14,7 +14,9 @@ test('every circuit is a clean, continuous road: stages back to back, no part of
     assert.equal(stages[0].start, 0, circuit.id);
     for (let i = 1; i < stages.length; i++) assert.equal(stages[i].start, stages[i - 1].end, `${circuit.id}: stage ${i}`);
     assert.equal(stages[stages.length - 1].end, profile.length, circuit.id);
-    assert.equal(circuit.previewShare.length, COURSES.length, `${circuit.id}: a preview spot per course`);
+    // A preview spot per course the circuit offers (R305: the underground has no expert course).
+    assert.equal(circuit.previewShare.length, circuitCourses(circuit).length, `${circuit.id}: a preview spot per course`);
+    assert.ok(circuitCourses(circuit).length >= 4 && circuitCourses(circuit).length <= COURSES.length, circuit.id);
     const track = circuit.track();
     const sample = createFlatSample();
     const points: { x: number; z: number; d: number }[] = [];
@@ -101,4 +103,48 @@ test('free run (no traffic) never draws a mission that needs traffic', () => {
   assert.ok(free_.every(kind => !traffic.has(kind)), free_.join(','));
   // With traffic the same draws do reach the traffic missions.
   assert.ok(draws(false).some(kind => traffic.has(kind)));
+});
+
+test('R192: the Neon Highway is a dead-straight six-lane run of five stages with its own five courses', async () => {
+  const { circuitCourses, circuitCourse, HIGHWAY_LANES } = await import('../src/circuits');
+  const { MAX_TRAFFIC } = await import('../src/courses');
+  const { createTraffic, lanesFor } = await import('../src/traffic');
+  const highway = CIRCUITS.find(circuit => circuit.id === 'highway')!;
+  assert.ok(highway, 'the circuit exists');
+  assert.equal(highway.stages.length, 5);
+  assert.equal(highway.lanes.length, 6);
+  const track = highway.track();
+  // Pure straight: no curvature anywhere, the heading never changes.
+  for (let d = -200; d <= highway.profile.length + 500; d += 10) {
+    assert.ok(Math.abs(track.curvature(d)) < 1e-9, `curvature at ${d}`);
+    assert.ok(Math.abs(track.heading(d) - track.heading(0)) < 1e-9, `heading at ${d}`);
+  }
+  const courses = circuitCourses(highway);
+  assert.deepEqual(courses.map(course => course.id), COURSES.map(course => course.id), 'the same five slots');
+  const [free, light, lightWrong, heavy, heavyWrong] = courses;
+  assert.equal(free.traffic.count, 0, 'zero traffic');
+  assert.ok(light.traffic.count > 0 && light.traffic.count < heavy.traffic.count, 'light traffic, then heavy');
+  assert.ok(!light.traffic.wrongWay && !heavy.traffic.wrongWay, 'light and heavy go the player\'s way');
+  assert.equal(light.traffic.oncomingLanes.length, 0);
+  assert.ok(lightWrong.traffic.wrongWay && heavyWrong.traffic.wrongWay, 'the wrong-way runs');
+  assert.equal(lightWrong.traffic.count, light.traffic.count);
+  assert.equal(heavyWrong.traffic.count, heavy.traffic.count);
+  for (const course of courses) assert.ok(course.traffic.count <= MAX_TRAFFIC, `${course.id}: fits the traffic instances`);
+  // The other circuits keep the standard courses.
+  const coast = CIRCUITS.find(circuit => circuit.id === 'coast')!;
+  assert.deepEqual(circuitCourses(coast), COURSES);
+  // On the highway, wrong way: every car comes at the player, spread over all six lanes.
+  selectCircuit('highway');
+  try {
+    assert.deepEqual(LANES, HIGHWAY_LANES);
+    const traffic = createTraffic(4242, circuitCourse('expert').traffic);
+    assert.ok(traffic.cars.every(car => car.direction === -1));
+    assert.equal(new Set(traffic.cars.map(car => car.lane)).size, 6);
+    assert.deepEqual(lanesFor(circuitCourse('expert').traffic, -1), [0, 1, 2, 3, 4, 5]);
+    const oneWay = createTraffic(4242, circuitCourse('hard').traffic);
+    assert.ok(oneWay.cars.every(car => car.direction === 1));
+    assert.equal(circuitCourse('normal').name, 'WRONG WAY');
+  } finally {
+    selectCircuit('coast');
+  }
 });

@@ -153,14 +153,83 @@
 .rh-check.pop strong { animation: rh-note-pop .42s cubic-bezier(.2, .9, .25, 1.35) both; }
 .rh-check.pop span, .rh-check.pop small { animation: rh-note-text .38s ease-out both; }
 
-/* ---------- top-centre: time ---------- */
-.rh-time { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); text-align: center; line-height: 1; }
-.rh-time small { display: block; font-size: 12px; font-weight: 600; letter-spacing: 5px; color: var(--accent-dim); }
-.rh-time div { display: flex; align-items: baseline; justify-content: center; }
-/* Time and score in the result screen's seven-segment face (DSEG7 bold italic). */
-.rh-time span { font-family: 'DSEG7', 'Saira', sans-serif; font-size: 54px; font-weight: 700; font-style: italic; letter-spacing: 2px; text-shadow: 0 0 14px rgba(255, 225, 77, .28), 2px 2px 0 rgba(8, 6, 18, .85); }
-.rh-time em { font-family: 'DSEG7', 'Saira', sans-serif; font-size: 23px; font-weight: 700; font-style: italic; color: var(--w-dim); margin-left: 2px; text-shadow: 2px 2px 0 rgba(8, 6, 18, .85); }
-.rh-time.urgent span, .rh-time.urgent em { color: var(--danger); animation: rh-soft-pulse .5s ease-in-out infinite alternate; }
+/* ---------- left, above the dash: "now playing" tag when a song starts (equalizer bars, title, reading) ---------- */
+.rh-np {
+  position: absolute;
+  left: 22px;
+  bottom: 196px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 18px 7px 12px;
+  background: linear-gradient(90deg, rgba(8, 8, 12, .78), rgba(8, 8, 12, .5));
+  border-left: 3px solid #ffffff;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  opacity: 0;
+  transform: translateX(-24px);
+  transition: opacity .3s, transform .35s cubic-bezier(.2, .9, .25, 1.1);
+  pointer-events: none;
+}
+.rh-np.on { opacity: 1; transform: none; }
+.rh-np i { display: flex; align-items: flex-end; gap: 2px; width: 18px; height: 16px; }
+.rh-np i b { flex: 1; height: 30%; background: #ffffff; }
+.rh-np.on i b { animation: rh-np-bar .52s ease-in-out infinite alternate; }
+.rh-np.on i b:nth-child(2) { animation-delay: -.2s; }
+.rh-np.on i b:nth-child(3) { animation-delay: -.35s; }
+.rh-np.on i b:nth-child(4) { animation-delay: -.1s; }
+.rh-np span { display: flex; flex-direction: column; line-height: 1.05; }
+.rh-np small { font-size: 9px; font-weight: 700; letter-spacing: 3px; color: var(--w-dim); }
+.rh-np strong { font-size: 18px; font-weight: 800; font-style: italic; letter-spacing: 1px; color: var(--w); text-shadow: var(--soft); }
+.rh-np em { font-size: 10px; font-style: normal; letter-spacing: 1px; color: var(--w-dim); }
+@keyframes rh-np-bar { from { height: 25%; } to { height: 100%; } }
+@media (prefers-reduced-motion: reduce) { .rh-np.on i b { animation: none; height: 70%; } }
+
+/* ---------- top-centre: time (cabinet style: dark slanted plate, TIME tab, big italic digits) ---------- */
+.rh-time {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  height: 70px;
+  line-height: 1;
+}
+.rh-time::before {
+  content: '';
+  position: absolute;
+  inset: 0 -18px 0 -10px;
+  background: linear-gradient(180deg, rgba(4, 6, 10, .82), rgba(12, 14, 20, .72));
+  border-top: 2px solid rgba(255, 176, 0, .9);
+  border-bottom: 2px solid rgba(255, 255, 255, .22);
+  transform: skewX(-14deg);
+}
+.rh-time small {
+  position: relative;
+  align-self: center;
+  margin-right: 12px;
+  padding: 5px 9px 4px 7px;
+  font: italic 900 14px/1 'Saira', 'Barlow Condensed', sans-serif;
+  letter-spacing: 2px;
+  color: #000;
+  background: linear-gradient(180deg, #ffd54a, #ff9a00);
+  transform: skewX(-14deg);
+}
+.rh-time div { position: relative; display: flex; align-items: baseline; justify-content: center; padding-top: 2px; min-width: 128px; }
+.rh-time span, .rh-time em {
+  font-family: 'Saira', 'Barlow Condensed', sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+  color: #ffd23a;
+  text-shadow: 0 0 16px rgba(255, 176, 0, .45), 3px 3px 0 #000;
+}
+.rh-time span { font-size: 62px; letter-spacing: 0; }
+.rh-time em { font-size: 26px; margin-left: 3px; color: #ffe58a; }
+.rh-time.urgent::before { border-top-color: #ff2f48; }
+.rh-time.urgent small { color: #fff; background: linear-gradient(180deg, #ff5a6e, #c40a22); }
+.rh-time.urgent span, .rh-time.urgent em { color: #ff3b52; text-shadow: 0 0 16px rgba(255, 47, 72, .6), 3px 3px 0 #000; animation: rh-soft-pulse .5s ease-in-out infinite alternate; }
 
 /* ---------- top-centre under time: skill chain ---------- */
 .rh-chain {
@@ -175,6 +244,17 @@
   transition: opacity .18s, transform .22s ease-out;
 }
 .rh-chain.on { opacity: 1; transform: none; }
+/* R293: the counting points, the timer and the style meter change every frame of a drift: each on a layer of its own,
+   so a new number or a scaled bar never redraws the HUD under it. */
+.rh-chain, .rh-style, .rh-time { will-change: transform, opacity; }
+.rh-chain-timer span, .rh-style-meter span { will-change: transform; }
+/* On the governor's lighter steps the HUD's frosted glass goes (its blur re-reads the 3D view behind each panel
+   every frame, ~6 FPS on a modest GPU); the panels take a touch of dark tint instead, so the text reads the same. */
+body.hud-lite #hud *, body.hud-lite #hud *::before, body.hud-lite #notification { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.hud-lite #hud :is(.rh-glass, .rh-challenge, .rh-note) { background: linear-gradient(var(--glass), var(--glass)), rgba(6, 10, 18, .3); }
+body.hud-lite #hud :is(.rh-tach, .rh-revs)::before { background: rgba(6, 10, 18, .22); }
+/* The speed vignette (a full-screen inset shadow) fades on its own layer: drawn once, never redrawn. */
+#speed-vignette { will-change: opacity; }
 .rh-chain-top { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .rh-chain-top strong { font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
 .rh-chain[data-tier='2'] .rh-chain-top strong,
@@ -190,21 +270,38 @@
   box-shadow: 0 0 0 1px var(--accent-soft), var(--accent-glow);
   text-shadow: none;
 }
-.rh-mult.bump { animation: rh-bump .3s ease-out; }
+.rh-mult { position: relative; }
+/* multiplier change: a hard punch with a tilt, a flash and a ring bursting out */
+.rh-mult.bump { animation: rh-mult-punch .38s cubic-bezier(.2, .9, .3, 1.4); }
+.rh-mult.bump::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  box-shadow: var(--accent-glow);
+  animation: rh-mult-ring .45s ease-out both;
+  pointer-events: none;
+}
+/* each skill punches the chain total */
+.rh-chain-top strong { display: inline-block; }
+.rh-chain-top strong.punch { animation: rh-chain-punch .28s ease-out; }
 .rh-chain-timer { height: 3px; margin: 7px auto 0; width: 240px; background: var(--w-faint); border-radius: 2px; overflow: hidden; }
 .rh-chain-timer span { display: block; height: 100%; background: var(--accent); box-shadow: var(--accent-glow); transform-origin: left; }
 .rh-balance { position: relative; width: 240px; height: 6px; margin: 8px auto 0; background: var(--w-faint); border-radius: 3px; }
 .rh-zone { position: absolute; top: 0; bottom: 0; left: 33.3%; width: 41.7%; background: var(--accent-soft); border-radius: 3px; }
-.rh-balance b { position: absolute; top: -5px; width: 4px; height: 16px; margin-left: -2px; background: var(--w); border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); transition: left .08s linear; }
+.rh-balance b { position: absolute; top: -5px; left: 0; width: 4px; height: 16px; margin-left: -2px; background: var(--w); border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); }
+/* R293: the marker rides a full-width layer that the compositor slides (translateX in % of the bar). */
+.rh-balance-run { position: absolute; inset: 0; transition: transform .08s linear; will-change: transform; }
 .rh-balance span { position: absolute; top: 11px; left: 0; right: 0; font-size: 10px; font-weight: 600; letter-spacing: 2px; color: var(--w-dim); }
 .rh-balance em { color: var(--w); font-style: normal; }
 .rh-balance.sweet b { box-shadow: 0 0 0 1px rgba(0, 0, 0, .3), 0 0 10px rgba(255, 255, 255, .9); }
 .rh-balance.danger b { background: var(--danger); }
 
-/* skill feed: one line that replaces itself */
+/* skill feed: one line that replaces itself, just under the angle readout (close to the chain box, not touching it) */
 .rh-feed {
   position: absolute;
-  top: 176px;
+  top: 208px;
   left: 50%;
   width: 440px;
   margin: 0 0 0 -220px;
@@ -222,17 +319,41 @@
   font-size: 19px;
   letter-spacing: 1.2px;
   white-space: nowrap;
-  animation: rh-feed-in .24s ease-out both;
+  transform-origin: 50% 60%;
+  /* Forza Horizon-style entry: slides in from the left with a punch, the name wipes open behind a light streak. */
+  animation: rh-skill-in .34s cubic-bezier(.18, .9, .3, 1.3) both;
   transition: opacity .35s, transform .35s;
 }
-.rh-feed-item.replaced { animation: rh-feed-out .14s ease-in both; }
-.rh-feed-item em { font-style: normal; font-weight: 600; color: var(--w-dim); font-size: .85em; }
+.rh-feed-item b { position: relative; display: inline-block; animation: rh-skill-wipe .24s ease-out both; }
+/* light streak sweeping across the name as it opens */
+.rh-feed-item b::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 0;
+  width: 26%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .95), transparent);
+  filter: blur(1px);
+  mix-blend-mode: screen;
+  opacity: 0;
+  animation: rh-skill-streak .42s ease-out .04s both;
+  pointer-events: none;
+}
+.rh-feed-item em { display: inline-block; font-style: normal; font-weight: 600; color: var(--w-dim); font-size: .85em; font-variant-numeric: tabular-nums; animation: rh-skill-points .3s cubic-bezier(.2, .9, .3, 1.5) .08s both; }
+/* the same skill again: "×N" chip pops, the line kicks */
+.rh-feed-item .rh-times { display: inline-block; font-style: italic; font-weight: 800; font-size: .9em; color: var(--accent); text-shadow: var(--accent-glow); }
+.rh-feed-item .rh-times.pop { animation: rh-skill-times .28s cubic-bezier(.2, .9, .3, 1.6); }
+.rh-feed-item.stack { animation: rh-skill-stack .22s ease-out; }
+.rh-feed-item.stack em { animation: rh-skill-points .26s cubic-bezier(.2, .9, .3, 1.5); }
+/* the old line leaves upward, shrinking and fading, as the new one comes in */
+.rh-feed-item.replaced { animation: rh-skill-out .26s cubic-bezier(.5, 0, .9, .5) both; }
 .rh-feed-item.note { font-size: 12px; font-weight: 600; letter-spacing: 2px; color: var(--w-dim); }
 .rh-feed-item.bad { font-size: 12px; font-weight: 600; letter-spacing: 2px; }
 .rh-feed-item.bad b { color: var(--danger); }
-.rh-feed-item.out { opacity: 0; transform: translateY(-6px); }
+.rh-feed-item.out { opacity: 0; transform: translateY(-8px) scale(.94); }
 /* hype line: takes the skill line over for a moment */
-.rh-feed-item.hype { font-size: 22px; font-style: italic; font-weight: 800; letter-spacing: 2px; animation: rh-hype-in .4s ease-out both; }
+.rh-feed-item.hype { font-size: 22px; font-style: italic; font-weight: 800; letter-spacing: 2px; animation: rh-hype-in .42s cubic-bezier(.2, .9, .3, 1.2) both; }
 .rh-feed-item.hype-2 { font-size: 24px; }
 .rh-feed-item.hype-1 b, .rh-feed-item.hype-2 b { text-shadow: var(--soft), 0 0 16px rgba(255, 255, 255, .5); }
 
@@ -324,22 +445,56 @@
   animation: rh-sss-glint 3.2s ease-in-out infinite;
 }
 
-/* ---------- bottom-left: map (round radar, Forza Horizon-style minimal: dark disc, thin white ring) ---------- */
+/* ---------- bottom-left: H-pattern gearbox and the square minimalist map ---------- */
+.rh-dash { position: absolute; left: 22px; bottom: 22px; display: flex; align-items: flex-end; gap: 16px; }
+.rh-gearbox { position: relative; width: 132px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.rh-gearbox svg { width: 132px; height: 106px; overflow: visible; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); }
+.rh-gate { fill: none; stroke: rgba(255, 255, 255, .82); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.rh-gate-dot { fill: rgba(10, 12, 18, .5); stroke: rgba(255, 255, 255, .9); stroke-width: 2.4; }
+.rh-gate-num { font: 700 13px 'Saira', 'Barlow Condensed', sans-serif; fill: #ffffff; }
+.rh-knob circle { fill: #e8262e; stroke: #ffffff; stroke-width: 2.6; }
+.rh-knob text { font: 800 14px 'Saira', 'Barlow Condensed', sans-serif; fill: #ffffff; }
+.rh-knob { filter: drop-shadow(0 0 5px rgba(255, 50, 50, .7)); }
+/* Six to eight gears: same box, smaller numerals. */
+.rh-gearbox.dense .rh-gate-num { font-size: 11.5px; }
+.rh-gearbox.dense .rh-knob text { font-size: 12.5px; }
+.rh-gearbox.dense .rh-gate { stroke-width: 2.8; }
+.rh-gearbox-mode { font: italic 800 17px 'Saira', 'Barlow Condensed', sans-serif; letter-spacing: 1px; color: #ff3b3b; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+/* The lever clunks home: the gate flashes and the box nudges. */
+.rh-gearbox.clunk svg { animation: rh-gear-clunk .24s ease-out; }
+.rh-gearbox.clunk .rh-gate { animation: rh-gate-flash .3s ease-out; }
+@keyframes rh-gear-clunk { 0% { transform: translate(0, 0); } 70% { transform: translate(0, 0); } 82% { transform: translate(1.5px, 1px); } 100% { transform: translate(0, 0); } }
+@keyframes rh-gate-flash { 0% { stroke: #ffffff; } 40% { stroke: #ffd9d9; } 100% { stroke: rgba(255, 255, 255, .82); } }
+/* Course map (GPS): a square box (aspect locked) framed like a cabinet monitor: dark glass, thin white edge, a GPS tab. */
 .rh-map {
-  position: absolute;
-  left: 22px;
-  bottom: 20px;
-  width: 176px;
-  height: 176px;
-  border-radius: 50%;
+  position: relative;
+  flex: none;
+  width: 150px;
+  height: 150px;
+  aspect-ratio: 1;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 50%, rgba(14, 16, 22, .38), rgba(8, 10, 14, .58));
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 2px solid rgba(255, 255, 255, .78);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+  border-radius: 0;
+  background:
+    linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 25px 25px,
+    linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 25px 25px,
+    rgba(4, 6, 10, .62);
+  border: 2px solid rgba(255, 255, 255, .6);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(0, 0, 0, .6);
 }
-.rh-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+.rh-map::after {
+  content: 'GPS';
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  padding: 3px 9px 3px 6px;
+  font: italic 900 10px/1 'Saira', 'Barlow Condensed', sans-serif;
+  letter-spacing: 2px;
+  color: #000;
+  background: rgba(255, 255, 255, .85);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.rh-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* ---------- bottom-right: tachometer (white, red only in the red zone) ---------- */
 .rh-tach { position: absolute; right: 16px; bottom: 10px; width: 236px; height: 236px; }
@@ -352,14 +507,49 @@
   -webkit-backdrop-filter: blur(5px);
 }
 .rh-tach svg { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); }
-.rh-tach-num { font-family: var(--rh-display); font-weight: 600; font-size: 17px; fill: rgba(255, 255, 255, .9); }
-.rh-tach-num.red { fill: var(--danger); }
-.rh-tach-unit { font-family: var(--rh-display); font-weight: 600; font-size: 9px; letter-spacing: 2px; fill: rgba(255, 255, 255, .55); }
-.rh-tach [data-rpm-arc] { stroke: var(--accent); filter: drop-shadow(0 0 4px rgba(79, 220, 255, .55)); }
-.rh-tach.redzone [data-rpm-arc] { stroke: var(--danger); filter: none; }
+.rh-tach-num { font-family: var(--rh-display); font-weight: 600; font-size: 17px; fill: var(--m-ink, rgba(255, 255, 255, .9)); }
+.rh-tach-num.red { fill: var(--m-red, var(--danger)); }
+.rh-tach-num.speed { font-size: 15px; }
+.rh-tach-unit { font-family: var(--rh-display); font-weight: 600; font-size: 9px; letter-spacing: 2px; fill: var(--m-minor, rgba(255, 255, 255, .55)); }
+.rh-tach [data-speed-arc] { filter: drop-shadow(0 0 4px var(--m-arc)); }
+
+/* The car's meter (R200): numeral type and back light per meter style; the self-test glow at the start. */
+:is(.rh-tach, .rh-revs) .rh-dial-ink { filter: drop-shadow(0 0 2.5px var(--m-glow, transparent)); }
+:is(.rh-tach, .rh-revs)[data-face='light'] .rh-dial-ink { filter: none; }
+:is(.rh-tach, .rh-revs)[data-font='sport'] :is(.rh-tach-num, .rh-revs-num) { font-family: 'Saira', var(--rh-display); font-style: italic; font-weight: 600; }
+:is(.rh-tach, .rh-revs)[data-font='classic'] :is(.rh-tach-num, .rh-revs-num) { font-family: 'Barlow Condensed', var(--rh-display); font-style: normal; font-weight: 500; }
+:is(.rh-tach, .rh-revs)[data-font='square'] :is(.rh-tach-num, .rh-revs-num) { font-family: 'Barlow Condensed', var(--rh-display); font-style: normal; font-weight: 700; letter-spacing: .5px; }
+.rh-tach[data-font='square'] .rh-tach-readout strong { font-family: 'DSEG7', var(--rh-display); font-style: italic; font-size: 34px; letter-spacing: 1px; }
+.rh-tach[data-font='classic'] .rh-tach-readout strong { font-family: 'Barlow Condensed', var(--rh-display); font-weight: 700; }
+:is(.rh-tach, .rh-revs).waking .rh-dial-ink { animation: rh-meter-wake 1.2s ease-out; }
+@keyframes rh-meter-wake { 0% { opacity: .35; } 30% { opacity: 1; filter: drop-shadow(0 0 6px var(--m-glow, #fff)) brightness(1.35); } 100% { opacity: 1; } }
+
+/* Small tachometer at the speedometer's upper-left corner (R186): discreet, the red zone and a shift lamp. */
+.rh-revs { position: absolute; right: 214px; bottom: 148px; width: 118px; height: 118px; }
+.rh-revs::before { content: ''; position: absolute; inset: 5.5%; border-radius: 50%; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.rh-revs svg { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
+/* R293: each dial in three layers of its own: the printed face (rasterised once), the live parts (lit arc, shift
+   lamp) and the needle with its hub, which the compositor turns around the dial's centre without repainting. The
+   readout's digits get their own layer too, so changing them never redraws the face under them. */
+:is(.rh-tach, .rh-revs) svg { will-change: transform; }
+:is(.rh-tach, .rh-revs) svg:is(.rh-live, .rh-needle) { position: absolute; left: 0; top: 0; }
+:is(.rh-tach, .rh-revs) svg.rh-needle { transform-origin: 50% 50%; filter: drop-shadow(0 0 2.5px rgba(0, 0, 0, .55)); }
+.rh-tach-readout { will-change: transform; }
+.rh-revs-num { font-family: var(--rh-display); font-weight: 600; font-size: 11px; fill: var(--m-ink, rgba(255, 255, 255, .82)); }
+.rh-revs-num.red { fill: var(--m-red, var(--danger)); }
+.rh-revs-unit { font-family: var(--rh-display); font-weight: 600; font-size: 6.5px; letter-spacing: 1px; fill: var(--m-minor, rgba(255, 255, 255, .5)); }
+.rh-revs [data-rpm-arc] { stroke-opacity: .9; }
+.rh-revs.redzone [data-rpm-arc] { stroke: var(--m-red, var(--danger)); stroke-opacity: 1; }
+.rh-revs [data-shift-lamp] { fill: rgba(128, 128, 128, .18); stroke: var(--m-minor, rgba(255, 255, 255, .3)); stroke-width: 1; }
+.rh-revs.shift-now [data-shift-lamp] { fill: #ff4b3b; stroke: #ffd2c8; filter: drop-shadow(0 0 4px #ff3b3b); animation: rh-soft-pulse .25s ease-in-out infinite alternate; }
+
+/* R183: the stylish rank is hidden unless the player turns it back on (pause menu). */
+.rh.no-style .rh-style { display: none; }
 .rh-tach-readout { position: absolute; left: 0; right: 0; top: 128px; display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.rh-tach-readout strong { font-weight: 700; font-size: 44px; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
-.rh-tach-readout small { font-size: 10px; font-weight: 600; letter-spacing: 3px; color: var(--w-dim); margin-top: 2px; text-transform: uppercase; }
+.rh-tach-readout strong { font-weight: 700; font-size: 44px; letter-spacing: -1px; font-variant-numeric: tabular-nums; color: var(--m-readout, var(--w)); }
+.rh-tach-readout small { font-size: 10px; font-weight: 600; letter-spacing: 3px; color: var(--m-minor, var(--w-dim)); margin-top: 2px; text-transform: uppercase; }
+/* Light faces (white, silver, racing): dark readout without the dark halo. */
+.rh-tach[data-face='light'] .rh-tach-readout strong, .rh-tach[data-face='light'] .rh-tach-readout small { text-shadow: none; }
 .rh-gear {
   position: absolute;
   top: -50px;
@@ -375,6 +565,10 @@
 .rh-gear span { font-size: 9px; font-weight: 600; letter-spacing: 1px; color: var(--w-dim); }
 .rh-tach.shift-now .rh-gear { border-color: var(--w); background: rgba(255, 255, 255, .26); }
 .rh-tach.redzone .rh-gear { border-color: var(--danger); }
+.rh-tach[data-face='light'] .rh-gear { color: var(--m-readout); border-color: rgba(0, 0, 0, .55); background: rgba(0, 0, 0, .06); text-shadow: none; }
+.rh-tach[data-face='light'] .rh-gear span { color: var(--m-minor); }
+:is(.rh-tach, .rh-revs)[data-face='light'] svg text { text-shadow: none; }
+.rh-tach[data-face='light'].shift-now .rh-gear { border-color: var(--m-red); background: rgba(0, 0, 0, .12); }
 .rh-shift { position: absolute; left: 0; right: 0; top: -16px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 3px; }
 .rh-tach.shift-now .rh-shift { animation: rh-soft-pulse .5s ease-in-out infinite alternate; }
 .rh-shift.perfect { animation: none; text-shadow: var(--soft), 0 0 12px rgba(255, 255, 255, .8); }
@@ -385,6 +579,26 @@
 @keyframes rh-bump { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @keyframes rh-feed-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes rh-feed-out { to { opacity: 0; transform: translateY(-10px); } }
+/* skill chain (Forza Horizon-style) */
+@keyframes rh-skill-in {
+  0% { opacity: 0; transform: translateX(-34px) scale(1.22); filter: blur(3px); }
+  45% { opacity: 1; transform: translateX(4px) scale(.97); filter: blur(0); }
+  70% { transform: translateX(-1px) scale(1.01); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes rh-skill-wipe { from { clip-path: inset(-30% 100% -30% 0); } to { clip-path: inset(-30% -12% -30% 0); } }
+@keyframes rh-skill-streak { 0% { opacity: 0; transform: translateX(-60%); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateX(420%); } }
+@keyframes rh-skill-points { 0% { opacity: 0; transform: scale(1.7); } 60% { opacity: 1; transform: scale(.94); } 100% { opacity: 1; transform: none; } }
+@keyframes rh-skill-times { 0% { transform: scale(2.1) rotate(-8deg); } 60% { transform: scale(.9) rotate(2deg); } 100% { transform: none; } }
+@keyframes rh-skill-stack { 0% { transform: scale(1.08); } 100% { transform: none; } }
+@keyframes rh-skill-out { 0% { opacity: 1; transform: none; } 45% { opacity: .3; transform: translateY(-5px) scale(.93); filter: blur(1px); } 100% { opacity: 0; transform: translateY(-10px) scale(.86); filter: blur(2px); } }
+@keyframes rh-mult-punch {
+  0% { transform: scale(1.75) rotate(-7deg); filter: brightness(1.9); }
+  55% { transform: scale(.9) rotate(2deg); filter: brightness(1.2); }
+  100% { transform: none; filter: none; }
+}
+@keyframes rh-mult-ring { 0% { opacity: 1; transform: scale(.85); } 100% { opacity: 0; transform: scale(1.8, 2.1); } }
+@keyframes rh-chain-punch { 0% { transform: scale(1.14); text-shadow: var(--soft), 0 0 22px rgba(255, 255, 255, .9); } 100% { transform: none; } }
 @keyframes rh-hype-in { 0% { opacity: 0; transform: scale(1.3); letter-spacing: 8px; } 100% { opacity: 1; transform: none; letter-spacing: 2px; } }
 @keyframes rh-banked {
   0% { opacity: 0; transform: translateX(-50%) scale(1.25); }
@@ -405,16 +619,103 @@
 @keyframes rh-sss-beat { 0%, 100% { transform: skewX(-8deg) scale(1); } 50% { transform: skewX(-8deg) scale(1.04); } }
 @keyframes rh-sss-glint { 0%, 50%, 100% { opacity: 0; transform: scale(.4) rotate(0deg); } 66% { opacity: 1; transform: scale(1) rotate(45deg); } 82% { opacity: 0; transform: scale(.6) rotate(90deg); } }
 
+/* ---------- drift calls (R202): a word now and then in a long drift, in the Wangan cabinets' type ----------
+   Heavy italic, gold chrome with a black outline (the louder lines in the cabinets' blue chrome), an amber tab with
+   the Japanese line. On the inside of the drift, clear of the skill chain, the car and the gauges. */
+.rh-call { position: absolute; top: 52%; left: 26%; --dir: -1; opacity: 0; visibility: hidden; transform: translate(-50%, -50%); pointer-events: none; z-index: 2; }
+.rh-call[data-side='right'] { left: 74%; --dir: 1; }
+.rh-call-burst { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; transform: skewX(-12deg) rotate(calc(var(--dir) * -4deg)); }
+/* On a slant toward the centre (R256): the screen's middle is the vanishing point, so the word turns away from the
+   viewer on its inner end and its letters shrink that way (each letter's size is set in src/ui/driftCall.ts). */
+.rh-call { perspective: 620px; }
+.rh-call-burst { transform: rotateY(calc(var(--dir) * -22deg)) skewX(-12deg) rotate(calc(var(--dir) * -4deg)); transform-origin: calc(50% + var(--dir) * 50%) 50%; }
+.rh-call[data-side='right'] .rh-call-burst { align-items: flex-end; }
+.rh-call[data-side='left'] .rh-call-burst { align-items: flex-start; }
+.rh-call b span { display: inline-block; vertical-align: middle; }
+.rh-call-burst::before {
+  content: '';
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  top: 22%;
+  height: 46%;
+  background: linear-gradient(90deg, transparent, rgba(255, 196, 40, .32) 30%, rgba(255, 240, 180, .55) 50%, rgba(255, 196, 40, .32) 70%, transparent);
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  z-index: -1;
+}
+.rh-call b {
+  display: block;
+  font: italic 900 clamp(32px, 4.4vw, 62px) / .95 'Saira', 'Barlow Condensed', sans-serif;
+  font-stretch: 118%;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #fffbe0 0%, #ffe066 34%, #ffb300 50%, #ff8a00 54%, #ffd23a 74%, #fff4b8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(2px 0 0 #140900) drop-shadow(-2px 0 0 #140900) drop-shadow(0 2px 0 #140900) drop-shadow(0 -2px 0 #140900)
+    drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 16px rgba(255, 160, 0, .5));
+}
+.rh-call small {
+  padding: 2px 12px 3px;
+  font: 400 clamp(12px, 1.25vw, 16px) / 1.1 var(--rh-jp);
+  letter-spacing: .22em;
+  color: #1a1000;
+  text-shadow: none;
+  background: linear-gradient(180deg, #ffd54a, #ff9a00);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .55);
+}
+.rh-call.strong b { font-size: clamp(36px, 5vw, 70px); }
+.rh-call[data-tone='blue'] b {
+  background-image: linear-gradient(180deg, #ffffff 0%, #eaf6ff 36%, #86b9ff 49%, #2a64d8 51%, #bfe2ff 70%, #ffffff 100%);
+  filter: drop-shadow(2px 0 0 #021446) drop-shadow(-2px 0 0 #021446) drop-shadow(0 2px 0 #021446) drop-shadow(0 -2px 0 #021446)
+    drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 18px rgba(63, 224, 255, .55));
+}
+.rh-call[data-tone='blue'] .rh-call-burst::before { background: linear-gradient(90deg, transparent, rgba(63, 180, 255, .3) 30%, rgba(200, 240, 255, .55) 50%, rgba(63, 180, 255, .3) 70%, transparent); }
+.rh-call[data-tone='blue'] small { color: #fff; background: linear-gradient(180deg, #3a8cff, #0b3fb8); }
+/* Red chrome: the duel's bad news (R216). */
+.rh-call[data-tone='red'] b {
+  background-image: linear-gradient(180deg, #fff1ee 0%, #ff9a8a 34%, #ff3b2f 50%, #b8000f 54%, #ff6a55 74%, #ffe2dc 100%);
+  filter: drop-shadow(2px 0 0 #2a0004) drop-shadow(-2px 0 0 #2a0004) drop-shadow(0 2px 0 #2a0004) drop-shadow(0 -2px 0 #2a0004)
+    drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 16px rgba(255, 40, 40, .55));
+}
+.rh-call[data-tone='red'] .rh-call-burst::before { background: linear-gradient(90deg, transparent, rgba(255, 60, 40, .3) 30%, rgba(255, 190, 170, .55) 50%, rgba(255, 60, 40, .3) 70%, transparent); }
+.rh-call[data-tone='red'] small { color: #fff; background: linear-gradient(180deg, #ff4a3a, #a8000c); }
+/* The duel's calls (R216, R256): the same words, motion, slant and places as the drift calls (the sides, at 52%);
+   the player's on the left, the rival's on the right, the shared ones on either side in turn. placeDuelCall keeps
+   them off the right while the rival's phone is up and off a side a drift word holds; with both taken, the duel
+   word stacks above the drift word. */
+.rh-call.duel.stacked { top: 37%; }
+/* The outcome (YOU WIN / YOU LOSE) alone stays in the middle, straight on, before the result splash. */
+.rh-call.duel[data-side='center'] { --dir: 0; top: 34%; left: 50%; }
+.rh-call[data-side='center'] .rh-call-burst { transform-origin: 50% 50%; }
+.rh-call.duel b { font-size: clamp(26px, 3.5vw, 50px); }
+.rh-call.duel.strong b { font-size: clamp(34px, 4.6vw, 64px); }
+.rh-call.on { visibility: visible; animation: rh-call 1.3s cubic-bezier(.2, .7, .2, 1) both; }
+.rh-call.on .rh-call-burst::before { animation: rh-call-streak 1.3s ease-out both; }
+@keyframes rh-call {
+  0% { opacity: 0; transform: translate(calc(-50% + var(--dir) * 70px), -50%) scale(1.9); }
+  10% { opacity: 1; transform: translate(-50%, -50%) scale(.92); }
+  16% { transform: translate(-50%, -50%) scale(1.06); }
+  22% { transform: translate(-50%, -50%) scale(1); }
+  76% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(calc(-50% - var(--dir) * 90px), -50%) scale(1.12, .9); }
+}
+@keyframes rh-call-streak { 0% { transform: scaleX(.2); opacity: 0; } 14% { transform: scaleX(1.1); opacity: 1; } 70% { opacity: .8; } 100% { transform: scaleX(1.4); opacity: 0; } }
+
 @media (max-width: 900px) {
   .rh-stage { width: 250px; }
   .rh-challenge { display: none; }
   .rh-corner, .rh-check { top: 190px; scale: .85; transform-origin: top right; }
   .rh-chain { top: 96px; }
+  .rh-feed { top: 200px; }
   .rh-tach { width: 190px; height: 190px; }
+  .rh-revs { right: 172px; bottom: 120px; width: 96px; height: 96px; }
   .rh-tach-readout { top: 110px; }
   .rh-tach-readout strong { font-size: 30px; }
   .rh-gear { top: -40px; }
-  .rh-map { display: none; }
+  .rh-dash { display: none; }
   .rh-style { top: 70px; transform-origin: top right; scale: .8; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -487,3 +788,311 @@
 @media (prefers-reduced-motion: reduce) {
   #impact-flash.on { animation-duration: .2s; }
 }
+
+/* ---------- start lights (R180): the gantry over the launch meter, in place of the 3-2-1 countdown ---------- */
+.rh-start {
+  --z-bog: rgba(150, 165, 190, .5);
+  --z-good: #ffc23a;
+  --z-perfect: #35ff7c;
+  --z-spin: #ff3048;
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+  animation: rh-start-in .35s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.rh-start[hidden] { display: none; }
+.rh-start-gantry {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 22px 10px 16px;
+  background: linear-gradient(180deg, rgba(10, 22, 52, .92), rgba(2, 8, 24, .95));
+  border: 2px solid rgba(120, 200, 255, .45);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .7), 0 10px 28px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .25);
+  transform: skewX(-10deg);
+}
+.rh-start-gantry > * { transform: skewX(10deg); }
+.rh-start-cap { display: grid; justify-items: center; gap: 3px; }
+.rh-start-cap b { font: italic 900 18px/1 var(--rh-display); letter-spacing: 3px; color: #fff; text-shadow: 0 0 8px rgba(79, 220, 255, .6); }
+.rh-start-cap em { font: 400 9px/1 var(--rh-jp); font-style: normal; letter-spacing: 2px; color: var(--accent-dim); }
+.rh-lamps { display: flex; gap: 16px; }
+.rh-lamp {
+  --lamp-off: #2a0a0e;
+  --lamp-on: #ff2a3a;
+  --lamp-deep: #8a0010;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, rgba(255, 255, 255, .16) 0 14%, transparent 40%), radial-gradient(circle, var(--lamp-off) 0 62%, #050608 100%);
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .7), inset 0 5px 12px rgba(0, 0, 0, .75), 0 0 0 2px rgba(255, 255, 255, .14);
+  transition: background .08s, box-shadow .08s;
+}
+.rh-lamp.yellow { --lamp-off: #2c2206; --lamp-on: #ffd21f; --lamp-deep: #a06a00; }
+.rh-lamp.green { --lamp-off: #082a12; --lamp-on: #2dff6e; --lamp-deep: #00852e; }
+.rh-lamp.on {
+  background: radial-gradient(circle at 38% 32%, #ffffff 0 9%, var(--lamp-on) 36%, var(--lamp-deep) 100%);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .35), 0 0 22px var(--lamp-on), 0 0 64px var(--lamp-on), 0 0 0 2px rgba(255, 255, 255, .3);
+  animation: rh-lamp-on .2s ease-out;
+}
+.rh-launch {
+  width: 380px;
+  padding: 8px 16px 6px;
+  background: linear-gradient(180deg, rgba(4, 14, 40, .86), rgba(2, 8, 24, .92));
+  border: 1px solid rgba(120, 200, 255, .38);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .6), 0 8px 22px rgba(0, 0, 0, .45);
+  transform: skewX(-10deg);
+}
+.rh-launch > * { transform: skewX(10deg); }
+.rh-launch-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.rh-launch-head span { font: italic 900 13px/1 var(--rh-display); letter-spacing: 4px; color: var(--accent); text-shadow: var(--accent-glow); }
+.rh-launch-head em { font: italic 900 15px/1 var(--rh-display); letter-spacing: 2px; color: #fff; }
+.rh-start[data-zone='perfect'] .rh-launch-head em { color: var(--z-perfect); text-shadow: 0 0 10px rgba(53, 255, 124, .7); }
+.rh-start[data-zone='good'] .rh-launch-head em { color: var(--z-good); }
+.rh-start[data-zone='spin'] .rh-launch-head em { color: var(--z-spin); animation: rh-start-shake .09s linear infinite; }
+.rh-start[data-zone='bog'] .rh-launch-head em { color: var(--w-dim); }
+.rh-launch-bar { position: relative; height: 16px; background: rgba(0, 0, 0, .65); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.rh-launch-zones { position: absolute; inset: 0; opacity: .5; }
+.rh-launch-fill { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(0); background: linear-gradient(90deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .5)); }
+.rh-launch-needle { position: absolute; top: -5px; bottom: -5px; left: 0; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 8px #fff, 0 0 2px #000; }
+.rh-start[data-zone='perfect'] .rh-launch-zones { opacity: .85; }
+.rh-start[data-zone='perfect'] .rh-launch-needle { background: var(--z-perfect); box-shadow: 0 0 12px var(--z-perfect), 0 0 2px #000; }
+.rh-start[data-zone='spin'] .rh-launch-needle { background: var(--z-spin); box-shadow: 0 0 12px var(--z-spin), 0 0 2px #000; }
+.rh-launch-scale { display: flex; justify-content: space-between; margin-top: 4px; font: 700 9px/1 var(--rh-display); letter-spacing: 2px; color: var(--w-faint); }
+.rh-start.done .rh-start-gantry, .rh-start.done .rh-launch { animation: rh-start-out .45s ease-in .55s both; }
+.rh-start-result { position: absolute; top: calc(100% + 6px); left: 50%; display: grid; justify-items: center; gap: 4px; white-space: nowrap; opacity: 0; transform: translateX(-50%); }
+.rh-start-result.on { animation: rh-start-result 1.5s cubic-bezier(.2, .9, .3, 1.2) both; }
+.rh-start-result strong { font: italic 900 44px/1 var(--rh-display); letter-spacing: 3px; color: #fff; text-shadow: 0 0 18px rgba(255, 255, 255, .45), 3px 3px 0 rgba(4, 8, 22, .9); }
+.rh-start-result small { font: 400 13px/1 var(--rh-jp); letter-spacing: 4px; color: var(--accent-dim); }
+.rh-start[data-grade='perfect'] .rh-start-result strong { background: linear-gradient(180deg, #ffffff 0%, #b9ffcf 40%, #2dff6e 52%, #ffe14d 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 12px rgba(45, 255, 110, .6)) drop-shadow(3px 3px 0 rgba(4, 8, 22, .9)); text-shadow: none; }
+.rh-start[data-grade='good'] .rh-start-result strong { color: #ffd84a; }
+.rh-start[data-grade='bog'] .rh-start-result strong { color: #c8d2e6; }
+.rh-start[data-grade='spin'] .rh-start-result strong { color: #ff4a5a; }
+/* GO! (R227): a huge golden, slanted word with a dark outline and a bevelled extrusion, slamming in from big and
+   blurred, holding with a little bounce, then bursting forward; speed streaks and a white burst behind it. */
+.rh-go { position: absolute; left: 50%; top: 51%; z-index: 6; pointer-events: none; opacity: 0; transform: translate(-50%, -50%); }
+.rh-go.on { animation: rh-go 1.3s cubic-bezier(.2, .8, .2, 1) both; }
+.rh-go-word {
+  position: relative; display: block; width: clamp(330px, 42vw, 600px); overflow: visible;
+  filter: drop-shadow(5px 6px 0 #7a4600) drop-shadow(0 0 22px rgba(255, 196, 30, .55)) drop-shadow(0 14px 20px rgba(0, 0, 0, .45));
+}
+.rh-go-word text { font: italic 900 196px var(--rh-display); text-anchor: middle; letter-spacing: -2px; paint-order: stroke; stroke: #331b00; stroke-width: 9; stroke-linejoin: round; }
+.rh-go-streaks {
+  position: absolute; top: 12%; bottom: 10%; left: -46%; right: 34%; opacity: 0;
+  background: repeating-linear-gradient(180deg, transparent 0 9px, rgba(255, 226, 110, .85) 9px 11px, transparent 11px 17px, rgba(255, 255, 255, .5) 17px 18px, transparent 18px 26px);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 55%, transparent); mask: linear-gradient(90deg, transparent, #000 55%, transparent);
+}
+.rh-go.on .rh-go-streaks { animation: rh-go-streaks .75s .05s ease-out both; }
+.rh-go-burst { position: absolute; left: 50%; top: 50%; width: 120%; aspect-ratio: 2.2; transform: translate(-50%, -50%) scale(.2); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .9), rgba(255, 220, 90, .45) 45%, transparent 72%); opacity: 0; }
+.rh-go.on .rh-go-burst { animation: rh-go-burst .55s .1s ease-out both; }
+@keyframes rh-go {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(2.7) skewX(-16deg); }
+  13% { opacity: 1; transform: translate(-50%, -50%) scale(.9) skewX(-9deg); }
+  21% { transform: translate(-50%, -50%) scale(1.07) skewX(-9deg); }
+  29%, 70% { opacity: 1; transform: translate(-50%, -50%) scale(1) skewX(-9deg); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6) skewX(-9deg); }
+}
+@keyframes rh-go-streaks { 0% { opacity: 0; transform: translateX(30%); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateX(-25%); } }
+@keyframes rh-go-burst { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3); } }
+@keyframes rh-start-in { from { opacity: 0; transform: translateX(-50%) translateY(-24px) scale(.9); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
+@keyframes rh-start-out { to { opacity: 0; transform: skewX(-10deg) translateY(-16px); } }
+@keyframes rh-lamp-on { from { filter: brightness(2.2); transform: scale(1.12); } to { filter: none; transform: none; } }
+@keyframes rh-start-shake { 0% { translate: -1px 0; } 50% { translate: 1px 0; } 100% { translate: -1px 0; } }
+@keyframes rh-start-result { 0% { opacity: 0; transform: translateX(-50%) scale(1.8); } 14% { opacity: 1; transform: translateX(-50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-10px); } }
+@media (max-height: 640px) { .rh-start { top: 80px; transform: translateX(-50%) scale(.85); } }
+
+/* ---------- DRAFTING counter (R292): NFS Underground 2-style points while in a slipstream (original art) ---------- */
+.dm {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%) skewX(-12deg) translateY(8px);
+  opacity: 0;
+  transition: opacity .16s ease-out, transform .16s ease-out;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .7));
+}
+.dm.on { opacity: 1; transform: translateX(-50%) skewX(-12deg) translateY(0); }
+.dm.on.lost { opacity: 0; transition-duration: .45s; }
+.dm-head { display: flex; align-items: center; gap: 10px; }
+.dm-label {
+  font-family: 'Saira', 'Barlow Condensed', sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  font-stretch: 118%;
+  font-size: 25px;
+  line-height: 1;
+  letter-spacing: 4px;
+  padding: 2px 4px 2px 2px;
+  /* Glow in text-shadow: a gradient clipped to the text under a filter rendered grey in Chrome. */
+  color: #f4fbff;
+  text-shadow: 0 0 2px #c4f2ff, 0 0 8px rgba(60, 190, 255, .95), 0 0 20px rgba(30, 120, 255, .6), 2px 2px 0 rgba(0, 22, 44, .85);
+  transition: color .2s, text-shadow .2s, opacity .2s;
+}
+.dm-chev { display: flex; gap: 3px; filter: drop-shadow(0 0 4px rgba(80, 210, 255, .85)); }
+.dm-chev i {
+  display: block;
+  width: 11px;
+  height: 17px;
+  background: rgba(150, 205, 255, .2);
+  clip-path: polygon(0 0, 46% 0, 100% 50%, 46% 100%, 0 100%, 54% 50%);
+  transition: background .1s;
+}
+.dm-r i { clip-path: polygon(100% 0, 54% 0, 0 50%, 54% 100%, 100% 100%, 46% 50%); }
+.dm-chev i.lit { background: #72e2ff; }
+.dm-count { display: flex; align-items: baseline; gap: 7px; margin-top: 1px; }
+.dm-points {
+  min-width: 4.6ch;
+  text-align: right;
+  font-family: 'Saira', 'Barlow Condensed', sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  font-size: 42px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  text-shadow: 0 0 12px rgba(80, 200, 255, .6), 2px 2px 0 #001830;
+}
+.dm-count small {
+  font-family: 'Saira', 'Barlow Condensed', sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: #8fdcff;
+}
+.dm.held .dm-label { opacity: .55; }
+.dm.held .dm-points { opacity: .7; }
+.dm.banked .dm-label { color: #fff8dc; text-shadow: 0 0 2px #ffefb0, 0 0 8px rgba(255, 190, 60, .95), 0 0 20px rgba(255, 140, 30, .6), 2px 2px 0 rgba(44, 22, 0, .85); }
+.dm.banked .dm-chev { filter: drop-shadow(0 0 4px rgba(255, 200, 80, .9)); }
+.dm.banked .dm-chev i.lit { background: #ffd65c; }
+.dm.banked .dm-points {
+  color: #fff0a8;
+  text-shadow: 0 0 6px rgba(255, 210, 90, .95), 0 0 18px rgba(255, 160, 40, .7), 2px 2px 0 #2c1700;
+  animation: dm-pop .4s cubic-bezier(.2, 1.6, .4, 1);
+}
+.dm.banked .dm-count small { color: #ffd65c; }
+@keyframes dm-pop { 0% { transform: scale(1.45); } 100% { transform: scale(1); } }
+
+/* The wind tunnel (R292): a cold vignette closing in with the slipstream's charge, under the HUD. */
+.draft-tunnel {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 64% 60% at 50% 44%, rgba(0, 0, 0, 0) 44%, rgba(12, 40, 72, .32) 70%, rgba(3, 10, 24, .88) 100%);
+  box-shadow: inset 0 0 110px rgba(70, 175, 255, .28);
+  /* Its own layer: the opacity changes every frame and must not repaint the full-screen gradient and shadow. */
+  will-change: opacity;
+}
+
+/*
+ * R346: the coin slot's notice (src/ui/coinSlot.ts): where no credit counter is on screen (race, pause, a duel's
+ * result), a coin put in with the 1 key pops a small CREDIT 03 at the bottom centre, in the cabinet's credit face
+ * (white monospace outlined in black, as the menus' counter), with a gold coin; MAX in amber when the box is full.
+ * Over every screen, under nothing; it never takes the mouse. The animation is the whole life of the notice (1.9 s).
+ */
+.coin-notice {
+  --cu: min(1vh, 1.7778vw);
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--cu) * 2.2);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--cu) * 1);
+  padding: calc(var(--cu) * .7) calc(var(--cu) * 1.6) calc(var(--cu) * .7) calc(var(--cu) * 1);
+  border-radius: calc(var(--cu) * 3);
+  background: rgba(8, 8, 10, .62);
+  box-shadow: 0 0 0 1px rgba(255, 210, 120, .35), 0 calc(var(--cu) * .4) calc(var(--cu) * 1.6) rgba(0, 0, 0, .45);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  translate: -50% 0;
+}
+.coin-notice.show { animation: coin-notice-life 1.9s cubic-bezier(.2, .9, .3, 1) both; }
+/* The pause keeps its control pill at the bottom centre: the notice sits above it. */
+body:has(#pause-overlay:not(.hidden)) .coin-notice { bottom: calc(var(--cu) * 9.4); }
+.coin-notice b {
+  font: 700 calc(var(--cu) * 2.4) / 1 'Consolas', 'Lucida Console', 'Courier New', monospace;
+  letter-spacing: .06em;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000, 0 calc(var(--cu) * .25) 0 #000;
+}
+.coin-notice.full b { color: #ffd200; }
+.coin-notice-coin {
+  flex: none;
+  width: calc(var(--cu) * 2.6);
+  height: calc(var(--cu) * 2.6);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6c8, #ffc23a 45%, #b87400 100%);
+  box-shadow: inset 0 0 0 calc(var(--cu) * .28) rgba(130, 80, 0, .6), 0 0 calc(var(--cu) * 1.2) rgba(255, 194, 26, .7);
+}
+.coin-notice.show .coin-notice-coin { animation: coin-notice-drop .5s cubic-bezier(.5, 0, .9, .4) both; }
+@keyframes coin-notice-life {
+  0% { opacity: 0; transform: translateY(calc(var(--cu) * 2)) scale(.7); }
+  12% { opacity: 1; transform: translateY(0) scale(1.08); }
+  20% { transform: none; }
+  82% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(calc(var(--cu) * 1)); }
+}
+@keyframes coin-notice-drop {
+  from { transform: translateY(calc(var(--cu) * -4)) rotate(-30deg) scale(.8); opacity: 0; }
+  60% { opacity: 1; }
+  to { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coin-notice.show { animation-name: coin-notice-fade; }
+  .coin-notice.show .coin-notice-coin { animation: none; }
+  @keyframes coin-notice-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+}
+
+/*
+ * R344: the performance overlay of OPTIONS › DEVELOPER (src/ui/perfOverlay.ts), in the look of PC games' overlays:
+ * a dark glass box in a corner, monospace, amber labels, the frame rate big and coloured by how it holds (green on
+ * time for 60 Hz, yellow 30-60, red under 30), the frame time graph on the full level. Over the race and the menus
+ * (under the mobile warning and the dialogs), never taking the mouse; one line each, never wrapping.
+ */
+.perf-overlay {
+  --cu: min(1vh, 1.7778vw);
+  position: fixed;
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--cu) * .35);
+  padding: calc(var(--cu) * .6) calc(var(--cu) * .9);
+  border-radius: calc(var(--cu) * .5);
+  background: rgba(6, 8, 10, .66);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+  font: 700 calc(var(--cu) * 1.45) / 1.15 'Consolas', 'Lucida Console', 'Courier New', monospace;
+  letter-spacing: .02em;
+  color: #e9eef2;
+  text-shadow: 0 1px 0 #000;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+.perf-overlay[hidden] { display: none; }
+.perf-overlay[data-corner='top-left'] { top: calc(var(--cu) * .8); left: calc(var(--cu) * .8); }
+.perf-overlay[data-corner='top-right'] { top: calc(var(--cu) * .8); right: calc(var(--cu) * .8); align-items: flex-end; }
+.perf-overlay[data-corner='bottom-left'] { bottom: calc(var(--cu) * .8); left: calc(var(--cu) * .8); }
+.perf-overlay[data-corner='bottom-right'] { bottom: calc(var(--cu) * .8); right: calc(var(--cu) * .8); align-items: flex-end; }
+.perf-fps { font-size: calc(var(--cu) * 2.3); line-height: 1; color: #5dff8c; font-variant-numeric: tabular-nums; }
+.perf-overlay[data-level='1'] { padding: calc(var(--cu) * .45) calc(var(--cu) * .8); }
+.perf-overlay[data-level='1'] .perf-fps { font-size: calc(var(--cu) * 1.9); }
+.perf-line { font-variant-numeric: tabular-nums; }
+.perf-line[hidden] { display: none; }
+.perf-line i { font-style: normal; color: #ffb43a; margin-right: .6em; }
+.perf-line i:empty { display: none; }
+.perf-graph { display: none; width: calc(var(--cu) * 22); height: calc(var(--cu) * 5.8); border-radius: calc(var(--cu) * .3); background: rgba(255, 255, 255, .05); }
+.perf-overlay[data-level='3'] .perf-graph { display: block; }

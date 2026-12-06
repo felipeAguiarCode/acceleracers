@@ -2,7 +2,7 @@
 
 Jogo de corrida arcade em TypeScript, Three.js e Rapier, no espírito das máquinas japonesas de corrida por checkpoints: escolha o circuito, a montadora e o carro, enfrente o trânsito (ou a pista vazia), faça drift e chegue ao fim antes que o tempo acabe.
 
-São **quarenta e sete carros** em **dez categorias** (catorze Ferrari, sete Lamborghini, três McLaren, dois Toyota, dois Mazda, oito Nissan, um Honda, dois Porsche, um táxi e **sete viaturas de polícia**; entre eles os clássicos **166 MM Barchetta** (o spider de 1948), **Dino 246** e **Dino 246 GTS** (a spider targa de 1972), **288 GTO**, **Testarossa**, **512 TR**, **Countach 5000 QV**, **Countach 25th Anniversary** e **Diablo SV**, o **Sprinter Trueno GT-APEX (AE86)**, os **RX-7 FC3S e FD3S**, os **Fairlady Z S30 e 300ZX (Z32)**, os **Skyline GT-R R32 e R34**, os **Silvia K's S13 e S14**, o **180SX**, o **Sileighty**, o **NSX**, o **911 Turbo (930)**, um **Porsche 911 Carrera RS** com pintura de corrida própria e o **Cab 2001**, táxi amarelo da frota fictícia Miami Cab), **três circuitos** (a costa italiana, uma descida de serra japonesa à noite e Miami à meia-noite) e **cinco percursos**, do treino livre sem trânsito ao nível expert. A pista, a física, os desafios, os menus, o logotipo e o HUD são próprios. Os modelos dos carros, os logotipos das fabricantes, parte do cenário, as gravações de áudio e as fontes são assets gratuitos, com créditos e licenças preservados.
+São **quarenta e nove carros** em **dez categorias** (catorze Ferrari, sete Lamborghini, três McLaren, dois Toyota, quatro Mazda, oito Nissan, um Honda, dois Porsche, um táxi e **sete viaturas de polícia**; entre eles os clássicos **166 MM Barchetta** (o spider de 1948), **Dino 246** e **Dino 246 GTS** (a spider targa de 1972), **288 GTO**, **Testarossa**, **512 TR**, **Countach 5000 QV**, **Countach 25th Anniversary** e **Diablo SV**, o **Sprinter Trueno GT-APEX (AE86)**, os **RX-7 FC3S e FD3S**, um **RX-7 FD de rua** rebaixado, o **MX-5 Miata (NA)**, os **Fairlady Z S30 e 300ZX (Z32)**, os **Skyline GT-R R32 e R34**, os **Silvia K's S13 e S14**, o **180SX**, o **Sileighty**, o **NSX**, o **911 Turbo (930)**, um **Porsche 911 Carrera RS** com pintura de corrida própria e o **Cab 2001**, táxi amarelo da frota fictícia Miami Cab), **seis circuitos** (a costa italiana, duas descidas de serra japonesas à noite, uma delas entre cerejeiras em flor, as pontes japonesas sobre o mar da Shiosai Skyway, Miami à meia-noite e a Neon Highway) e **cinco percursos**, do treino livre sem trânsito ao nível expert. A pista, a física, os desafios, os menus, o logotipo e o HUD são próprios. Os modelos dos carros, os logotipos das fabricantes, parte do cenário, as gravações de áudio e as fontes são assets gratuitos, com créditos e licenças preservados.
 
 (O nome interno do pacote e as chaves `rosso-*` do armazenamento local continuam como antes, para manter recordes e preferências.)
 
@@ -26,41 +26,185 @@ npm run build
 npm start
 ```
 
+**Só para computador (R279):** o jogo não é compatível com celular. Numa tela do tamanho de um celular (o lado menor até 540 px e o maior até 1024 px, ou um aparelho de toque com a tela pequena), aparece um aviso de compatibilidade, FEITO PARA COMPUTADOR, com um desenho em linhas (celular riscado → monitor com controle) e o botão **CONTINUAR MESMO ASSIM**, que vale até fechar a aba. Tablets e janelas de computador estreitas, mas não do tamanho de um celular, não mostram o aviso. Ele some se a janela for alargada (`src/ui/mobileWarning.ts`).
+
 Também é possível servir a pasta `dist/` com qualquer servidor de arquivos estáticos. O jogo não precisa de um servidor de aplicação. Bibliotecas, física (WASM embutido), decodificador Draco, modelos, sons e fontes são servidos localmente; nada é baixado de terceiros durante uma partida.
 
 ## Controles
 
-Controles **XInput** (Xbox) e **DualSense** (PS5) funcionam pelo Gamepad API do navegador, no **layout do OutRun 2 de Xbox**: gatilhos para acelerar e frear (um toque no freio faz o drift) e os botões X e B para o câmbio. Ao conectar o controle, uma mensagem confirma o modelo e as dicas de botão dos menus passam a mostrar os glifos dele. Todas as colunas funcionam ao mesmo tempo. O preset de teclado e cada tecla podem ser redefinidos no menu de pausa, em **CONTROLES**.
+Controles **XInput** (Xbox) e **DualSense** (PS5) funcionam pelo Gamepad API do navegador, no **layout do OutRun 2 de Xbox**: gatilhos para acelerar e frear (um toque no freio faz o drift) e, por padrão, **só os botões X (sobe) e B (reduz)** para o câmbio (▢ e ○ no DualSense). Ao conectar o controle (nos menus ou na corrida), um **aviso desliza embaixo, no centro**, com o **símbolo do controle desenhado em linhas**, CONTROLE CONECTADO, o modelo (Xbox/XInput ou PlayStation) e os botões principais com os de marcha escolhidos; some sozinho em uns 4 s. Ao desconectar, o mesmo aviso aparece em vermelho (CONTROLE DESCONECTADO · TECLADO ATIVO). As dicas de botão dos menus passam a mostrar os glifos dele. O controle do Xbox por Bluetooth ("Xbox Wireless Controller") é reconhecido como Xbox, não como PlayStation (`src/ui/padToast.ts`). Todas as colunas funcionam ao mesmo tempo. O preset de teclado e cada tecla podem ser redefinidos no menu de pausa, em **OPTIONS › CONTROLLER**; ali também ficam **CONTROLE · SUBIR MARCHA** e **CONTROLE · REDUZIR MARCHA** (Enter ou A e depois o novo botão: B, X, Y, LB ou RB; START ou Esc cancela), que também aparecem em **OPTIONS › CONTROLLER** no menu principal (← → escolhem o botão). Escolher para uma marcha o botão da outra troca os dois de lugar. A escolha fica salva (`rosso-pad-bindings`) e RESTAURAR PADRÃO volta a X e B.
 
 | Ação | Teclado (arcade) | Teclado (WASD) | Xbox (XInput) | PS5 (DualSense) |
 | --- | --- | --- | --- | --- |
 | Esterçar | ← → | A D | Analógico esquerdo ou D-pad | Analógico esquerdo ou D-pad |
 | Acelerar | ↑ ou X | W | RT (analógico) ou A | R2 (analógico) ou ✕ |
 | Frear (toque = drift) | ↓ ou Z | S | LT (analógico) | L2 (analógico) |
-| Subir marcha (MT) | E ou Shift direito | E | X ou RB | ▢ ou R1 |
-| Reduzir marcha (MT) | Q ou Ctrl direito | Q | B ou LB | ○ ou L1 |
+| Subir marcha (MT) | E ou Shift direito | E | X (padrão; trocável) | ▢ (padrão; trocável) |
+| Reduzir marcha (MT) | Q ou Ctrl direito | Q | B (padrão; trocável) | ○ (padrão; trocável) |
 | Câmera | C | C | Y ou View | △ ou Create |
 | Pausa | Esc ou P | Esc | Menu | Options |
 | Toque de drift (atalho opcional) | Espaço | Espaço | — | — |
-| Recomeçar | R, com o jogo pausado ou no resultado | | | |
+| Duas rodas (segurar; veja abaixo) | Shift esquerdo + ← ou → | Shift esquerdo + A ou D | Analógico direito para o lado (ou R3 + direção) | Analógico direito para o lado (ou R3 + direção) |
+| Ligar/desligar os faróis | H | H | — | — |
+| Recomeçar | R, com o jogo pausado (grátis), no resultado ou no CONTINUE? (gasta 1 crédito) | | | |
+
+**Vibração:** no controle, cada ação tem a sua: batidas fortes e curtas pela severidade, pulso curto na troca de marcha (mais forte na troca perfeita), entrada de drift, near miss, vibração contínua raspando no guard rail, leve no drift pelo ângulo, um zumbido fino acima de 250 km/h e o equilíbrio, o raspado, o pouso e a queda no duas rodas (`src/rumble.ts`). A intensidade fica em **VIBRAÇÃO** (Desligada, Fraca, Média, Forte), em **OPTIONS › CONTROLLER**, no menu principal e na pausa; controles sem vibração funcionam normalmente.
+
+### CONTROLS (R336)
+
+No menu principal, **CONTROLS** (操作設定) ocupa o lugar do antigo HOW TO PLAY. A tela tem duas abas, **TECLADO** e **JOYSTICK** (LB/RB, Q/E ou o mouse trocam), com o selo **EM USO** na aba do aparelho escolhido. Embaixo das abas, uma linha diz se há joystick conectado e de que tipo (Xbox, PlayStation ou genérico); os nomes dos botões seguem o tipo (A/B/X/Y ou ✕/○/▢/△).
+
+- **Mapear:** escolha a ação e aperte a nova tecla ou o novo botão. Cada ação do teclado tem até 3 teclas; cada uma do joystick, até 2 botões. No teclado, Esc cancela a espera; no joystick, START. As teclas de sistema (F1–F12, Tab, Alt, Windows, menu de contexto, Print Screen) são recusadas, e o **1** também (fileira de cima ou teclado numérico), que é a tecla da ficha (R346).
+- **Troca:** uma tecla que já é de outra ação troca de lugar com a dela, então nenhuma ação fica sem tecla. Se a troca deixaria uma ação obrigatória vazia, a tela recusa e diz por quê.
+- **Limpar:** Del ou o botão direito do mouse esvaziam um espaço, menos a única tecla de uma ação obrigatória.
+- **Teclado:** esquerda, direita, acelerar, frear, toque de drift, subir e reduzir marcha, câmera, duas rodas (segurar + direção) e pausa.
+- **Joystick:** acelerar, frear, toque de drift (opcional), duas rodas (opcional; o analógico direito também inclina), subir e reduzir marcha e câmera aceitam A, B, X, Y, LB, RB, LT, RT, SELECT, L3 e R3. Gatilhos mapeados continuam analógicos. O volante (analógico esquerdo e D-pad), a pausa (START) e A/B nos menus são fixos.
+- **SALVAR** grava as teclas (`rosso-bindings`), os botões (`rosso-pad-bindings`) e o aparelho (`rosso-input-device`). **PADRÃO** volta ao de fábrica (sem salvar até SALVAR). **TÉCNICAS** abre o guia antigo de técnicas, com as teclas e os botões atuais. **VOLTAR** com mudanças não salvas pergunta: SALVAR E SAIR, DESCARTAR ou CONTINUAR AQUI.
+- O aparelho escolhido decide quais nomes as dicas mostram ao abrir o jogo; teclado e joystick continuam funcionando juntos na corrida.
+- Funciona com teclado, mouse e joystick. A troca de marcha do OPTIONS › CONTROLLER continua lá e mostra o botão escolhido aqui, mesmo fora dos cinco de antes.
 
 Nos menus: setas, WASD, analógico ou D-pad movem; Enter, A ou ✕ confirmam; Esc, Backspace, B ou ○ voltam; **Q/E, PageUp/PageDown, LB/RB ou L1/R1** trocam a aba de montadora. O mouse também funciona.
 
 ## Fluxo da máquina
 
-**PRESS START → licença** (nome do piloto, classe C → S) **→ modo → circuito → percurso → montadora → carro** (e cor) **→ setup** (câmbio AT/MT e faróis; não há mais uma tela só de câmbio) **→ contagem → corrida → GOAL! / TIME UP → resultado**.
+**INSERT COIN → PRESS START → licença** (nome do piloto, classe C → S) **→ modo → jogo** (no ARCADE: TIME ATTACK, OUTRUN ou POINT-TO-POINT; veja [o duelo](#outrun-e-point-to-point-duelo-1x1)) **→ circuito → percurso → montadora → carro** (e cor) **→ setup** (câmbio AT/MT e faróis; não há mais uma tela só de câmbio) **→ tela de carregamento (NOW LOADING com os controles) → farol de largada → corrida → GOAL! → resultado**. Num TIME UP ou num duelo perdido vem o [CONTINUE?](#continue-r337) no lugar do resultado.
 
-A tela de título mostra **só o logotipo**, sobre a estrada vazia à noite (a câmera desliza devagar pela pista), com o HI-SCORE no canto, **INSERT A COIN** piscando no centro e o aviso de marcas (Start toca o som de uma ficha caindo na máquina e marca CREDIT 01); ao fundo da licença, da escolha de modo e das opções, dois carros disputam um duelo de drift em 3D. Os menus seguem a linguagem das máquinas japonesas de corrida (a referência é o visual de *Ridge Racer Type 4* e de *Initial D Arcade Stage 8*, sem copiar arte, logotipos ou textos): títulos finos em itálico largo com selo vermelho, placas creme e âmbar, cronômetro de gabinete e glifos de botão, em tamanhos de tela de gabinete (`src/styles/menu-r4.css`).
+### Tela de carregamento (NOW LOADING)
 
-Os menus não numeram os itens: o item escolhido fica numa moldura âmbar que **pulsa**, como nas máquinas. Carro e setup têm um **SELECT TIME** no canto: ao zerar, a escolha atual é confirmada sozinha. Confirmar o carro dá uma acelerada no motor do carro escolhido.
+**LET'S RACE! (R328):** antes do NOW LOADING de uma corrida nova (do setup, do CONTINUE ou do resultado), duas **portas de aço** fecham a tela de cima e de baixo com um clarão branco e um tranco, e **LET'S RACE!** entra num soco em letras inclinadas cromadas e vermelhas sobre uma faixa vermelha na emenda (com レッツ・レース embaixo), com linhas de velocidade saindo de trás e um brilho correndo as letras. Toca uma **acelerada rápida** do motor do carro escolhido e um sting de fliperama (ar, pancada grave, clangor metálico). O NOW LOADING sobe por trás das portas fechadas e elas abrem sobre ele (0,2 s para fechar, 0,95 s na chamada, 0,42 s para abrir; com movimento reduzido, só um fade). Desenho próprio, todo em CSS (`src/ui/letsRace.ts`, `src/styles/controls.css`, som em `src/audio/arcade.ts`, `lets-race`).
 
-Na tela de **montadora**, cada placa mostra o logotipo (ou o nome em letreiro), o país e as miniaturas dos carros. A **seleção de carro** é uma garagem: abas de montadora no alto (**Q/E** ou **LB/RB**), ficha do carro à esquerda (nota geral, barras de velocidade, aceleração, controle e drift, velocidade final, giro de troca e comprimento), o carro **acelerando numa reta** ao centro, a cor à direita e, embaixo, a fileira de cartões de todos os carros. **← →** trocam o carro (passando de uma montadora para a seguinte) e **↑ ↓** trocam a **cor** (cor de fábrica e doze cores; os carros com pintura na textura, como o 911 e o táxi, mantêm a original). A cor escolhida fica salva para cada carro. O modelo detalhado só é baixado quando o carro é escolhido; até lá aparece a versão leve. Nos carros japoneses, no 911 e no táxi, as rodas giram e as dianteiras esterçam.
+**LET'S RACE corta a música dos menus (R348):** quando a chamada entra, a música dos menus (R347, em "Velocidade, luz e som") para como numa máquina de fliperama: ela mergulha num filtro passa-baixa (de 18 kHz para 120 Hz) e cai a zero em 0,2 s, até a pancada das portas, e o rádio dela é desligado logo depois. Por cima vem um **zap de fliperama** (uma onda quadrada e uma dente-de-serra desafinadas despencando de 1.760 para 70 Hz em 0,2 s, com um chiado), o sting de antes e, no fim, uma **fanfarra de chip** de cinco notas subindo (`LETS_RACE_ZAP` e `LETS_RACE_CHIPS` em `src/audio/arcade.ts`; o corte em `MENU_CUT`, `src/audio/menuMusic.ts`). A corrida começa só com a rádio dela; de volta aos menus, a música recomeça do começo.
+
+Antes de cada corrida (também ao recomeçar ou no CONTINUE) entra uma tela de carregamento no estilo dos jogos de corrida de PS2: **NOW LOADING** piscando em âmbar, o circuito, o percurso e o carro no canto, uma barra de progresso tracejada com a porcentagem, uma **DICA** e o **guia dos controles**:
+- **Teclado** (o último aparelho usado nos menus): um **teclado em miniatura** com as teclas usadas acesas na cor da ação (acelerar verde, frear vermelho, volante ciano, subir marcha amarelo, reduzir laranja, câmera roxo, pausa branco, duas rodas rosa) e a legenda ao lado com o que cada uma faz.
+- **Controle:** um **controle no formato do de Xbox desenhado só com linhas** (sem logotipo), com os botões usados acesos e uma linha-guia de cada um até o nome da ação (RT acelerar, LT frear/drift, analógico volante, X/B marchas, Y câmera, START pausa, analógico direito duas rodas). No DualSense, os glifos viram ✕ ○ ▢ △, R2 e L2.
+
+As teclas e os botões seguem o que foi configurado em CONTROLES. **A tela não pode ser pulada**: nenhuma tecla ou botão a encerra. Ela fica **no mínimo 5,5 s**, para dar tempo de ler os controles, e só sai depois que tudo foi pré-carregado:
+- o cenário do circuito montado;
+- o modelo do carro escolhido carregado;
+- os shaders de tudo o que aparece na corrida compilados antes da largada (`compileAsync`, com limite de 4 s), para o começo não engasgar;
+- as gravações do motor do carro decodificadas.
+
+Essas etapas só movem a **barra e a porcentagem** do rodapé; não há lista delas na tela.
+
+Então o farol de largada acende (`src/ui/loadingScreen.ts`, desenhos em `src/ui/controlArt.ts`, estilo em `src/styles/controls.css`).
+
+A tela de título (R341) é enquadrada como as telas de título dos fliperamas de corrida de rua dos anos 2000. Só a composição do gênero foi seguida, com arte e nomes próprios, sem logotipo, nome ou marca de nenhum jogo ou fabricante:
+- **Faixa escura em cima:** carvão com uma grade âmbar, brilho na metade de cima e uma borda cromada sobre um fio de luz quente. Desde o R345 a borda de baixo é **recortada em degraus e rampas**: funda à esquerda, sob o HI-SCORE, rasa no meio, sobre o logotipo, e um degrau mais fundo à direita, sob a tarifa. O fio de luz e a sombra da faixa seguem o recorte. À esquerda fica o **HI-SCORE** (rótulo âmbar) e, à direita, "1 COIN · 1 CREDIT" (desde o R352; era "1 COIN · 3 CREDITS").
+- **Fundo:** um **vídeo de 10 segundos do próprio jogo, em loop** (R342). O F40 do jogador e o RX-7 de AGENT NITRO seguram um drift lado a lado pelo túnel da Infinita Underground Expressway, à noite, na fumaça dos pneus e com fogo nas rodas, vistos com a câmera de frente e sem HUD.
+  - **A emenda do loop não aparece:** o corte foi escolhido onde os quadros mais se parecem, e o primeiro 0,8 s se funde com o que vem depois do fim. No vídeo decodificado, o salto do último quadro para o primeiro é do tamanho de um passo normal entre dois quadros (7,42 contra 7,35 de mediana).
+  - O vídeo vem tingido de âmbar, sob uma **grade fina** e uma **vinheta quente** mais escura à esquerda, e se aproxima devagar. Os carros ficam embaixo do logotipo e saem inteiros também em 4:3.
+  - **Arquivos:** `dist/assets/ui/title-drift.mp4` (H.264, 1920 × 1080, 30 quadros/s, 5,0 MB), com `title-drift.webm` (AV1, 1,7 MB) para um navegador sem H.264. Não há VP9: o Chrome desta máquina não decodificou nenhum VP9 testado.
+  - **A print** (`dist/assets/ui/title-drift.webp`) é o primeiro quadro do loop. Ela aparece enquanto o vídeo carrega, quando o sistema pede **movimento reduzido** (então não há vídeo) e se o vídeo falhar.
+  - O vídeo toca **mudo, em loop e sem controles**, fora da ordem de tabulação e do leitor de tela.
+  - **O 3D não é desenhado embaixo do título** enquanto a print e o vídeo cobrem a tela. Sem isso o vídeo andava a 0,22× no headless; com isso anda a 1,00×, sem quadro perdido, e o título roda a 60 FPS (nota `.docs/technical/title-video-cover.md`).
+  - É refeito com `node development/headless/run.mjs title-video --serve --w=1920 --h=1080`.
+- **No meio:** o **logotipo do jogo** grande (a arte MIDNIGHT MIAMI DRIFT, com o brilho que passa por ele e um flare horizontal quente) e, embaixo, a linha em japonês **ミッドナイト・マイアミ・ドリフト** em preto com contorno branco.
+- **Sobre a estrada,** abaixo dos carros, **PRESS ENTER TO INSERT A COIN** pisca em branco com brilho laranja.
+- **Faixa clara embaixo:** prata com uma borda cromada. Desde o R345 a borda de cima também é **recortada em degraus e rampas**: baixa no canto esquerdo, onde fica a indicação da série, **SERIES #1**, com quatro barras inclinadas; um degrau intermediário; uma **aba alta no centro**, com o crédito (INSERT COIN em vermelho, CREDIT 01 em grafite) e a moeda caindo sobre ele; e um degrau mais baixo à direita, onde fica o **GRAPHICS** (R351, abaixo). O aviso de marcas corre na base da faixa. O selo ROSSO COAST, que ficava no centro, saiu no R345.
+
+**GRAPHICS (R351):** no degrau da direita da faixa clara fica a escolha da qualidade gráfica, em inglês: **GRAPHICS** 画質 com as três qualidades lado a lado, **LEVE · ALTA · ULTRA**, a escolhida numa placa vermelha, e as divisas amarelas ≪ ≫ dos lados. **ALTA vem por padrão.** No título, **← →** (as setas, A/D, o D-pad ou o analógico) trocam a qualidade (de ULTRA para LEVE dá a volta), e um clique numa placa ou numa divisa também. A troca vale na hora e é a mesma configuração de OPTIONS › DISPLAY › GRÁFICOS: fica salva em `rosso-quality` e volta depois de recarregar. Enquanto o jogo ainda carrega, o bloco fica esmaecido e a troca dá o bipe de erro (`graphicsHtml`, `chooseGraphics` e `stepGraphics` em `src/ui/arcadeMenu.ts`, `.cab-graphics` em `src/styles/cabinet.css`).
+
+Apertar **qualquer outra tecla ou botão** (Enter, Start, A, ✕, uma letra, um gatilho…) toca o som de uma **ficha caindo** numa máquina de fliperama (uma gravação CC0, já no primeiro toque), uma moeda cai sobre o texto e entra **1 crédito** (**CREDIT 01**, até 9; até o R352 a ficha dava 3); o texto passa a **PRESS ENTER TO START**, em dourado, e o próximo toque (qualquer tecla ou botão de novo, com o mesmo som de ficha) começa. Cada corrida gasta 1 crédito ao largar (START no setup ou o SELECT TIME zerando ali); **CONTINUE** no resultado (ou R) gasta outro. Sem créditos, o setup e o CONTINUE pedem uma ficha (o primeiro Enter insere a moeda), e o MENU do resultado volta para a tela de título. Recomeçar pela pausa é grátis.
+
+**Ficha a qualquer momento (R346):** a tecla **1** (na fileira de cima ou no teclado numérico) põe uma ficha em qualquer tela: título, menus, corrida, pausa, resultado, CONTINUE? e GAME OVER.
+- **Créditos:** cada ficha dá **1 crédito** (desde o R352; antes eram 3), até o limite de 9. Com a caixa cheia a ficha volta: toca o bipe de erro e aparece **CREDIT 09 · MAX**.
+- **Som:** primeiro a ficha caindo (a mesma gravação CC0). Quando ela cai, entra o **som de créditos novos** do gabinete: um bipe subindo para cada crédito (um só desde o R352), uma escala rápida e dois sinos. É composto no próprio jogo (original). Toda ficha que compra créditos toca esse som, também a do ENTER no título, no setup e no CONTINUE. O ENTER que começa o jogo com créditos mantém o som de ficha de antes.
+- **Onde aparece:**
+  - nos menus, no resultado e no CONTINUE?, o próprio contador muda; no título, a moeda cai no slot;
+  - onde não há contador (corrida, pausa, capa do GOAL, resultado do duelo), aparece por 1,9 s um aviso **CREDIT 02** com uma moeda, embaixo no centro (na pausa, acima da barra de controles).
+- **O que não muda:** a ficha não conta como "qualquer tecla" no título (não começa o jogo) e não mexe na corrida. Na licença, o 1 escreve no nome. Enquanto CONTROLS ou a pausa esperam uma tecla para remapear, o 1 não põe ficha.
+- **Nenhuma ação pode ter o 1:**
+  - o CONTROLS recusa com a nota "1 É A TECLA DA FICHA";
+  - a troca de tecla pela pausa espera outra tecla;
+  - um mapeamento salvo antes com o 1 perde essa tecla, e a ação que ficar sem nenhuma volta ao padrão.
+
+**Visual dos menus (R309):** desde o R309 os menus principais (todas as telas menos o título) seguem a linguagem das telas de seleção das **máquinas japonesas de corrida de rodovia**: só o estilo do gênero, com componentes, layout e textos próprios, sem copiar arte, logotipo ou texto de nenhum jogo. A paleta é **prata e branco** (o fundo claro com riscos de velocidade sobre a cena 3D velada), **carvão brilhante** nos painéis, **cromado** nos anéis, **vermelho** no que está escolhido e no relógio, **amarelo-laranja** nas divisas e nos selos e detalhes **verde-água**. Os títulos e rótulos em japonês usam a gótica pesada **M PLUS 1p ExtraBold** (SIL OFL, subconjunto com os caracteres usados); nomes e números seguem na Saira itálica. Desde o R314 a **pausa** usa a mesma paleta e, desde o R331, o layout de pausa de console descrito abaixo; o resultado mantém o visual quente de antes, e a tela de título mantém o azul (`src/styles/wangan.css`, carregado depois de `cabinet.css`).
+
+Cada tela tem a mesma estrutura:
+- **Barra de título:** uma barra escura e brilhante no alto com a chamada em japonês do que escolher (サーキットを選んでください…), o nome da tela em letras prateadas pequenas e uma linha verde-água, encaixada no **relógio TIME** redondo do canto (disco preto, anel cromado, TIME e os números em vermelho itálico com contorno branco). Desde o R317 o relógio tem os efeitos dos relógios das máquinas de rodovia (desenho próprio): ele entra girando quando a tela abre; um **arco vermelho** no anel esvazia com o tempo que resta e uma **luz corre o anel** a cada segundo; a cada segundo o número novo **entra num soco** (grande, claro e borrado, passa do tamanho e assenta) enquanto o anterior **sai voando como rastro**. Nos **últimos 10 s** o soco é maior, o anel pisca e toca um bipe por segundo; nos últimos 5 s tudo fica vermelho; nos **últimos 3 s** o relógio treme e o bipe é mais agudo e duplo; no zero ele pisca branco e a máquina decide a escolha atual. Embaixo, a trilha das etapas (MODE → GAME → CIRCUIT → COURSE → MAKER → CAR → SETUP) em pílulas.
+- **No alto, à esquerda:** o **cartão do piloto** (o **capacete branco com faixas rosa** desenhado pelo autor do jogo, R280; nome, equipe e recorde, e a classe em letra grande), em vidro carvão, nas telas que precisam dele. Desde o R316 ele fica **sozinho** no canto: o cartão do carro e as barras CIRCUIT e COURSE saíram.
+- **Cartões:** retângulos escuros arredondados com o título em cima, a imagem e o rodapé. O escolhido fica **maior, com brilho vermelho**, e o selo dele (SEASIDE, FREE RUN, 14 CARS, LV D…) aparece em **amarelo com contorno vermelho** em cima; as **divisas ≪ ≫** pulsam dos dois lados dele. Os modos são medalhões redondos de anel cromado.
+- **Rodapé:** uma **pílula escura** com as teclas e as chamadas (SELECIONAR, DECIDIR, VOLTAR), separadas por traços verde-água, e **CREDIT 01** em letra de máquina no canto (sem créditos, INSERT COIN pisca), um pouco maior desde o R319 (2,1u, era 1,7u), ainda longe da pílula.
+Cada tela usa esse quadro do seu jeito:
+- **Modos:** medalhões com um ícone de linha de cada modo; o ARCADE também tem ícone (um volante), sem o desenho do carro. O medalhão escolhido é **bem maior** (R315: 1,6 vez o tamanho base, contra 1,26 antes) e os outros se afastam para dar lugar, o de fora ainda dentro de uma tela 4:3. Desde o R318 a tela tem o **volante e os pedais** da ARCADE MODE: ← → giram o volante (segurar vira até o fim e as luzes de troca acendem), o mouse arrasta o volante ou clica nas setas, o acelerador decide e o freio volta; os medalhões subiram para dar lugar ao volante embaixo. **Sem chacoalhar (R321, R333):** nas três telas com volante (ARCADE MODE, MODE SELECT e MAKER SELECT) passar entre as opções não sacode nada: o volante não dá mais o tranco de 85% do giro, gira só enquanto a direção está apertada e volta ao centro sem passar dele (mola criticamente amortecida, `src/ui/steeringWheel.ts`); os medalhões e os cartões não inclinam com o volante; as divisas ≪ ≫ só acendem, sem pulo; o cartão novo desliza e para, sem passar do lugar; o volante entra parado no centro.
+- **Circuitos (R310):** no alto, a fileira de cartões dos circuitos, cada um com o nome em japonês em cima, uma **print do trecho principal** do circuito (captura do próprio jogo, à noite) e a distância embaixo; o escolhido fica maior, no centro, com o selo amarelo e as divisas ≪ ≫. Embaixo, o quadro do circuito: nome, lugar, o texto do circuito, os dados (distância, trechos, pista, desnível, horário) e o **mapa** numa placa cinza inclinada, com o traçado em vermelho, os trechos marcados em amarelo, START e GOAL e o perfil de altitude. As prints ficam em `dist/assets/ui/circuits/<id>.webp` (480 × 270) e são refeitas com `node development/headless/run.mjs circuit-shots --serve` (o cenário escolhe o ponto de cada circuito; `--try=0.2,0.5` mostra outros pontos sem gravar). Desde o R322 a print é uma **caixa reta** (antes as placas inclinadas deixavam a print em losango).
+- **Percursos:** o mesmo carrossel, com a letra do percurso; embaixo, o texto do percurso, o diagrama das faixas, os dados e o traçado do circuito numa placa cinza. A caixa com o ramo do percurso também é reta (R323).
+- **Montadoras:** a placa com o logotipo e três carros, em loop. Ao fundo, a **garagem com o piso giratório vazio** (R311). Desde o R324 as placas ficam **no meio da tela** e, embaixo delas, o **volante e os pedais** da ARCADE MODE (← → giram o volante e trocam de montadora, o acelerador decide e o freio volta). Desde o R325 não há mais a faixa com a contagem (5/10…) e o texto da montadora.
+- **Carro (R311):** uma **garagem giratória**: o carro escolhido gira devagar (uma volta a cada ~21 s) sobre um piso redondo iluminado, num estúdio fechado (piso de concreto polido com a poça de luz, parede redonda de painéis escuros com faixas de luz e uma faixa vermelha, um anel de luz no teto, o piso com borda de LED verde-água e um anel vermelho no chão). A ficha técnica fica num **quadro escuro à esquerda** (montadora, nome, frase, nota e as barras), as divisas **≪ ≫ amarelas** dos lados do carro trocam de carro, as abas de montadora ficam no alto, as cores à direita e a **fileira de miniaturas** embaixo. Em cima de cada miniatura fica o **nome curto do modelo**, só o modelo (F40, F1 LM, AE86, GT-R R32…), em letras soltas sem fundo, a do escolhido em vermelho (R313; as miniaturas ficaram um pouco mais largas para os nomes caberem; o nome curto de cada carro é o campo `short` em `src/game.ts`). Desde o R320 a fileira vai **de ponta a ponta** da tela, como as fileiras de miniaturas dos jogos de corrida de console, numa **barra carvão** que atravessa a tela: sem margens, os cartões das pontas cortados pelas bordas, o escolhido no meio. Ela é um **loop**: antes do primeiro carro vêm os últimos (as viaturas antes da F40), e o cartão que dá a volta surge no outro lado sem cruzar a tela. As setas ≪ ≫ nas pontas da barra (clique, teclado, controle e roda do mouse) vão e voltam. O passo entre os cartões (14,8u em 16:9) se ajusta para caber um número inteiro de cartões em cada metade da tela, então as bordas sempre cortam um cartão ao meio, em 16:9 e em 4:3 (13,3u) (`src/ui/stripLayout.ts`). As luzes do estúdio ficam paradas enquanto o carro gira, e o cenário, o céu e as pétalas do circuito somem enquanto o estúdio está na tela (`src/render/turntableStudio.ts`). O estúdio é mais leve que a reta de antes (99 contra 154 chamadas de desenho). **Sempre em alta resolução (R326):** a seleção de carro nunca mostra o modelo leve; enquanto o modelo de alta resolução não chega, o piso fica vazio e um **círculo de carregamento** como o dos players de vídeo gira onde o carro vai ficar.
+- Na tela de **setup** a pista do showroom não tem guard rails, postes nem refletores, para nada ficar entre a câmera e o carro (`RaceWorld.setGuardrails`).
+- **Setup:** o painel central, agora no visual R309: o carro andando pela reta atrás do véu claro, o circuito e o percurso em dourado com o nome do carro cromado, duas faixas de vidro escuro (TRANSMISSION e HEADLIGHTS) com as placas inclinadas de opção em gel azul (a escolhida fica dourada na faixa selecionada), o botão **START** vermelho (dourado quando selecionado) e MACHINE SETUP como marca-d'água.
+- **Opções:** as placas ficam na janela.
+- **Licença:** o cartão prateado com a grade de letras.
+
+Os efeitos de troca de tela são estes:
+- Ao abrir, uma luz desce pela tela.
+- Mover dá um clarão no item novo.
+- Confirmar faz o item **piscar em branco duas vezes**, a moldura **explode num anel de luz** e a tela pisca.
+- Depois, **persianas de carvão** com retícula e bordas laranja e dourada (vermelha ao voltar) fecham e abrem, com a emenda branca e uma linha de flare.
+
+A tela de título tem o visual próprio do R341, com as faixas recortadas (R345), o vídeo âmbar e a indicação da série (`src/styles/cabinet.css`, `buildTitle` em `src/ui/arcadeMenu.ts`). As outras telas usam o visual R309 (`src/styles/wangan.css`, `src/styles/cabinet.css`, `src/ui/arcadeMenu.ts`, `src/ui/credits.ts`).
+
+Nos menus principais, mover a seleção dá uma **acelerada curta e leve de motor**, e confirmar dá uma acelerada um pouco mais cheia. São cinco cortes de menos de um segundo tirados das gravações CC0 de motor do jogo (V8 da AMG, Lamborghini, Ferrari 360, superesportivo), sorteados para não repetir o mesmo, um de cada vez (`development/assets/make-menu-revs.mjs` gera `dist/assets/audio/ui/ui-rev-*.mp3`). A pausa não usa esses sons.
+
+A **pausa** (R331) segue a pausa dos jogos de corrida de console (só o tipo de layout; desenho e textos próprios): a corrida fica **congelada** atrás de uma **película preta**, sem o HUD, com PAUSE 一時停止 numa pílula vermelha, o **nome do circuito** grande, o nome em japonês, o percurso e o jogo embaixo, e **quatro botões grandes lado a lado** no meio (RESUME RACE, RESTART RACE, OPTIONS, QUIT RACE, cada um com o ícone, o nome e a legenda em japonês; o escolhido em vermelho). Embaixo, uma linha de ajuda e os **dados da corrida até agora**: CARRO, TEMPO DE PROVA, PERCURSO (km feitos / total), RIVAL e DIFERENÇA num duelo ou TEMPO RESTANTE e PONTOS no TIME ATTACK, e MELHOR DRIFT. **OPTIONS** é uma tela de configurações de console: os cinco grupos viram **abas** no alto (Q/E, LB/RB ou clique, com a legenda japonesa da aba embaixo) e cada grupo é uma **grade de cartões escuros** (4 colunas em 16:9, 3 em 4:3) com o ícone, o título, a legenda em japonês, uma descrição curta e o valor atual numa pílula amarela. ENTER abre o cartão: as escolhas aparecem num cartão por cima (as setas mudam ao vivo, a barra de volume tem dez células; ENTER ou ESC fecha); um cartão de tecla ou de botão espera a nova tecla ali mesmo (PRESSIONE UMA TECLA…); RESTAURAR PADRÃO age na hora. ESC fecha o cartão, depois volta das abas para os botões e, nos botões, volta à corrida. Teclado, controle e mouse em tudo (inclusive as teclas da pílula de rodapé). Uma aba longa num 4:3 rola com o cursor e esmaece embaixo. O **resultado** mantém a paleta quente (laranja, carvão e dourado), com o painel de mangá esmaecido atrás das placas de carvão. (`src/ui/pauseMenu.ts`, `src/styles/wangan.css`, `.pz-`; os dados vêm de `pauseInfo()` em `src/main.ts`.)
+
+**Pausa e OPTIONS (R301):** os dois seguem a organização dos jogos de corrida clássicos de PS2 (só a organização; desenho e textos são próprios). A pausa é curta: **RESUME RACE**, **RESTART RACE**, **OPTIONS** e **QUIT RACE**. OPTIONS abre seis grupos (DEVELOPER desde o R344), cada um com a legenda em japonês (no menu principal, em placas que terminam em VOLTAR; na pausa, desde o R331, em abas com grade de cartões):
+
+| Grupo | O que tem |
+| --- | --- |
+| **GAME SETTINGS** (ゲーム設定) | FARÓIS, STYLISH RANK NA TELA, MEDIDOR |
+| **CAMERA** (カメラ設定) | **CAR CAMERA** (a antiga CÂMERA, com os mesmos presets), CÂMERA DE DRIFT, INCLINAÇÃO NAS CURVAS |
+| **CONTROLLER** (操作設定) | Na pausa: preset de teclado, as nove teclas, os botões de marcha do controle, VIBRAÇÃO e RESTAURAR PADRÃO. No menu principal: os botões de marcha e VIBRAÇÃO |
+| **SOUND** (サウンド設定) | SOM, RÁDIO EUROBEAT, MÚSICA, CARROS, EFEITOS |
+| **DISPLAY** (画面設定) | GRÁFICOS (também no título, como GRAPHICS, desde o R351), TELA CHEIA |
+| **DEVELOPER** (開発者設定) | MEDIDOR DE DESEMPENHO, POSIÇÃO DO MEDIDOR (R344, veja abaixo) |
+
+- **DEVELOPER (R344):** o **medidor de desempenho**, como os overlays dos jogos de PC.
+  - **MEDIDOR DE DESEMPENHO:** DESLIGADO (o padrão), **FPS** (só a taxa de quadros), **FPS + MS** (com o tempo de quadro e o 1% low) ou **COMPLETO**. O completo mostra também:
+    - o gráfico dos últimos 120 quadros (verde até 60 FPS, amarelo entre 30 e 60, vermelho abaixo de 30, com as linhas de 16,7 e 33,3 ms);
+    - a CPU (o JS do jogo por quadro, médio e máximo);
+    - a GPU (draw calls, triângulos e programas);
+    - a memória (heap do JS, texturas e geometrias);
+    - a resolução do drawing buffer com a escala;
+    - a qualidade com o passo do governador.
+
+    No título, onde o 3D não é desenhado (R342), a linha da GPU diz isso.
+  - **POSIÇÃO DO MEDIDOR:** um dos quatro cantos (o padrão é o de cima à esquerda, onde na corrida ele cobre só o nome do trecho).
+  - **Onde aparece:** por cima da corrida, da pausa e dos menus, numa caixa escura em fonte monoespaçada, com o FPS grande na cor de como ele se segura. Ele não pega o mouse.
+  - **Custo:** a cada quadro o medidor só guarda o intervalo e o JS do quadro. O texto e o gráfico mudam 4 vezes por segundo, a 0,43 ms cada (nota `.docs/technical/perf-overlay-cheap.md`).
+  - **Salvo** em `rosso-dev-perf` e `rosso-dev-perf-corner`, igual no menu principal e na pausa.
+- **Ícones:** cada placa, VOLTAR incluído, tem um **ícone de traço próprio à esquerda** do texto, o mesmo nos dois menus (âmbar, e escuro na placa selecionada).
+- **Navegação:** no menu principal, ENTER (ou clique) abre um nível e ESC, B ou VOLTAR volta um, com o cursor na placa de onde saiu; ESC nas OPTIONS do menu principal volta à MODE SELECT. Na pausa (R331): ←/→ nos botões, as setas na grade, Q/E ou LB/RB nas abas, ENTER abre, ESC volta (cartão → abas → botões → corrida).
+- **Onde você está:** no menu principal, o título no alto mostra o nível (OPTIONS, CAMERA…) com a legenda em japonês. Na pausa, a aba acesa e a legenda dela mostram o grupo.
+- **Pausa:** desde o R331 os valores mudam no cartão aberto, com um tique por mudança; a descrição de cada opção fica no próprio cartão (três linhas; o texto inteiro no cartão aberto), e escolher uma ação pisca o botão ou o cartão antes de agir.
+- **Sons:** **SOM** liga ou desliga tudo; **MÚSICA**, **CARROS** (motor, pneus, batidas e vento juntos) e **EFEITOS** (o que aparece na tela: chamadas de drift, GO!, fanfarras, vozes, bipes e mensagens do rival) têm cada um uma barra de dez passos (■■■■■■■■□□). Subir a música religa a rádio se ela estava desligada. Tudo fica salvo em `rosso-volumes`.
+- **Nada sumiu e nenhum valor salvo mudou:** as chaves `rosso-*` são as mesmas. A pausa ganhou RÁDIO EUROBEAT e o menu principal ganhou CÂMERA DE DRIFT, que antes ficavam só num dos dois. Nomes, legendas, ícones e a ordem ficam em `src/ui/menuOptions.ts`.
+
+O **resultado** abre com a faixa **GOAL!** (ou TIME UP) batendo na tela; depois entram o placar total em dourado (NEW RECORD piscando quando é o caso), as estatísticas uma a uma (a primeira, de largura inteira, é **DRIFT POINTS** desde o R349, explicada abaixo), o **selo do rank** carimbado num hexágono na cor do rank, o stylish rank e a classe da licença; por fim a barra **CONTINUE?** com 20 s no cronômetro dourado: CONTINUE (mesmo percurso, 1 crédito), COURSE SELECT e MENU.
+
+**DRIFT POINTS (R349):** a primeira placa do resultado, atravessando as duas colunas, soma **só os drifts confirmados**: os pontos de cada drift que terminou em DRIFT CONFIRMADO (25 pontos ou mais). O drift perdido numa batida, cujo combo some, não entra. Ao lado vem quantos foram (por exemplo, 1.917 PTS · 2 DRIFTS). O número sobe junto com o placar total. A ficha do duelo traz a mesma soma, na linha **PONTOS DE DRIFT**, antes de MELHOR DRIFT (`driftPoints` em `src/game.ts`, contado em `bankDrift`; `src/ui/resultScreen.ts`, `src/ui/battleResult.ts`).
+
+Toda tela tem o **SELECT TIME** no canto: ao zerar, a escolha atual é confirmada sozinha (na licença, com o nome digitado; no modo, entra no ARCADE; no setup sem créditos, volta ao título). Confirmar o carro dá uma acelerada no motor do carro escolhido.
+
+Na tela de **montadora**, cada placa mostra o logotipo (ou o nome em letreiro), o país e as miniaturas dos carros. A **seleção de carro** é uma garagem: abas de montadora no alto (**Q/E** ou **LB/RB**), ficha do carro à esquerda (nota geral, barras de velocidade, aceleração, controle e drift, velocidade final, giro de troca e comprimento), o carro **girando no piso da garagem** ao centro, com as divisas ≪ ≫ dos lados, a cor à direita e, embaixo, a fileira de cartões de todos os carros. **← →** trocam o carro (passando de uma montadora para a seguinte) e **↑ ↓** trocam a **cor** (cor de fábrica e doze cores; os carros com pintura na textura, como o 911 e o táxi, mantêm a original). A cor é uma **barra empilhada na vertical**: chips inclinados um embaixo do outro, com BODY COLOR · カラー escrito de lado. O chip escolhido fica maior, saltado e contornado. Cabem sete de cada vez; a pilha rola acompanhando a escolha, e as setas **▲ / ▼** aparecem (e funcionam com o mouse) quando há mais cores para cima ou para baixo. A cor escolhida fica salva para cada carro. O modelo detalhado só é baixado quando o carro é escolhido; até lá aparece a versão leve. Em todos os carros as rodas giram pela distância percorrida e as dianteiras esterçam com o volante, também nos rivais e no trânsito.
+
+### Brilho laminado na seleção
+
+Nos menus principais, o item selecionado recebe um **brilho rápido e laminado**, como nos menus das máquinas japonesas de corrida: uma lâmina de luz atravessa o item em cerca de 0,4 s, com um núcleo branco, uma borda levemente iridescente e um segundo filete atrás, e depois descansa. O efeito volta a cada 2,4 s e recomeça toda vez que outro item é selecionado. Vale para:
+- os cartões dos carrosséis (modo, circuito, percurso, montadora e a faixa de carros);
+- as linhas de opções e do setup;
+- as placas;
+- o botão START;
+- as abas.
+
+Ele usa mistura *screen*, então o texto continua legível (`cab-laminate` em `src/styles/cabinet.css`).
 
 ### Capa de revista e onomatopeias
 
-Ao cruzar a chegada, o jogo **congela o quadro exato** em que você deixou o carro (ângulo do drift, fumaça, lanternas e faróis, sem pose encenada) e o fotografa de um **ângulo sorteado** a cada corrida (de frente, de lado, de três quartos, rente ao chão ou do alto, nunca bem de trás), com o obturador soando. Com a foto, monta uma **capa de revista** antes do resultado: a japonesa **峠王 TOUGE-OH** ou a americana **STREET ANGLE**, ambas inventadas para o jogo. A manchete é sorteada de acordo com a classe do resultado (S a D), e a capa traz pontos, metros em drift, combo e stylish rank. Enter, A ou ✕ (ou 8 segundos) levam ao resultado. Se o tempo acaba antes da chegada, o jogo vai direto ao resultado.
+Ao cruzar a chegada, o jogo **congela o quadro exato** em que você deixou o carro (ângulo do drift, fumaça, lanternas e faróis, sem pose encenada) e o fotografa de um **ângulo sorteado** a cada corrida (de frente, de lado, de três quartos, rente ao chão ou do alto, nunca bem de trás), com o obturador soando. Com a foto, monta uma **capa de revista** antes do resultado: a japonesa **峠王 TOUGE-OH** ou a americana **STREET ANGLE**, ambas inventadas para o jogo. O nome da revista aparece sempre inteiro, numa linha só: se a fonte carregar tarde ou for substituída por uma mais larga, o título diminui até caber na capa. A manchete é sorteada de acordo com a classe do resultado (S a D), e a capa traz pontos, metros em drift, combo e stylish rank. Enter, A ou ✕ (ou 8 segundos) levam ao resultado. Se o tempo acaba antes da chegada, o jogo vai direto ao resultado.
 
-Durante a corrida aparecem, de vez em quando (não em todo momento, uma por vez), **onomatopeias de mangá**: palavras curtas em katakana escritas **de cima para baixo**, numa coluna **levemente na diagonal** (com uma leve curva) em que as letras **crescem conforme sobem**, pequenas junto ao pneu e maiores no alto. Elas **saem do próprio pneu traseiro** (a primeira letra fica sobre ele), do lado para onde a traseira escorrega, curvando para fora do carro, e acompanham o carro. A letra é quadrada e grossa, com contorno duplo de mangá, linhas de foco e um leve tremor. Há mais de oitenta palavras, sorteadas por momento: entrada do drift (キキッ, ズザッ…), troca de lado (ドギャ, グオン…), multiplicador subindo (ゴゴゴ, ドドド…), batidas (ガシャ, ドガッ…), passagens raspando (ヒュン…), troca perfeita (ブォン…) e raspadas no guard rail (ギギギ, ガリガリ…).
+Durante a corrida aparecem, de vez em quando (não em todo momento, uma por vez), **onomatopeias de mangá**: palavras curtas em katakana escritas **de cima para baixo**, numa coluna **levemente na diagonal** (com uma leve curva) em que as letras **crescem conforme sobem**, pequenas junto ao pneu e maiores no alto. Elas **saem do próprio pneu traseiro** (a primeira letra fica sobre ele), do lado para onde a traseira escorrega, curvando para fora do carro, e acompanham o carro. A letra é quadrada e grossa, com contorno duplo de mangá e um leve tremor, sem linhas em volta. Há mais de oitenta palavras, sorteadas por momento: entrada do drift (キキッ, ズザッ…), troca de lado (ドギャ, グオン…), multiplicador subindo (ゴゴゴ, ドドド…), batidas (ガシャ, ドガッ…), passagens raspando (ヒュン…), troca perfeita (ブォン…) e raspadas no guard rail (ギギギ, ガリガリ…).
 
 ## Percursos
 
@@ -80,13 +224,137 @@ No **STRADA LIBERA** a pista fica vazia: serve para treinar o traçado e os drif
 
 | Circuito | Extensão | Pista | Cenário |
 | --- | --- | --- | --- |
-| **COSTA ROSSA** · コスタ・ロッサ | 17,5 km, 5 trechos | 4 faixas, 16 m | Costa italiana: mar, ilhas, palmeiras e falésias. À noite. |
-| **TSUKIMI TOUGE** · 月見峠ダウンヒル | 8 km, 4 trechos, 324 m de descida | 2 faixas, 11 m, faixa dupla amarela | Serra japonesa à noite: pinheiros, paredões, refletores, placas de grampo, postes, santuários, máquina de bebidas no cume e o lago na chegada. Sequência de cinco grampos no trecho 2. |
+| **COSTA ROSSA** · コスタ・ロッサ | 17,5 km, 5 trechos | 4 faixas, 16 m | Costa italiana: mar, ilhas, palmeiras e falésias. Ciprestes, vilas mediterrâneas, vilarejos de sobrados coloridos com janelas acesas, muro de pedra seca, barcos ancorados nas baías e mirantes. À noite. |
+| **TSUKIMI TOUGE** · 月見峠ダウンヒル | 8 km, 4 trechos, 324 m de descida | 2 faixas, 11 m, faixa dupla amarela | Serra japonesa à noite, um visual por trecho: concreto projetado e susuki no cume, grade de concreto (crib) nos cortes altos dos grampos, floresta de bétulas brancas com tela contra pedras, muro de pedra baixo e taboas no lago. Espelhos de curva, refletores, postes de neve, holofotes nos grampos, marcas de pneu, placas de velocidade e de animais, santuários com bordos, estacionamento e marco do passo no cume, cedros no alto, samambaias nas bordas, píer com barcos, vila de janelas acesas e uma pequena estação de trem no lago antes da chegada. Sequência de cinco grampos numerados no trecho 2. |
+| **HANAFUBUKI TOUGE** · 花吹雪峠ダウンヒル | 12,9 km, 4 trechos longos (3 a 3,4 km), 616 m de descida | 4 faixas (2 por sentido), 14,4 m, faixa dupla amarela, **muito acidentada** | Descida de montanha entre cerejeiras em flor, à noite, com **pétalas caindo das copas** e espalhadas no asfalto, que **voam com a passagem dos carros**. Cumeeira com cerejeiras e linha de lanternas de papel vermelhas, cinco grampos em ziguezague entre paredões de rocha, o túnel de cerejeiras iluminadas do Yozakura e o vale com o pagode, a vila e o rio. |
+| **SHIOSAI SKYWAY** · 潮騒スカイウェイ | 13 km, 4 trechos longos (3,1 a 3,4 km), **11 laços circulares** | 4 faixas, 14,4 m, **pontes a 25–50 m sobre o mar** | Pontes japonesas altas sobre o mar, à noite (R287). Viadutos sobre pilares, dois vãos pênseis e dois estaiados com torres iluminadas, laços circulares e grampos para drift, duas ilhas atravessadas por túneis e, ao redor, barcos de pesca acesos, ilhotas, as luzes da costa e uma ponte ao longe no horizonte. |
 | **MIDNIGHT MIAMI** · ミッドナイト・マイアミ | 15 km, 5 trechos | 4 faixas, 16 m | Ocean Drive com hotéis art déco e néon, a ponte MacArthur, os arranha-céus de Brickell, a ponte Rickenbacker e Key Biscayne. À noite. |
+| **NEON HIGHWAY** · ネオン・ハイウェイ | 11 km, 5 trechos, **só reta** | 6 faixas, 24 m | Arrancada numa highway de seis faixas na cidade de Akari à noite: arranha-céus acesos, outdoors, passarelas, a ponte estaiada do porto, o elevado de neon e a passagem subterrânea. |
+| **INFINITA UNDERGROUND EXPRESSWAY** · 無限地下高速 | 13,8 km, 4 trechos longos (3,4 a 3,5 km), **um túnel de 13,4 km** | 3 faixas de mão única, 12 m | Via expressa subterrânea sob Akari City, à noite (R305): retas longas sob as luzes de sódio, um S curto e acidentado por trecho, mergulhos sob o rio e o canal, quatro níveis de trânsito. |
 
-Trechos da serra: Tsukimi Summit, Hairpin Alley, Shirakaba Forest e Mizuumi Finish. Trechos de Miami: Ocean Drive, MacArthur Causeway, Brickell Skyline, Rickenbacker Bridge e Key Biscayne. Na descida, a gravidade acelera o carro; freie antes dos grampos e contorne de lado.
+Trechos da serra: Tsukimi Summit, Hairpin Alley, Shirakaba Forest e Mizuumi Finish. A serra não tem trânsito em nenhum percurso, então os cinco percursos são **descidas próprias**, cada uma com seu relógio: **MOONLIGHT PRACTICE** (月夜の練習走行, treino com tempo folgado), **FIRST DESCENT** (はじめての下り, iniciante), **TOUGE ATTACK** (峠アタック, intermediário), **NIGHT DOWNHILL** (夜のダウンヒル, avançado) e **GENKAI DOWNHILL** (限界ダウンヒル, no limite). O tempo inicial cai de 98 s para 69 s e o bônus por checkpoint de 86 s para 58 s. No menu, a linha SENTIDO mostra DESCIDA e o trânsito, ZERO.
 
-Cada circuito tem **dois túneis** (`src/world/tunnels.ts`): na costa, a Galleria San Rocco (trecho 2) e a Galleria del Capo (trecho 4); na serra, o Shirakaba Tunnel e o Kohan Tunnel; em Miami, o Bayfront Tunnel e o Brickell Underpass. A boca tem moldura de concreto e placa com o nome e a extensão; nas estradas de montanha, um morro cobre o túnel. Lá dentro: paredes de azulejo com uma faixa na cor do circuito, abóbada escura, **duas fileiras de luz de sódio a cada 4 m** que passam em sequência sobre o carro, poças de luz laranja na pista e nas paredes, olhos-de-gato âmbar, a luz da lua cortada e **reverberação** no motor e nos efeitos.
+Na serra:
+- **Tsukimi Summit:** paredes de concreto projetado com drenos, susuki na beira, placa de 40 km/h, estacionamento com vagas, máquina de bebidas e o marco de madeira 月見峠 (altitude 1.032 m).
+- **Hairpin Alley:** cortes altos com grade de concreto e musgo, placa azul ヘアピン numerada de 1/5 a 5/5 antes de cada grampo, espelho de curva convexo e holofote em cada curva fechada, e marcas de pneu de quem já desceu de lado.
+- **Shirakaba Forest:** bétulas brancas (com a casca clareada na carga), tela contra queda de pedras sobre a rocha e placas de veado.
+- **Mizuumi Finish:** muro de pedra baixo, bordos de outono, vila na encosta com janelas acesas, uma pequena estação de trem com as placas verdes acesas na beira do lago (depois do túnel Kohan), taboas e capim na margem, e um píer com barcos no lago antes da chegada.
+- **Refinamento (R281):**
+  - cedros altos entre os pinheiros no cume e nos grampos;
+  - samambaias nas bordas e no alto dos cortes dos trechos de baixo;
+  - nada reage à passagem dos carros: as pétalas no ar, as pétalas levantadas do asfalto e as cerejeiras continuam exclusivas da Hanafubuki.
+- **Ao longo da descida:** postes de neve com seta no lado do vale, sarjeta, placas de pedras e santuários com torii, lanternas e bordos.
+
+### Hanafubuki Touge (descida das cerejeiras)
+
+Uma pista nova e completa (R268): uma descida de montanha **do cume ao vale**, 12,9 km em quatro trechos longos (3,0, 3,3, 3,2 e 3,4 km, para encadear drifts, R276) com checkpoint entre eles, em `src/circuits.ts` (traçado e relevo) e `src/world/sakura.ts` (cenário). As curvas seguem o **ritmo** de um mapa de descida de serra dado como referência, mas o traçado, os nomes e os lugares são **originais**: nenhum nome, lugar ou loja de outras obras.
+
+- **Pista larga (R275):** quatro faixas, duas em cada sentido (14,4 m de asfalto), com espaço para **dois carros lado a lado** em qualquer sentido e já pronta para uma versão com trânsito.
+- **Relevo acidentado:** 616 m de descida, rampas de até 14%, 27 lombadas e quedas, 18 cristas cegas e trechos em que a estrada **volta a subir** um pouco. As ondulações curtas do asfalto se somam à inclinação média de cada trecho (suave na cumeeira, forte nos grampos, média no laço, forte na última encosta).
+- **Kasumi Ridge** (霞の尾根): curvas em S pela cumeeira, barrancos com cerejeiras e uma **linha de lanternas de papel vermelhas** desde a largada, com torii e lanternas de pedra no terraço da largada e um santuário na beira; termina num grampo (raio de 54 m) que vira a travessia da encosta.
+- **Tsuzura Switchbacks** (つづら折り): **cinco grampos em ziguezague** (raio de 46 a 50 m) descendo a encosta, entre paredões de rocha escura e irregular com pedras soltas no pé. Em cada grampo há placa de aviso, a placa azul numerada de 1/5 a 5/5, holofote e marcas de pneu de quem desceu de lado. Depois vêm curvas de alta e o **Kasumi Tunnel**.
+- **Yozakura Sweep** (夜桜スイープ): o laço longo, a sequência ondulada e o **grampo duplo**. As cerejeiras se fecham dos dois lados, com as copas sobre a pista, cada uma **iluminada de baixo**, e lanternas nos dois lados. Há pétalas espalhadas por todo o asfalto.
+- **Hanami Valley** (花見谷ゴール): a última encosta, o laço no pé da montanha e o **Sakurazaka Tunnel**. O **pagode** fica num terraço próprio no vale, cercado de lanternas, e há a vila na encosta, o rio com juncos e as luzes da cidade ao longe. Chega-se à GOAL.
+- **Árvores variadas (R273):** seis formatos de cerejeira misturados nas fileiras, **cerejeiras-choronas** (shidarezakura, com fios de flor pendentes quase até o chão) no terraço da largada, dos dois lados de cada santuário, em volta do pagode e de vez em quando na cumeeira e no vale, **bordos japoneses vermelhos** entre as cerejeiras e os pinheiros, e **cedros altos** com os pinheiros nos grampos e no alto da encosta.
+- **Pétalas no ar:** uma nuvem de pétalas em volta da câmera cai devagar com a brisa, balançando e girando (`src/render/petals.ts`). Elas ficam no mundo, então o carro passa por elas e, em velocidade, elas passam rápido. À noite brilham mais onde **o farol pega**. A nuvem fica mais rala onde há poucas cerejeiras (nos grampos, entre os pinheiros). Somem dentro dos túneis e aparecem também no menu (seleção de carro, RIVAL SELECT) quando este circuito está escolhido.
+- **Pétalas caindo das copas (R273):** cada cerejeira perto da câmera solta algumas pétalas por segundo de algum ponto da copa, mais nas rajadas de vento. Elas descem esvoaçando com a brisa e ficam um instante onde caem, no asfalto ou ao pé da árvore (`src/render/petalShed.ts`).
+- **Pétalas no chão que reagem aos carros (R274):** em alguns trechos o asfalto fica coberto de pétalas: o Yozakura inteiro, faixas de 60 a 150 m na cumeeira e no vale, algumas ralas nos grampos e nenhuma nos túneis. Quando um carro passa por cima, ele as **levanta conforme a velocidade**: quanto mais rápido, mais alto, mais longe e mais para os lados elas voam, e mais ainda no drift. Elas seguem o vácuo do carro por um instante, giram, descem esvoaçando e voltam a pousar, prontas para o próximo carro. Vale para o seu carro e para o rival (`src/render/petalCarpet.ts`). Na beira da pista e no acostamento continuam as faixas de pétalas caídas, mais finas nos grampos.
+- **Montanha:** a mesma técnica da Tsukimi (um cone de montanha sob cada ponto da estrada), com **bosques de cerejeira em manchas cor-de-rosa** nas encostas, pinheiros escuros, rocha nua e um lago no vale.
+- **Percursos** (sem trânsito, como na outra serra): **PETAL PRACTICE** (花びらの練習走行), **FIRST BLOSSOM** (はじめての桜), **SAKURA ATTACK** (桜アタック), **YOZAKURA DOWNHILL** (夜桜ダウンヒル) e **HANAFUBUKI LIMIT** (花吹雪リミット). O tempo inicial cai de 143 s para 100 s e o bônus de 131 s para 88 s. Os relógios foram calibrados por uma volta de envelope de velocidade (cerca de 311 s; trechos de 77, 90, 74 e 71 s), com folgas de 1,7× no mais fácil a 1,17× no mais difícil.
+- **Assets baixados** (R269/R273): quatro variações da “Twisted Tree” e duas da “Tree” de Quaternius (CC0), convertidas em cerejeiras; o “Willow” (CC0), refeito como cerejeira-chorona (miolo rosa e fios de flor desenhados para o jogo); dois dos “Maple Trees” (CC0), em bordos vermelhos; o “Pine” (CC0), como cedro; a lanterna de papel “red lantern” de Sophie Kim e o “Pagoda” de Poly by Google (CC BY 3.0). A conversão está em [docs/credits.md](docs/credits.md). Cerejeiras inclinadas ficam presas pelo **tronco** (`modelAnchors` do tema), não pelo meio da copa.
+
+### Shiosai Skyway (pontes sobre o mar)
+
+Pista nova gerada pelo gerador de traçados (R287), com o estilo novo **bridge**: `npm run track -- --style=bridge --seed=10 --name=shiosai`. O traçado está em `src/circuits.ts` (peças, relevo e relógios exatamente como o gerador escreveu) e o cenário em `src/world/shiosai.ts`. Os nomes e lugares são **originais**.
+
+- **Tamanho:** 13 km em quatro trechos longos, com checkpoint entre eles: Shiokaze Viaduct (潮風高架橋, 3,3 km), Kamome Loops (かもめループ, 3,1 km), Tsukinami Ohashi (月波大橋, 3,2 km) e Isaribi Bay (漁火湾, 3,4 km). É mais ou menos o tamanho da Hanafubuki (12,9 km).
+- **Feita para drift:**
+  - **onze laços circulares**: a pista abre para o outro lado e então contorna um círculo de raio constante (57 a 65 m) por 200 a 230 graus, antes de voltar. É como uma rotatória que obriga a segurar o drift do começo ao fim;
+  - seis grampos e curvas em S fechadas entre eles. Mais de um terço da pista é curva com raio menor que 120 m;
+  - nos laços, a faixa de LED da lateral da ponte fica verde-água, e antes de cada laço há uma placa amarela ループ LOOP e uma de 40 km/h.
+- **Pontes altas:**
+  - o tabuleiro fica a cerca de 30 m do mar, sobre pilares de coluna única a cada 40 m, com mureta de concreto, corrimão e guard-rail. Assim o mar fica sempre à vista;
+  - quatro **grandes vãos**: o SHIOSAI OHASHI (潮騒大橋, pênsil, torres de 62 m), o KAMOME OHASHI (かもめ大橋, estaiado), o TSUKINAMI OHASHI (月波大橋, pênsil, 68 m) e o ISARIBI OHASHI (漁火大橋, estaiado);
+  - nos vãos, a pista sobe até 50 m. As torres ficam acesas, com cabos iluminados, luzes peroladas e luzes vermelhas de aviação piscando. Cada ponte tem a placa com o nome antes de entrar;
+  - há três pórticos verdes de sinalização de via expressa;
+  - a pista desce para as **duas ilhas**, Hotaru-jima e Uomi, atravessadas pelo HOTARU-JIMA TUNNEL (蛍島トンネル) e pelo UOMI TUNNEL (魚見トンネル). Nas ilhas há pinheiros, rochas, uma vila de pescadores de janelas acesas com píer e barcos, um torii na água rasa e um farol com dois fachos girando.
+- **A vista:**
+  - luzes de navegação verdes piscando no meio de cada laço;
+  - barcos de pesca com lâmpadas fortes (isaribi) e o brilho delas na água;
+  - ilhotas de pedra e a costa à direita, com montanhas escuras, as luzes das cidades e um porto;
+  - uma ponte pênsil iluminada no horizonte, ao norte.
+- **Sem trânsito e sem pétalas:** os cinco percursos são **SEA BREEZE PRACTICE** (潮風の練習走行), **FIRST CROSSING** (はじめての渡橋), **LOOP ATTACK** (ループアタック), **MIDNIGHT SPANS** (真夜中の大橋) e **GENKAI SKYWAY** (限界スカイウェイ). O tempo inicial cai de 177 s para 124 s e o bônus de 158 s para 106 s. São os relógios sugeridos pelo gerador, com as margens da Hanafubuki. Pétalas e cerejeiras continuam exclusivas da Hanafubuki.
+- **Rivais:** no OUTRUN e no POINT-TO-POINT os rivais entram de lado nos laços. Numa volta completa da IA, os dois rivais de teste levaram 327 s e passaram 64% do tempo em drift, sem bater na mureta.
+
+Trechos de Miami: Ocean Drive, MacArthur Causeway, Brickell Skyline, Rickenbacker Bridge e Key Biscayne. Na descida, a gravidade acelera o carro; freie antes dos grampos e contorne de lado.
+
+Cada circuito tem **dois túneis** (`src/world/tunnels.ts`), menos a Infinita Underground, que é **um túnel só** do começo ao fim: na costa, a Galleria San Rocco (trecho 2) e a Galleria del Capo (trecho 4); na serra, o Shirakaba Tunnel e o Kohan Tunnel; na descida das cerejeiras, o Kasumi Tunnel e o Sakurazaka Tunnel; na Shiosai, os túneis das ilhas Hotaru-jima e Uomi; em Miami, o Bayfront Tunnel e o Brickell Underpass; na Neon Highway, o Canyon Cover (entre as torres de vidro) e o Akari Underpass; na Infinita Underground, o INFINITA TUNNEL (無限トンネル, 13,4 km, desenhado pelo tema `src/world/underground.ts`).
+
+**Nada de árvore ou objeto na pista:** o cenário é posicionado com a distância exata até o eixo de toda a estrada (`src/world/clearance.ts`). Na serra, os pinheiros respeitam a largura da pista mais a copa e uma folga, e nenhum fica sobre outro trecho da estrada (nas curvas fechadas e nos grampos) nem perto das bocas e do interior dos túneis; em todos os circuitos, os modelos de cenário cuja base alcançaria o asfalto de qualquer trecho são descartados. Era o caso do trecho da Shirakaba Forest perto do Shirakaba Tunnel, onde uma árvore ficava no caminho e escondia a entrada.
+
+### Neon Highway (arrancada)
+
+Um circuito **puramente em linha reta**, focado em aceleração e câmbio: 11 km em 5 trechos (Akari Gate, Glass Canyon, Harbor Span, Neon Elevated e Final Mile), sem uma curva. A largada é na praça de pedágio (a cobertura AKARI GATE), e a pista corre entre torres com janelas acesas, faixas de LED e outdoors inventados (AKARI MOTORS, NIGHT LINE FM, TURBO SODA, NEON CUP), sob passarelas iluminadas e pórticos de placas verdes, sobe a ponte estaiada do porto (pilares em H iluminados, cabos e o mar escuro com as luzes da cidade), segue no elevado entre paredes de neon e letreiros, mergulha no Akari Underpass e termina na reta final com torres de luz até a chegada. Os desafios são de velocidade e câmbio (velocidade máxima, troca perfeita, corrida limpa, ultrapassagens e near miss), sem desafios de drift.
+
+Os cinco percursos são variações do trânsito:
+
+| | Percurso | Trânsito | Sentido | Tempo inicial · por checkpoint |
+| --- | --- | --- | --- | --- |
+| F | OPEN ROAD | **Zero** | — | 60 s · +42 s |
+| A | LATE NIGHT | Pouco | Mão única | 50 s · +36 s |
+| B | WRONG WAY | Pouco | **Contramão**: todos os carros vêm de frente | 52 s · +37 s |
+| C | RUSH HOUR | Muito | Mão única | 54 s · +38 s |
+| D | WRONG WAY RUSH | Muito | **Contramão**: todos os carros vêm de frente | 56 s · +39 s |
+
+**Luz da cidade:** a Neon Highway é mais iluminada que os outros circuitos à noite. A luz de milhares de janelas e letreiros enche a cena, não só as poças sob os postes:
+- um preenchimento de luz urbana lilás no céu e no chão (hemisfério);
+- fachadas mais claras e uma névoa de cidade mais acesa;
+- **reflexos coloridos dos prédios e letreiros no asfalto**, nas bordas da pista e mais fracos nas faixas do meio, na cor dos neons de cada trecho (branco-azulado e âmbar das janelas no Glass Canyon);
+- poças dos postes mais fortes.
+
+As **janelas, letreiros, outdoors e faixas de LED** brilham sem estourar: as janelas variam de intensidade (algumas mais fortes, outras mais fracas) e os neons ficaram abaixo do ponto em que o bloom os transformava em manchas brancas. Os ajustes ficam em `HIGHWAY_LIGHT` (`src/world/highway.ts`), e a luz da cidade é aplicada pelo `cityLight` do tema; os outros circuitos não mudaram.
+
+Em **Midnight Miami**, as janelas dos prédios de Brickell e dos hotéis art déco receberam o mesmo cuidado: brilham abaixo do limiar do bloom, cada uma com sua intensidade, e os letreiros de néon ficaram um pouco mais suaves. Antes, a parede de janelas de Brickell estourava em branco e chegava a apagar o painel de missão. Os valores ficam em `MIAMI_LIGHT` (`src/world/miami.ts`).
+
+Na contramão, as seis faixas vêm na sua direção (sem faixa amarela no meio), passar raspando vale HEAD-ON DODGE e a skill WRONG WAY conta o tempo todo acima de 150 km/h; o desafio de ultrapassagem não aparece. A boca tem moldura de concreto e placa com o nome e a extensão; nas estradas de montanha, um morro cobre o túnel. Lá dentro: paredes de azulejo com uma faixa na cor do circuito, abóbada escura, **duas fileiras de luz de sódio a cada 4 m** que passam em sequência sobre o carro, poças de luz laranja na pista e nas paredes, olhos-de-gato âmbar, a luz da lua cortada e **reverberação** no motor e nos efeitos.
+
+### Infinita Underground Expressway (túnel sem fim)
+
+Pista nova (R305), gerada com o estilo novo **underground** do gerador de traçados: `npm run track -- --style=underground --seed=2 --name=underground`. O traçado e os percursos estão em `src/circuits.ts` e o cenário em `src/world/underground.ts`, todo desenhado em código (nenhum asset baixado). O foco é um **túnel que não acaba** e a sensação de velocidade, no clima de uma foto de túnel rodoviário de luz de sódio dada como referência. Os nomes e lugares são **originais**.
+
+- **Tamanho:** 13,8 km em quatro trechos longos, com checkpoint entre eles: Sodium Portal (ナトリウム坑口, 3,5 km), Kawazoko Dive (川底ダイブ, 3,4 km), Unga Crossing (運河横断, 3,5 km) e Last Light (出口の光, 3,4 km). Três faixas de 3,6 m, todas no mesmo sentido.
+- **Um túnel só:** o INFINITA TUNNEL vai de 200 m depois da largada até 180 m antes da chegada (13,42 km). A largada e a chegada ficam em **trincheiras abertas** entre muros de arrimo, com postes e as torres de Akari City por cima da borda, e a boca do túnel tem testa de concreto com a placa do nome e da extensão.
+- **Retas longas, poucas curvas:**
+  - cinco retas de 1,27 a 2,87 km no talo, e mais de 75% da pista quase reta;
+  - em cada trecho, **um S curto e acidentado** (raios de 172 a 239 m, cerca de meio quilômetro) que afunda, dá um tranco para cima e afunda de novo, 2 a 2,5 m cada vez;
+  - no meio do trecho 2 a pista **mergulha sob o rio** (9 m, no km 5,4) e no meio do trecho 3 **sob o canal** (8 m, no km 8,6). No ponto mais fundo, fica 23 m abaixo da rua, e a ficha do circuito mostra PROFUNDIDADE · ATÉ 23 M SOB A RUA.
+- **Dentro do túnel:**
+  - **as paredes:** painéis creme em faixas horizontais sobre um rodapé escuro, uma faixa luminosa ao longo de cada parede e uma passarela elevada atrás do meio-fio;
+  - **o teto:** escuro, com cantos chanfrados e **duas fileiras de luminárias de sódio a cada 3 m**, que viram linhas em velocidade; há poças de luz na pista e reflexo nas paredes;
+  - **os equipamentos:** pares de jato-ventiladores no teto a cada 200 m, saídas de emergência verdes a cada 150 m, nichos SOS vermelhos a cada 100 m e olhos-de-gato âmbar a cada 8 m.
+- **A luz de cada trecho:**
+  - **Sodium Portal:** o laranja clássico do sódio;
+  - **Kawazoko Dive:** um laranja mais fundo e painéis mais escuros, no túnel antigo sob o rio;
+  - **Unga Crossing:** luz branco-âmbar e painéis claros, no túnel novo sob o canal;
+  - **Last Light:** sódio com a faixa vermelha, rumo à saída.
+- **A névoa do túnel:** tem a cor de cada trecho, começa a 30 m e fecha tudo a 560 m. A luz do céu fica âmbar, e o túnel desenha só até onde a névoa deixa ver.
+- **Velocidade:** dentro do túnel o blur radial ganha 30% (`TUNNEL_RUSH`) e as speed lines, 25% (`tunnelRush` do circuito). Isso se soma às luzes e paredes passando a 8,6 m do eixo.
+- **Sem guard-rail:** o meio-fio da passarela é a parede que o carro raspa (7,6 m, a mesma da física), e a batida na lateral aparece como NA PAREDE. Os portões dos checkpoints ficam **pendurados no teto**, com a placa a 3,6 m do chão.
+- **Céu próprio:** visto das trincheiras, o brilho âmbar da cidade sob nuvens baixas e uma lua baixa (`src/render/skies.ts`), um pouco diferente em cada trecho.
+
+Os quatro percursos são os **níveis de trânsito**. Não há quinto percurso: uma escolha D salva vira C.
+
+| | Percurso | Trânsito | Tempo inicial · por checkpoint |
+| --- | --- | --- | --- |
+| F | EMPTY TUBE (無人のチューブ) | **Zero** | 94 s · +80 s |
+| A | LAST TRAIN GONE (終電のあと) | Pouco (10 carros), mão única | 80 s · +70 s |
+| B | NIGHT FREIGHT (夜間物流) | Intermediário (20), mão única | 82 s · +71 s |
+| C | GRIDLOCK RUSH (渋滞ラッシュ) | Muito (34), as três faixas cheias | 84 s · +72 s |
+
+Os relógios foram conferidos com uma volta inteira da IA no Node (`development/tracks/clock.ts`):
+- **Sem trânsito:** 204,5 s (58, 50, 48,5 e 48 s por trecho), sem bater na parede.
+- **Com o trânsito de cada percurso:** 275, 314 e 313 s.
+- **Os relógios dão:** 1,63, 1,42, 1,44 e 1,47 vezes a volta vazia. Na Neon Highway, com seis faixas, a mesma conta dá 1,49 a 1,34.
 
 ### Costa Rossa
 
@@ -98,17 +366,501 @@ Cada circuito tem **dois túneis** (`src/world/tunnels.ts`): na costa, a Galleri
 | 4 · Scogliera del Vento | 10,5–14 km | Estrada nas falésias, curvas mais fechadas |
 | 5 · Capo Rosso | 14–17,5 km | Curvas longas e rápidas até a chegada no cabo |
 
+**Cenário refinado (R281)**, só com modelos que já tinham sido baixados (créditos em [docs/credits.md](docs/credits.md)). O traçado, as faixas, os relógios, o trânsito e a dirigibilidade não mudaram.
+- **Árvores:** ciprestes italianos em fila na beira, em pares nas vilas e em grupos nas colinas; palmeiras-rainha na orla.
+- **Construções:** vilas mediterrâneas de telhado de terracota pelas colinas. Vilarejos (*borghi*) de sobrados coloridos sobem a encosta em terraços, de frente para a estrada. A cidade do Capo Rosso tem casas dos dois lados e uma fileira junto ao mar. À noite, a maioria das janelas acende.
+- **Beira da estrada:** muro de pedra seca com falhas, arbustos e buganvílias no lado da terra, agaves na areia do lado do mar, e marcos de quilômetro brancos com topo vermelho.
+- **Mar:** barcos de pesca ancorados em três baías, visíveis da estrada. Dois mirantes têm recuo asfaltado e uma fileira de barreiras de concreto na beira da falésia, e as falésias têm pedras pequenas que não tapam a vista.
+- **Nada reativo:** nada reage à passagem dos carros. As pétalas e as cerejeiras são só da Hanafubuki.
+
 **Todas as fases são noturnas** (lua, postes e faróis); não há escolha de horário. Cada desafio concluído vale **4 segundos** e pontos. Bater no trânsito desconta **2 segundos**, e no guard rail, **1 segundo**. Uma batida no guard rail solta, no estilo de *Burnout*, uma chuva de faíscas ao longo do trilho, pedaços da carroceria (na cor do carro), do plástico e do vidro quicando na pista, poeira, um clarão em estrela e um pulso de luz que ilumina o trilho e o carro, com tremor de câmera, um clarão na tela do lado da batida e, nas batidas fortes, um instante em câmera lenta. Raspar no trilho mantém um jato de faíscas e uma luz piscando no ponto de contato.
 
 **Som do guard rail:** cada batida faz o trilho de aço ressoar (parciais metálicos inarmônicos, mais fortes quanto mais forte a batida), com um estalo e um baque grave, do lado do trilho atingido. Raspando, o rangido metálico vem do lado do trilho, junto com o chiado das faíscas e uma pancada a cada poste (de 5 em 5 m), cada vez mais rápida com a velocidade; um toque leve já soa como uma batidinha no aço.
 
 ### Velocidade, luz e som
 
-- **Rastro das lanternas** (*tail light trails*): acima de cerca de 225 km/h, com o acelerador no fundo, as lanternas traseiras deixam rastros vermelhos curtos, cheios a 320 km/h. O rastro segue a trajetória (curva junto no drift), tem comprimento limitado e some ao frear ou bater (`src/render/lightTrails.ts`).
+- **Rastro das lanternas** (*tail light trails*, no espírito do NFS Most Wanted): as lanternas traseiras deixam riscos de luz vermelha **nas acelerações** (acelerador fundo e o carro ganhando velocidade, a partir de uns 60 km/h) e em velocidade muito alta (de 210 a 300 km/h). O visual é o de uma **foto de longa exposição**: em vez de faixas chapadas, cada lanterna deixa um risco fino com um núcleo quente vermelho-alaranjado e um halo suave, os dois com perfil gaussiano (claros no centro, sem borda), que afinam e se apagam aos poucos até a ponta, com bloom. O comprimento acompanha a velocidade (o caminho da lanterna em cerca de 0,11 s, até 5 m); com o **nitro** (a troca perfeita ou a largada perfeita) o risco fica mais longo (até 10 m) e mais forte. **No drift o rastro continua**, com cerca de 45% da intensidade, desenhando o arco da traseira (antes ele sumia, porque o drift não acelera). Segue o caminho real da lanterna, some suave ao tirar o pé, frear ou bater, e esmaece perto da lente para não cobrir a tela (`src/render/lightTrails.ts`).
+- **Faróis de cada carro:** cada um dos 49 carros tem a posição dos seus faróis medida no próprio modelo (altura, largura e avanço), então o brilho nasce na lente e não flutua na frente do carro nem afunda na carroceria. Nos escamoteáveis vale o farol que o modelo mostra (o AE86 e o 180SX com os faróis levantados). À noite, os faróis acesos mostram **fachos de luz** saindo das lentes e uma **mancha de luz no asfalto** à frente, que acompanham a direção e a inclinação do carro; o rival tem os mesmos fachos (`src/carLights.ts`, `src/render/headBeams.ts`).
+- **Sirenes das viaturas:** as sete viaturas acendem a barra de luz do teto, medida em cada modelo, em **vermelho e azul alternando**: giroflex girando nas barras dos anos 80 e sequência de flashes com estrobos brancos nas barras de cúpulas dos anos 90 e 2010. A Phoenix, que não tem barra, pisca os faróis de coluna. À noite cada luz ganha um halo, e o asfalto em volta do carro fica tingido da cor do momento. São só sprites, sem luzes novas, então não pesam (`CAR_SIRENS` em `src/carLights.ts`, `src/render/sirenLights.ts`).
 - **Optical flow:** zebras e faixas curtas, refletores olho-de-gato a cada 10 m nos postes do guard rail (âmbar à esquerda, branco à direita, acesos à noite), postes de luz e as luzes dos túneis passando rente ao carro.
 - **Tranco na troca de marcha** (*gear shift kick*), como nos Need for Speed mais arcade: a câmera dá um pequeno tranco a cada troca, para trás e para cima ao subir a marcha (maior na troca perfeita), para a frente ao reduzir, e assenta em menos de meio segundo.
 - **Fisheye dinâmico:** distorção em barril que começa a 120 km/h e cresce até 340 km/h, sutil no centro e mais forte nos cantos (mais suave na câmera de para-choque).
+- **Linhas de velocidade no estilo anime:** agulhas brancas longas e finas entram pelas bordas da tela e afinam em direção ao ponto de fuga. Começam a 90 km/h e ficam cheias a 300 km/h; são mais densas nas laterais e no céu, raras sobre a pista, e deixam o centro e o carro livres. Muitas vêm em feixes de duas ou três, cintilam saindo para as bordas e aumentam no drift e um pouco no duas rodas (`src/render/speedLines.ts`).
+- **Inclinação da câmera nas curvas** (*camera roll*): a câmera inclina alguns graus para dentro da curva, pela aceleração lateral e um pouco pelo volante; o HUD não inclina. A opção **INCLINAÇÃO NAS CURVAS** (Desligada, Leve, Forte) fica no grupo **CAMERA** das OPTIONS, no menu principal e na pausa.
+- **Câmeras** (C ou Y): a **WANGAN** é a câmera padrão (saves antigos passam para ela uma vez). OUTRUN, **WANGAN** (a câmera principal das máquinas de rodovia: atrás e um pouco acima do carro, que fica centrado e inteiro no terço de baixo, FOV estreito de 52° a 64°, rígida, quase sem rolagem, com o horizonte alto e a pista à frente bem visível), MODELLISTA, ALTA, **CHASE W** (mais alta e afastada, pista aberta e carro pequeno), **CHASE FOV Y** (baixa e próxima, FOV de 74° a 96° com a velocidade, carro grande no terço inferior) e CAPÔ.
 - **Efeitos sonoros:** vento proporcional à velocidade (gravação mais um sopro sintetizado com rajadas), **Doppler** ao passar pelos carros do trânsito (o ronco e o rolar dos pneus deles descem de tom na passagem), **assobio progressivo do turbo** (enche com atraso e esvazia ao aliviar), **turbo flutter** (o "tu-tu-tu" da descarga de pressão ao soltar o acelerador com pressão alta), **whine da transmissão** em giro alto, **reverberação nos túneis**, **grave** acima de cerca de 270 km/h e **whoosh** com chiado de ar no impulso da troca perfeita.
+- **Música eurobeat:** durante a corrida toca uma rádio de eurobeat com quatro músicas originais, uma de cada estilo do gerador (R289):
+
+  | Música | Estilo | BPM | Tom |
+  | --- | --- | --- | --- |
+  | **MIDNIGHT DRAGON** (ミッドナイト・ドラゴン) | anos 90 | 151 | Eb menor |
+  | **BLAZING CORNER** (ブレイジング・コーナー) | anos 2000 | 158 | D menor |
+  | **ROLLING VOLTAGE** (ローリング・ボルテージ) | hyper | 164 | E menor |
+  | **TWILIGHT CITY** (トワイライト・シティ) | tom maior | 154 | A maior |
+
+  - **Origem:** compostas e sintetizadas pelo próprio projeto, sem samples, sem letras e sem músicas de terceiros. As faixas já vêm **prontas em arquivo**: nada é gerado durante o jogo.
+  - **Forma:** cada uma tem cerca de 3 minutos, com intro, riff, A-melo, B-melo, refrão, segunda volta, ponte e o último refrão um tom acima. Uma voz sintetizada canta a melodia em vogais.
+  - **Rádio:**
+    - a música toca inteira e passa para a próxima no compasso;
+    - cada corrida começa na música seguinte, e a pausa retoma do mesmo ponto;
+    - ao começar uma música aparece **NOW PLAYING** com o nome e o katakana. Se ela começou embaixo da tela NOW LOADING, o aviso aparece quando a tela sai;
+    - a música chega **em streaming** (R294), como as trilhas que Burnout 3 e Need for Speed liam do disco. Cada música está também em blocos de 12 s que se sobrepõem 0,5 s de cada lado (`dist/assets/audio/music/chunks/`). A rádio mantém decodificados só o bloco que toca e os dois seguintes, entrega cada um ao relógio de áudio na amostra certa e funde dois blocos em 0,1 s no meio da sobreposição, onde os dois têm a mesma música. Perto do fim, ela busca também os blocos do loop ou da próxima música. Assim, a rádio ocupa de 14 a 21 MB, contra 61–66 MB de uma música inteira decodificada (e o dobro nos últimos 45 s, quando a próxima já era carregada).
+  - **Volume:** a rádio vem ligada (RÁDIO EUROBEAT nas Opções) e usa o volume de **MÚSICA** (nas Opções e em PAUSA → SONS). Por padrão a música fica **um pouco acima dos carros** (cerca de 1 dB acima do motor e dos pneus somados, medido numa corrida em alta), sem deixar o jogo mais alto no total; antes ela ficava uns 8 dB abaixo e quase sumia. As músicas novas saem no mesmo loudness das anteriores (−11,3 LUFS no MP3). Quem já tinha mexido nos volumes mantém a proporção da escolha (`migrateVolumes` em `src/audio/mixer.ts`).
+  - **Histórico:** até o R289 a rádio tocava NEON APEX, COUNTER STEER, COASTLINE RUSH e MIDNIGHT REDLINE, que continuam reproduzíveis com `npm run music -- --legacy --out=<pasta>`.
+  - **Onde fica:** a ferramenta e a documentação própria estão em [`development/audio-studio/eurobeat/`](development/audio-studio/eurobeat/README.md), no estúdio de áudio (R291). `npm run music` renderiza as músicas de `development/audio-studio/eurobeat/playlist.ts` em `dist/assets/audio/music/*.mp3`, com o manifesto `eurobeat.json` (duração, ponto de loop e quantas vezes cada uma toca); `src/audio/music.ts` baixa e toca esses arquivos. O MP3 tem cabeçalho gapless, então o loop cai exato no compasso.
+- **Música dos menus (R347):** do título ao setup toca **RISING DREAM AGAIN** (ライジング・ドリーム・アゲイン), um eurobeat novo, original, do gerador do projeto, num estilo próprio, **`select`**: o clima animado de uma tela de seleção de personagens dos jogos de luta de fliperama, como eurobeat. A referência pedida, a tela de seleção de Marvel vs. Capcom 2, é só o clima: nenhuma melodia, letra, título ou som dela.
+  - **A música:** 156 BPM, dó maior (o último refrão sobe um semitom), riff de metais, **baixo funk** em semicolcheias, **acordes com sétima**, **piano de jazz-funk** marcando contratempos do riff ao refrão (na rádio, o piano só aparece nas estrofes), orchestra hits, sinos, pandeiro e um breakdown na ponte. Tem 3:11, com o loop no riff. O refrão tem 10 notas diferentes e 18% de notas repetidas. Saiu em −11,4 LUFS no MP3, o nível das músicas da rádio.
+  - **Como toca:** um segundo rádio, só dela, faz o streaming dos blocos de 12 s, como a rádio da corrida, no barramento de música (SOM e o volume de MÚSICA valem; a chave RÁDIO EUROBEAT é só da corrida). Começa no primeiro toque do título, quando o navegador libera o áudio, segue pelos menus sem recomeçar e, fora dos menus, é desligada: a corrida não guarda os blocos dela. O LET'S RACE a corta (R348), e de volta aos menus ela recomeça do começo.
+  - **Onde fica:** `MENU_SONG` em `development/audio-studio/eurobeat/playlist.ts`; `npm run music -- --menu` renderiza a música em `dist/assets/audio/music/rising-dream-again.mp3`, com os blocos e o manifesto próprio `menu.json`, e o WAV master em `source-assets/audio/music/`. O jogo toca com `src/audio/menuMusic.ts`. As quatro músicas da rádio continuam iguais byte a byte.
+- **Gerador de eurobeat (R288):** a mesma ferramenta gera quantas músicas novas se pedir, no estilo dos Super Eurobeat de Initial D, cada uma a partir de uma seed (`npm run music -- --generate=12`). Cada música sai com:
+  - **nome original** em inglês e em katakana, conferido contra uma lista de títulos conhecidos de Initial D e Super Eurobeat, sem marcas de carro nem lugares do anime;
+  - **estilo, BPM e tom próprios**:
+
+    | Estilo | BPM | Som |
+    | --- | --- | --- |
+    | `classic` | 146–154 | anos 90: metais e pulso no riff, harpa, orchestra hit, piano house |
+    | `millennium` | 154–160 | a era de Initial D, metade das músicas: supersaw, arpejos densos, VI–VII–i |
+    | `hyper` | 160–168 | baixo galopando, melodias em semicolcheias |
+    | `uplift` | 152–160 | tom maior (J-Euro), royal road IV–V–iii–vi no refrão |
+
+    Num lote, cerca de 84% das músicas ficam entre 150 e 165 BPM, com pico em 154–160 BPM.
+  - **forma completa**, com cerca de 3 minutos: intro com o riff abrindo o filtro, riff, A-melo, B-melo subindo com virada de caixa e parada, refrão de 16 compassos, riff, segunda volta, ponte (breakdown ou solo de sintetizador "guitarra"), **último refrão um ou dois semitons acima** e outro. O loop volta ao primeiro compasso do riff, e o fim tem virada e prato invertido para a volta soar como uma seção nova.
+  - **arranjo do gênero:**
+    - bumbo em todos os tempos, palmas no 2 e no 4, chimbal aberto no contratempo, caixa em rulo de fusas antes do refrão, viradas de tom, pandeiro, crash, orchestra hit e prato invertido;
+    - baixo em oitavas (também empurrado, galopando ou no contratempo);
+    - stabs e pads de supersaw, cordas, piano house, harpa (Karplus-Strong), sinos FM e arpejo;
+    - riff de semicolcheias em grupos 3-3-2;
+    - metais respondendo nas respirações do refrão.
+  - **voz sintetizada** por formantes cantando a melodia em vogais (a, o, e, i, u), com portamento, vibrato e voz dobrada. Não há letra nem sample; as notas fortes caem sempre em notas do acorde.
+  - **mixagem e master:** sidechain do bumbo, eco ping-pong de colcheia pontuada, reverb (Freeverb), compressor, ganho até **−11 LUFS** no WAV (medido pelo próprio gerador segundo a BS.1770 e conferido com o `ebur128` do ffmpeg) e limitador em −1 dBFS que também vigia os picos entre amostras. O MP3 perde cerca de 0,3 LU e fica em −11,3 LUFS, o nível das músicas anteriores.
+
+  O lote sai em `development/output/music/batch-<seed>/`: WAV e MP3 de cada música, um MP3 de 30 s do primeiro refrão e o catálogo (`catalog.md`/`catalog.json`) com título, estilo, BPM, tom, duração, loop e seed. Para trocar as músicas do jogo, copie as linhas escolhidas do catálogo para `development/audio-studio/eurobeat/playlist.ts` e rode `npm run music` (R289). Tudo está explicado em [`development/audio-studio/eurobeat/README.md`](development/audio-studio/eurobeat/README.md).
+- **Gerador de jazz neo noir (R290):** um segundo gerador, separado do eurobeat, em [`development/audio-studio/noir-jazz/`](development/audio-studio/noir-jazz/README.md). Faz músicas calmas de jazz de madrugada para outros menus, **no futuro**: por enquanto nada entra no jogo, e tudo sai em `development/output/noir-jazz/`. Cada música nasce de uma seed (`npm run noir -- --generate=8`; sem opções, `npm run noir` faz a vitrine com uma de cada clima) e sai com:
+  - **um de quatro climas:**
+
+    | Clima | BPM | Som |
+    | --- | --- | --- |
+    | `smoke` | 50–62 | doom jazz: sax tenor sobre Rhodes, baixo longo, vassourinha arrastada |
+    | `rain` | 62–76 | balada noir com swing: trompete com surdina, piano, baixo em dois, cordas, chuva e trovão |
+    | `neon` | 68–86 | neo noir sintético: pad anos 80, sax ou sintetizador com eco de fita, bateria eletrônica macia em meio tempo |
+    | `velvet` | 78–92 | lounge da madrugada: vibrafone, piano, walking bass, ride em swing e estalos de dedo |
+  - **harmonia noir:**
+    - sempre em tom menor, com m9, m11, o acorde menor com sétima maior, m6/9, meio-diminuto, dominantes alterados e maj7♯11;
+    - progressões como o clichê de linha, o ii–V–i menor, o balanço frígio e a descida andaluza;
+    - voicings sem fundamental, com as vozes se movendo pouco;
+  - **forma AABA** de standard: intro, tema três vezes com ponte, solo de 16 compassos, tema e tag. O tema é o mesmo em todo A, e as notas fortes e longas caem em notas do acorde;
+  - **instrumentos todos sintetizados:**
+    - sax tenor com ar;
+    - trompete com surdina Harmon;
+    - vibrafone com motor;
+    - Rhodes FM e piano aditivo;
+    - contrabaixo pizzicato ou com arco, ou baixo sintético;
+    - vassourinhas, ride e estalos;
+    - pad e cordas;
+  - **cidade ao fundo:** chuva, chiado de vinil, trânsito e, às vezes, uma sirene distante, um trovão ou um carro no asfalto molhado;
+  - **master de fita:** saturação, wow e flutter, sala longa e escura, **−16 LUFS** (bem abaixo dos −11 do eurobeat) e loop sem emenda no primeiro tema;
+  - **título noir original** em inglês e katakana, conferido contra uma lista de standards de jazz e de temas e filmes noir.
+
+### Céus noturnos (R283)
+
+Todo circuito continua à noite, mas cada um tem **seu próprio céu**, e ele muda de um trecho para o outro (a troca é gradual, em 700 m em volta da divisa do trecho). O céu tem degradê de horizonte, meio e zênite; brilho baixo no horizonte; poluição luminosa nas cidades; duas camadas de estrelas, mais densas ao longo da Via Láctea; a Via Láctea; a Lua com textura, halo, coroa e névoa; nuvens que andam com o vento, iluminadas pela Lua e, nas cidades, por baixo; névoa no horizonte; e relâmpagos distantes em Miami. A Lua e o brilho da Via Láctea vêm das texturas do Solar System Scope (CC BY 4.0, créditos em [docs/credits.md](docs/credits.md)); o resto é desenhado pelo shader do céu.
+
+| Circuito | Caráter | Por trecho |
+| --- | --- | --- |
+| **COSTA ROSSA** | Noite limpa do Mediterrâneo: Lua prateada sobre o mar (com o reflexo nas ondas), o brilho magenta de sempre no horizonte, Via Láctea suave e nuvens esparsas. | Passo del Sole: mais estrelas e horizonte mais escuro. Costa Dorata: brilho e nuvens dourados. Scogliera del Vento: mais nuvens, passando rápido. Capo Rosso: a cidade do cabo avermelha a névoa. |
+| **TSUKIMI TOUGE** | Passo de ver a lua (tsukimi): Lua cheia grande e dourada, ar limpo de montanha, muitas estrelas e a Via Láctea mais forte do jogo. | Tsukimi Summit: o céu mais limpo. Shirakaba Forest: névoa de vale no horizonte. Mizuumi Finish: o brilho fraco da vila do lago e um halo maior na Lua. |
+| **HANAFUBUKI TOUGE** | Noite de primavera enevoada (oborozuki): Lua velada com coroa rosada, névoa lilás no horizonte e poucas estrelas. | Kasumi Ridge: a névoa mais grossa. Tsuzura Switchbacks: no alto, a névoa afina. Yozakura Sweep: as lanternas aquecem a névoa e as nuvens por baixo. Hanami Valley: a coroa mais larga. |
+| **SHIOSAI SKYWAY** | Noite de vento do mar sobre as pontes: céu azul fundo e limpo, brilho verde-água no horizonte, Lua prateada baixa quase sempre à frente e nuvens rápidas. | Shiokaze Viaduct: o trecho mais limpo. Kamome Loops: o vento aperta e as nuvens correm sobre os laços. Tsukinami Ohashi: a Lua mais clara, com halo largo sobre a água. Isaribi Bay: as lâmpadas dos barcos de pesca acendem a névoa de verde-claro por baixo. |
+| **MIDNIGHT MIAMI** | Noite úmida de cidade: céu claro de poluição luminosa rosa e laranja, nuvens baixas acesas por baixo e relâmpagos de calor bem ao longe, sem Via Láctea. | Brickell: o céu mais claro, quase sem estrelas. Rickenbacker: o mar aberto e mais relâmpagos. Key Biscayne: o céu mais escuro da cidade, com um traço da Via Láctea. |
+| **NEON HIGHWAY** | Megacidade sob névoa: teto de nuvens acesas de laranja e magenta, quase sem estrelas e a Lua velada pela fumaça. | Glass Canyon: o teto mais baixo e claro. Harbor Span: a brisa do porto abre o céu, com um tom ciano. Neon Elevated: magenta sob as nuvens. Final Mile: as nuvens se abrem. |
+
+A Lua fica entre 10° e 17° acima do horizonte, abaixo da faixa do topo do HUD, numa direção em que aparece com frequência à frente na estrada. O brilho do disco fica abaixo do limiar do bloom, para que os mares e as crateras apareçam; o halo dá o brilho em volta. Nada no céu reage aos carros, e o céu não usa pétalas. Configuração em `src/render/skies.ts`, shader em `src/render/skyDome.ts`. As antigas nuvens em sprite saíram.
+
+## Largada: farol e arrancada
+
+No lugar da contagem 3-2-1, um **farol** acende no alto da tela: **vermelho, amarelo e verde** (com um bip em cada luz). Enquanto o farol não fica verde o carro não sai do lugar, mas o **acelerador já funciona**: o motor gira solto (o conta-giros, o som do motor e o medidor **LAUNCH** sob o farol acompanham), sobe com o pedal, cai quando você solta e bate no limitador no fundo. No controle, o gatilho deixa segurar o giro em qualquer ponto; no teclado, dá para dosar em toques curtos.
+
+Como no NFS ProStreet, **o giro no instante do verde decide a largada**. O medidor mostra as faixas de cada carro (frações da faixa vermelha dele):
+- **PERFEITO** (só de 63% a 68%, um **trechinho estreito bem no meio** do medidor): **PERFECT START**. O carro sai acelerando forte, com uma **leve levantada da frente** (as rodas dianteiras sobem uns 4°, com a carroceria girando sobre o eixo traseiro, e assentam em pouco mais de 1 s), **fumaça saindo das rodas traseiras** e um **impulso inicial** pela traseira: a arrancada mais forte e o **nitro** por 1,4 s (o mesmo impulso da troca perfeita, com o assobio e o rastro das lanternas mais longo).
+- **BOM** (de 45% a 63% e de 68% a 86%): **GOOD START**, arrancada um pouco melhor.
+- **GIRO BAIXO** (abaixo de 45%): **SLOW START**, o motor afoga e o carro sai lento.
+- **PATINANDO** (de 86% para cima, e o limitador): **WHEELSPIN**, as rodas patinam numa nuvem de fumaça e a saída é fraca.
+
+No teclado, acertar o PERFEITO pede toques curtos e precisos no acelerador; no gatilho do controle, segure o giro no meio da escala.
+
+Segurando o acelerador na largada, a **carroceria treme de leve** (agacha um pouco na traseira e balança com o torque do motor) e a **câmera chega mais perto, com um zoom** que cresce com o giro; tudo volta ao soltar ou ao sair. O farol e o resultado da largada somem 1,5 s depois do verde. A pausa funciona durante o farol (`src/ui/startLights.ts`; regras em `LAUNCH`, `revInPlace` e `applyLaunch` de `src/game.ts`).
+
+## OUTRUN e POINT-TO-POINT (duelo 1x1)
+
+No **ARCADE**, a tela ARCADE MODE (R303, R304, R306, R307) é a seleção de volante de uma máquina de corrida de fliperama. Há um **cartão por jogo** (R307): o escolhido fica no centro, no alto, e os outros dois esperam **atrás dele, um de cada lado, menores e quase apagados**; ao trocar, a fileira desliza como nas seleções dos jogos de corrida de fliperama (o cartão novo vem para a frente com um pequeno passo além e assenta; o que dá a volta de uma ponta à outra surge no lugar em vez de cruzar a tela), com as divisas ≪ ≫ vermelhas piscando do lado do giro. No cartão da frente: à esquerda, um medalhão de anel cromado com o ícone do jogo, a etiqueta, o nome do modo e o nome em japonês; à direita, a descrição, a posição (1 / 3) e a chamada ハンドルで選んでください. Embaixo, no centro, aparece a metade de cima de um volante esportivo desenhado no projeto (aro de couro com costura vermelha, faixa dourada no topo, LEDs, três raios e um emblema de divisas no cubo, sem texto), com um pedal de cada lado. **O volante escolhe:** ele gira a cada movimento (← → no teclado, direcional, analógico, clique nas setas curvas, arrastando com o mouse ou com a rodinha sobre os cartões) e volta ao centro com uma mola. Um clique no cartão da frente decide; num cartão de trás, a fileira gira até ele. Segurar a direção o mantém virado, os LEDs acendem para o lado do giro e uma luz corre pelo aro. A **fileira de cartões inclina junto com o volante** (R312), girando em volta do cubo dele como o arco de placas do R303 fazia: até 4° no volante todo virado, e volta ao centro com a mesma mola. **O acelerador decide** (↑ · W · X, RT ou R2), **o freio volta** (↓ · S · Z, LT ou L2); ENTER/A e ESC/B continuam valendo. O pedal afunda e acende quando é pisado.
+
+A tela tem três jogos: **TIME ATTACK** (o jogo contra o relógio, chamado CHALLENGE até o R308; as regras não mudaram e a escolha salva continua valendo), **OUTRUN** (chamado SP BATTLE até o R302) e **POINT-TO-POINT** (chamado RACE BATTLE até o R298). Os dois últimos são duelos 1x1 contra um rival no trânsito do percurso, no estilo dos SP Battles das máquinas de rodovia (só como referência de gênero: o elenco, a arte e as telas são originais). Precisam da física Rapier; sem ela, o card mostra INDISPONÍVEL. O cartão (R282) explica o jogo: nome, etiqueta, uma frase do que é, três regras principais e como se vence (VITÓRIA); as etiquetas de baixo (1 CRÉDITO, RIVAL…) saíram no R307. O ícone do OUTRUN mostra **duas dianteiras de carro lado a lado**, disputando. Ele muda junto com a seleção, no teclado ou no controle, e avisa quando os duelos estão indisponíveis.
+
+**Fluxo:** ARCADE → cartão → circuito → percurso → montadora → carro → **RIVAL SELECT** → setup (câmbio, faróis, **DIFICULDADE** e **DISTÂNCIA**) → NOW LOADING → **chegada do rival** → **tela VS** → semáforo de largada → corrida → resultado. Um duelo gasta 1 crédito.
+
+**Regras**
+- **OUTRUN:** como em outros jogos, você desafia um rival e precisa abrir uma certa distância dele no trajeto até vencer. Aqui a distância conta pelo SP: cada um tem uma barra de SP (o jogador 100; o rival de 70 a 150, conforme a dificuldade dele). Quem está **atrás** perde SP, mais rápido quanto maior a distância, no ritmo dos Tokyo Xtreme Racer: colado até 20 m não perde nada; 100 SP duram uns 3,5 min a 40 m, 1 min 45 s a 100 m, 40 s a 200 m e só uns 10 a 14 s a 400–500 m. Batidas também tiram: guard rail, raspada, trânsito, respawn e contato com o outro carro, que só cobra de quem causou. Não há regeneração. Perde quem zerar o SP. No fim da distância vence quem tem mais SP.
+- **POINT-TO-POINT:** vence quem cruzar a chegada primeiro. Não há barras de SP: a posição no duelo fica no canto superior esquerdo (veja o HUD abaixo). Abrir 1 km de vantagem também encerra (LEFT BEHIND).
+- **Distância:** 5 km, 9 km ou ATÉ O FIM do percurso.
+- **Dificuldade:**
+  - **FÁCIL:** carro do rival ajustado ao seu e ajuda leve para os dois.
+  - **NORMAL:** carro ajustado e ajuda só para o rival.
+  - **DIFÍCIL:** carros reais e ajuda só para o rival.
+  - A ajuda é um rubber band invisível e limitado, só no desempenho (nunca teleporte), que some nos últimos 15% da distância.
+
+**Largada lado a lado:** os dois partem parados da mesma linha, em faixas vizinhas do mesmo sentido. Você fica na da direita e o rival à sua esquerda, à vista na câmera de perseguição.
+
+**Chegada do rival:** logo depois do NOW LOADING, uma cena curta mostra o rival chegando.
+- Ele vem por trás a toda velocidade, filmado da beira da pista.
+- Freia de lado numa derrapada cheia de fumaça, com o chiado dos pneus, numa câmera que corre ao lado dele.
+- Para ao seu lado na linha, pisca o farol e acelera parado duas vezes.
+- Enquanto isso entra a **licença do rival**, um cartão original com rosto, nome, apelido em latim e katakana, classe, modelo do carro com a velocidade máxima, a frase dele e se você já o venceu.
+- Junto com a licença toca o tema curto do rival. Logo acima da licença, centralizado, aparece um **ícone minimalista de telefone** que vibra e toca; depois chega a **provocação pré-corrida** numa caixa de SMS flutuante em 3D (inclinada, com espessura, sombra e um brilho que passa), com o nome dele e a hora. Muitos mandam dois ou três balões: aparece "digitando…" embaixo, a mensagem anterior sobe e recua um pouco, e a nova entra no lugar, com o som de mensagem chegando. A cena espera todas serem lidas (veja **Falas dos rivais**).
+- Dá para pular com ENTER / A / ✕ depois de um instante.
+
+**Tela VS:** a câmera fica logo atrás da linha, um pouco acima dos tetos, com a estrada à frente, e avança devagar.
+- Os **dois carros chegam juntos** por trás, lado a lado, com as luzes de freio acesas, e param nas mesmas posições da largada em pouco mais de 2 s (frenagem constante, sem salto). Depois o rival dá duas aceleradas parado.
+- No alto, uma faixa escovada com o circuito, o percurso, a regra e a hora em japonês (コスタ・ロッサ／ラッシュアワー／アウトラン／夜) e, embaixo dela, em latim, com a distância e a dificuldade.
+- No centro, o VS vai sendo **desenhado**: primeiro o contorno do V é traçado, depois o do S, um corte risca entre os dois e as letras se enchem de cromo, com o brilho da cor de cada piloto e um clarão quando assentam. O traço tem um som próprio (pinceladas de ruído e sinos sintetizados).
+- Embaixo, a placa de cada piloto sob o próprio carro (a do rival fica do lado em que ele parou), com rosto, apelido, carro, classe ou nome e o apelido em katakana. O rosto do rival muda de expressão durante a tela.
+- Dura uns 5 segundos e dá para pular depois de 1,5 s. Em seguida vem o semáforo.
+
+**Semáforo e largada:** em seguida acende o mesmo semáforo do TIME ATTACK, com o medidor LAUNCH no estilo ProStreet. Segure o giro na faixa **PERFECT** até a luz verde: a largada perfeita levanta a frente e dá o empurrão. O rival também faz a largada dele.
+- Acelera em pulsos no vermelho e, a partir do amarelo, segura o giro que escolheu.
+- A dificuldade define a precisão: um novato D quase nunca acerta a faixa perfeita, um C mais ou menos uma vez em cada cinco, um S uma em cada duas. Os rivais de estilo **LARGADOR** acertam bem mais que a dificuldade deles sugere.
+- A largada dele é anunciada pelos gritos do duelo: RIVAL PERFECT START! ou RIVAL BOGGED DOWN!
+- **GO!:** no verde, um GO! grande, itálico e dourado bate no meio da tela, com raios e um estouro de luz, e sai em pouco mais de um segundo. Vem com a voz de um locutor gritando “GO!” (Kenney Voiceover Pack, CC0), com um eco curto, por cima do acorde de metais do semáforo. Os gritos do duelo esperam o GO! sair. Vale também no CHALLENGE, que usa o mesmo semáforo.
+
+A tecla H liga e desliga os faróis em todos os modos.
+
+**HUD do OUTRUN:** na linha do topo da tela, duas **barras de SP finas e compridas** no estilo dos Tokyo Xtreme Racer recentes, com um **vão no meio**: a sua vai da esquerda até o vão e a do rival vai dele até a direita. No vão fica a **distância entre os dois** em 7 segmentos (▲ você na frente, ▼ atrás), com um **SP** pequeno embaixo. Cada barra tem **degradê**: a sua vai do **azul claro**, na ponta de fora, até o **preto**, junto ao vão; a do rival vai do **preto**, junto ao vão, até o **vermelho claro**, na ponta de fora. O preenchimento esvazia do centro para fora, mantendo o degradê inteiro, e pisca abaixo de 25%. Os nomes ficam embaixo das barras (o do rival alinhado à direita), sem rostinho: o rosto do rival fica só na caixa dele, logo abaixo, que não mudou, assim como o celular. Embaixo à esquerda fica REMAIN DISTANCE. Sobre o carro do rival aparece um **R grande magenta sobre uma seta dourada em V**, com um losango no encaixe, no espírito do marcador das máquinas de rodovia, em desenho próprio. Na borda da tela aparece uma seta com a distância quando ele sai do quadro, e há o ponto dele no minimapa. Saem o TIME, as missões, o checkpoint e o SCORE.
+
+**HUD do POINT-TO-POINT (R300):** não há barras de SP nem nada na linha do topo. A disposição segue a das máquinas de rodovia, com desenho próprio:
+- **Canto superior esquerdo:** a **posição no duelo**, **1/2** ou **2/2**, em numerais grandes e inclinados (o 1 fica dourado na liderança).
+- **Ao lado da posição:** uma **barra inclinada com listras vermelhas** que esvazia rumo à chegada, com a **sua** distância até ela em km (7 segmentos). Com o rival na frente, é a dele mais a diferença.
+- **Embaixo:** **TOTAL TIME** no formato 0'31"35.
+- **Mudança de posição:** segue a liderança das regras, que só troca quando a diferença passa de 0,5 m, então não pisca com os carros lado a lado.
+- **Canto superior direito,** acima da caixa do rival: **ADVANTAGE**, a diferença em metros (▲ ciano na frente, ▼ vermelho atrás), que antes ficava no contador do meio do topo.
+- **Embaixo à esquerda:** o REMAIN DISTANCE não aparece, para a distância ficar só uma vez na tela. O resto (caixa e celular do rival, marcador R, seta da borda) é igual ao do OUTRUN.
+- **Caixa do rival:** o nome do carro agora quebra em até duas linhas, sem cortar no hífen (RX-7, GT-R), nos dois duelos. Antes, TOYOTA SPRINTER TRUENO GT-APEX ou MAZDA RX-7 TYPE R (FD3S) saíam cortados com reticências.
+
+**Gritos do duelo:** os momentos da disputa aparecem do **mesmo jeito e no mesmo lugar** que os gritos de drift (NO LIFT!, FULL SLIDE!): a palavra grande em latim, cromada, com a linha em japonês embaixo, entrando de lado e saindo em seguida, **nas laterais da tela, na altura do meio**. A palavra fica **levemente inclinada em perspectiva, como se o centro da tela fosse o ponto de fuga**, e as **letras diminuem de tamanho** em direção ao centro (a maior na ponta de fora). Notícia boa vem em **dourado**, do seu lado (esquerda); notícia ruim vem em **vermelho**, do lado do rival (direita); o que é dos dois vem em **azul**, alternando os lados. Só o resultado (YOU WIN! / YOU LOSE) fica no centro, de frente. Os gritos **nunca cobrem a barra de SP, a caixa do rival nem o celular**: enquanto o celular está na tela, o grito do lado direito passa para a esquerda; se um grito de drift já ocupa um lado, o do duelo vai para o outro, e com os dois lados ocupados ele sobe e fica acima do grito de drift (`placeDuelCall` e `letterScales` em `src/ui/driftCall.ts`).
+
+| Momento | Gritos | Cor |
+| --- | --- | --- |
+| Você assume a ponta | TAKE THE LEAD! トップ奪取! · OVERTAKE! 抜いた! · YOU'RE AHEAD! 先行! | dourado |
+| O rival passa à frente | RIVAL AHEAD! ライバル先行! · OVERTAKEN! 抜かれた! · GET IT BACK! 抜き返せ! | vermelho |
+| Seu SP baixo | SP LOW! SPピンチ! · DANGER! SP LOW! 危険! SPピンチ! | vermelho |
+| SP do rival baixo | RIVAL SP LOW! ライバルSPピンチ! · FINISH IT! とどめだ! | dourado |
+| Reta final | FINAL STRETCH! ラストスパート! | azul |
+| Largada do rival | RIVAL PERFECT START! ライバル好スタート! · RIVAL BOGGED DOWN! ライバル出遅れ! | vermelho · dourado |
+| O rival bate | RIVAL CRASHED! · RIVAL SPUN OUT! | dourado |
+| Contato entre os dois | CONTACT! 接触! · BUMP! ドン! | azul |
+| Lado a lado | SIDE BY SIDE! 横並び! · NECK AND NECK! 大接戦! | azul |
+| O rival encostando | RIVAL CLOSING IN! ライバル接近! · WATCH YOUR MIRROR! 後ろに注意! | vermelho |
+| Você abre 150 m | PULLING AWAY! 引き離した! · KEEP THE GAP! 差をキープ! | dourado |
+| Você fica 150 m atrás | CATCH UP! 追いつけ! · DON'T GIVE UP! 諦めるな! | vermelho |
+| Resultado | YOU WIN! 勝利! · YOU LOSE 敗北 (grandes) | dourado · vermelho |
+
+- Sai um grito por vez, por prioridade: o resultado fura a fila e o SP baixo vem antes de uma troca de posição. Há um intervalo entre um e outro, e o que esperou demais é descartado.
+- Cada momento tem seu tempo de recarga, então o mesmo grito não se repete em sequência. Quando há mais de uma frase, ela não sai igual duas vezes seguidas.
+- O motor é puro e com semente (`src/battle/calls.ts`), e a vista é a mesma dos gritos de drift (`src/ui/driftCall.ts`, variante `duel`). Substitui a linha de aviso centralizada antiga.
+
+**Caixa do rival:** à direita, logo abaixo da barra de SP (sem cobri-la), fica o rosto grande do rival, com o apelido, o nome, o carro e o humor do momento. No duelo, a caixa da próxima curva desce para ficar embaixo dela. O rosto muda de expressão o tempo todo, e a cor de fundo acompanha o risco:
+
+| Humor | Cor | Quando |
+| --- | --- | --- |
+| 平常 CALM | azul | duelo parado, nada decidido |
+| 優勢 AHEAD | verde | ele está na frente |
+| 余裕 DOMINANT | dourado | muito na frente, ou na frente perto do fim |
+| 接戦 CLOSE FIGHT | laranja | lado a lado, colados |
+| 劣勢 BEHIND | vermelho, pulsando | ele está atrás |
+| 崖っぷち ON THE BRINK | carmim, pulsando | muito atrás, atrás perto do fim ou com o SP acabando |
+| 激怒 FURIOUS | laranja-fogo, pulsando | você bateu nele, logo, ou várias vezes seguidas |
+| 挑発 TAUNTING | roxo | ele bateu em você, ou é convencido e você bateu no rail ou no trânsito |
+| 動揺 SHAKEN | azul-petróleo | logo depois de ele bater no rail ou no trânsito |
+| 勝利 RIVAL WINS / 敗北 DEFEATED | ouro / cinza | resultado |
+
+- **Gatilhos de expressão:** a largada (boa, perfeita, lenta ou patinando, a dele e a sua); ultrapassar e ser ultrapassado (um susto e depois a raiva ou a preocupação); bater no rail ou no trânsito; o contato entre os dois (cara de deboche se foi culpa dele, raiva se foi sua); você batendo (ele ri); o SP baixo; o drift dele (concentrado na entrada, se exibindo no drift longo); duas rodas; o vácuo, pegando ou sofrendo; a caçada quando está atrás e se aproximando; colado na sua traseira ou você colado na dele; lado a lado; muito na frente (tirando onda: lámen, café, óculos escuros ou cigarro, quando a folha tem); muito atrás; os erros dele; a reta final; e o resultado.
+- Entre um gatilho e outro, o rosto troca a cada dois ou três segundos dentro do humor.
+- **Temperamento:** cada rival tem o seu (convencido, pavio curto, nervoso, frio, brincalhão), que pesa na escolha das expressões. Um frio segura a cara por mais tempo; um nervoso entra em pânico antes.
+- **Bater ou encostar mexe com ele:** cada contato é pesado pela culpa. Se a culpa foi sua, ele leva um susto, fecha a cara e a raiva acumula: dois toques em pouco tempo e ele fica FURIOUS na hora, e uma sequência o deixa furioso por vários segundos, até a raiva esfriar. Se a culpa foi dele, ri, debocha e fica TAUNTING. Um toque leve dos dois lados também conta, e andar porta com porta, raspando, deixa ele cada vez mais irritado.
+- **Troca de rosto em corte:** como nos arcades de racha, o rosto não funde: o novo entra de lado num corte rápido, com um brilho que varre o retrato, e o antigo sai empurrado para o outro lado (`src/battle/faces.ts`).
+- **O retrato se mexe conforme a situação**, além de trocar a expressão:
+  - você bate nele: o retrato **treme** (mais forte se for a segunda batida);
+  - ele bate: **susto**, uma crescida rápida e voltando, e depois um calafrio se foi feio;
+  - ultrapassado: um **tranco** para cima; ultrapassando ou debochando: um **gingado** inclinado;
+  - largada perfeita: um **soco** de zoom; muito na frente ou você batendo: **pulinhos**;
+  - SP baixo ou muito atrás: **tremedeira** de nervoso; furioso: **chacoalhões** de raiva de vez em quando;
+  - drift, caçada, lado a lado: um **zoom curto** de concentração;
+  - vitória: **triunfo** com brilho; derrota: um susto e depois **murcha**, mais baixa e sem cor.
+- **Efeitos na caixa (R234):** além do retrato se mexer, cada reação desenha um efeito por cima dele, no estilo dos arcades de racha:
+
+  | Efeito | Quando |
+  | --- | --- |
+  | Impacto (onda de choque e estrelas) | ele bate, ou você bate nele |
+  | Rachadura (o vidro do retrato trinca) | batida forte dele, segunda batida sua |
+  | Falha de sinal (faixas RGB tremendo) | ele fica tonto depois de uma batida feia ou depois do respawn |
+  | Raio (relâmpagos dos lados) | você passa ou larga perfeito, ele perde |
+  | Brilho (estrelinhas) | ele ultrapassa, tira onda, ri da sua batida forte |
+  | Fantasma (duas cópias do rosto em rastro) | largada perfeita dele, retomada da ponta, estilingue do vácuo |
+  | Linhas de velocidade | caçada, lado a lado, reta final, você encostando rápido |
+  | Retícula de mangá | sustos e deboches menores, a sua batida, o seu drift |
+  | Vento | drift, duas rodas, vácuo |
+  | Sombra (escurece com riscos) | SP baixo, muito atrás, a derrota |
+
+  - Há também um **ambiente** que fica enquanto o humor durar: aura dourada girando no DOMINANT, roxa ao provocar, vermelha com chamas no FURIOUS, batimento cardíaco no ON THE BRINK, linhas leves no CLOSE FIGHT e faíscas subindo enquanto ele se exibe.
+  - As reações de evento (largada, batida, contato, SP baixo) sempre mostram o efeito delas; as menores esperam meio segundo depois do último. Com o sistema pedindo menos movimento, os efeitos ficam parados.
+- **Mais situações (R235):** ele reage também a
+  - batida no trânsito (susto) e batida forte (tremor e rachadura, depois tontura com estrelas girando);
+  - raspada no rail (estremece) e respawn (tonto);
+  - quase bater em alguém (um sobressalto);
+  - o seu drift (aceno de respeito ou desdém) e as suas duas rodas;
+  - você encostando rápido quando ele está na frente (calafrio);
+  - você retomando a ponta logo depois de perder (tremor forte) e ele retomando (arrancada);
+  - estilingue do vácuo, chegada apertada nos últimos metros e o passeio quando você ficou bem para trás (inclina a cabeça, entediado);
+  - a exibição dele e o fim dela, quando você o alcança (um tranco).
+- **Efeitos sonoros de anime:** algumas expressões tocam um efeito curto, como nos jogos de cartas de anime, com a marca de mangá desenhada no canto do retrato: surpresa (“!!” com linhas), choque, raiva (a veia), gota de suor, pânico (gotas tremendo), brilho de convencido, risada (notinhas) e desânimo (linhas de tristeza). Só nessas expressões, nunca em troca de rosto parada, com pelo menos 1,4 s entre um e outro e sem repetir o mesmo efeito em menos de 3,5 s. Os sons são sintetizados no próprio jogo.
+- O motor é puro e com semente (`src/battle/mood.ts`).
+
+**Falas dos rivais:** cada rival tem uma personalidade própria em todas as falas (`src/battle/lines.ts`): o vendedor de lámen fala de caldo e a gata mascarada mia. Trinta e três deles têm uma **folha própria** em `src/battle/lines/persona/<id>.ts`, com todas as falas (entrada, deboches de batida, resultado e celular) e a frase da ficha no RIVAL SELECT reescritas na voz da personagem:
+
+| Rival | Voz |
+| --- | --- |
+| AGENT NITRO (Naomi Kirishima) | tsundere: elogia e se arrepende na hora ("N-não que eu…", "hmpf", "idiota") |
+| NASH RASH (Nash Coleman) | pai babão: trinta anos de táxi, mostra a foto da filha Mel e quer contar tudo para ela e para a esposa Lúcia |
+| MIKE 777 | mentor: cada duelo é uma lição, você é o aluno |
+| ANGEL REVENGE | gótica cronicamente online: NPC, lore, cringe, caixão e morcegos |
+| MISS BRAH | carioca da gema: "coé", "mermão", "caraca", "sinistro", "brabo" |
+| NANA F. | médica cientista de experimentos malucos: você é a cobaia, cada curva é uma hipótese |
+| TROUBLE & DOUBLE | expulsos da escola por bullying: os deboches mais pesados do jogo contra você ("lanterninha", "café com leite", "bebê chorão"), sempre os dois falando juntos ("KAI:", "JIN:"), sem palavrões nem ataques a grupos |
+| ROSE RIVALZ | patricinha da elite, filhinha de papai: "vou mandar o papai comprar essa pista", "plebeu" |
+| PATY SWAN | atriz de Hollywood que corre pela adrenalina: set, ação, corta, dublê |
+| RACER V | ex-piloto profissional que perdeu tudo (equipe, patrocínio) e sobe de volta degrau por degrau |
+| AGENT WHEEL | calcula tudo ao milímetro: margens de 3 mm, ângulos e tempos medidos, nunca erra |
+| MONSTER MOCHI (Daichi Mochizuki) | garoto tímido do lanche (R340): onigiri, melonpan, conversa com o gorro de monstrinho (o Bocão), pede desculpa e chama você de "senpai" |
+| STRAIGHT A (Shun Kagami) | representante de turma certinho: notas, boletim, regulamento e hora de voltar para casa; você é o "colega" |
+| GOLDEN HOUR (Kiara Miyashiro) | rainha do colégio: debochada e protetora, óculos na cabeça e brilho; você é o "novato" |
+| KID SCRATCH (Tayo Ishikawa) | skatista elétrico e sempre ralado: curativos, tombos, "bora ralar" e o Sileighty que montou com dois carros mortos do ferro-velho |
+| BANCHO BLAZE (Ryuji Kanzaki) | yankee das antigas: honra, orgulho, topete e a largada no sinal vermelho |
+| BLUE CHIP (Reiji Saionji) | filho do presidente: ações, lucro e contratos, acha que tudo se compra; você é o "estagiário"; entra em pânico sob pressão |
+| ALOHA TANK (Tetsuo Gonda) | grandalhão de camisa florida, motorista da família Kurogane: "o chefe mandou", karaokê, ameaça e pede desculpa na mesma frase |
+| THUNDER LILY (Yuri Kudo) | líder de um bando de motoqueiras: ronco de escapamento, orgulho do bando, despreza riquinho |
+| RIFF RAIDER (Joe Hayami) | roqueiro dos anos 90: a corrida é um show, com palco, solo, riff e bis |
+| HUSH (Sora Kujo) | quase não fala: "…", "ok.", minúsculas, chuva e silêncio |
+| SLOW BURN (Koji Arakawa) | preparador sem pressa: "calma, irmão", motor refrigerado a ar, filosofia de garagem |
+| GUMSHOE (Danny Koga) | detetive noir: narra a noite como num romance, café frio, casos e suspeitos; você é o "garoto" |
+| CHAMPAGNE (Kyoya Himuro) | número um dos hosts: galante e elegante, brindes, rosas e a próxima rodada por conta dele |
+| REQUIEM (Elena Kurosawa) | vocalista de metal gótico: versos, refrão e velas; você é um "mortal" |
+| REDLINE (Ryo Kazama) | ex-piloto de fábrica que hoje dá aulas de pilotagem: corrida limpa, a linha vermelha do conta-giros e o cuidado com os alunos (R343: no lugar do irmão, que saiu do jogo) |
+| HORNET (Gigi Lange) | dublê de moto: zumbido no retrovisor, ferrão e adrenalina |
+| LADY KNUCKLES (Lola Kurogane) | cobradora da família Kurogane: ameaça com doçura ("querido"), acerta contas e mostra o soco-inglês |
+| TIN STAR (Cole Brannigan) | xerife de condado de folga: "forasteiro", multas, radar e jeitão de faroeste |
+| BLACK LEDGER (Mirei Todoroki) | guarda-livros da família Kurogane: gelada e educada, anota tudo, juros e dívidas |
+| GOLD FANG (Shin Kurogane) | herdeiro mimado: ouro, coroa, quer provar ao "velho" que merece a cidade |
+| IVORY DON (Genzo Kurogane) | o patriarca: fala devagar e com autoridade, "no meu tempo", "meu filho", e faz propostas |
+
+Os outros nove seguem com as vozes de antes, nas folhas compartilhadas (o vendedor de lámen, o caolho SILVER EYE, a gata mascarada e os demais). Todas as falas são originais e em português; as referências de personalidade são só de gênero, sem nomes ou personagens de outras obras.
+
+| Momento | Onde aparece | Mínimo por rival |
+| --- | --- | --- |
+| Entrada | SMS flutuante em 3D acima da licença, depois do telefone tocar (às vezes em dois ou três balões) | 8 provocações |
+| Você bate (rail ou trânsito) | corte com o rosto grande do rival rindo (o frio só debocha) e a frase, à esquerda | 6 deboches |
+| Ficha do resultado | caixa de diálogo sob os rostos: deboche ou convite para a próxima quando ele vence, a fala de quem perdeu quando você vence | 3 de cada |
+
+No **celular**, cada rival tem um repertório grande para cada momento do duelo, quase sempre provocando, se gabando ou reclamando:
+
+| Momento | Tom | Mínimo por rival |
+| --- | --- | --- |
+| Ele larga perfeito | se gabando da largada | 5 |
+| Muito na frente (DOMINANT ou 150 m ou mais) | deboche | 9 |
+| Atrás (25 m ou mais), também na reta final quando está atrás | reclamando, ameaçando, dando desculpa | 8 |
+| De vez em quando | conversa provocativa, a vida dele, reclamações, sem dizer quem está na frente | 13 |
+| Ele passa você (sem estilo definido) | tchauzinho | 6 |
+| Você passa ele (sem estilo definido) | incredulidade, desculpa, promessa de revanche | 6 |
+| Ele passa você na velocidade (no grip, na reta, no vácuo, freando depois) | tchauzinho, contando como passou | 4 (todos têm 5) |
+| Ele passa você de lado, em drift | se exibindo com a fumaça e o ângulo | 4 (todos têm 5) |
+| Ele passa você em duas rodas | se gabando do equilíbrio | 4 (todos têm 5) |
+| Você passa ele na velocidade | incredulidade, desculpa (o motor, o vácuo), promessa de revanche | 4 (todos têm 5) |
+| Você passa ele de lado, em drift | espanto com a fumaça, deboche ou elogio forçado | 4 (todos têm 5) |
+| Você passa ele em duas rodas | susto, "isso nem circo faz", raiva, sempre no jeito dele | 4 (todos têm 5) |
+| Ele bate no rail ou no trânsito | culpando a pista, o trânsito ou o carro, fingindo que foi nada | 6 |
+| Você bate nele | bravo, sarcástico | 5 |
+| Ele bate em você | "foi mal" cínico, deboche | 4 |
+| Lado a lado ou colado por alguns segundos | pressão | 5 |
+| Reta final na frente | já comemorando | 4 |
+| Começa a se exibir | "olha só isso" (menos AGENT WHEEL e NO NAME, que nunca se exibem) | 4 |
+
+As ultrapassagens são **seis gatilhos diferentes**, conforme quem passou e como: na velocidade, em drift ou em duas rodas. O estilo é o do carro que passou, no instante da troca de posição; duas rodas vence o drift quando os dois acontecem juntos. Toda frase desses gatilhos diz como a ultrapassagem aconteceu, no jeito de falar de cada rival, e os seis dividem a recarga de cada lado (ele passando ou você passando). Se faltar frase de um estilo, valem as gerais de ultrapassagem.
+
+Cada um dos seis gatilhos é um **leque próprio de frases** para cada rival (pelo menos 4; hoje todos têm 5), sorteado na hora: ser passado na velocidade, em drift ou em duas rodas, e passar na velocidade, em drift ou em duas rodas, cada um com o seu leque, sem repetir a mesma frase duas vezes seguidas.
+
+São de 118 a 127 mensagens de celular por rival (4.899 no total nos 41 pilotos, 1.230 delas só de ultrapassagens, fora as versões de cada balão), e cada duelo usa só uma parte delas. As falas compartilhadas ficam em `src/battle/lines/phone-*.ts` e `src/battle/lines/pass-*.ts`; as dos onze rivais reescritos que ficaram e as dos vinte e um do segundo lote que ficaram (R340; BACKFIRE saiu no R343), em folhas próprias em `src/battle/lines/persona/` (32 folhas).
+
+- **Celular:** embaixo da caixa do rival, alinhado à direita dela, aparece o ícone minimalista de telefone **sem o círculo em volta** (só o aparelho), vibrando e tocando um sininho, com ondas saindo dele. Os balões descem dele, também alinhados à direita. Depois vem o "digitando…" e a mensagem, como num app de mensagens, em estilo genérico e sem marca. Cada balão que chega toca um "pop-pop" curto de mensagem chegando, sintetizado pelo jogo.
+- **Conversa ao vivo:** quando ele manda mais de um balão, o próximo nunca aparece de imediato. Ele "lê" o que mandou por um instante e volta a digitar, com o "digitando…" durando conforme o tamanho da frase e com uma variação natural. Cabem três balões na tela: no quarto, o mais antigo sobe e some, e os outros deslizam para cima. A caixa da próxima curva some enquanto os balões estão na tela e volta depois.
+- **Variações:** um balão pode ter várias versões, sorteadas na hora, e pode trazer o seu nome da licença, a distância entre os dois ("já são 230 m") ou quanto falta ("faltam 2,4 km").
+- **Quando:**
+  - batida sua forte o bastante: o corte entra meio segundo depois, nunca durante a câmera de batida, com pelo menos 15 s entre um e outro e no máximo 4 por duelo;
+  - cada gatilho espera um instante, o tempo de ele ver o que aconteceu e pegar o celular. Se o celular estiver ocupado e a notícia ficar velha, ela é descartada, e um gatilho mais forte (a reta final, uma batida) passa na frente de um mais fraco;
+  - cada gatilho tem a sua recarga: passar ou ser passado de novo logo em seguida não repete a mensagem;
+  - domínio: conta quando o humor está em DOMINANT ou quando ele está a 150 m ou mais na frente, mesmo que a cara do momento seja outra;
+  - mensagens: uma de cada vez, com 6 s de folga depois que a anterior sai, no máximo 12 por duelo e nenhuma nos primeiros 8 s, exceto a da largada.
+- O sorteio tem semente e evita as frases que aquele rival usou recentemente naquele momento, até metade do repertório, inclusive na revanche.
+- **Emojis (R278):** como numa conversa de app de mensagens, parte das mensagens e das provocações de entrada traz emoji, no registro de cada rival e de acordo com o momento: cara de deboche quando ultrapassa, veia saltando quando é ultrapassado, careta depois da própria batida, um aceno na entrada. A agente tsundere bufa (😤🙄), o pai taxista manda joinha (👍🚕), o sonolento boceja (🥱💤). Os mais falantes usam muito, os frios quase nada e os mascarados quase nunca. A maioria vai no fim do último balão, alguns depois do primeiro, alguns em dobro, e de vez em quando um emoji vem **sozinho num balão**, desenhado maior. Quem já escrevia com emojis continua igual. A escolha sai do próprio texto, então a mesma mensagem sai sempre do mesmo jeito (`src/battle/emoji.ts`).
+- O motor é puro (`src/battle/talk.ts`), e as caixas, o corte e o celular ficam em `src/ui/rivalTalk.ts`. Os sons (tema do rival, bipes de texto, toque e chegada de mensagem, entrada do corte) são sintetizados pelo próprio jogo.
+
+**Vácuo (slipstream):** atrás do rival ou de um carro do trânsito no mesmo sentido, a até ~30 m e alinhado. Carrega em meio segundo e dá até +6% de velocidade máxima e mais aceleração. Vale para os dois carros e também no TIME ATTACK. Desde o R292, o visual segue o espírito do **NFS Underground 2**, com arte e textos originais:
+
+- **Contador DRAFTING:** como os style points do NFSU2. Quando a carga passa de 60% acima de 150 km/h, aparece embaixo, no centro, uma etiqueta cromada **DRAFTING** entre chevrons que apontam para ela e acendem com a carga. Embaixo dela, os pontos sobem enquanto você fica no vácuo: 140 por segundo com carga cheia, até 60% a mais perto de 300 km/h, no máximo 3.000 por vácuo, contados de 10 em 10. Uma saída rápida (até 0,7 s, o carro da frente trocando de faixa) só pausa o contador. Ao sair do vácuo, o número vira um **+N dourado** e os pontos entram de verdade na skill chain como a skill DRAFTING (e na pontuação, quando a corrente confirma). Um vácuo de menos de 1,2 s ou uma batida não paga nada. Vale no TIME ATTACK e nos duelos, no lugar do antigo aviso SLIPSTREAM (`src/draftRun.ts`, `src/ui/draftMeter.ts`).
+- **Túnel de vento:** um desfoque radial forte nas bordas, que entra mais na tela que o desfoque de velocidade e deixa o centro (onde está o carro da frente) nítido, com as bordas mais frias e escuras. Cresce com a carga (`POST.draftBlur` em `src/render/post.ts`). Por cima, uma vinheta fria em CSS fecha a tela; ela é mais forte na qualidade leve, que não tem pós-processamento.
+- **Riscos de vento:** riscos curtos de ar saem estreitos da traseira do carro da frente, abrem num cone em volta do seu carro e passam por ele e pela câmera. Ficam mais rápidos e mais longos com a velocidade e mais claros com a carga, com a cabeça brilhante e a cauda apagando. Nunca descem para baixo do carro e somem antes de chegar colados na lente. O rival em vácuo ganha os mesmos riscos (`src/render/draftStreaks.ts`).
+- **Câmera:** o campo de visão abre até 4° com a carga, como se o carro fosse puxado, e o ar dá uma trepidação leve, mais lenta e redonda que a tremida de velocidade (`DRAFT_CAM` em `src/render/camera.ts`).
+- **Linhas de velocidade:** continuam brancas e crescem só um pouco no vácuo; quem faz o efeito agora é o túnel com os riscos.
+- **Som do vácuo:** um sopro oco de túnel (duas faixas ressonantes de ar, com um leve tremor), que cresce com a força do vácuo e sobe um pouco com a velocidade, enquanto o vento aberto abaixa (o carro da frente tira o ar) (`slipstreamSound` em `src/audio/sfx.ts`). O contador tem sons próprios: ao começar, uma rajada de ar subindo com um baque grave, como se o carro fosse sugado; ao depositar, o ar soltando, um acorde de metais e dois sinos, mais cheio a partir de 1.500 pontos (`draft` em `src/audio/arcade.ts`). Eles substituem o duplo ping de carga cheia do R254.
+
+**O rival:** a IA (`src/ai/`) tem linha de corrida, frenagem planejada e escolha de faixa pelo trânsito previsto. Troca de marcha sozinha mesmo nos carros de câmbio manual. Ultrapassa pelo vácuo e defende a linha. Faz drift pelas mesmas regras que você (fumaça, faíscas e fogo pelo multiplicador, marcas de pneu e rastro das lanternas), passa de duas rodas em vãos estreitos e faz manobras de emergência. Erra raramente (frenagem atrasada, curva aberta, raspada, reação lenta e, às vezes, uma batida): bastante num novato D, quase nunca num S. A habilidade segue a dificuldade de 0 a 100 de cada rival, e o estilo dele a modifica (veja o elenco). Tem motor próprio, com volume pela distância, panorâmica e Doppler.
+
+**Provocação ao volante (R236, R237):** quando abre muita vantagem, o rival começa a tirar onda com você.
+- **Drifts ousados:** ele entra de lado em toda curva que der, mesmo pagando mais tempo por isso, e segura o drift por mais tempo.
+- **Serpente de drift:** nas retas, desliza para um lado e vira para o outro, três a seis vezes seguidas, balançando de um lado da pista ao outro, com fumaça e marcas.
+- **Duas rodas:** sobe em duas rodas por alguns segundos numa reta, só porque pode.
+- Cada rival começa a provocar com a **sua vantagem** e tem o **seu número**:
+
+  | Começa com | Rivais (número) |
+  | --- | --- |
+  | 60–75 m | BADDIE ANNIE (duas rodas), SILVER EYE (drift), TROUBLE & DOUBLE (os dois), KID SCRATCH (os dois), UNKNOWN GIRL (os dois), MISS BRAH (drift), THUNDER LILY (os dois), HORNET (duas rodas) |
+  | 80–120 m | GOLDEN HOUR (drift), GOLD FANG (os dois), RIFF RAIDER (os dois), BANCHO BLAZE (duas rodas), ROSE RIVALZ (drift), CHAMPAGNE (drift), MIKE 777 (os dois), RACER V (os dois), BLUE CHIP (duas rodas), LADY KNUCKLES (os dois) |
+  | 150–200 m | NASH RASH (duas rodas), ANGEL REVENGE (drift), ALOHA TANK (duas rodas), MERCANT MAN (duas rodas), REQUIEM (drift) |
+  | 220–310 m | PATY SWAN (duas rodas), TIN STAR (drift), AGENT NITRO (drift), SLOW BURN (drift), MONSTER MOCHI (duas rodas), TAICHI SUZUKI (duas rodas), MAFUNI (drift), STRAIGHT A (duas rodas), GUMSHOE (duas rodas) |
+  | 340–400 m | AKIRA AKIMOTO (duas rodas), NANA F. (drift), REDLINE (duas rodas), IVORY DON (drift), NAMELESS LEADER, o chefe (drift) |
+  | nunca | AGENT WHEEL, NO NAME, HUSH e BLACK LEDGER, frios demais para isso |
+
+- Os que fazem "os dois" alternam: serpente, duas rodas, serpente.
+- **Limites:** só no duelo, acima de 100 km/h, nunca nos últimos 450 m, nunca logo depois de bater, errar ou desviar. Cada número espera espaço livre na faixa dele (sem trânsito por perto à frente nem logo atrás) e para quando o espaço acaba. Depois de cada número há uma pausa.
+- A exibição custa tempo, porque o drift tira velocidade. Ela continua até a vantagem cair a 70% da que a começou, e nunca com você a menos de 45 m. Quem pressiona volta para a briga.
+- Na caixa, o humor vira TAUNTING com aura roxa e faíscas, e ele faz cara de deboche; quando você o alcança, leva um tranco.
+- O motor é puro (`src/ai/showOff.ts`), e a pilotagem fica em `src/ai/driver.ts`.
+
+**Elenco:** os personagens das folhas de sprites do dono do projeto, todos em `src/battle/rivals.ts`.
+- 38 rivais em cinco níveis, todos liberados desde o começo: **D** (novatos) 8, C 7, B 8, A 8 e S 7 (R339: seis saíram do jogo; R340: vinte e dois entraram, veja abaixo; R343: BACKFIRE saiu). Os cinco colegiais estão todos no D.
+- Cada um tem uma **dificuldade de 0 a 100**, que sobe aos poucos pela ordem do RIVAL SELECT (no máximo 4 pontos de um para o outro), do MONSTER MOCHI (2) ao chefe (100). Ela define reação, precisão da linha, margem de curva e de frenagem, leitura do trânsito, frequência de erros, SP e precisão na largada.
+- Cada um tem também um **estilo**, e cada nível mistura pelo menos seis (D, C, B e S têm os sete):
+
+| Estilo | Como pilota |
+| --- | --- |
+| DRIFTER ドリフト | entra de lado nas curvas, linha um pouco mais solta |
+| GRIP グリップ | quase não faz drift; linha limpa e curva um pouco mais rápida |
+| FECHA A PORTA ブロック | defende a faixa, aceita passar mais perto de você e do trânsito |
+| CAÇADOR DE VÁCUO スリップ | procura o vácuo de mais longe e puxa para ele com o dobro de força |
+| LARGADOR ロケットスタート | largada muito mais precisa e reação mais rápida |
+| IRREGULAR 暴走 | arrisca mais nas curvas e na frenagem, linha nervosa e quase o dobro de erros |
+| CIRÚRGICO 精密 | linha precisa, um pouco de margem a mais e menos da metade dos erros |
+
+- Cada rival tem um carro diferente, escolhido pela personagem:
+
+| Nível | Rival | Dif. | Estilo | Carro |
+| --- | --- | --- | --- | --- |
+| D | MONSTER MOCHI | 2 | GRIP | MX-5 Miata verde-menta da mãe dele: a grade sorri como o gorro de monstrinho (colegial) |
+| D | MERCANT MAN | 4 | GRIP | Ferrari 166 MM barchetta verde-escura, clássico de domingo de quem fecha a barraca de lámen |
+| D | STRAIGHT A | 6 | CIRÚRGICO | 180SX azul-marinho, a cor do blazer do representante de turma (colegial) |
+| D | ROSE RIVALZ | 8 | IRREGULAR | Dino 246 GTS rosa, presente do papai |
+| D | GOLDEN HOUR | 10 | CAÇADOR DE VÁCUO | RX-7 FC dourado, das argolas da rainha do colégio (colegial) |
+| D | TROUBLE & DOUBLE | 11 | FECHA A PORTA | Silvia S13 mostarda, a dupla expulsa da escola num drift car barato |
+| D | KID SCRATCH | 13 | DRIFTER | Sileighty laranja, montado por ele com dois carros batidos (colegial) |
+| D | BANCHO BLAZE | 14 | LARGADOR | Silvia S14 roxa, do líder yankee de topete (colegial) |
+| C | BLUE CHIP | 16 | GRIP | Ferrari Roma azul-escura, comprada de manhã pelo filho do presidente |
+| C | ALOHA TANK | 18 | FECHA A PORTA | Supra verde-escuro, do motorista da família Kurogane |
+| C | THUNDER LILY | 20 | IRREGULAR | Fairlady Z (S30) roxo, da líder do bando de motoqueiras |
+| C | RIFF RAIDER | 22 | LARGADOR | Testarossa preta, do roqueiro dos anos 90 |
+| C | MAFUNI | 25 | DRIFTER | AE86 branco |
+| C | HUSH | 29 | CIRÚRGICO | RX-7 Street grafite, do calado de cabelo nos olhos |
+| C | SLOW BURN | 33 | DRIFTER | Porsche 911 Carrera RS branco, do preparador de motor refrigerado a ar |
+| B | NASH RASH | 37 | FECHA A PORTA | o táxi MIAMI CAB 2001, do taxista veterano |
+| B | GUMSHOE | 39 | GRIP | 300ZX cor de camelo, a do sobretudo do detetive |
+| B | MISS BRAH | 41 | DRIFTER | Huracán amarelo |
+| B | PATY SWAN | 45 | CIRÚRGICO | Ferrari 488 branca |
+| B | CHAMPAGNE | 47 | LARGADOR | Ferrari 512 TR champanhe, do número um dos hosts |
+| B | BADDIE ANNIE | 49 | CAÇADOR DE VÁCUO | Ferrari 812 |
+| B | REQUIEM | 51 | DRIFTER | Countach 5000 QV roxo quase preto, da vocalista de metal gótico |
+| B | MIKE 777 | 53 | IRREGULAR | Porsche 930 dourado, do mentor que dá lição a cada curva |
+| A | ANGEL REVENGE | 57 | CAÇADOR DE VÁCUO | Temerario roxo |
+| A | REDLINE | 59 | GRIP | Skyline GT-R R34 vermelho, do ex-piloto de fábrica que hoje dá aulas de pilotagem |
+| A | HORNET | 61 | IRREGULAR | McLaren 570S âmbar, da dublê de moto |
+| A | LADY KNUCKLES | 63 | FECHA A PORTA | Ferrari 288 GTO cor de latão, da cobradora da família Kurogane |
+| A | NANA F. | 65 | CIRÚRGICO | NSX preto |
+| A | TAICHI SUZUKI | 69 | GRIP | Sprinter Trueno AE86 cinza-chumbo, leve e só técnica (nunca no branco e preto) |
+| A | TIN STAR | 71 | LARGADOR | Ferrari F430 vermelha de um leilão do condado, do xerife de folga (rival nunca dirige viatura) |
+| A | SILVER EYE | 73 | FECHA A PORTA | Diablo amarelo |
+| S | AGENT WHEEL | 77 | FECHA A PORTA | Aventador preto |
+| S | BLACK LEDGER | 79 | CAÇADOR DE VÁCUO | Ferrari 458 sangue de boi, da guarda-livros da família Kurogane |
+| S | AGENT NITRO | 81 | DRIFTER | RX-7 FD preto (Naomi Kirishima, tsundere) |
+| S | RACER V | 84 | LARGADOR | SF90 vermelha, do ex-piloto voltando ao topo |
+| S | GOLD FANG | 86 | IRREGULAR | Revuelto dourado, do herdeiro da família Kurogane |
+| S | IVORY DON | 88 | GRIP | Ferrari 12Cilindri marfim, do patriarca da família Kurogane |
+| S | AKIRA AKIMOTO | 90 | CIRÚRGICO | F40 |
+| X | NO NAME | 93 | GRIP | Countach |
+| X | UNKNOWN GIRL | 96 | DRIFTER | McLaren Elva |
+| X | NAMELESS LEADER | 100 | CIRÚRGICO | McLaren F1 LM |
+
+- **Fora do jogo (R339):** MERCANT MAN II, GAMER GT123, RYU DRAGON, RYAN MARTINEZ, ROYAL CLOWN e AGENT NITRO II saíram de vez: da galeria e do RIVAL SELECT, das falas (folhas próprias e compartilhadas), dos emojis, da exibição e de toda configuração (`REMOVED_RIVALS` em `src/battle/rivals.ts`). Os retratos, as folhas de sprites e os recortes deles estão em `source-assets/rivals/unused/` (os retratos do jogo em `unused/faces/<id>/`), fora do jogo publicado. Um save que escolheu um deles volta para o primeiro rival, e as vitórias contra eles são descartadas. Os rivais que ficaram mantêm a dificuldade e o estilo: a escada agora tem degraus maiores (11 → 24, 24 → 37 e 57 → 65), o nível C só tem o MAFUNI e o D mistura três estilos (o R340 fechou esses degraus).
+- **Fora do jogo (R343):** BACKFIRE (Sho Kazama, Skyline GT-R R32) também saiu, do mesmo jeito: elenco, galeria, RIVAL SELECT, falas, emojis, exibição e configuração. O id foi para `REMOVED_RIVALS`, e um save com ele escolhido volta para o primeiro rival. Os retratos, a folha de sprites e os recortes estão em `source-assets/rivals/unused/`. REDLINE, o irmão dele nas falas, agora fala dos alunos da escola de pilotagem. Para a escada de dificuldade não abrir um degrau de 6 pontos, MAFUNI passou de 24 para 25 e HUSH de 27 para 29. O nível C ficou com seis dos sete estilos (sem caçador de vácuo).
+- **Segundo lote (R340):** 22 rivais novos, das folhas de sprites que o dono do projeto deixou em `source-assets/rivals/_new` (renomeadas para `spritesheet - <Nome>.png`, recortadas em 12 expressões cada, com a subpasta numerada em `source-assets/rivals/<Nome>/` e os retratos em `dist/assets/faces/<id>/`). Cada um tem apelido (latino e japonês), nome verdadeiro, personalidade em todas as falas (folha própria em `src/battle/lines/persona/<id>.ts`), frase do cartão, emojis, exibição e o carro que combina com ele. Os cinco de uniforme escolar (MONSTER MOCHI, STRAIGHT A, GOLDEN HOUR, KID SCRATCH e BANCHO BLAZE, colegas do Colégio Hamakaze) estão todos no nível D. Os outros fecham os buracos da escada: duas turmas se cruzam nas falas, a família Kurogane (ALOHA TANK, LADY KNUCKLES, BLACK LEDGER, GOLD FANG e o patriarca IVORY DON, do C ao topo do S) e os irmãos Kazama (BACKFIRE no C, REDLINE no A). No boné do SLOW BURN, o recorte apaga o nome de uma preparadora real e o de uma montadora em katakana.
+
+- **Ficha no RIVAL SELECT:** rosto, nome, apelido, carro (com o ano), **DIFICULDADE** (um medidor em segmentos do verde ao vermelho, com o número), o SP e o **ESTILO**, em latim e japonês.
+- **Ficha inteira no RIVAL SELECT** (R267): a ficha do rival é mais larga e avança um pouco sobre a área do carro. Os dados ficam numa coluna ao lado do rosto, com quebra de linha em vez de reticências. Nada fica cortado em 1280×720 nem em 1920×1080 (conferido nos 26 rivais).
+- **Luzes do carro no RIVAL SELECT** (R270): na demonstração, o carro do rival acende os faróis (brilho na lente, os fachos e a mancha de luz no asfalto) e as lanternas traseiras (brilho vermelho e o facho de luz que fica para trás, mais fraco no drift), nos pontos medidos de cada carro. As luzes seguem o carro no grip, no drift e nas duas rodas e trocam junto com ele.
+- **Rival estacionado (R332):** a demonstração com a câmera andando saiu. O RIVAL SELECT mostra o **carro do rival parado**, no modelo de alta resolução e na cor dele, num **estacionamento subterrâneo minimalista em 3D** (piso molhado escuro com as vagas, paredes e pilares escuros na névoa, a placa pontilhada **P B2** acesa na parede na cor do rival, ou vermelha para os rivais de cor neutra), em pose de foto: 3/4 de frente, nariz para a esquerda, câmera baixa, rodas da frente esterçadas, faróis acesos (`src/render/parkingStudio.ts`; o enquadramento em `src/renderer.ts`, `PARKING`). Se o modelo demora, o mesmo círculo de carregamento da seleção de carro gira onde o carro vai ficar. **R327:** a ficha do rival fica mais baixa (topo a 27u, era 13u), a faixa com a contagem "16/23 nome do rival" saiu e cada cartão do carrossel mostra o **modelo curto do carro** do rival (166 MM, F40, SILVIA S13…) no lugar do nome em japonês. (Antes do R332: atrás da ficha, a tela mostra **só o carro do rival escolhido**, no modelo de alta resolução, na cor dele e de perto, rodando na pista à noite. Ele alterna entre **dirigir** (costurando de leve entre as faixas), **fazer drift** (de um lado para o outro, com fumaça) e, **bem de vez em quando**, um trecho em **duas rodas** (nunca nos dois primeiros números e no máximo um a cada quatro). A câmera fica baixa, à frente e de lado, girando devagar da frente em 3/4 até o flanco; nas duas rodas ela recua e sobe um pouco para mostrar o carro inteiro. A lente fica um pouco abaixo da altura dos olhos, e o carro aparece **centralizado no espaço livre** entre o título e o carrossel (R271, conferido em 1280×720 e 1920×1080). Trocar de rival troca o carro na hora (`src/render/rivalDemo.ts`; o enquadramento fica em `src/renderer.ts`).)
+- Quem você venceu ganha o carimbo **WIN**.
+- Depois de vencer os 23, aparecem dois mascarados: **NO NAME** e **UNKNOWN GIRL**.
+- Vencidos os dois, aparece o líder deles, o chefe **NAMELESS LEADER**.
+- Os saves com os ids do primeiro elenco passam para quem ficou no lugar de cada um.
+
+**Fim:** splash YOU WIN / YOU LOSE com o motivo (YOUR SP ZERO ou RIVAL SP ZERO, DISTANCE OVER, FIRST TO GOAL, LEFT BEHIND). Zerar o seu SP, por batida no rail, no trânsito, respawn ou contato por culpa sua, é sempre derrota: antes do resultado o placar é conferido pelas barras (quem ainda tem SP vence), e a caixa do rival mostra RIVAL WINS. Na vitória vem a capa de revista com manchete sobre o rival. Depois, a ficha do duelo com os dois rostos, a fala do rival sobre o resultado e as opções **REVANCHE**, **OUTRO RIVAL** e **MENU**.
+
+**Rostos:** cada rival tem uma pasta `dist/assets/faces/<id>/` com um retrato por expressão, recortado da folha de sprites dele.
+- As folhas ficam em `source-assets/rivals/spritesheet - <Nome>.png`. O recorte é feito por `python development/assets/crop-rival-sheets.py`, ou `--only=<id>,…` para só algumas.
+- O script tira o fundo magenta, enquadra cada rosto e grava o `.webp` de 256 px. Também copia os recortes numerados para `source-assets/rivals/<Nome>/` e atualiza `index.json`.
+- **Para pôr uma folha nova:** acrescente a grade e os nomes das expressões em `SHEET_SPECS`, no script, e o piloto em `rivals.ts`, com o mesmo id. Rode o script e o teste `tests/mood.test.ts`, que confere se todo rival tem as expressões.
+- Se uma folha não tiver uma expressão, entra a mais próxima que ela tem (`EXPRESSION_FALLBACK`, em `src/battle/faces.ts`).
+- Sua foto: `player.webp` (ou png ou jpg) em `dist/assets/faces/`, listado em `index.json` (`{"faces": ["player.webp"]}`). Sem foto, aparece a silhueta em linhas.
+
+## Batidas e câmera de crash
+
+Uma batida no trânsito **acima de 200 km/h** vira um **crash no estilo do Burnout 3**:
+- o jogo entra em **câmera lenta** (20% da velocidade) por 2,2 s;
+- uma **câmera de cinema** filma os dois carros no choque de um **ângulo sorteado** a cada batida: na frente, dos lados ou de trás em três-quartos, baixo ou do alto, numa lente mais longa, com uma órbita lenta, um leve zoom e um pouco de inclinação. Nunca usa a vista de perseguição de sempre;
+- **faixas pretas de cinema** entram em cima e embaixo, com um **flash branco** e o título **CRASH!** com a velocidade da batida;
+- faíscas, pedaços e o clarão do impacto voam em câmera lenta;
+- o carro atingido voa de verdade (veja abaixo), e a câmera sobe com ele até a metade do caminho, para manter os dois carros no quadro;
+- o som fica **abafado** e a música abaixa;
+- o HUD sai da tela.
+
+Depois o jogo volta para a câmera normal e para o controle do jogador. Durante o crash o volante fica reto, porque a câmera não está atrás do carro. O crash não se repete dentro de 6 s.
+
+Os parâmetros ficam em `CRASH_CAM` e `crashShotFor` (`src/render/camera.ts`), o overlay em `src/ui/crashCam.ts`, e o tempo lento e o gatilho em `src/main.ts`.
+
+### Reação das batidas (R338)
+
+Em qualquer velocidade, a batida tem peso, no estilo do Burnout 3 (com efeitos próprios, procedurais):
+
+- **Carro do trânsito:**
+  - um toque leve (até 4,5 m/s de diferença) só o empurra de lado, e o motorista volta para a faixa endireitando o carro;
+  - uma batida de verdade tira o carro de controle: ele é empurrado na direção do golpe e gira se a batida for fora do centro;
+  - a partir de 11 m/s ele sai do chão, rodando e capotando, quica no asfalto (36% da velocidade de queda volta no quique) e desliza até parar sobre as rodas ou de teto, nunca de lado;
+  - de lado rápido demais sobre as rodas (mais de 12 m/s), os pneus travam e ele capota;
+  - bate no guard-rail e volta, e quem desliza por cima de outro carro o leva junto (reação em cadeia, curta);
+  - os carros de trás desviam para uma faixa livre ou freiam atrás do acidente.
+- **O seu carro:** a batida fora do centro dá um tranco de giro, e a batida de lado o empurra para o outro lado. Os dois somem em menos de meio segundo, e o controle volta na hora, além da perda de velocidade de sempre. A carroceria sacode nas molas, e a câmera treme conforme a força.
+- **Efeitos:**
+  - no choque, um leque de faíscas, clarão branco, cacos de vidro e lascas das duas pinturas;
+  - faíscas enquanto o carro raspa de teto ou de lado, fumaça dos pneus enquanto derrapa e fumaça do motor amassado;
+  - poeira e pedaços onde ele cai, e uma chuva de faíscas no guard-rail;
+  - depois de uma batida forte, o capô do seu carro solta fumaça por alguns segundos;
+  - sons próprios para a queda, a raspada, o guard-rail e o carro levado junto.
+- **Determinístico:** tudo vem da batida e do passo fixo da física, sem sorteio. O resultado é o mesmo com o pool de corpos do trânsito ligado ou desligado, e no modelo antigo.
+
+Os números ficam em `WRECK` (`src/wreck.ts`), a reação do seu carro em `HIT_REACTION` (`src/physics/vehicle.ts`) e os efeitos e o tranco da carroceria em `WRECK_FX` e `JOLT` (`src/render/wreckFx.ts`). O cenário headless `crash` (`development/headless/scenarios/crash.mjs`) bate a 240 km/h e de raspão a 150 km/h, filma o carro voando e mede o FPS e o JS por quadro.
 
 ## Como fazer drift
 
@@ -123,23 +875,94 @@ Mantenha o acelerador: mais volante para dentro abre o ângulo, menos volante fe
 
 Os efeitos crescem com o tempo de drift, sem degraus:
 
-- **Fumaça:** começa rala (cerca de um quinto) e engrossa até a nuvem cheia em uns 3,5 s; ao endireitar, afina em pouco mais de 1 s.
+- **Fumaça:** nasce no contato de cada pneu traseiro, em **duas plumas** (uma por roda) de jatos brancos e densos que se abrem em nuvem para trás e se juntam atrás do carro; a base fica cortada no asfalto. Começa rala (cerca de um quinto) e engrossa até a nuvem cheia em uns 3,5 s; ao endireitar, afina em pouco mais de 1 s.
 - **Calor dos pneus** (só o seu carro, na corrida): num drift longo os pneus esquentam aos poucos. Primeiro saem **faíscas**, depois **pequenas labaredas** e, no fim, o **fogo** completo, em cerca de 15 s a ×1 (mais rápido com multiplicador e stylish rank altos). Ao sair do drift o fogo continua queimando, cada vez menor, por uns 4 s.
-- **Marcas de pneu** no estilo de *Initial D*: faixas contínuas de borracha preta, de bordas suaves e com sulcos, que escurecem conforme o drift dura e **ficam na pista**. Elas aparecem também em frenagens fortes, e as rodas da frente deixam faixas mais fracas em ângulos grandes. À noite a borracha tem um leve brilho de lua, visto de longe. Dá para vê-las atrás dos carros no duelo do título, na foto da chegada, com a câmera ALTA e nas curvas.
+- **Marcas de pneu** escuras e nítidas, como em *Asphalt 3D* e *Initial D*: faixas contínuas de borracha quase preta, de borda definida, com ombro e sulco discretos e leve variação ao longo da faixa, que escurecem conforme o drift dura e **ficam na pista**. Elas aparecem também em frenagens fortes, e as rodas da frente deixam faixas mais finas e fracas em ângulos grandes. À noite a borracha só brilha em ângulo rasante, então não some no asfalto escuro. Dá para vê-las atrás dos carros no duelo do título, na foto da chegada, com a câmera ALTA e nas curvas.
 
 A F40 é a mais arisca (passa do ângulo), a 458 Italia a mais equilibrada e a Aventador SVJ pesada e veloz. Os outros carros partem desses três temperamentos (`src/physics/handling.ts`):
 
-- **Ariscos:** F430, F1 LM, Elva, 288 GTO, Dino 246 e Dino 246 GTS, 166 MM Barchetta, 911 Carrera RS, 911 Turbo (930), RX-7 FC3S e FD3S, Fairlady Z S30, Silvia S14, 180SX e Sileighty.
+- **Ariscos:** F430, F1 LM, Elva, 288 GTO, Dino 246 e Dino 246 GTS, 166 MM Barchetta, 911 Carrera RS, 911 Turbo (930), RX-7 FC3S, FD3S e FD de rua, MX-5 NA, Fairlady Z S30, Silvia S14, 180SX e Sileighty.
 - **Equilibrados:** 488 Pista, SF90 XX, Roma, Testarossa, 512 TR, Huracán EVO, Temerario, 570S, 300ZX e NSX.
 - **Pesados:** 812 Superfast, 12Cilindri, Revuelto, os dois Countach, Diablo SV, Skyline GT-R R32, Cab 2001 e as viaturas antigas.
 
 A SF90 XX e a Revuelto aceleram mais forte; a F1 LM tem a maior velocidade final. O 911, leve e de motor traseiro, pendula nas curvas: entra de lado com um toque e pede correção cedo. O táxi é pesado e macio, escorrega muito e segura drifts longos.
 
+## Duas rodas (Two-Wheel Driving)
+
+Acima de **60 km/h**, segure o **Shift esquerdo** e aperte **← ou →** (no controle, empurre o **analógico direito** para o lado; o R3 também segura). O carro sobe nas duas rodas daquele lado em 250 ms, e a carroceria fica inclinada entre 35° e 45°, girando sobre as rodas que ficaram no chão. O lado fica travado: a direção pode ser solta, e as setas voltam a esterçar normalmente sem trocar de lado. **Soltar o Shift** (ou o analógico) desce o carro em 200 ms. Para inclinar para o outro lado, desça e suba de novo.
+
+- **Para que serve:** o carro fica 30% mais estreito e passa por frestas no trânsito que não caberiam nas quatro rodas. Em troca, acelera 95% (a velocidade final não muda), freia 90%, esterça 85% e tem 85% da aderência lateral.
+- **Equilíbrio:** sem barra e sem limite de tempo. Ziguezagues bruscos em velocidade muito alta e frenagens fortes desestabilizam o carro, que passa a balançar mais; dirigir com calma recupera. Abaixo de 40 km/h o carro desce sozinho.
+- **Batidas:** um toque leve só balança, um moderado desestabiliza e uma batida forte derruba o carro em 400 ms. As regras de colisão são as de sempre, sem invulnerabilidade.
+- **O drift tem prioridade:** um gatilho de drift desce o carro em 120 ms e o drift entra como antes. Para inclinar de novo, solte e segure o modificador outra vez. Reinício, troca de carro e respawn voltam às quatro rodas.
+- **Efeitos:** faíscas e rastro do assoalho raspando do lado apoiado, fumaça só das rodas no chão, pouso com tranco e um puff de poeira, inclinação leve da câmera (1° a 4°, respeitando a opção INCLINAÇÃO NAS CURVAS), sons de transferência de peso, raspado e pouso, vibração própria no controle e o aviso **TWO-WHEEL DRIVING** no feed de manobras (sem pontos).
+
 ## Pontuação
 
-Drifts, passagens raspando no trânsito, vácuo, velocidade máxima e checkpoints alimentam uma **corrente de skills** com multiplicador e um medidor de estilo de D a SSS. A corrente é confirmada quando você fica alguns segundos sem novas skills, e uma batida a perde. Além das entradas e trocas de lado, cada drift pode render **técnicas**: ANGLE KING (ângulo muito aberto por um tempo), STRAIGHT-LINE DRIFT (de lado numa reta), HAIRPIN HERO (num grampo), SWEEPER (numa curva longa), DOWNHILL DRIFT (em descida), APEX KISS (raspando a parte de dentro da curva), BULLET ENTRY (entrada acima de 230 km/h), FEINT (trocar de lado logo após a entrada), MANJI SWING (três trocas de lado em 4 s) e CLEAN EXIT (sair de um drift grande sem raspar). Os elogios na tela (SWEET!, MIDNIGHT MAGIC!, TOUGE LEGEND!…) são sorteados entre cerca de sessenta frases, em três níveis.
+Drifts, passagens raspando no trânsito, vácuo (a skill DRAFTING, que paga os pontos do contador ao sair do vácuo), velocidade máxima e checkpoints alimentam uma **corrente de skills** com multiplicador e um medidor de estilo de D a SSS. A corrente é confirmada quando você fica alguns segundos sem novas skills, e uma batida a perde. Além das entradas e trocas de lado, cada drift pode render **técnicas**: ANGLE KING (ângulo muito aberto por um tempo), STRAIGHT-LINE DRIFT (de lado numa reta), HAIRPIN HERO (num grampo), SWEEPER (numa curva longa), DOWNHILL DRIFT (em descida), APEX KISS (raspando a parte de dentro da curva), BULLET ENTRY (entrada acima de 230 km/h), FEINT (trocar de lado logo após a entrada), MANJI SWING (três trocas de lado em 4 s) e CLEAN EXIT (sair de um drift grande sem raspar). Os elogios na tela (SWEET!, MIDNIGHT MAGIC!, TOUGE LEGEND!…) são sorteados entre cerca de sessenta frases, em três níveis.
 
-No HUD, **TIME** e **SCORE** usam a mesma fonte de sete segmentos da tela de resultado. O aviso de **CHECKPOINT** e os segundos ganhos aparecem num cartão pequeno à direita, abaixo do ranking, no lugar da seta da próxima curva, e somem em poucos segundos.
+No HUD, o **velocímetro** é o mostrador grande do canto inferior direito, com a velocidade digital grande e a marcha no centro. **No canto superior esquerdo dele fica um conta-giros menor**, discreto, como nas máquinas de rodovia: ×1000 r/min, com a faixa vermelha e uma **luz de troca** que acende no giro certo. No alto à esquerda, a **barra do trecho** mostra só os **km percorridos** e os **km que faltam** (sem o texto e a contagem até o checkpoint).
+
+### Medidor de cada carro
+
+Como nas máquinas japonesas de corrida em rodovia, **cada carro anda com o seu próprio medidor** (`src/ui/meters.ts`):
+- **Estilo do painel do carro:** cor do mostrador, numerais, ponteiros, aro, luz de fundo e tipo de letra seguem a família e a época de cada carro. São desenhos originais, sem logotipos:
+  - **CLÁSSICO ITALIANO** (F40 e Ferraris antigas): fundo preto, numerais creme, ponteiro laranja em lâmina e aro cromado.
+  - **CONTA-GIROS AMARELO** (458, F430, 488, 812, SF90, 12Cilindri, Roma): conta-giros amarelo com ponteiro vermelho e velocímetro escuro.
+  - **CUNHA DOS ANOS 80** (Countach e Diablo): luz verde, ponteiro fino laranja e números quadrados.
+  - **PAINEL DIGITAL** (Aventador, Huracán, Revuelto, Temerario): tela escura com o arco aceso **na cor do carro**.
+  - **MOSTRADOR PRATA** (McLaren F1 LM) e **TFT LARANJA** (570S, Elva).
+  - **ESPORTIVO JAPONÊS 90** (Supra, RX-7 FD e FD de rua, Skylines R32 e R34, 300ZX, NSX): fundo preto, luz laranja e faixa âmbar antes do vermelho.
+  - **MOSTRADOR BRANCO** (Silvia S13 e S14, 180SX, Sileighty, MX-5 NA) e **JAPONÊS CLÁSSICO** (AE86, 240Z, RX-7 FC).
+  - **CINCO RELÓGIOS** (Porsche 911 e 930) e **V8 AMERICANO** (táxi e viaturas).
+- **Até onde vai o velocímetro:** a última marca da escala é a **velocidade final do carro**, arredondada para baixo de 20 em 20 km/h. Assim, na velocidade final o ponteiro **chega na outra ponta** e para no **pino de batente**, logo depois da última marca, como nos carros japoneses com velocímetro até 180. A última marca sempre tem número: de 20 em 20 km/h até 240, de 40 em 40 acima disso, contando a partir do fim (20, 60, 100… quando o fim não é múltiplo de 40, como em muitos painéis de verdade). Exemplos:
+  - a 166 MM vai até 260;
+  - a Silvia S13 e a Crown Vic vão até 280;
+  - a F40 e a 458 vão até 320;
+  - o Aventador, a 812 e a F1 LM vão até 340.
+
+  A velocidade exata aparece sempre no número digital.
+- **Conta-giros do carro:** a escala vai cerca de 1.000 r/min além do giro máximo (a F40, os dois RX-7 FD, a 12Cilindri e o Revuelto até 10). A faixa vermelha começa 400 r/min antes do corte, e nos painéis que têm, uma faixa âmbar vem 1.000 r/min antes dela. As viaturas V8 vão até 7, e o Temerario até 11.
+
+**Dinâmica dos ponteiros:** os ponteiros são mecânicos, cada um numa mola amortecida.
+- O conta-giros responde rápido e passa um pouco do alvo antes de assentar: mais solto nos painéis digitais e no de corrida, mais pesado nos antigos.
+- O velocímetro é mais lento e firme.
+- Na troca de marcha, o conta-giros **despenca** e quica de leve no novo giro.
+- No **limitador**, ele **tremula** com o corte de combustível, cerca de 11 vezes por segundo, até 320 r/min abaixo do corte.
+- Os dois param nos batentes: não descem abaixo do zero nem passam do pino do fim da escala.
+- **O velocímetro mostra a velocidade de verdade, marcha a marcha,** como num carro real e nos jogos de referência. Em cada marcha, quando o conta-giros chega no corte, a velocidade para de subir: o ponteiro do velocímetro **fica parado** no limite daquela marcha enquanto o conta-giros tremula, até você trocar. Ele só chega no fim da escala **na velocidade final, na última marcha**. Na F40, por exemplo, a 2ª vai até 132 km/h e a 5ª até 324.
+- **Quando o farol de largada acende, o painel acorda:** os dois ponteiros varrem até o fim da escala e voltam (0,5 s subindo, um instante lá em cima, 0,55 s descendo), com os numerais acendendo, como o autoteste de um painel de verdade.
+
+**MEDIDOR** em **OPTIONS › GAME SETTINGS**, no menu principal e na pausa:
+- **DO CARRO** (padrão): o medidor de cada carro.
+- **CORRIDA:** o medidor de competição, igual para todos, com fundo branco, numerais pretos, faixas âmbar e vermelha, arco e ponteiro vermelhos e ponteiros mais rápidos.
+
+A escolha fica salva em `rosso-meter`. Nos dois casos, as escalas continuam as do carro.
+
+O **ranking de estilo (stylish rank, D a SSS)** fica **oculto por padrão** durante a corrida, para a tela não ficar poluída. Nada foi apagado: a corrente de skills, os pontos e o rank no resultado continuam iguais. Para voltar a mostrá-lo na corrida, use **STYLISH RANK NA TELA → VISÍVEL** em **OPTIONS › GAME SETTINGS**, no menu principal ou na pausa. A escolha fica salva em `rosso-hud-style-rank`. A chave antiga `rosso-hud-style` é ignorada, então perfis que tinham o rank ligado voltam a vê-lo oculto.
+
+O **TIME** fica no alto ao centro numa placa escura inclinada, como nas máquinas de rodovia: aba âmbar TIME, números grandes em itálico amarelo e centésimos menores; abaixo de 10 s a placa e os números ficam vermelhos e pulsam. O **SCORE** usa a fonte de sete segmentos. O aviso de **CHECKPOINT** e os segundos ganhos aparecem num cartão pequeno à direita, abaixo do ranking, no lugar da seta da próxima curva, e somem em poucos segundos.
+
+### Gritos no drift longo
+
+Como nos fliperamas clássicos, quando um drift dura muito, de vez em quando aparece uma **palavra grande de incentivo**, com a linha em japonês embaixo:
+- **No drift longo:** GO!, GO! GO!, KEEP IT!, HOLD IT!, NO LIFT!, STAY SIDEWAYS!, PUSH! e MORE!.
+- **Num drift muito longo** (7 s ou mais): GO! GO! GO!, DON'T STOP!, FULL SLIDE!, ALL THE WAY!, UNSTOPPABLE! e KEEP GOING!.
+
+O texto segue o tipo das máquinas Wangan: itálico pesado e largo, cromado dourado com contorno preto e uma faixa de luz atrás, e a linha em japonês numa aba âmbar. As frases mais fortes vêm no cromado azul. A palavra entra com um soco, fica um instante e sai num risco. Ela aparece do lado de dentro do drift, na altura do meio da tela, longe do carro, dos medidores e da corrente de skills.
+
+**É raro e aleatório, de propósito:**
+- só depois de **4 s no mesmo drift** (drifts curtos nunca mostram nada);
+- a partir daí, em momentos sorteados, cada chance tem **45%** de mostrar uma palavra;
+- no máximo **duas por drift**;
+- pelo menos **11 s de silêncio** depois de cada uma, mesmo entre drifts diferentes;
+- a mesma palavra nunca sai duas vezes seguidas.
+
+Num drift de 6 s, a palavra aparece em cerca de um terço das vezes; num de 9 s, em mais ou menos metade. As regras ficam em `DRIFT_CALL` (`src/ui/driftCall.ts`), e o estilo em `.rh-call` (`src/styles/hud.css`).
+
+A corrente de skills fica no alto, fora do carro. O nome da manobra aparece logo abaixo da leitura do ângulo, sem encostar nela. A única barra da caixa é a de ângulo (com o filete fino do tempo da corrente acima dela), e não há barra sob o nome. As animações seguem o estilo do *Forza Horizon*: cada skill entra deslizando com um soco, o nome abre com um risco de luz e a anterior sobe um pouco, encolhendo e esmaecendo. A mesma skill repetida empilha na linha (DRIFT ×3) com os pontos somando, e os pontos sobem rolando. O total da corrente e o multiplicador dão um soco a cada skill.
+
+No canto inferior esquerdo fica o **câmbio em H** com as marchas do carro (4 a 7; o jogo não tem ré), ímpares em cima e pares embaixo, com a marcha engatada em vermelho. A caixa tem sempre o mesmo tamanho: com 6 a 8 marchas as bolinhas e os números ficam menores em vez de a caixa crescer. A cada troca, a bolinha passa pelo neutro, atravessa para a coluna nova e assenta com um tranco; AT ou MT aparece embaixo. Ao lado fica o **mapa** numa caixa quadrada fixa (150 × 150), de vidro escuro com grade fina, borda branca e a aba **GPS**, com o traçado numa linha clara e fina.
 
 A tela de resultado mostra o **melhor stylish rank** alcançado na corrida, com a letra e o nome na cor do rank (por exemplo, SSS · SUPREME SIDEWAYS STYLE!!!).
 
@@ -154,6 +977,19 @@ A tela de resultado mostra o **melhor stylish rank** alcançado na corrida, com 
 | D | Tempo esgotado antes da chegada. |
 
 A **classe da licença** sobe com o seu recorde: B a partir de 25.000 pontos, A a partir de 60.000 e S a partir de 100.000.
+
+### CONTINUE? (R337)
+
+Perdeu um duelo (OUTRUN ou POINT-TO-POINT) ou acabou o tempo no TIME ATTACK: a corrida congela atrás de um filme escuro e vem a contagem de fliperama.
+
+1. **A derrota bate na tela** (1,4 s): YOU LOSE com o motivo e o rival (YOUR SP ZERO · VS …), ou TIME UP com o circuito e a distância percorrida.
+2. **GAME OVER, CONTINUE? e um número enorme de 9 a 0**, um por segundo, com um anel que esvazia em volta. Do 3 para baixo o número e o anel ficam vermelhos e a borda da tela pisca. Embaixo: os créditos e PRESS ENTER TO CONTINUE (ou TO INSERT A COIN); no duelo, o rival zombando com o rosto dele; no TIME ATTACK, os pontos e o recorde.
+3. **Com crédito**, Enter, A, ✕, R ou um clique gastam um crédito e começam a mesma corrida de novo (no duelo, o mesmo rival e o mesmo setup), com a acelerada do carro e o LET'S RACE.
+4. **Sem crédito**, o primeiro Enter põe uma ficha (1 crédito desde o R352) e o segundo continua. A contagem não para enquanto isso.
+5. **Esc, B ou ○ adiantam** a contagem um número, como os botões do fliperama.
+6. **Ninguém responde:** no fim do 0, um GAME OVER grande com o som final e, 3,2 s depois, o MODE SELECT.
+
+A música da contagem é original e sintetizada na hora (`src/audio/continueMusic.ts`): uma figura curta em lá menor, com o pedal na oitava e a voz de cima descendo até o trítono (nunca uma escala cromática subindo). A cada número ela fica mais rápida (4, 6, 8 e por fim 12 notas por segundo), sobe um semitom e ganha camadas: arpejo quadrado do 7, chimbal e bumbo do 6, acordes diminutos de metais do 4, um alarme de dois sinos do 3 e um ruído subindo no 1. Uma vitória continua indo para a folha do duelo, e um GOAL para a capa e o resultado.
 
 ## Carros e trocas de marcha
 
@@ -189,6 +1025,8 @@ Os valores abaixo são os **alvos implementados no jogo**, em km/h. As velocidad
 | Toyota Supra RZ | 6 | 318 | 80 | 126 | 176 | 232 | 284 | — | — |
 | Mazda Savanna RX-7 (FC3S) | 5 | 296 | 74 | 120 | 170 | 226 | — | — | — |
 | Mazda RX-7 Type R (FD3S) | 5 | 306 | 78 | 124 | 174 | 232 | — | — | — |
+| Mazda RX-7 Street (FD3S) | 5 | 310 | 80 | 127 | 178 | 236 | — | — | — |
+| Mazda MX-5 Miata (NA) | 5 | 282 | 70 | 112 | 160 | 214 | — | — | — |
 | Nissan Fairlady Z (S30) | 5 | 286 | 72 | 116 | 164 | 220 | — | — | — |
 | Nissan Skyline GT-R (R32) | 5 | 308 | 80 | 126 | 176 | 234 | — | — | — |
 | Nissan Skyline GT-R (R34) | 6 | 312 | 78 | 122 | 170 | 224 | 276 | — | — |
@@ -211,11 +1049,11 @@ Os valores abaixo são os **alvos implementados no jogo**, em km/h. As velocidad
 
 Os clássicos, os japoneses, o 911, o táxi e as viaturas usam números de "arcade spec": rápidos o bastante para o relógio de todos os circuitos. O AE86 e o Silvia S13 são leves e soltam a traseira com facilidade; o Skyline, de tração integral, segura mais e pede mais força para sair de lado. Entre os clássicos, o 288 GTO (leve e turbo) e a pequena Dino 246 (V6, 1.080 kg) são os mais ariscos, a Testarossa e a 512 TR (largas, boxer de doze) são estáveis, e os dois Countach e o Diablo SV são pesados atrás. A Diablo SV tem a pintura amarela original com os grafismos SV, fixa na garagem. As viaturas são sedãs americanos longos e macios: escorregam muito e seguram drifts longos; a Urban '10 e a Saba V12, mais modernas, seguram mais.
 
-Os japoneses dos anos 70 a 90 seguem o mesmo espírito: os dois RX-7 têm motor rotativo (zumbido liso, giro alto, assobio de turbo e flutter), o Fairlady Z S30 é um seis em linha aspirado clássico, o Silvia S14, o 180SX e o Sileighty são turbo de quatro cilindros leves e fáceis de jogar de lado, o Skyline R32 tem tração integral e segura mais, o 300ZX é biturbo e estável, e o NSX (V6 aspirado, central) gira alto e é equilibrado. A 166 MM Barchetta, o spider de 1948, é a mais leve de todas (820 kg) e a mais lenta no fim da reta, e o 911 Turbo (930) tem só quatro marchas e entra de lado com facilidade.
+Os japoneses dos anos 70 a 90 seguem o mesmo espírito: os três RX-7 têm motor rotativo (zumbido liso, giro alto, assobio de turbo e flutter), o Fairlady Z S30 é um seis em linha aspirado clássico, o MX-5 NA é um 1.6 de quatro cilindros aspirado, levíssimo e dócil, que pede velocidade carregada nas curvas, o Silvia S14, o 180SX e o Sileighty são turbo de quatro cilindros leves e fáceis de jogar de lado, o Skyline R32 tem tração integral e segura mais, o 300ZX é biturbo e estável, e o NSX (V6 aspirado, central) gira alto e é equilibrado. A 166 MM Barchetta, o spider de 1948, é a mais leve de todas (820 kg) e a mais lenta no fim da reta, e o 911 Turbo (930) tem só quatro marchas e entra de lado com facilidade.
 
 ### Polícia · パトカー
 
-A oitava placa da seleção de montadora, **POLICE**, reúne sete viaturas numa categoria própria: Fairheaven LT '80, Negotiator '80, Phoenix 455 '71, Crown Victoria '98, Thunderbolt '96, Urban '10 Enforcer e Saba V12 '95. As pinturas são genéricas ("POLICE", números inventados, selos ilegíveis), sem nenhum órgão policial real; Fairheaven, Negotiator, Phoenix, Thunderbolt, Urban e Saba são marcas fictícias do autor dos modelos. A pintura é fixa (faz parte da textura), como no táxi e no 911. O táxi e as viaturas V8 usam um som de V8 americano de virabrequim cruzado, mais grave e irregular.
+A oitava placa da seleção de montadora, **POLICE**, reúne sete viaturas numa categoria própria: Fairheaven LT '80, Negotiator '80, Phoenix 455 '71, Crown Victoria '98, Thunderbolt '96, Urban '10 Enforcer e Saba V12 '95. As pinturas são genéricas ("POLICE", números inventados, selos ilegíveis), sem nenhum órgão policial real; Fairheaven, Negotiator, Phoenix, Thunderbolt, Urban e Saba são marcas fictícias do autor dos modelos. A pintura é fixa (faz parte da textura), como no táxi e no 911. As barras de luz acendem e piscam em vermelho e azul durante a corrida (veja [Velocidade, luz e som](#velocidade-luz-e-som)). O táxi e as viaturas V8 usam um som de V8 americano de virabrequim cruzado, mais grave e irregular.
 
 No **AT**, as trocas seguem o mapa de cada carro. No **MT**, a marcha limita a velocidade, trocas antecipadas reduzem a aceleração e a troca no ponto certo (o painel pisca) dá um pequeno impulso e pontos. As referências dos modelos reais e a origem dos modelos 3D estão em [docs/assets.md](docs/assets.md).
 
@@ -234,19 +1072,115 @@ npm run build
 | `npm test` | Executa os testes com o runner nativo do Node e tsx (regras, pista, entrada, física com Rapier, trânsito, skills). |
 | `npm run build` | Gera o JavaScript de produção e copia HTML, CSS e assets para `dist/`. |
 | `npm start` | Serve a versão compilada em http://localhost:8080. |
+| `npm run music` | Renderiza de novo as músicas eurobeat do jogo (a lista em `development/audio-studio/eurobeat/playlist.ts`) em `dist/assets/audio/music/*.mp3` e no manifesto `eurobeat.json`; o WAV fica em `source-assets/audio/music/`. `--only=id,id` renderiza só algumas faixas; `--out=<pasta>` faz uma prévia sem tocar nos arquivos do jogo; `--legacy --out=<pasta>` renderiza as quatro músicas de antes do R289. Precisa do ffmpeg. Só é preciso ao mudar a lista ou a composição: os arquivos já vêm prontos. Documentação em `development/audio-studio/eurobeat/README.md`. |
+| `npm run music -- --menu` | Renderiza de novo só a música dos menus (R347, `MENU_SONG` em `playlist.ts`, estilo `select`) em `dist/assets/audio/music/` com os blocos e o manifesto `menu.json`, e o WAV em `source-assets/audio/music/`. Não mexe na rádio da corrida. |
+| `npm run music -- --generate=N` | Gera N músicas eurobeat novas (R288) em `development/output/music/batch-<seed>/`, com catálogo e prévias do refrão. `--seed=` refaz um lote, `--seeds=a,b` escolhe músicas, `--style=` força um estilo (`--list-styles`), `--form=radio` faz cortes de 2 minutos, `--jobs=` define quantas renderizam ao mesmo tempo e `--dry` só planeja (títulos, BPMs, tons). Não mexe nos arquivos do jogo. |
+| `npm run noir` | Gerador de jazz neo noir (R290), para os menus no futuro. Sem opções, renderiza a vitrine (uma música de cada clima) em `development/output/noir-jazz/showcase/`. `--generate=N` faz um lote novo, `--seed=`/`--seeds=` refazem músicas, `--mood=` força um clima (`--list-moods`), `--form=short` faz a forma de 36 compassos e `--dry` só gera o catálogo. Precisa do ffmpeg e não mexe nos arquivos do jogo. Documentação em `development/audio-studio/noir-jazz/README.md`. |
+| `npm run track -- --style=mountain --seed=1` | Gera um **trajeto base** de pista para modelar depois (estilos `touge`, `mountain`, `coast`, `city`, `highway` e `bridge`, de pontes sobre o mar com laços circulares). Sai em `development/output/tracks/<nome>/`: mapa (`preview.png`/`.svg`) com trechos, km, grampos, túneis, altitude e velocidade estimada; `summary.md` com os números e os relógios sugeridos; `circuit.ts` com o código para `src/circuits.ts`. Segue as regras do projeto: sempre noite, trechos de 3 km ou mais, sem passagens perto demais. `--batch=8` gera várias opções; `--list` mostra os estilos. |
+| `node development/models/upgrade-textures.mjs dist/assets/models source-assets/models development/output/cars-hd` | Texturas dos carros mais nítidas a partir das fontes (R329/R334): acha cada textura pela imagem, sobe o jogador até 1024 px (`--hi`) e o LOD até 256 px (`--lod`), recodifica o resto da fonte em WebP 95 (`--quality`), respeita um teto de GPU por carro (`--budget=64` MB) e deixa como está o que foi editado antes. Não toca na geometria. `--survey` só mostra; `--only=id,id` limita. Copie os arquivos para `dist/assets/models` depois de olhar no jogo. |
+| `node development/headless/run.mjs pause --serve --where=pause` | A pausa (R331): os quatro botões lado a lado sobre a corrida com os dados, as cinco abas com E, Q e clique, cada cartão com ícone, título, descrição e valor, um cartão aberto (valor mudado com as setas e devolvido), a tecla esperando o novo valor (ESC cancela), ESC de volta aos botões e o clique em RESUME. Falha com texto cortado pela tela ou pelo próprio cartão. Sem `--where`, também as OPTIONS do menu principal. |
+| `node development/headless/run.mjs smoke --serve` | Roda o jogo no Chrome **headless** (sem janela), com capturas, FPS e erros de console. Desde o R350 o teste **toca o som do jogo** no PC; `--mute` o silencia. Cenários: `smoke`, `tour`, `sky`, `menus`, `cover`, `goal-cover` e `battle`. |
+| `node --import tsx development/perf/traffic.ts` | Benchmark e equivalência do pool de trânsito (R295), no Node com o Rapier de verdade: 13 situações (cruzeiro, pé no fundo, devagar, parado, drift, zigue-zague no trânsito denso, batidas, contramão, serra, meia-volta, duelo, recomeços e trocas de circuito), com o pool ligado e desligado. Compara o tempo do passo, corpos e colliders e a assinatura de tudo o que o jogador sente; falha se a corrida mudar. `--seconds=60 --repeat=3 --runs=nome,nome --pool=on\|off --label=`. |
+| `node development/headless/run.mjs memory --serve` | Sessão longa medida (R294): todos os circuitos `--laps` vezes, com heap, buffers, GPU por tipo (`?debug&meter`), censo de vazamentos, áudio e os processos do Chrome. Falha se a memória crescer da volta 2 em diante. `heap` diz quem segura o que cresce, `alloc` mede o lixo por quadro e `radio` confere a música em streaming. Opções em cada cenário. |
+| `node development/headless/run.mjs loading --serve --game=race` | O NOW LOADING de verdade, sem pular (R299): capturas e os pixels que o aquecimento das sobreposições muda em cada quadro (deve dar 0). Com `warm --trace=true`, os programas de GPU que a primeira batida e o primeiro corte do rival ainda montam. |
+| `node development/headless/run.mjs duel-screens --serve --rule=race` | NOW LOADING, VS e resultado do duelo com texto cortado em cada tela (R298); com `--win=1` o rival vence e a tela conferida é o CONTINUE? (R337). Mede também o apelido no quadro do rival ao subpixel (R340). `glyphs --text=…` confere se as fontes do jogo têm cada caractere japonês. |
+| `node development/headless/run.mjs rival-select --serve` | A RIVAL SELECT de um OUTRUN com todos os rivais, um a um (R340): texto cortado na tela e no quadro, apelido e linha em japonês numa linha só, e capturas dos rivais de `--shots=`. |
+| `node development/headless/run.mjs crash-ab --url=http://localhost:<porta>/?debug` | A mesma batida a 240 km/h medida em dois builds (R338): FPS e JS por quadro no cruzeiro, na batida e depois, só com o que os dois builds têm (`teleport` e `rearEnd`). Rode intercalado (antes, depois, antes, depois) para comparar um build anterior servido em outra porta. |
+| `node development/headless/run.mjs crash --serve` | As batidas no estilo Burnout 3 (R338): batida por trás a 240 km/h e de raspão a 150 km/h, o carro voando, capotando e caindo, com o estado dos destroços a cada captura, FPS e JS por quadro no cruzeiro, com destroços e depois. |
+| `node --import tsx development/rivals/check-voice.ts <id> …` | Confere a folha de falas de um rival (`src/battle/lines/persona/<id>.ts`) antes de registrá-la (R340): as mesmas regras dos testes (mínimos, tamanhos, tokens, versões, repetidas, como foi a ultrapassagem, emojis, palavrões, nomes proibidos). |
+| `node development/headless/run.mjs circuit-shots --serve` | Refaz as prints dos cartões da CIRCUIT SELECT (R310): para cada circuito, uma corrida no trecho principal à noite, sem HUD, gravada em `dist/assets/ui/circuits/<id>.webp` (480 × 270). `--circuits=coast,miami` só alguns; `--try=0.2,0.45,0.6` captura vários pontos sem gravar, para escolher. |
+| `node development/headless/run.mjs title-shot --serve --w=1920 --h=1080` | Refaz o fundo da tela de título (R341). O cenário monta um duelo OUTRUN contra AGENT NITRO no túnel da Infinita Underground Expressway: o rival começa atrás, o jogador entra na curva de 6.432 m com o drift de freada e a câmera fica à frente dos carros, na direção da pista, olhando para eles. Ele tira uma rajada sem HUD e grava o quadro com os dois carros mais de lado e mais juntos em `dist/assets/ui/title-drift.webp` (1920 × 1080). `--write=false` só tira as capturas; `--use=<arquivo>` grava outro quadro. |
+| `node development/headless/run.mjs title-video --serve --w=1920 --h=1080` | Refaz o vídeo de fundo da tela de título (R342). O cenário monta um duelo OUTRUN contra AGENT NITRO na reta do Kawazoko Dive. O relógio da página fica virtual, então cada quadro é 1/30 s de jogo, por mais que a captura demore. Os dois carros são dirigidos por script pelas regras do jogo: lado a lado, entrada de drift juntos, drift segurado a 144 km/h. Um carro-câmera fica à frente olhando para trás. A 144 km/h, 10 s são 400 m, um número inteiro dos ventiladores (200 m), nichos SOS (100 m) e olhos-de-gato (8 m) do túnel. O cenário captura 15,5 s do canvas WebGL (sem HUD), acha o loop de 300 ± 6 quadros com a emenda mais parecida, funde os primeiros 24 quadros e grava `title-drift.mp4` (H.264), `title-drift.webm` (AV1) e a print em `dist/assets/ui/`. `--write=false` grava só na saída; `--frames=<pasta>` refaz o loop e a codificação a partir de quadros já capturados. |
+| `node development/headless/run.mjs developer --serve` | Confere o OPTIONS › DEVELOPER (R344), em sequência. Desligado por padrão. No menu principal, seis grupos com DEVELOPER por último, e o medidor nos três níveis e nos quatro cantos sobre o menu. Salvo e de volta depois de recarregar (no título, "3D NÃO DESENHADO"). Na corrida, o completo com o gráfico; na pausa, as seis abas e os dois cartões. Procura texto cortado. `--fps=2500` (padrão) faz o A/B de FPS sem e com o medidor no mesmo ponto e mede o custo de cada atualização; `--fps=0` pula. |
+| `node development/headless/run.mjs menu-music --serve` | Confere em sequência o R347, o R348, o R349 e o R351. No título, o GRAPHICS (ALTA sem nada salvo, ← → com a volta, o clique e a escolha de volta depois de recarregar). A música dos menus tocando depois da primeira tecla, com a posição andando, e ainda a mesma na MODE SELECT. O LET'S RACE (`debug('menuStart')`): o corte e o rádio desligado. Na corrida, nenhuma música dos menus; dois drifts confirmados e um no rail. O DRIFT POINTS do resultado igual aos drifts confirmados e, de volta aos menus, a música recomeçando. Procura texto cortado no título e no resultado. |
+| `node development/headless/run.mjs coin-key --serve` | Confere a tecla da ficha (R346; 1 crédito por ficha desde o R352) em sequência. No título, 1 dá CREDIT 01 e fica no título, e o 1 do teclado numérico dá 02. Na licença, o 1 escreve. Na MODE SELECT, sete fichas até 09 e depois a caixa cheia (MAX). No CONTROLS, a captura recusa o 1. Na corrida e na pausa, +1 com o aviso. Na capa do GOAL, o aviso; na ficha de resultado, o contador. No CONTINUE?, a contagem segue. No GAME OVER, o contador. Mostra os créditos, o aviso e as vozes de áudio depois de cada tecla, e falha se algo der errado. |
+| `node development/headless/run.mjs title-screen --serve` | Confere a tela de título (R341, R342): texto cortado, as partes sem se encostar (as duas faixas, o logotipo e a linha em japonês, o PRESS; desde o R345, a série no degrau baixo da faixa clara, o crédito centrado na aba alta e nenhum selo), a print carregada em 1920 × 1080 e o vídeo. O vídeo precisa estar tocando, mudo, em loop, sem controles e com a print de poster; o cenário o acompanha por 12 s para ver o loop dar a volta e seguir, e mede o ritmo. Depois insere a ficha (CREDIT 03, PRESS … TO START, a moeda caindo) e clica no PRESS, que leva ao MODE SELECT. `--fps=2` faz o A/B/C (3D pulado, 3D desenhado embaixo do vídeo, só a print) e `--reduced=true` confere o movimento reduzido. Falha se algo der errado. |
+| `node --import tsx development/tracks/bends.ts --circuit=underground` | Lista as curvas de um circuito, pela linha central do jogo: início e fim, lado, raio mínimo e quanto a curva vira (R341, para pôr uma cena numa curva). `--min=0.004 --len=60 --top=12` |
+| `node development/headless/run.mjs garage --serve` | A garagem giratória da seleção de carro (R311): o carro girando, a troca de carro e de montadora, FPS, chamadas de desenho, texto cortado no quadro e rolagem lateral do menu; mede o nome curto em cima de cada um dos carros da fileira (R313: falha se passar da largura do cartão ou ganhar fundo). Antes, o loop da fileira (R320): os cartões chegam às duas bordas numa barra de largura total, o último carro fica à esquerda do primeiro, ← no primeiro vai ao último sem cartão cruzando a tela e ≫ volta; e o FPS com a fileira escondida e de novo à mostra. `--makers=3` (o padrão cabe nos 30 s do relógio). |
+| `node development/headless/run.mjs timer --serve` | O relógio SELECT TIME (R317) na MODE SELECT até zerar (~50 s): o giro de entrada, o arco, o soco do número, o rastro, a luz, a pressa dos últimos 10 s, o vermelho e o tremor dos últimos, o piscar no zero e a escolha decidida; capturas de cada momento e o FPS na pressa. |
+| `node development/headless/run.mjs wheel --serve` | O volante da MODE SELECT (R318), da ARCADE MODE (R303, R312) e da MAKER SELECT (R324): toque (R333: o ângulo quadro a quadro, sem tranco e sem passar do centro), segurar, cartões e medalhões parados (R321), arrastar, setas, roda do mouse e os pedais. |
+| `node development/audio-studio/eurobeat/chunk-music.mjs --verify` | Refaz e confere os blocos de streaming da rádio (R294); `npm run music` já os gera. |
+| `npm run bench` | Benchmark de FPS (R293) no Chrome headless e sem som, em 1920×1080: passa por todos os circuitos e pelos momentos mais pesados (trânsito, drift com fumaça, faíscas e fogo, vácuo, batida, pétalas, Miami, duelo) e falha se alguma cena ficar abaixo de 30 FPS (média ou 1% low). Grava `bench.md` e `bench.json` na pasta de saída. Rode depois de `npm run build`; leva uns quatro minutos. Opções em `development/headless/scenarios/bench.mjs` (`--scenes=`, `--governor=off --step=N`, `--quality=low`…). |
+| `node development/specs/specs.mjs pending` | Lista os pedidos em aberto. `add`, `done`, `set`, `show` e `build` registram e fecham pedidos e regeneram `specs/`. |
+| `npm install --prefix development` | Instala as dependências só das ferramentas (otimização de carros e PNG das prévias), sem mexer no `package.json` do jogo. |
+| `node development/assets/make-menu-revs.mjs` | Recorta das gravações de motor as cinco aceleradas curtas dos menus (`dist/assets/audio/ui/ui-rev-*.mp3`) e registra no `audio-index.json`. Precisa do ffmpeg; rode de novo depois de `development/assets/prepare-assets.mjs`, que reescreve o índice. |
 
 Com `?debug` na URL, um painel mostra a telemetria do drift (ângulo, alvo, fase, taxa de guinada) para afinar `src/physics/handling.ts` no navegador, e `window.__rossoDebug.teleport(distância, km/h)` leva o carro a qualquer ponto da pista (túneis, cenário). `?model=legacy` usa o modelo antigo, sem Rapier.
 
-### Memória
+### Memória (R120, R294)
 
-O que sai de uso é liberado, na GPU e na memória do navegador (`src/render/dispose.ts`):
+Burnout 3 e os Need for Speed da mesma época rodavam nos 32 MB de memória principal do PS2, com um orçamento fixo para cada coisa. O R294 trouxe as mesmas estratégias para cá, cada uma medida (`docs/verification.md`, R294; cada técnica explicada em [`.docs/technical/`](.docs/technical/README.md)):
 
-- **Modelos detalhados dos carros:** na garagem ficam carregados só o carro em exibição e os vizinhos que estão sendo preparados (no máximo cinco); numa corrida, só o carro do jogador. Os outros devolvem geometria e texturas (inclusive as imagens decodificadas) e são esquecidos; voltar a um deles baixa o modelo de novo. As versões leves (trânsito e miniaturas) ficam sempre.
-- **Troca de circuito:** o cenário antigo é descartado inteiro, e o cache de materiais cel-shading e as listas de renderização deixam de segurar seus objetos.
-- **Rival do duelo e miniaturas:** os materiais próprios saem do cache quando não são mais usados.
-- **Áudio:** as gravações de motor decodificadas ficam só para o carro atual; as dos outros carros são soltas e voltam a ser carregadas quando um carro precisa delas. Sons de interface, efeitos e os trechos de acelerada da seleção de carro ficam sempre carregados.
+- **Música em streaming** (a Crash FM do Burnout 3 e o EA Trax do NFS liam a trilha do disco por um buffer pequeno): a rádio decodifica só o bloco de 12 s que toca e os dois seguintes. A música ocupa de 14 a 21 MB, contra 61 a 66 MB da música inteira decodificada.
+- **Descarte por evento** (o Burnout 3 monta cada evento e descarta o anterior inteiro): tudo o que sai de cena é liberado de uma vez, na GPU e na memória do navegador (`src/render/dispose.ts`):
+  - **Troca de circuito:** o cenário antigo é descartado inteiro, com os buffers de instância dos objetos (R294; antes ficavam na GPU a cada troca), e o cache de materiais de cel-shading deixa de segurar seus objetos.
+  - **Modelos detalhados dos carros:** na garagem ficam carregados só o carro em exibição e os vizinhos que estão sendo preparados (no máximo cinco); numa corrida, o carro do jogador e, no duelo, o do rival. Os outros devolvem geometria, texturas e imagens decodificadas; voltar a um deles baixa o modelo de novo. As versões leves (trânsito e miniaturas) ficam sempre.
+  - **Rival e miniaturas:** os materiais próprios saem do cache quando não são mais usados, e a sombra do rival é liberada com ele (R294).
+  - **Gravações de motor:** ficam decodificadas só as do carro atual e, no duelo, as do rival. Cada voz de motor reivindica as suas, e uma voz nunca solta as da outra (R294). Sons de interface, efeitos e as três gravações das aceleradas da seleção de carro ficam sempre carregados.
+- **Orçamento medido** (os jogos de console mediam a memória de cada tipo contra um orçamento, nas versões de desenvolvimento): com `?debug&meter`, um medidor conta os bytes pedidos ao WebGL por tipo, e um censo lista as geometrias que ficaram na GPU sem uso, pelo nome. Foi assim que apareceram os dois vazamentos do R294.
+- **Sessão longa medida:** o cenário `memory` dá várias voltas por todos os circuitos. Depois das correções, da segunda volta em diante, geometrias, texturas e áudio ficam iguais, os buffers ganham no máximo 4 e param, e o processo da GPU fica entre 1,15 e 1,33 GB (antes subia de 0,9 para 2,0 GB em 18 corridas).
 
-Com `?debug`, `window.__rossoCoast.getState().renderer.memory` mostra geometrias e texturas vivas na GPU, quantos modelos detalhados estão carregados e o tamanho do cache de materiais.
+`window.__rossoCoast.getState().renderer.memory` mostra geometrias e texturas vivas na GPU, quantos modelos detalhados estão carregados e o tamanho do cache de materiais; com `?debug&meter`, também os bytes por tipo (`bytes`). `__rossoCoast.audio()` dá as gravações decodificadas e os bytes de áudio e da música. Com `?debug&meter`, `__rossoDebug.leaks()` faz o censo.
+
+### Taxa de quadros: 30 FPS no mínimo (R293)
+
+O jogo garante 30 FPS em corrida de duas formas: deixando cada quadro mais barato e ajustando a carga sozinho quando o computador não aguenta.
+
+- **Governador de quadros** (`src/render/frameGovernor.ts`): mede o tempo real entre os quadros das cenas de corrida. Se eles passam de 30 FPS, ele reduz a carga passo a passo:
+  - primeiro a resolução de render, de 100% até 45% (na qualidade LEVE; na ALTA, desde o R330/R334, veja abaixo);
+  - depois o multisampling da cena, o vidro fosco do HUD, a distância de desenho do cenário e do trânsito e a densidade da fumaça.
+  
+  Ele desce rápido: alguns quadros lentos em 2 s custam um passo, e abaixo de 20 FPS custam dois. Num drift ou com o rival ao lado, ele julga em 1 s. Ele sobe devagar: só depois de 8 s quase a 60 FPS e nunca acima da qualidade escolhida, que é o passo 0. Um passo abandonado logo depois de conquistado fica bloqueado por 12 s, 24 s, 48 s, até 2 minutos, para não oscilar. O passo encontrado fica salvo por qualidade, e a corrida seguinte já começa nele. A capa de revista é sempre fotografada na resolução cheia.
+- **Quadros mais baratos.** O limite deste jogo é o número de chamadas WebGL que o processo da GPU traduz, não os pixels. Por isso:
+  - a sombra de cada carro sai em uma ou duas chamadas, não em uma por peça (`src/render/shadowProxy.ts`);
+  - malhas instanciadas que dividem uma geometria ganham cada uma o próprio VAO, sem reenviar o layout a cada quadro (`src/render/instanceGeometry.ts`);
+  - as peças pequenas dos carros do trânsito só são desenhadas de perto (`TRAFFIC_DETAIL`);
+  - as linhas de anime são desenhadas dentro do quadro WebGL, não num canvas por cima;
+  - à noite, a leitura de oclusão do sol fica desligada;
+  - as baforadas de fumaça invisíveis são descartadas no vertex shader.
+- **Sem engasgos na primeira vez.** Todos os programas de shader da corrida, com a passada de sombra, são usados uma vez sob a tela de carregamento. As sobreposições mais pesadas (corte do rival, título de batida, onomatopeias) são desenhadas uma vez por trás do NOW LOADING, que é opaco e não deixa nada delas aparecer (R299).
+- **HUD sem repintura a cada quadro.** Ponteiros, marcadores e contadores ficam em camadas próprias que o compositor move. Os estilos só são escritos quando o valor muda.
+
+`npm run bench` mede tudo isso (veja `docs/verification.md`, R293). `__rossoCoast.getState().load` mostra o passo do governador e, com `?debug`, `__rossoDebug.load(passo, ligado)` o força.
+
+### Qualidade ALTA mais nítida (R329, R330, R334)
+
+Na qualidade ALTA a imagem parecia comprimida. Eram três causas: as texturas dos carros encolhidas no empacotamento, o filtro das texturas vistas de lado e o governador, que baixava a resolução até 45% e esticava a imagem. A ALTA agora troca algum custo de GPU por nitidez:
+
+- **Texturas dos carros** (`development/models/upgrade-textures.mjs`): cada textura dos carros volta a uma resolução maior a partir da fonte do próprio carro (`source-assets/models/<id>.glb`), sem tocar na geometria, nas rodas nem nos materiais: só as imagens mudam, e a geometria Draco fica byte a byte igual. A textura é achada **pela imagem**, não pelo nome: cada imagem do jogo é comparada com as da fonte em miniatura e depois bloco a bloco (16 px). Uma textura editada antes do empacotamento (letreiro pintado por cima, pintura nova, cartaz apagado) difere em algum bloco e fica como está, então nada removido de propósito volta.
+  - Carro do jogador e da garagem: até **1024 px** (eram 512), com um teto de 64 MB de textura na GPU por carro.
+  - Trânsito, miniaturas e o rival enquanto o modelo grande não chega (LOD): **256 px** (eram 128).
+  - Mapas sem fonte maior são recodificados da fonte no mesmo tamanho, em WebP qualidade 95 (o empacotamento usava 80–82, com blocos visíveis).
+  - Ao todo, 323 mapas ganharam resolução e 350 foram recodificados em 91 dos 98 arquivos; 119 ficaram como estavam, por terem sido editados ou por não terem par na fonte. Os carros cuja fonte já é de 512 px (a primeira leva de Ferraris e Lamborghinis) só ganharam a recodificação. Os arquivos de antes ficam em `development/output/cars-r329-before/`, fora do build.
+- **Filtro anisotrópico** (`src/render/sharpTextures.ts`): o asfalto, as encostas da serra, as paredes do túnel e todos os mapas dos carros usam o melhor filtro da GPU na ALTA (até 16×; era 4×). Na LEVE continua 4×.
+- **Superamostragem:** a ALTA desenha acima da resolução da tela: **1,25×** num monitor comum (2400×1350 numa tela 1920×1080), a própria densidade numa tela HiDPI, até 1,75× (`RENDER_RATIO` em `src/renderer.ts`). A LEVE continua em 1×.
+- **Governador na ALTA** (`HIGH_LOAD_STEPS` em `src/render/frameGovernor.ts`): devolve primeiro a superamostragem, depois tira o vidro fosco do HUD, parte da fumaça, distância de desenho e o multisampling, e só então um pouco de resolução, **nunca abaixo de 80% da tela** (antes ia a 45%). Na LEVE o governador continua como no R293.
+- **Sombras:** mapa de sombra de 3072 px (era 2048).
+
+**O custo, medido** (1920×1080, GPU integrada Intel do bench): num A/B intercalado com o governador parado, o piso novo (1536×864) deu 27–35 FPS nas cenas mais pesadas (costa, rodovia, duelo), contra 38–48 FPS no piso antigo (864×486). No `npm run bench` com o governador ligado e outros programas usando 6–18% da GPU, todas as cenas terminaram no último passo, entre 25 e 41 FPS; só a touge passou dos 30 FPS. A ALTA pode ficar abaixo de 30 FPS numa GPU modesta ou ocupada; para segurar 30 FPS, use a LEVE.
+
+### Qualidade ULTRA (R335)
+
+Uma terceira qualidade, acima da ALTA, em que nada da corrida é comprimido nem cortado, qualquer que seja o custo. O botão da barra e a linha QUALIDADE do OPTIONS (pausa e menu principal) percorrem LEVE → ALTA → ULTRA.
+
+- **Resolução:** desenha em 1,5× a tela num monitor comum (2880×1620 numa tela 1920×1080), até 2× numa tela HiDPI.
+- **Governador parado:** nenhum passo tira resolução, multisampling, distância de desenho, vidro fosco ou fumaça.
+- **Multisampling** de até 8× (o que a GPU aceitar) e **sombra** em mapa de 4096 px.
+- **Trânsito, miniaturas e o rival antes do modelo grande** com mapas de **512 px** (`<id>-lod-ultra.glb`, 45 carros, a mesma geometria da versão leve).
+- **Texturas geradas do circuito** (asfalto, encostas, placas, paredes do túnel) com o dobro de pixels, até 2048 px; trocadas no meio de uma corrida, valem na volta aos menus.
+
+**O custo, medido** (Costa Rossa EXPERT, 1920×1080, GPU integrada Intel da máquina de teste, A/B intercalado): ULTRA 16,3 e 15,8 FPS, contra 38,2 e 40,8 FPS da ALTA; 435 chamadas de desenho contra 346, e cerca de 380 mil triângulos contra 315 mil. A ULTRA não promete 30 FPS: é para GPUs mais fortes, ou para quem aceita o custo. Detalhes em `.docs/technical/ultra-quality.md`.
+
+### Trânsito: pool de corpos e bolha (R295)
+
+O trânsito tem dois lados. Os **carros lógicos** (`src/traffic.ts`) dizem quem é cada carro, onde está, a que velocidade e em que sentido. Eles andam todos, a cada passo, e são reciclados para a frente com seed. Os **corpos físicos** são o que o carro do jogador pode tocar no Rapier. Antes, cada carro lógico tinha um corpo a corrida inteira, mesmo a um quilômetro do jogador (no percurso expert, 36 corpos). Agora os corpos são um **pool** e uma **bolha** em volta dos carros pilotados (o jogador e, no duelo, o rival) diz quais carros precisam de um (`src/physics/trafficPool.ts`):
+
+- **Pool:** os corpos são criados no preparo da corrida, sob a tela de carregamento. São no máximo 20, nunca mais que os carros do percurso, e nenhum numa estrada sem trânsito. Um corpo livre fica estacionado longe da pista e desligado do mundo. Ciclo: livre → reservado (preso a um carro e posto sobre ele, ainda sem contato) → ativo (contato ligado, um passo depois, já andando com o carro) → liberando (solto, desligado, estacionado, limpo) → livre. Se faltar corpo, o pool cresce de 4 em 4, e cada crescimento é contado e registrado. Nenhum carro que precisa de corpo fica sem.
+- **Bolha:** a distância é medida **ao longo da pista**, não em linha reta, porque os laços da Shiosai passam perto de trechos que estão a quilômetros de distância. A zona **ativa** vai de 40 m atrás a 40 m à frente, e a **preparação** vai até 80 m. As duas bordas se afastam pela velocidade com que o carro e o jogador se aproximam, projetada em 1,5 s. A **retenção** dá 30 m a mais antes de soltar (histerese). Além disso, o carro fica só lógico. Um carro mantém o corpo por 2,5 s depois de uma batida e enquanto toca qualquer coisa. A bolha é julgada 20 vezes por segundo, e os corpos ativos seguem seus carros a cada passo.
+
+Nada do que o jogador vê ou sente depende do pool. O desenho, os sons, as ultrapassagens, os quase-acidentes, o vácuo e a IA do rival leem os carros lógicos, e o renderizador já desenhava o trânsito com um pool de instâncias por quadro (R293). Com as mesmas seeds e os mesmos comandos, a corrida com o pool é **idêntica, passo a passo,** à corrida sem ele em 12 de 13 situações medidas. A exceção é o duelo, em que a diferença é a ordem de contato do Rapier e aparece igual quando se põe uma caixa a 9 km de distância no mundo sem pool (veja `docs/verification.md`, R295). O passo de física fica 35% a 60% mais barato com trânsito, e o mundo passa de 37 para 21 corpos.
+
+Com `?debug`, o painel mostra os carros lógicos, os corpos presos (com o pico), os livres, os crescimentos e o tempo de cada parte, além de uma faixa da pista de −300 m a +900 m com a zona de cada carro (`A` ativa, `P` preparação, `R` retenção, `·` só lógico). `getState().trafficPool` traz os mesmos números, `__rossoDebug.trafficPool(ligado, faixa)` desliga o pool para comparar e `__rossoDebug.trafficCars()` lista os carros lógicos. Todos os parâmetros ficam em `TRAFFIC_POOL`.
 
 ### Organização
 
@@ -254,22 +1188,29 @@ Com `?debug`, `window.__rossoCoast.getState().renderer.memory` mostra geometrias
 | --- | --- |
 | `src/main.ts` | Laço principal, integração das telas, entrada, áudio e renderização. |
 | `src/game.ts` | Regras: carros, câmbio, drift, desafios, checkpoints, cronômetro e classificação. |
-| `src/circuits.ts` | Os três circuitos: trechos, pista, faixas, relógio e escala de trânsito. |
+| `src/circuits.ts` | Os seis circuitos: trechos, pista, faixas, relevo, túneis, relógio e escala de trânsito. |
 | `src/stages.ts`, `src/courses.ts` | Trechos do circuito ativo e os cinco percursos (trânsito e relógio). |
 | `src/paints.ts` | Paleta de cores da seleção de carro. |
 | `src/track.ts` | Geometria da pista (curva, elevação, projeção mundo → pista), sem DOM. |
+| `src/trackPieces.ts` | Peças do traçado (retas e arcos), rampa integrada e trechos por comprimento, usadas pelos circuitos e pelo gerador de trajetos. |
 | `src/traffic.ts` | Trânsito com seed, nos dois sentidos, no passo fixo. |
-| `src/physics/` | Rapier: corpo do carro, guard rails, diretor de drift e parâmetros por carro. |
+| `src/physics/` | Rapier: corpo do carro, guard rails, diretor de drift, parâmetros por carro e o pool de corpos do trânsito com a bolha (`trafficPool.ts`, R295). |
 | `src/skills.ts` | Corrente de skills e medidor de estilo. |
-| `src/world.ts`, `src/world/` | Estrada, portais, túneis (`tunnels.ts`) e um tema por circuito (costa, serra, Miami): terreno, céu, água e cenário. |
-| `src/renderer.ts`, `src/render/` | Carros, trânsito, câmeras (com o tranco de troca), cel-shading, pós-processamento (desfoque radial e fisheye), rastro das lanternas, efeitos, sol e atmosfera. |
-| `src/audio.ts`, `src/audio/` | Motor híbrido (gravações + síntese, turbo, flutter, whine), efeitos (guard rail, Doppler, vento, grave, nitro), mixer com reverb de túnel, sons de menu e Coast FM. |
-| `src/ui/` | Menus arcade, HUD, pausa, resultado, capa de revista (`coverShot.ts`) e onomatopeias (`onomatopoeia.ts`). |
+| `src/draftRun.ts` | O contador DRAFTING do vácuo (R292): pontos enquanto o carro fica no vácuo, pagos ao sair. |
+| `src/twoWheel.ts` | Duas rodas: fases, equilíbrio, impactos, largura e penalidades de direção (sem DOM). |
+| `src/input.ts`, `src/rumble.ts` | Teclado, controles e toque; vibração por ação no controle. |
+| `src/world.ts`, `src/world/` | Estrada, portais, túneis (`tunnels.ts`) e um tema por circuito (costa, serra, cerejeiras, pontes da Shiosai, Miami, highway, o túnel da Infinita Underground): terreno, água e cenário. |
+| `src/renderer.ts`, `src/render/` | Carros, trânsito, câmeras (com o tranco de troca), cel-shading, pós-processamento (desfoque radial, túnel de vento do vácuo e fisheye), rastro das lanternas, riscos de vento do vácuo (`draftStreaks.ts`), linhas de velocidade estilo anime, pétalas de cerejeira no ar (`petals.ts`), efeitos, sol, atmosfera o céu noturno de cada circuito (`skies.ts`, `skyDome.ts`) e o estúdio da garagem giratória da seleção de carro (`turntableStudio.ts`, R311), o estacionamento do RIVAL SELECT (`parkingStudio.ts`, R332) e o filtro anisotrópico por qualidade (`sharpTextures.ts`, R329/R330) e as três qualidades com a ULTRA (`quality.ts`, R335). A memória e o desempenho do quadro também moram aqui: o descarte do que sai de cena (`dispose.ts`), a sombra em proxy (`shadowProxy.ts`), o governador de quadros (`frameGovernor.ts`, R293) e o medidor da GPU com `?debug&meter` (`gpuMeter.ts`, R294). |
+| `src/audio.ts`, `src/audio/` | Motor híbrido (gravações + síntese, turbo, flutter, whine), efeitos (guard rail, Doppler, vento, grave, nitro), mixer com reverb de túnel, sons de menu (com as aceleradas curtas de motor), a música da contagem do CONTINUE? (`continueMusic.ts`, R337), a rádio eurobeat (músicas compostas no projeto e pré-renderizadas em MP3 por `npm run music`) e a música dos menus (`menuMusic.ts`, R347: um segundo rádio, só dela, cortado pelo LET'S RACE, R348). |
+| `src/ui/` | Menus arcade, HUD, pausa (`pauseMenu.ts`, R331), a tecla da ficha (`coinSlot.ts`, R346), o medidor de desempenho (`perfOverlay.ts`, R344), a tela CONTROLS (`controlsSetup.ts`, R336), a chamada LET'S RACE (`letsRace.ts`, R328), o CONTINUE? (`continueScreen.ts`, R337), resultado, capa de revista (`coverShot.ts`), onomatopeias (`onomatopoeia.ts`) e o contador DRAFTING com a vinheta do vácuo (`draftMeter.ts`). |
 | `src/styles/` | CSS legível por tela. |
 | `tests/` | Testes de comportamento. |
-| `scripts/` | Build, servidor local, download e preparação dos assets. |
+| `scripts/` | Build e servidor local. |
+| `development/` | Ferramentas de apoio (não vão para o jogo): gerador de trajetos base (`tracks/`), estúdio de áudio com os dois geradores de música (`audio-studio/`: `eurobeat/` e `noir-jazz/`, para os menus futuros, cada um com o próprio README), testes headless sem som (`headless/`, com o benchmark de FPS, as medições de memória do R294 (`memory`, `heap`, `alloc` e `radio`), o NOW LOADING e o aquecimento do R299 (`loading` e `warm`) e as checagens de texto do R298 (`glyphs` e `duel-screens`), a RIVAL SELECT inteira do R340 (`rival-select`) e as batidas do R338 (`crash`)), conferência das folhas de falas dos rivais (`rivals/check-voice.ts`, R340), pipeline de carros 3D (`models/`), medições de desempenho no Node (`perf/`), download e preparo de assets (`assets/`) e o banco de pedidos (`specs/`). Cada uma está documentada em `development/README.md`. |
+| `.claude/skills/` | Skills do projeto, uma por tipo de pedido: pista nova, céu e luz, carro novo, assets e licenças, música, texto que cabe na tela, teste headless, specs e fechamento de pedido. Cada uma traz o roteiro e as lições dos pedidos parecidos. |
 | `dist/assets/` | Assets de produção, créditos e textos de licença. |
 | `docs/` | Física, origem dos assets, créditos e verificação. |
+| `.docs/technical/` | Uma explicação por técnica de otimização (R297): o problema, a técnica, o código, os números medidos, como verificar e os limites. O índice (`README.md`) agrupa por área: física, quadro, memória, áudio, carregamento e medição. |
 
 A pasta `dist/assets/` faz parte dos arquivos do projeto e o build preserva seu conteúdo. Para publicar em um host estático, envie **todo o conteúdo de `dist/`** após o build.
 
@@ -277,11 +1218,12 @@ A pasta `dist/assets/` faz parte dos arquivos do projeto e o build preserva seu 
 
 Créditos completos: [docs/credits.md](docs/credits.md). Índice de licenças: [LICENSES.md](LICENSES.md). Uma cópia legível acompanha a distribuição em `dist/assets/CREDITS.txt`.
 
-- Carros: Black Snow; vicent091036; BlackCube, com contribuições de 3Duae e ultramirage10; Ddiaz Design; Galaxy Car Showroom; Harsh Palan; Ajay Gawde; Martin Trafas (Supra, via o projeto redline-web). Licença CC BY 4.0. Philipp Busse (Porsche 911, CC BY 4.0, repintado com uma pintura de corrida própria do jogo, sem logotipos). Lexyc16 (Skyline GT-R R34 e, via o conjunto Objaverse, Sprinter Trueno AE86, RX-7 FC3S e FD3S, Fairlady Z S30, Skyline GT-R R32, Silvia S14, 180SX, Sileighty, 300ZX Z32, NSX e 911 Turbo 930), SantyFrow (Ferrari 166 MM Barchetta, via Objaverse), bagged_ls (Silvia S13, via o projeto mklgame), 8sianDude (táxi Crown Victoria 2001, com um emblema próprio “MIAMI CAB” no lugar do logotipo de uma empresa real), Flamestroke (Testarossa), Randomness (288 GTO), SINNIK (Countach 1989), Pajac14 (Dino 246), anathlyst (Diablo SV), Daniel Zhabotinsky (viaturas Fairheaven, Negotiator, Phoenix, Thunderbolt, Urban e Saba) e Mateusz Woliński (viatura Crown Victoria), todos CC BY 4.0.
+- Carros: Black Snow; vicent091036; BlackCube, com contribuições de 3Duae e ultramirage10; Ddiaz Design; Galaxy Car Showroom; Harsh Palan; Ajay Gawde; Martin Trafas (Supra, via o projeto redline-web). Licença CC BY 4.0. Philipp Busse (Porsche 911, CC BY 4.0, repintado com uma pintura de corrida própria do jogo, sem logotipos). Lexyc16 (Skyline GT-R R34 e, via o conjunto Objaverse, Sprinter Trueno AE86, RX-7 FC3S e FD3S, MX-5 Miata NA, Fairlady Z S30, Skyline GT-R R32, Silvia S14, 180SX, Sileighty, 300ZX Z32, NSX e 911 Turbo 930), SantyFrow (Ferrari 166 MM Barchetta, via Objaverse), wallon (RX-7 FD de rua, via Objaverse, com as letras do fabricante de pneus apagadas), bagged_ls (Silvia S13, via o projeto mklgame), 8sianDude (táxi Crown Victoria 2001, com um emblema próprio “MIAMI CAB” no lugar do logotipo de uma empresa real), Flamestroke (Testarossa), Randomness (288 GTO), SINNIK (Countach 1989), Pajac14 (Dino 246), anathlyst (Diablo SV), Daniel Zhabotinsky (viaturas Fairheaven, Negotiator, Phoenix, Thunderbolt, Urban e Saba) e Mateusz Woliński (viatura Crown Victoria), todos CC BY 4.0.
 - Logotipos das fabricantes: Wikimedia Commons, domínio público (marcas registradas dos titulares). Toyota, Mazda, Nissan, Honda, Porsche, Miami Cab e Police aparecem só com o nome, em letreiro próprio. As pinturas das viaturas são genéricas, sem órgão policial real.
-- Cenário: Kenney e Quaternius, CC0 1.0. Poly Pizza, CC BY 3.0: “Telephone pole” (Poly by Google), “Japanese Stone Lamp” (Flopsi), “Torii Gate” (Hattie Stroud), “Low poly vending machine” (Anastasiia Ku) e “Lifeguard Tower” (Daniel Doran).
+- Cenário: Kenney e Quaternius, CC0 1.0. Poly Pizza, CC BY 3.0: “Telephone pole” (Poly by Google), “Japanese Stone Lamp” (Flopsi), “Torii Gate” (Hattie Stroud), “Low poly vending machine” (Anastasiia Ku), “Lifeguard Tower” (Daniel Doran) e “Cattail” (Poly by Google). Bétula, bordo de outono, píer, barco, capim alto e susuki da serra: Quaternius, CC0 1.0.
 - Áudio: gravações CC0 (Freesound, OpenGameArt, Kenney). “Car tire squeal skid loop”, por audible-edge (Tom Haigh), loop de qubodup, CC BY 3.0.
 - Three.js: autores do Three.js, MIT. Rapier: Dimforge, Apache 2.0. Draco: Google, Apache 2.0.
-- Fontes: Barlow e Barlow Condensed (The Barlow Project Authors), Saira (The Saira Project Authors), Dela Gothic One (artakana), Yuji Syuku (Kinuta Font Factory), Shippori Mincho B1 (FONTDASU) e DSEG7 (keshikan), todas SIL Open Font License 1.1.
+- Retratos dos rivais: folhas de sprites fornecidas pelo dono do projeto, recortadas por `development/assets/crop-rival-sheets.py`.
+- Fontes: Barlow e Barlow Condensed (The Barlow Project Authors), Saira (The Saira Project Authors), Dela Gothic One (artakana), M PLUS 1p (The M+ Project Authors), Yuji Syuku (Kinuta Font Factory), Shippori Mincho B1 (FONTDASU) e DSEG7 (keshikan), todas SIL Open Font License 1.1.
 
 All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners. Ferrari, Lamborghini, McLaren, Toyota, Mazda, Nissan, Honda, Porsche, Ford, seus logotipos e os nomes dos veículos (Testarossa, Countach, Skyline, Silvia, RX-7, Fairlady Z, NSX, Crown Victoria e outros) pertencem aos respectivos titulares; não há vínculo com as fabricantes nem com os jogos de arcade usados como referência de estilo.

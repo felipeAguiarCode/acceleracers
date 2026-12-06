@@ -1,54 +1,90 @@
 /**
- * Pause menu in the style of Japanese arcade racers (Initial D-like list, Miami neon palette):
- * a skewed vertical list with a sliding highlight, values changed with ←/→, a description panel and a
- * controls page with presets and key rebinding. Fully navigable by keyboard, gamepad and mouse.
+ * Pause menu (R331), after a console racer's pause: the race stays frozen behind a black film, the race's title and its
+ * data are on show, and four big buttons stand side by side in the middle (RESUME RACE, RESTART RACE, OPTIONS, QUIT
+ * RACE, the short pause of R301). OPTIONS is a settings screen in the console style: the groups of menuOptions.ts as
+ * tabs along the top (GAME SETTINGS, CAMERA, CONTROLLER, SOUND, DISPLAY; Q/E or LB/RB, or a click), each group a grid
+ * of dark cards with a line icon, a title, its Japanese caption, a short description and the current value. Opening a
+ * card shows its choices (changed live with the arrows, closed with ENTER or ESC); a key or gamepad-button card waits
+ * for the new key in place ("PRESS A KEY"); RESTAURAR PADRÃO runs at once. ESC goes back one level and, on the four
+ * buttons, resumes the race. Keyboard, gamepad and mouse throughout. Original layout in the menus' palette (charcoal
+ * glass, red for what is chosen, chrome, yellow and teal touches): src/styles/wangan.css, `.pz-`.
  */
-import { ACTIONS, KEYBOARD_PRESETS, DEFAULT_BINDINGS, keyLabel, mergeBindings, type Action, type Bindings, type InputController } from '../input';
-import type { Volumes } from '../audio';
+import { QUALITIES, QUALITY_LABEL, type Quality } from '../render/quality';
+import { ACTIONS, KEYBOARD_PRESETS, DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, keyLabel, mergeBindings, padButtonPair, type Action, type Bindings, type InputController, type PadAction, type PadBindings } from '../input';
+import { METER_TYPES, METER_TYPE_LABELS, type MeterType } from './meters';
+import { groupLevel, groupVolumes, type SoundGroup, type Volumes } from '../audio/mixer';
+import { GROUP_OPTIONS, OPTION_GROUPS, OPTION_TEXT, PAUSE_TEXT, menuIconHtml, type MenuIcon, type OptionGroup, type OptionKey } from './menuOptions';
+import { PERF_CORNERS, PERF_LEVELS } from './perfOverlay';
 
-export type MenuEdge = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back';
+export type MenuEdge = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'prevTab' | 'nextTab';
 export type UiSound = 'cursor' | 'confirm' | 'cancel' | 'change' | 'error';
 
 interface Setting<T> { get(): T; set(value: T): void }
+
+/** The race on the pause screen (R331): its title, a line under it and its data so far. */
+export interface PauseInfo {
+  title: string;
+  jp: string;
+  subtitle: string;
+  rows: { label: string; value: string }[];
+}
 
 export interface PauseMenuHost {
   resume(): void;
   restart(): void;
   garage(): void;
+  /** The race on show behind the buttons (R331). */
+  info?(): PauseInfo;
   camera: Setting<number> & { labels: string[] };
   cinematic: Setting<boolean>;
-  /** Time of day (index into labels). */
+  /** Camera roll in corners (index into labels: off, light, strong). */
+  cameraRoll: Setting<number> & { labels: string[] };
+  /** Controller vibration (index into labels: off, weak, medium, strong). */
+  rumble: Setting<number> & { labels: string[] };
   headlights: Setting<boolean>;
+  /** The stylish rank (D → SSS) on the race HUD: hidden by default to keep the screen clean (R183). */
+  styleRank: Setting<boolean>;
+  /** The car's own meter or the racing meter (R200). */
+  meter: Setting<MeterType>;
   sound: Setting<boolean>;
   music: Setting<boolean>;
   volumes: { get(): Volumes; set(volumes: Partial<Volumes>): void };
-  quality: Setting<'high' | 'low'>;
+  quality: Setting<Quality>;
   fullscreen: { get(): boolean; toggle(): Promise<void> };
+  /** R344: OPTIONS › DEVELOPER: the performance overlay's level (index into PERF_LEVELS) and corner (PERF_CORNERS). */
+  perf: { level: Setting<number>; corner: Setting<number> };
   controls: InputController;
   saveBindings(bindings: Bindings): void;
+  savePadBindings(bindings: PadBindings): void;
   playUi?(sound: UiSound): void;
 }
 
-type Page = 'main' | 'controls' | 'sound';
+/** The four buttons, then one tab per OPTIONS group. */
+type Page = 'main' | OptionGroup;
+const PARENT: Record<Page, Page | null> = { main: null, game: 'main', camera: 'main', controller: 'main', sound: 'main', display: 'main', developer: 'main' };
+const TABS: OptionGroup[] = OPTION_GROUPS.map(group => group.id);
 
-interface BaseItem { id: string; label: string; jp: string; hint: string }
+interface BaseItem { id: string; label: string; jp: string; hint: string; icon: MenuIcon }
 type Item =
   | BaseItem & { kind: 'action'; run: () => void | Promise<void> }
   | BaseItem & { kind: 'choice'; options: () => string[]; index: () => number; choose: (index: number) => void | Promise<void> }
   | BaseItem & { kind: 'bind'; action: Action }
+  | BaseItem & { kind: 'padbind'; action: PadAction }
   | BaseItem & { kind: 'page'; page: Page };
 
-const ACTION_LABELS: Record<Action, [string, string]> = {
-  steerLeft: ['VIRAR À ESQUERDA', '左'],
-  steerRight: ['VIRAR À DIREITA', '右'],
-  throttle: ['ACELERAR', 'アクセル'],
-  brake: ['FREAR · TOQUE = DRIFT', 'ブレーキ'],
-  shiftDown: ['REDUZIR MARCHA', 'シフトダウン'],
-  shiftUp: ['SUBIR MARCHA', 'シフトアップ'],
-  camera: ['TROCAR CÂMERA', '視点'],
-  pause: ['PAUSA', 'ポーズ'],
-  driftTap: ['ATALHO DE DRIFT', 'ドリフト'],
+const ACTION_LABELS: Record<Action, [string, string, MenuIcon]> = {
+  steerLeft: ['VIRAR À ESQUERDA', '左', 'steerLeft'],
+  steerRight: ['VIRAR À DIREITA', '右', 'steerRight'],
+  throttle: ['ACELERAR', 'アクセル', 'throttle'],
+  brake: ['FREAR · TOQUE = DRIFT', 'ブレーキ', 'brake'],
+  shiftDown: ['REDUZIR MARCHA', 'シフトダウン', 'shiftDown'],
+  shiftUp: ['SUBIR MARCHA', 'シフトアップ', 'shiftUp'],
+  camera: ['TROCAR CÂMERA', '視点', 'cameraKey'],
+  pause: ['PAUSA', 'ポーズ', 'resume'],
+  driftTap: ['ATALHO DE DRIFT', 'ドリフト', 'driftTap'],
+  twoWheel: ['DUAS RODAS (SEGURAR + DIREÇÃO)', '片輪走行', 'twoWheel'],
 };
+const PAD_HINT = ' ENTER ou A e depois o novo botão (B, X, Y, LB ou RB). START ou ESC cancela.';
 
 const PRESETS: { label: string; bindings: Bindings }[] = [
   { label: 'SETAS + WASD', bindings: DEFAULT_BINDINGS },
@@ -58,13 +94,14 @@ const PRESETS: { label: string; bindings: Bindings }[] = [
 
 const sameBindings = (a: Bindings, b: Bindings) => ACTIONS.every(action => a[action].join() === b[action].join());
 const onOff = (value: boolean) => value ? 1 : 0;
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
 
 export interface PauseMenu {
   readonly element: HTMLElement;
   /** True while waiting for a key to rebind: the caller must not treat keys as game/menu shortcuts. */
   readonly busy: boolean;
   open(): void;
-  /** Applies a menu edge; `back` on the top page resumes the race. */
+  /** Applies a menu edge; `back` on the four buttons resumes the race. */
   handle(edge: MenuEdge): void;
   refresh(): void;
 }
@@ -72,199 +109,366 @@ export interface PauseMenu {
 export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMenu {
   let page: Page = 'main';
   let cursor = 0;
+  /** The card whose choices are open (an index into the tab's cards), or -1. */
+  let detail = -1;
   let busy = false;
   let rebinding: Action | null = null;
-  const remembered: Record<Page, number> = { main: 0, controls: 0, sound: 0 };
+  let padRebinding: PadAction | null = null;
+  const remembered: Record<Page, number> = { main: 0, game: 0, camera: 0, controller: 0, sound: 0, display: 0, developer: 0 };
+  let lastTab: OptionGroup = 'game';
   const BAR_STEPS = 10;
-  const bars = Array.from({ length: BAR_STEPS + 1 }, (_, level) => '■'.repeat(level) + '□'.repeat(BAR_STEPS - level));
-  const volumeItem = (key: keyof Volumes, label: string, jp: string, hint: string): Item => ({
-    kind: 'choice', id: `volume-${key}`, label, jp, hint, options: () => bars,
-    index: () => Math.round(host.volumes.get()[key] * BAR_STEPS),
-    choose: index => host.volumes.set({ [key]: index / BAR_STEPS }),
+  const bars = Array.from({ length: BAR_STEPS + 1 }, (_, level) => `${level * 10}%`);
+  /** One channel of the SOUND group (R265): music, cars or effects. Raising the music turns the radio on. */
+  const volumeItem = (group: SoundGroup, text: typeof OPTION_TEXT[OptionKey]): Item => ({
+    kind: 'choice', id: `volume-${group}`, ...text, options: () => bars,
+    index: () => Math.round(groupLevel(host.volumes.get(), group) * BAR_STEPS),
+    choose: index => {
+      host.volumes.set(groupVolumes(group, index / BAR_STEPS));
+      if (group === 'music' && index > 0 && !host.music.get()) host.music.set(true);
+    },
   });
   const sound = (kind: UiSound) => host.playUi?.(kind);
 
+  const choice = (id: string, key: OptionKey, options: () => string[], index: () => number, choose: (index: number) => void | Promise<void>): Item =>
+    ({ kind: 'choice', id, ...OPTION_TEXT[key], options, index, choose });
+  /** The settings shared with the front-end's OPTIONS (same names, captions and icons, menuOptions.ts). */
+  const shared: Record<OptionKey, Item> = {
+    headlights: choice('headlights', 'headlights', () => ['DESLIGADOS', 'LIGADOS'], () => onOff(host.headlights.get()), index => host.headlights.set(index === 1)),
+    styleRank: choice('style-rank', 'styleRank', () => ['OCULTO', 'VISÍVEL'], () => onOff(host.styleRank.get()), index => host.styleRank.set(index === 1)),
+    meter: choice('meter', 'meter', () => METER_TYPES.map(type => METER_TYPE_LABELS[type]), () => Math.max(0, METER_TYPES.indexOf(host.meter.get())), index => host.meter.set(METER_TYPES[index])),
+    carCamera: choice('camera', 'carCamera', () => host.camera.labels, () => host.camera.get(), index => host.camera.set(index)),
+    cinematic: choice('cinematic', 'cinematic', () => ['DESLIGADA', 'CINEMATOGRÁFICA'], () => onOff(host.cinematic.get()), index => host.cinematic.set(index === 1)),
+    cameraRoll: choice('camera-roll', 'cameraRoll', () => host.cameraRoll.labels, () => host.cameraRoll.get(), index => host.cameraRoll.set(index)),
+    // The pause rebinds the gamepad gears by pressing the new button ("PRESS A BUTTON").
+    padShiftUp: { kind: 'padbind', id: 'pad-shiftUp', action: 'shiftUp', ...OPTION_TEXT.padShiftUp, hint: OPTION_TEXT.padShiftUp.hint + PAD_HINT },
+    padShiftDown: { kind: 'padbind', id: 'pad-shiftDown', action: 'shiftDown', ...OPTION_TEXT.padShiftDown, hint: OPTION_TEXT.padShiftDown.hint + PAD_HINT },
+    rumble: choice('rumble', 'rumble', () => host.rumble.labels, () => host.rumble.get(), index => host.rumble.set(index)),
+    sound: choice('sound', 'sound', () => ['DESLIGADO', 'LIGADO'], () => onOff(host.sound.get()), index => host.sound.set(index === 1)),
+    radio: choice('radio', 'radio', () => ['DESLIGADA', 'LIGADA'], () => onOff(host.music.get()), index => host.music.set(index === 1)),
+    music: volumeItem('music', OPTION_TEXT.music),
+    cars: volumeItem('cars', OPTION_TEXT.cars),
+    effects: volumeItem('effects', OPTION_TEXT.effects),
+    // R335: three qualities, lightest first (LEVE, ALTA, ULTRA).
+    quality: choice('quality', 'quality', () => QUALITIES.map(each => QUALITY_LABEL[each]), () => QUALITIES.indexOf(host.quality.get()), index => host.quality.set(QUALITIES[index] ?? 'high')),
+    fullscreen: choice('fullscreen', 'fullscreen', () => ['NÃO', 'SIM'], () => onOff(host.fullscreen.get()), () => host.fullscreen.toggle()),
+    // R344: the performance overlay (off, FPS, FPS + MS, COMPLETO) and its corner.
+    perfOverlay: choice('perf-overlay', 'perfOverlay', () => [...PERF_LEVELS], () => host.perf.level.get(), index => host.perf.level.set(index)),
+    perfCorner: choice('perf-corner', 'perfCorner', () => [...PERF_CORNERS], () => host.perf.corner.get(), index => host.perf.corner.set(index)),
+  };
+  /** Keyboard cards of the pause's CONTROLLER tab: the preset and one card per action. */
+  const keyboard: Item[] = [
+    {
+      kind: 'choice', id: 'preset', label: 'PRESET DE TECLADO', jp: 'プリセット', icon: 'preset', hint: 'SETAS + WASD deixa as duas colunas ativas ao mesmo tempo.',
+      options: () => {
+        const labels = PRESETS.map(preset => preset.label);
+        return presetIndex() < 0 ? [...labels, 'PERSONALIZADO'] : labels;
+      },
+      index: () => { const index = presetIndex(); return index < 0 ? PRESETS.length : index; },
+      choose: index => {
+        const preset = PRESETS[index % PRESETS.length];
+        host.controls.setBindings(preset.bindings);
+        host.saveBindings(host.controls.bindings);
+      },
+    },
+    ...(['throttle', 'brake', 'steerLeft', 'steerRight', 'shiftDown', 'shiftUp', 'camera', 'driftTap', 'twoWheel'] as Action[]).map((action): Item => ({
+      kind: 'bind', id: `bind-${action}`, action, label: ACTION_LABELS[action][0], jp: ACTION_LABELS[action][1], icon: ACTION_LABELS[action][2],
+      hint: 'ENTER e depois a nova tecla. ESC cancela. A tecla sai de qualquer outra ação.',
+    })),
+  ];
+  const defaults: Item = {
+    kind: 'action', id: 'defaults', label: 'RESTAURAR PADRÃO', jp: '初期設定', icon: 'defaults', hint: 'Setas + WASD, Q/E nas marchas, C câmera, ESC pausa; no controle, X sobe e B reduz a marcha.',
+    run: () => {
+      host.controls.setBindings(DEFAULT_BINDINGS); host.saveBindings(host.controls.bindings);
+      host.controls.setPadBindings(DEFAULT_PAD_BINDINGS); host.savePadBindings(host.controls.padBindings);
+    },
+  };
+  const groupItems = (group: OptionGroup): Item[] => GROUP_OPTIONS[group].map(key => shared[key]);
+
   const pages: Record<Page, Item[]> = {
     main: [
-      { kind: 'action', id: 'resume', label: 'VOLTAR À PISTA', jp: 'レース再開', hint: 'Continua a corrida de onde parou.', run: () => host.resume() },
-      {
-        kind: 'choice', id: 'camera', label: 'CÂMERA', jp: 'カメラ視点', hint: 'OUTRUN e MODELLISTA ficam colados no carro; ALTA mostra mais pista; CAPÔ é a visão do piloto.',
-        options: () => host.camera.labels, index: () => host.camera.get(), choose: index => host.camera.set(index),
-      },
-      {
-        kind: 'choice', id: 'cinematic', label: 'CÂMERA DE DRIFT', jp: 'ドリフトカメラ', hint: 'No drift sustentado a câmera desce, chega perto da traseira e gira para dentro da curva.',
-        options: () => ['DESLIGADA', 'CINEMATOGRÁFICA'], index: () => onOff(host.cinematic.get()), choose: index => host.cinematic.set(index === 1),
-      },
-      {
-        kind: 'choice', id: 'headlights', label: 'FARÓIS', jp: 'ヘッドライト', hint: 'Faróis do carro à noite. Atalho na corrida: H.',
-        options: () => ['DESLIGADOS', 'LIGADOS'], index: () => onOff(host.headlights.get()), choose: index => host.headlights.set(index === 1),
-      },
-      { kind: 'page', id: 'controls', label: 'CONTROLES', jp: '操作設定', hint: 'Escolha o preset de teclado ou redefina cada tecla.', page: 'controls' },
-      {
-        kind: 'choice', id: 'sound', label: 'SOM', jp: 'サウンド', hint: 'Motor, pneus, efeitos e vozes.',
-        options: () => ['DESLIGADO', 'LIGADO'], index: () => onOff(host.sound.get()), choose: index => host.sound.set(index === 1),
-      },
-      { kind: 'page', id: 'sound-page', label: 'SOM E MÚSICA', jp: 'サウンド設定', hint: 'Rádio Coast FM e volume de cada canal: motor, efeitos, música e menus.', page: 'sound' },
-      {
-        kind: 'choice', id: 'quality', label: 'GRÁFICOS', jp: 'グラフィック', hint: 'LEVE desliga sombras e reduz a resolução para placas integradas.',
-        options: () => ['LEVE', 'ALTA'], index: () => host.quality.get() === 'high' ? 1 : 0, choose: index => host.quality.set(index === 1 ? 'high' : 'low'),
-      },
-      {
-        kind: 'choice', id: 'fullscreen', label: 'TELA CHEIA', jp: '全画面', hint: 'Ocupa a tela inteira, como no gabinete.',
-        options: () => ['NÃO', 'SIM'], index: () => onOff(host.fullscreen.get()), choose: () => host.fullscreen.toggle(),
-      },
-      { kind: 'action', id: 'restart', label: 'RECOMEÇAR CORRIDA', jp: 'リスタート', hint: 'Volta para a largada com o mesmo carro.', run: () => host.restart() },
-      { kind: 'action', id: 'garage', label: 'MENU PRINCIPAL', jp: 'メニュー', hint: 'Abandona a corrida e volta ao menu (percurso, carro, opções).', run: () => host.garage() },
+      { kind: 'action', id: 'resume', ...PAUSE_TEXT.resume, run: () => host.resume() },
+      { kind: 'action', id: 'restart', ...PAUSE_TEXT.restart, run: () => host.restart() },
+      { kind: 'page', id: 'options', ...PAUSE_TEXT.options, page: 'game' },
+      { kind: 'action', id: 'garage', ...PAUSE_TEXT.quit, run: () => host.garage() },
     ],
-    controls: [
-      {
-        kind: 'choice', id: 'preset', label: 'PRESET DE TECLADO', jp: 'プリセット', hint: 'SETAS + WASD deixa as duas colunas ativas ao mesmo tempo.',
-        options: () => {
-          const labels = PRESETS.map(preset => preset.label);
-          return presetIndex() < 0 ? [...labels, 'PERSONALIZADO'] : labels;
-        },
-        index: () => { const index = presetIndex(); return index < 0 ? PRESETS.length : index; },
-        choose: index => {
-          const preset = PRESETS[index % PRESETS.length];
-          host.controls.setBindings(preset.bindings);
-          host.saveBindings(host.controls.bindings);
-        },
-      },
-      ...(['throttle', 'brake', 'steerLeft', 'steerRight', 'shiftDown', 'shiftUp', 'camera', 'driftTap'] as Action[]).map((action): Item => ({
-        kind: 'bind', id: `bind-${action}`, action, label: ACTION_LABELS[action][0], jp: ACTION_LABELS[action][1],
-        hint: 'ENTER e depois a nova tecla. ESC cancela. A tecla sai de qualquer outra ação.',
-      })),
-      {
-        kind: 'action', id: 'defaults', label: 'RESTAURAR PADRÃO', jp: '初期設定', hint: 'Setas + WASD, Q/E nas marchas, C câmera, ESC pausa.',
-        run: () => { host.controls.setBindings(DEFAULT_BINDINGS); host.saveBindings(host.controls.bindings); },
-      },
-      { kind: 'page', id: 'back', label: 'VOLTAR', jp: '戻る', hint: 'Volta ao menu de pausa.', page: 'main' },
-    ],
-    sound: [
-      {
-        kind: 'choice', id: 'sound', label: 'SOM', jp: 'サウンド', hint: 'Liga ou desliga todo o áudio do jogo.',
-        options: () => ['DESLIGADO', 'LIGADO'], index: () => onOff(host.sound.get()), choose: index => host.sound.set(index === 1),
-      },
-      {
-        kind: 'choice', id: 'music', label: 'RÁDIO COAST FM', jp: 'BGM', hint: 'Trilha sintetizada original durante a corrida.',
-        options: () => ['DESLIGADA', 'LIGADA'], index: () => onOff(host.music.get()), choose: index => host.music.set(index === 1),
-      },
-      volumeItem('master', 'VOLUME GERAL', '全体音量', 'Volume de saída do jogo inteiro.'),
-      volumeItem('engine', 'MOTOR', 'エンジン', 'Ronco do motor, turbo e estalos do escapamento.'),
-      volumeItem('sfx', 'EFEITOS', '効果音', 'Pneus, vento, batidas, guard-rail e fanfarras.'),
-      volumeItem('music', 'MÚSICA', '音楽', 'Volume da rádio Coast FM.'),
-      volumeItem('ui', 'MENUS', 'システム音', 'Cursor, confirmação e avisos dos menus.'),
-      { kind: 'page', id: 'back', label: 'VOLTAR', jp: '戻る', hint: 'Volta ao menu de pausa.', page: 'main' },
-    ],
+    game: groupItems('game'),
+    camera: groupItems('camera'),
+    controller: [...keyboard, ...groupItems('controller'), defaults],
+    sound: groupItems('sound'),
+    display: groupItems('display'),
+    developer: groupItems('developer'),
   };
 
   function presetIndex(): number {
     return PRESETS.findIndex(preset => sameBindings(mergeBindings(preset.bindings), host.controls.bindings));
   }
 
+  // `cab-pause` keeps the menus' shared components (the control pill, the keys, the line icons); everything else is `.pz-`.
   root.innerHTML = `
-    <div class="am-pause" role="dialog" aria-modal="true" aria-labelledby="am-pause-title">
-      <div class="am-sun" aria-hidden="true"></div>
-      <div class="am-grid" aria-hidden="true"></div>
-      <div class="am-stripes" aria-hidden="true"></div>
-      <header class="am-head">
-        <span class="am-jp" aria-hidden="true">一時停止</span>
-        <h2 id="am-pause-title" class="am-title">PAUSE</h2>
-        <span class="am-tab" data-tab></span>
-      </header>
-      <ol class="am-list" data-list></ol>
-      <aside class="am-info" aria-live="polite">
-        <span class="am-info-jp" data-info-jp></span>
-        <strong class="am-info-title" data-info-title></strong>
-        <p class="am-info-text" data-info-text></p>
-        <div class="am-gamepad">
-          <b>GAMEPAD · LAYOUT OUTRUN 2 (XBOX / PS5)</b>
-          <span><kbd>RT</kbd><kbd>R2</kbd> ACELERA</span><span><kbd>LT</kbd><kbd>L2</kbd> FREIO · TOQUE = DRIFT</span>
-          <span><kbd>X</kbd><kbd>▢</kbd> SOBE MARCHA</span><span><kbd>B</kbd><kbd>○</kbd> REDUZ MARCHA</span>
-          <span><kbd>Y</kbd><kbd>△</kbd> CÂMERA</span><span><kbd>START</kbd> PAUSA</span>
+    <div class="cab-pause pz-root" role="dialog" aria-modal="true" aria-labelledby="pz-title" data-view="main">
+      <i class="pz-film" aria-hidden="true"></i>
+      <section class="pz-main">
+        <header class="pz-head">
+          <span class="pz-kicker"><b>PAUSE</b><em>一時停止</em></span>
+          <h2 id="pz-title" data-race-title></h2>
+          <p class="pz-sub"><span data-race-jp></span><b data-race-sub></b></p>
+        </header>
+        <ol class="pz-buttons" data-buttons aria-label="Pausa"></ol>
+        <p class="pz-hint" data-hint aria-live="polite"></p>
+        <dl class="pz-data" data-race-data></dl>
+      </section>
+      <section class="pz-options">
+        <header class="pz-ohead">
+          <span class="pz-kicker"><b>OPTIONS</b><em>オプション</em></span>
+          <nav class="pz-tabs" aria-label="Grupos de opções">
+            <button type="button" class="pz-tab-key" data-tab-step="-1" aria-label="Aba anterior"><kbd class="cab-k">Q</kbd><kbd class="cab-k">LB</kbd></button>
+            <ol data-tabs></ol>
+            <button type="button" class="pz-tab-key" data-tab-step="1" aria-label="Próxima aba"><kbd class="cab-k">E</kbd><kbd class="cab-k">RB</kbd></button>
+          </nav>
+          <p class="pz-tab-jp" data-tab-jp></p>
+        </header>
+        <div class="pz-grid-wrap" data-grid-wrap><ol class="pz-grid" data-grid></ol></div>
+        <div class="pz-detail" data-detail hidden>
+          <div class="pz-detail-card" role="dialog" aria-modal="true" aria-labelledby="pz-detail-title">
+            <div class="pz-detail-head"><i class="pz-detail-icon" data-detail-icon></i><div><h3 id="pz-detail-title" data-detail-title></h3><small data-detail-jp></small></div></div>
+            <p class="pz-detail-text" data-detail-text></p>
+            <ol class="pz-choices" data-choices></ol>
+          </div>
         </div>
-      </aside>
-      <footer class="am-foot"><span><kbd>↑</kbd><kbd>↓</kbd> SELECIONAR</span><span><kbd>←</kbd><kbd>→</kbd> ALTERAR</span><span><kbd>ENTER</kbd> CONFIRMAR</span><span><kbd>ESC</kbd> VOLTAR</span></footer>
+      </section>
+      <footer class="cab-foot pz-foot"><span class="cab-keys" data-keys></span></footer>
     </div>`;
-  const list = root.querySelector<HTMLOListElement>('[data-list]')!;
-  const tab = root.querySelector<HTMLElement>('[data-tab]')!;
-  const infoJp = root.querySelector<HTMLElement>('[data-info-jp]')!;
-  const infoTitle = root.querySelector<HTMLElement>('[data-info-title]')!;
-  const infoText = root.querySelector<HTMLElement>('[data-info-text]')!;
+  const shell = root.querySelector<HTMLElement>('.pz-root')!;
+  const buttons = root.querySelector<HTMLOListElement>('[data-buttons]')!;
+  const hint = root.querySelector<HTMLElement>('[data-hint]')!;
+  const tabs = root.querySelector<HTMLOListElement>('[data-tabs]')!;
+  const tabJp = root.querySelector<HTMLElement>('[data-tab-jp]')!;
+  const gridWrap = root.querySelector<HTMLElement>('[data-grid-wrap]')!;
+  const grid = root.querySelector<HTMLOListElement>('[data-grid]')!;
+  const detailBox = root.querySelector<HTMLElement>('[data-detail]')!;
+  const choices = root.querySelector<HTMLOListElement>('[data-choices]')!;
+  const keys = root.querySelector<HTMLElement>('[data-keys]')!;
+  const restartAnimation = (node: Element | null | undefined, name: string) => { if (!node) return; node.classList.remove(name); void (node as HTMLElement).offsetWidth; node.classList.add(name); };
+
+  tabs.innerHTML = OPTION_GROUPS.map(group => `<li><button type="button" class="pz-tab" data-tab="${group.id}">${menuIconHtml(group.icon)}<span>${group.label}</span></button></li>`).join('');
+  tabs.querySelectorAll<HTMLElement>('[data-tab]').forEach(node => node.addEventListener('click', () => {
+    if (busy) return;
+    const next = node.dataset.tab as OptionGroup;
+    if (next !== page) { sound('change'); showTab(next); }
+  }));
+  root.querySelectorAll<HTMLElement>('[data-tab-step]').forEach(node => node.addEventListener('click', () => { if (!busy) stepTab(Number(node.dataset.tabStep)); }));
+  // A click on the film round the open card closes it.
+  detailBox.addEventListener('click', event => { if (event.target === detailBox && !busy) closeDetail(); });
 
   function valueOf(item: Item): string {
     if (item.kind === 'choice') return item.options()[item.index()] ?? '';
     if (item.kind === 'bind') return rebinding === item.action ? 'PRESSIONE UMA TECLA…' : host.controls.bindings[item.action].map(keyLabel).join(' / ');
-    if (item.kind === 'page') return item.page === 'main' ? '' : '▶';
+    if (item.kind === 'padbind') return padRebinding === item.action ? 'PRESSIONE UM BOTÃO…' : host.controls.padBindings[item.action].map(padButtonPair).join(' · ') || '—';
     return '';
   }
 
-  /** Rows of the page currently in the DOM (rebuilt only when the page changes, so hover never replays the entry animation). */
-  let rows: HTMLLIElement[] = [];
+  /** How many cards per row: four on a 16:9 screen (177u wide), three on a 4:3 one (133u). */
+  function columns(): number {
+    const u = Math.min(window.innerHeight, window.innerWidth * 1.7778) / 100;
+    return window.innerWidth / u >= 150 ? 4 : 3;
+  }
+
   let builtPage: Page | null = null;
+  let builtColumns = 0;
 
-  function build(): void {
-    const items = pages[page];
-    builtPage = page;
-    tab.textContent = page === 'main' ? 'MENU' : page === 'controls' ? 'CONTROLES · 操作設定' : 'SOM · サウンド設定';
-    list.innerHTML = '';
-    rows = items.map((item, index) => {
-      const row = document.createElement('li');
-      row.style.setProperty('--i', String(index));
-      row.dataset.index = String(index);
-      const arrows = item.kind === 'choice';
-      row.innerHTML = `<span class="am-cursor" aria-hidden="true">▶</span><span class="am-label"><b></b><small></small></span><span class="am-value">${arrows ? '<i class="am-arrow" data-dir="-1">◀</i>' : ''}<em></em>${arrows ? '<i class="am-arrow" data-dir="1">▶</i>' : ''}</span>`;
-      row.querySelector('b')!.textContent = item.label;
-      row.querySelector('small')!.textContent = item.jp;
-      row.addEventListener('pointerenter', () => { if (!busy && cursor !== index) { cursor = index; sound('cursor'); render(false); } });
-      row.addEventListener('click', event => {
-        if (busy) return;
-        cursor = index;
-        const arrow = (event.target as HTMLElement).closest<HTMLElement>('.am-arrow');
-        if (arrow) void change(Number(arrow.dataset.dir)); else void activate();
-      });
-      list.append(row);
-      return row;
+  /** The four buttons and the race's data (rebuilt on open; hover only moves the selection). */
+  function buildMain(): void {
+    const info = host.info?.();
+    root.querySelector('[data-race-title]')!.textContent = info?.title ?? 'PAUSE';
+    root.querySelector('[data-race-jp]')!.textContent = info?.jp ?? '';
+    root.querySelector('[data-race-sub]')!.textContent = info?.subtitle ?? '';
+    root.querySelector('[data-race-data]')!.innerHTML = (info?.rows ?? []).map(row => `<div><dt>${escapeHtml(row.label)}</dt><dd>${escapeHtml(row.value)}</dd></div>`).join('');
+    buttons.innerHTML = pages.main.map((item, index) => `<li><button type="button" class="pz-button" data-index="${index}" style="--i:${index}">${menuIconHtml(item.icon)}<b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.jp)}</small></button></li>`).join('');
+    buttons.querySelectorAll<HTMLElement>('.pz-button').forEach(node => {
+      const index = Number(node.dataset.index);
+      node.addEventListener('pointerenter', () => { if (!busy && page === 'main' && cursor !== index) { cursor = index; sound('cursor'); render(false); } });
+      node.addEventListener('click', () => { if (busy || page !== 'main') return; cursor = index; void activate(); });
     });
   }
 
-  /** Updates selection, values and the info panel in place. */
+  /** The cards of the tab on show. */
+  function buildGrid(): void {
+    const items = pages[page];
+    builtColumns = columns();
+    grid.style.setProperty('--cols', String(builtColumns));
+    grid.innerHTML = items.map((item, index) => `
+      <li><button type="button" class="pz-card pz-card-${item.kind}" data-index="${index}" style="--i:${index}">
+        ${menuIconHtml(item.icon)}
+        <span class="pz-card-title"><b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.jp)}</small></span>
+        <span class="pz-card-text">${escapeHtml(item.hint)}</span>
+        <em class="pz-card-value" data-value></em>
+      </button></li>`).join('');
+    grid.querySelectorAll<HTMLElement>('.pz-card').forEach(node => {
+      const index = Number(node.dataset.index);
+      node.addEventListener('pointerenter', () => { if (!busy && detail < 0 && cursor !== index) { cursor = index; sound('cursor'); render(false); } });
+      node.addEventListener('click', () => { if (busy || detail >= 0) return; cursor = index; void activate(); });
+    });
+    tabs.querySelectorAll<HTMLElement>('[data-tab]').forEach(node => {
+      const on = node.dataset.tab === page;
+      node.classList.toggle('now', on);
+      node.setAttribute('aria-selected', String(on));
+    });
+    tabJp.textContent = OPTION_GROUPS.find(group => group.id === page)?.jp ?? '';
+    gridWrap.scrollTop = 0;
+    restartAnimation(grid, 'pz-in');
+  }
+
+  function keyHint(glyphs: string[], label: string, edge?: MenuEdge): string {
+    const inner = `${glyphs.map(glyph => `<kbd class="cab-k">${glyph}</kbd>`).join('')}<em>${label}</em>`;
+    return edge ? `<button type="button" class="cab-hint-key" data-edge="${edge}">${inner}</button>` : `<span class="cab-hint-key">${inner}</span>`;
+  }
+
+  let shownKeys = '';
+  function renderKeys(): void {
+    const html = page === 'main'
+      ? keyHint(['←→'], 'ESCOLHER') + keyHint(['ENTER'], 'DECIDIR', 'confirm') + keyHint(['ESC'], 'CONTINUAR', 'back')
+      : detail >= 0
+        ? keyHint(['↑↓'], 'MUDAR') + keyHint(['ENTER'], 'OK', 'confirm') + keyHint(['ESC'], 'FECHAR', 'back')
+        : keyHint(['Q', 'E'], 'ABA') + keyHint(['↑↓←→'], 'ITEM') + keyHint(['ENTER'], 'ABRIR', 'confirm') + keyHint(['ESC'], 'VOLTAR', 'back');
+    if (html === shownKeys) return;
+    shownKeys = html;
+    keys.innerHTML = html;
+    keys.querySelectorAll<HTMLElement>('[data-edge]').forEach(node => node.addEventListener('click', () => handle(node.dataset.edge as MenuEdge)));
+  }
+
+  /** Updates the selection, the values, the open card and the keys in place. */
   function render(scroll = true): void {
-    if (builtPage !== page) build();
-    const items = pages[page];
-    cursor = Math.max(0, Math.min(items.length - 1, cursor));
-    items.forEach((item, index) => {
-      const row = rows[index];
-      row.className = `am-item am-${item.kind}${index === cursor ? ' selected' : ''}${item.kind === 'bind' && rebinding === item.action ? ' waiting' : ''}`;
-      const value = valueOf(item);
-      const holder = row.querySelector<HTMLElement>('.am-value')!;
-      holder.hidden = !value;
-      const em = holder.querySelector('em')!;
-      if (em.textContent !== value) em.textContent = value;
-    });
-    // Keyboard/gamepad only: scrolling under a hovering mouse would select the next row by itself.
-    if (scroll) rows[cursor]?.scrollIntoView({ block: 'nearest' });
-    const selected = items[cursor];
-    infoJp.textContent = selected.jp;
-    infoTitle.textContent = selected.kind === 'choice' ? valueOf(selected) : selected.label;
-    infoText.textContent = selected.hint;
+    shell.dataset.view = page === 'main' ? 'main' : 'options';
+    if (page === 'main') {
+      if (builtPage !== 'main') { buildMain(); builtPage = 'main'; }
+      cursor = Math.max(0, Math.min(pages.main.length - 1, cursor));
+      buttons.querySelectorAll<HTMLElement>('.pz-button').forEach((node, index) => node.classList.toggle('selected', index === cursor));
+      hint.textContent = pages.main[cursor].hint;
+    } else {
+      if (builtPage !== page || builtColumns !== columns()) { buildGrid(); builtPage = page; }
+      const items = pages[page];
+      cursor = Math.max(0, Math.min(items.length - 1, cursor));
+      grid.querySelectorAll<HTMLElement>('.pz-card').forEach((node, index) => {
+        const item = items[index];
+        const waiting = (item.kind === 'bind' && rebinding === item.action) || (item.kind === 'padbind' && padRebinding === item.action);
+        node.classList.toggle('selected', index === cursor);
+        node.classList.toggle('waiting', waiting);
+        const value = node.querySelector<HTMLElement>('[data-value]')!;
+        const text = item.kind === 'action' ? 'ENTER' : valueOf(item);
+        if (value.textContent !== text) value.textContent = text;
+      });
+      // Keyboard and gamepad keep the chosen card in view (never under a hovering mouse: it would pick the next one).
+      if (scroll) {
+        const card = grid.children[cursor] as HTMLElement | undefined;
+        if (card) {
+          // Clear of the faded bottom edge (2.6u, wangan.css) with a little air.
+          const top = card.offsetTop, bottom = top + card.offsetHeight;
+          const fade = Math.min(window.innerHeight, window.innerWidth * 1.7778) / 100 * 3.2;
+          if (top < gridWrap.scrollTop) gridWrap.scrollTop = top - 8;
+          else if (bottom > gridWrap.scrollTop + gridWrap.clientHeight - fade) gridWrap.scrollTop = bottom - gridWrap.clientHeight + fade;
+        }
+      }
+      renderDetail();
+    }
+    renderKeys();
   }
 
-  async function change(direction: number): Promise<void> {
-    const item = pages[page][cursor];
-    if (item.kind !== 'choice') return;
+  /** The open card: its icon, names, full description and its choices, the current one marked. */
+  let shownDetail = '';
+  function renderDetail(): void {
+    const item = detail >= 0 ? pages[page][detail] : null;
+    detailBox.hidden = !item || item.kind !== 'choice';
+    if (!item || item.kind !== 'choice') { shownDetail = ''; return; }
     const options = item.options();
-    const next = (item.index() + direction + options.length) % options.length;
+    const current = item.index();
+    const volume = item.id.startsWith('volume-');
+    const key = `${page}:${detail}:${options.join('|')}`;
+    if (key !== shownDetail) {
+      shownDetail = key;
+      root.querySelector('[data-detail-icon]')!.innerHTML = menuIconHtml(item.icon);
+      root.querySelector('[data-detail-title]')!.textContent = item.label;
+      root.querySelector('[data-detail-jp]')!.textContent = item.jp;
+      root.querySelector('[data-detail-text]')!.textContent = item.hint;
+      choices.classList.toggle('pz-volume', volume);
+      choices.innerHTML = options.map((option, index) => `<li><button type="button" class="pz-choice" data-choice="${index}"${volume ? ` aria-label="${option}"` : ''}>${volume ? '' : `<span>${escapeHtml(option)}</span>`}</button></li>`).join('')
+        + (volume ? '<li class="pz-volume-read" data-volume-read></li>' : '');
+      choices.querySelectorAll<HTMLElement>('[data-choice]').forEach(node => node.addEventListener('click', () => { if (!busy) void pick(Number(node.dataset.choice)); }));
+      restartAnimation(root.querySelector('.pz-detail-card'), 'pz-pop');
+    }
+    choices.querySelectorAll<HTMLElement>('[data-choice]').forEach((node, index) => {
+      node.classList.toggle('now', index === current);
+      node.classList.toggle('lit', volume && index > 0 && index <= current);
+    });
+    const read = choices.querySelector('[data-volume-read]');
+    if (read) read.textContent = options[current] ?? '';
+  }
+
+  /** A choice from the open card (live: the setting changes at once, like the arrows on the old rows). */
+  async function pick(index: number): Promise<void> {
+    const item = pages[page][detail];
+    if (!item || item.kind !== 'choice') return;
+    const options = item.options();
+    const next = (index + options.length) % options.length;
+    if (next === item.index()) return;
     sound('change');
     await item.choose(next);
     render();
   }
 
+  function closeDetail(): void {
+    if (detail < 0) return;
+    sound('cancel');
+    detail = -1;
+    render();
+  }
+
+  function showTab(next: OptionGroup): void {
+    remembered[page] = cursor;
+    page = next;
+    lastTab = next;
+    cursor = remembered[next];
+    detail = -1;
+    render();
+  }
+
+  function stepTab(step: number): void {
+    if (page === 'main') return;
+    if (detail >= 0) { detail = -1; }
+    const at = TABS.indexOf(page as OptionGroup);
+    sound('change');
+    showTab(TABS[(at + step + TABS.length) % TABS.length]);
+  }
+
   async function activate(): Promise<void> {
     const item = pages[page][cursor];
-    if (item.kind === 'choice') { await change(1); return; }
-    if (item.kind === 'page') { sound(item.page === 'main' ? 'cancel' : 'confirm'); goTo(item.page); return; }
-    if (item.kind === 'action') { sound('confirm'); await item.run(); render(); return; }
+    if (item.kind === 'page') { sound('confirm'); remembered.main = cursor; page = lastTab; cursor = remembered[lastTab]; detail = -1; builtPage = null; render(); return; }
+    if (item.kind === 'choice') { sound('confirm'); detail = cursor; render(); return; }
+    if (item.kind === 'action') {
+      // The decide flash on the button or card, then the action (resume, restart, menu, defaults).
+      sound('confirm');
+      const node = page === 'main' ? buttons.querySelector(`[data-index="${cursor}"]`) : grid.querySelector(`[data-index="${cursor}"]`);
+      restartAnimation(node, 'cab-decide');
+      busy = true;
+      await new Promise(resolve => setTimeout(resolve, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200));
+      busy = false;
+      await item.run();
+      render();
+      return;
+    }
+    if (item.kind === 'padbind') {
+      // Gamepad gear: wait for the next bindable button (START or Escape cancels inside the input controller).
+      busy = true;
+      padRebinding = item.action;
+      sound('confirm');
+      render();
+      const button = await host.controls.rebindPad(item.action);
+      padRebinding = null;
+      if (button !== null) host.savePadBindings(host.controls.padBindings);
+      sound(button !== null ? 'confirm' : 'cancel');
+      render();
+      setTimeout(() => { busy = false; }, 160);
+      return;
+    }
     // Rebind: wait for the next key (Escape cancels inside the input controller).
     busy = true;
     rebinding = item.action;
@@ -279,32 +483,58 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     setTimeout(() => { busy = false; }, 120);
   }
 
-  function goTo(next: Page): void {
-    remembered[page] = cursor;
-    page = next;
-    cursor = next === 'main' ? remembered.main : 0;
+  /** Moves the selection: along the four buttons, or round the grid (left/right along a row, up/down a column). */
+  function move(edge: 'up' | 'down' | 'left' | 'right'): void {
+    const count = pages[page].length;
+    if (page === 'main') {
+      const step = edge === 'left' || edge === 'up' ? -1 : 1;
+      cursor = (cursor + step + count) % count;
+    } else {
+      const cols = builtColumns || columns();
+      if (edge === 'left') cursor = (cursor - 1 + count) % count;
+      else if (edge === 'right') cursor = (cursor + 1) % count;
+      else if (edge === 'down') cursor = cursor + cols < count ? cursor + cols : cursor % cols;
+      else cursor = cursor - cols >= 0 ? cursor - cols : Math.min(count - 1, cursor % cols + Math.floor((count - 1 - cursor % cols) / cols) * cols);
+    }
+    sound('cursor');
     render();
   }
+
+  function handle(edge: MenuEdge): void {
+    if (busy) return;
+    if (detail >= 0) {
+      // The open card: the arrows change the value live, ENTER or ESC closes it, Q/E move to the next tab.
+      const item = pages[page][detail];
+      if (edge === 'confirm' || edge === 'back') { if (edge === 'confirm') sound('confirm'); detail = -1; if (edge === 'back') sound('cancel'); render(); }
+      else if (edge === 'prevTab' || edge === 'nextTab') stepTab(edge === 'prevTab' ? -1 : 1);
+      // A list goes down to the next choice; the volume bar goes up (or right) to more.
+      else if (item?.kind === 'choice') {
+        const more = item.id.startsWith('volume-') ? edge === 'up' || edge === 'right' : edge === 'down' || edge === 'right';
+        void pick(item.index() + (more ? 1 : -1));
+      }
+      return;
+    }
+    if (edge === 'up' || edge === 'down' || edge === 'left' || edge === 'right') move(edge);
+    else if (edge === 'prevTab' || edge === 'nextTab') stepTab(edge === 'prevTab' ? -1 : 1);
+    else if (edge === 'confirm') void activate();
+    else if (edge === 'back') {
+      sound('cancel');
+      if (PARENT[page]) { remembered[page] = cursor; page = 'main'; cursor = remembered.main; render(); }
+      else host.resume();
+    }
+  }
+
+  window.addEventListener('resize', () => { if (!root.closest('[hidden]') && page !== 'main') render(false); });
 
   return {
     element: root,
     get busy() { return busy; },
-    open() { page = 'main'; cursor = 0; busy = false; rebinding = null; builtPage = null; render(); },
-    handle(edge) {
-      if (busy) return;
-      const items = pages[page];
-      if (edge === 'up' || edge === 'down') {
-        cursor = (cursor + (edge === 'down' ? 1 : -1) + items.length) % items.length;
-        sound('cursor');
-        render();
-      } else if (edge === 'left' || edge === 'right') {
-        void change(edge === 'right' ? 1 : -1);
-      } else if (edge === 'confirm') {
-        void activate();
-      } else if (edge === 'back') {
-        if (page !== 'main') { sound('cancel'); goTo('main'); } else { sound('cancel'); host.resume(); }
-      }
+    open() {
+      page = 'main'; cursor = 0; detail = -1; busy = false; rebinding = null; padRebinding = null; builtPage = null;
+      render();
+      restartAnimation(shell, 'enter');
     },
-    refresh: () => render(false),
+    handle,
+    refresh: () => { if (page === 'main') builtPage = null; render(false); },
   };
 }

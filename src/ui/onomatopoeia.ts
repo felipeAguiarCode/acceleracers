@@ -2,7 +2,7 @@
  * Manga sound effects, in the spirit of touge manga panels: a short katakana word written top to bottom, bursting up
  * out of the rear tyre on the side the tail swings out to and riding along with it. The column runs on a curved
  * diagonal (leaning out over the car's side, with a little curve) and the letters grow as they climb: small at the
- * tyre, a little larger at the top. Blocky type with a double manga outline, focus lines and a fine shake, then it
+ * tyre, a little larger at the top. Blocky type with a double manga outline (no focus lines around it) and a fine shake, then it
  * breaks up. Random: not on every moment, one at a time, with a cooldown, picked from a large pool.
  */
 

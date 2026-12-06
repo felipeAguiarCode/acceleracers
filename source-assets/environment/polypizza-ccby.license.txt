@@ -130,3 +130,77 @@ lifeguard-tower_eTXK45QuLQT.glb
   Used for: miami
   Credit line: "Lifeguard Tower" by Daniel Doran (https://poly.pizza/m/eTXK45QuLQT), CC BY 3.0
 
+
+--- Added 2026-12-04 (R244, Tsukimi Touge downhill refinement). Saved under the game's name, bytes unchanged. ---
+
+touge_cattail.glb
+  Title:   Cattail
+  Author:  Poly by Google
+  License: CC-BY 3.0
+  Page:    https://poly.pizza/m/9uT74BMpRrl
+  GLB:     https://static.poly.pizza/d3a27812-c2ff-4d69-922e-7f2fde8cd236.glb
+  Used for: touge (lakeshore)
+  Credit line: "Cattail" by Poly by Google (https://poly.pizza/m/9uT74BMpRrl), CC BY 3.0
+  Note: the file has no vertex normals; the game computes them when loading.
+
+
+--- Added 2026-12-04 (R268/R269, Hanafubuki Touge cherry-blossom downhill). Converted for the game by
+    gltf-tools/sakura-opt.mjs (lantern: paper made emissive; pagoda: texture 2048 -> 512 px JPEG). ---
+
+sakura_lantern.glb  (from 7PZhxLFiGc2.glb)
+  Title:   red lantern
+  Author:  Sophie Kim
+  License: CC-BY 3.0
+  Page:    https://poly.pizza/m/7PZhxLFiGc2
+  GLB:     https://static.poly.pizza/686aaafe-8e8e-4f39-8719-511311724193.glb
+  Used for: sakura (paper lantern lines)
+  Credit line: "red lantern" by Sophie Kim (https://poly.pizza/m/7PZhxLFiGc2), CC BY 3.0
+
+sakura_pagoda.glb  (from 1zS7ucaAd4J.glb)
+  Title:   Pagoda
+  Author:  Poly by Google
+  License: CC-BY 3.0
+  Page:    https://poly.pizza/m/1zS7ucaAd4J
+  GLB:     https://static.poly.pizza/5ed9ad9d-ebd6-4eb8-9ea5-5232f8f55a61.glb
+  Used for: sakura (the temple pagoda in the valley)
+  Credit line: "Pagoda" by Poly by Google (https://poly.pizza/m/1zS7ucaAd4J), CC BY 3.0
+
+
+--- Added 2026-12-04 (R281, Costa Rossa and Tsukimi Touge refinement). Converted for the game by
+    gltf-tools/r281-opt.mjs from the downloads listed above (geometry unchanged). ---
+
+coast_cypress.glb  (from cypress-tree_4PHDVmmfFj9.glb)
+  Title:   cypress tree
+  Author:  Andrea Zvinakis
+  License: CC-BY 3.0
+  Page:    https://poly.pizza/m/4PHDVmmfFj9
+  Used for: coast (Italian cypress rows, pairs at the villas, clumps on the hills)
+  Changes: materials named Leaves/Bark and coloured a deep Mediterranean green and brown.
+  Credit line: "cypress tree" by Andrea Zvinakis (https://poly.pizza/m/4PHDVmmfFj9), CC BY 3.0
+
+coast_palm.glb  (from queen-palm_ficLBIjGliK.glb)
+  Title:   Queen Palm Tree
+  Author:  Poly by Google
+  License: CC-BY 3.0
+  Page:    https://poly.pizza/m/ficLBIjGliK
+  Used for: coast (seafront and roadside queen palms)
+  Changes: the 2048 px texture resized to a 512 px JPEG.
+  Credit line: "Queen Palm Tree" by Poly by Google (https://poly.pizza/m/ficLBIjGliK), CC BY 3.0
+
+touge_station.glb  (from japanese-train-station_f2ZQl-lX0gM.glb)
+  Title:   Japanese Train Station
+  Author:  Andrew-John Hickman
+  License: CC-BY 3.0
+  Page:    https://poly.pizza/m/f2ZQl-lX0gM
+  Used for: touge (the lakeside railway halt after the Kohan tunnel; its green name boards lit at night)
+  Changes: 375 meshes joined into one per material (8 draw calls), welded and deduplicated.
+  Credit line: "Japanese Train Station" by Andrew-John Hickman (https://poly.pizza/m/f2ZQl-lX0gM), CC BY 3.0
+
+road_barrier.glb  (from concrete-barrier_5Cg2oW7EFn.glb)
+  Title:   Concrete Barrier
+  Author:  J-Toastie
+  License: CC-BY 3.0
+  Page:    https://poly.pizza/m/5Cg2oW7EFn
+  Used for: coast (the row on the cliff edge of the two sea-view lay-bys)
+  Changes: a lighter concrete colour that reads at night.
+  Credit line: "Concrete Barrier" by J-Toastie (https://poly.pizza/m/5Cg2oW7EFn), CC BY 3.0

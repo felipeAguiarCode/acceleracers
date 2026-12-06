@@ -1,6 +1,7 @@
 /**
- * Tyre marks in the spirit of the Initial D arcade games: long, continuous ribbons of dark rubber laid by each
- * tyre, with soft edges, faint tread grooves and uneven rubber along the length. They darken as the drift goes on
+ * Tyre marks in the spirit of the Initial D arcade games and the arcade-racer reference the player sent: long,
+ * continuous ribbons of dark rubber laid by each tyre, crisp-edged, with darker shoulders (the tyre's edges scrub
+ * the most) and only a little unevenness along the length. They darken as the drift goes on
  * and stay on the road (a large ring buffer: kilometres of marks before the oldest are reused), so a run leaves
  * its whole line on the tarmac. Joints share their edge vertices, so a curve is one smooth band with no gaps.
  * One draw call for all four tyres.
@@ -27,14 +28,14 @@ export const SKID = {
   minStep: 0.35,
   /** A jump longer than this starts a new band (respawn, teleport). */
   maxStep: 4,
-  color: '#0b0b0d',
-  opacity: 0.78,
+  color: '#050506',
+  opacity: 0.93,
   /**
    * Polished rubber at night: a cool sheen at grazing angles (moonlight on the band), so the marks still read on
    * the dark asphalt far behind the car; seen from above they stay plain black.
    */
-  sheenColor: '#8f9cc4',
-  sheen: 0.34,
+  sheenColor: '#97a3cc',
+  sheen: 0.42,
 } as const;
 
 const VERTEX = /* glsl */`
@@ -64,15 +65,17 @@ varying float vGrazing;
 #include <fog_pars_fragment>
 void main() {
   float across = abs(vUv.x);
-  // Soft edges, a darker core, three faint tread grooves and rubber laid unevenly along the band.
-  float edge = 1.0 - smoothstep(0.55, 1.0, across);
-  float core = 0.8 + 0.2 * (1.0 - across);
-  float groove = 0.84 + 0.16 * smoothstep(0.35, 0.5, abs(fract(vUv.x * 1.5 + 0.25) - 0.5));
-  float streak = 0.78 + 0.22 * sin(vUv.y * 1.9 + sin(vUv.y * 0.41) * 3.0);
-  float alpha = uOpacity * vLevel * edge * core * groove * streak;
+  // Crisp edges (a short anti-aliased falloff), darker shoulders, a slightly lighter middle with two faint
+  // grooves, and just a little rubber unevenness along the band.
+  float edge = 1.0 - smoothstep(0.84, 1.0, across);
+  float shoulder = smoothstep(0.45, 0.72, across) * (1.0 - smoothstep(0.86, 1.0, across));
+  float body = 0.8 + 0.2 * shoulder;
+  float groove = 0.9 + 0.1 * smoothstep(0.06, 0.12, abs(across - 0.3));
+  float streak = 0.9 + 0.1 * sin(vUv.y * 1.9 + sin(vUv.y * 0.41) * 3.0);
+  float alpha = uOpacity * vLevel * edge * body * groove * streak;
   if (alpha < 0.004) discard;
   // Sheen along the polished middle of the band, strongest at grazing angles (far behind the car).
-  float sheen = uSheen * pow(vGrazing, 3.0) * (1.0 - across * 0.7) * (0.55 + 0.45 * streak);
+  float sheen = uSheen * pow(vGrazing, 7.0) * (1.0 - shoulder * 0.6) * (0.55 + 0.45 * streak);
   gl_FragColor = vec4(mix(uColor, uSheenColor, sheen), alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

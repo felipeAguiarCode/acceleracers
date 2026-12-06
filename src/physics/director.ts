@@ -27,6 +27,8 @@ export interface DirectorInput {
   drifting: boolean;
   driftDirection: number;
   entryKind: DriftEntryKind | '';
+  /** Lateral grip share for the grip law (two-wheel driving leans on 85%); 1 when absent. Drift law untouched. */
+  gripScale?: number;
 }
 
 export interface DirectorOutput {
@@ -167,7 +169,8 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
   const driftYaw = kp * (targetBeta - beta) + kd * (driftCourse - yawRate);
 
   // 4. Grip law: yaw rate follows the wheel within the grip budget; the course aligns with the body.
-  const gripCap = Math.min(speed * Math.tan(COMMON.maxSteerAngle) / handling.wheelbase, COMMON.understeerAssist * handling.gripAccel / Math.max(speed, 1));
+  const gripAccel = handling.gripAccel * (input.gripScale ?? 1);
+  const gripCap = Math.min(speed * Math.tan(COMMON.maxSteerAngle) / handling.wheelbase, COMMON.understeerAssist * gripAccel / Math.max(speed, 1));
   // Arcade alignment (courseOffset > 0: the road points left of the path). A released wheel steers back
   // parallel to the road; steering back toward the road's direction gets that alignment on top of the wheel
   // (extra authority for corrections), while steering away from it keeps the plain grip budget.
@@ -178,7 +181,7 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
   const assistCap = gripCap + correcting * Math.abs(correction);
   const gripRate = clamp(input.steering * gripCap + assist, -assistCap, assistCap);
   const gripYaw = clamp(COMMON.gripYawGain * (gripRate - yawRate), -COMMON.gripMaxYawAccel, COMMON.gripMaxYawAccel);
-  const gripLimit = 1.4 * handling.gripAccel / Math.max(speed, 1);
+  const gripLimit = 1.4 * gripAccel / Math.max(speed, 1);
   // Arcade path lead: the course starts turning with the wheel while the body is still catching up.
   const gripCourse = clamp(yawRate + COMMON.gripAlign * beta + COMMON.gripCourseLead * (gripRate - yawRate), -gripLimit, gripLimit);
 

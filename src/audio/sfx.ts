@@ -7,11 +7,12 @@
  * whoosh. Recorded CC0/CC-BY samples when decoded, synthesized layers and fallbacks otherwise.
  */
 import type { GameEvent, GameState } from '../game';
+import { instability, isLeaning, leanAmount } from '../twoWheel';
 import type { AudioLibrary } from './assets';
 import { clamp, playNoise, playTone, setSmooth, VoicePool, type SynthKit } from './core';
 
 /** A traffic car as the pass-by sound needs it (course distance, right-positive lateral, km/h, way). */
-export interface PassingCar { index: number; distance: number; lateral: number; speed: number; direction: 1 | -1 }
+export interface PassingCar { index: number; distance: number; lateral: number; speed: number; direction: 1 | -1; wreck?: { mode: string } | null }
 
 export interface SfxInput {
   throttle: number;
@@ -48,7 +49,9 @@ export function squealAmount(state: GameState, input: SfxInput): number {
   const slide = clamp((Math.abs(state.slip) - 0.06) / 0.55, 0, 1) * speedFactor;
   const braking = input.brake > 0.45 && state.speed > 45 ? input.brake * 0.55 * clamp(state.speed / 160, 0, 1) : 0;
   const cornering = clamp((Math.abs(state.steering) * state.speed - 150) / 160, 0, 1) * 0.3;
-  return clamp(Math.max(state.drifting ? Math.max(0.35 * speedFactor, slide) : slide, braking, cornering), 0, 1);
+  // Two wheels: the grounded tyres squeal while the car fights for its balance.
+  const balancing = state.twoWheel && isLeaning(state.twoWheel) ? 0.45 * instability(state.twoWheel) * speedFactor : 0;
+  return clamp(Math.max(state.drifting ? Math.max(0.35 * speedFactor, slide) : slide, braking, cornering, balancing), 0, 1);
 }
 
 /** Doppler pitch ratios (approaching, receding) for a closing speed `closing` (m/s). */
@@ -64,6 +67,35 @@ export function bassRumbleAmount(speedKmh: number): number {
 }
 
 const smoothstep = (value: number, a: number, b: number) => { const t = clamp((value - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+/**
+ * The slipstream's sound (R254): a hollow tunnel of air (two resonant bands of noise with a slow buffet) that
+ * swells with the charge and climbs a little with speed, while the open wind ducks under it (the car ahead takes
+ * the air). Since R292 the cues are the DRAFTING counter's (src/audio/arcade.ts: `draft`), no longer a ping when
+ * the charge fills.
+ */
+export const SLIP_SOUND = {
+  /** Tunnel level at full charge; its first band (Hz) at rest and at full speed; the speed it needs (km/h). */
+  tunnel: 0.3,
+  band: [340, 620] as const,
+  speed: [80, 160] as const,
+  /** How much of the open wind is left at full charge. */
+  duck: 0.55,
+} as const;
+
+/** Tunnel level (0..), its band frequency (Hz) and the share of open wind left, for a charge 0..1 at a speed (km/h). */
+export function slipstreamSound(draft: number, speedKmh: number): { tunnel: number; band: number; wind: number } {
+  const charge = clamp(draft, 0, 1);
+  const pace = smoothstep(speedKmh, SLIP_SOUND.speed[0], SLIP_SOUND.speed[1]);
+  const level = charge ** 1.3 * pace;
+  const speedShare = clamp(speedKmh / 330, 0, 1);
+  return {
+    tunnel: level * SLIP_SOUND.tunnel,
+    band: SLIP_SOUND.band[0] + (SLIP_SOUND.band[1] - SLIP_SOUND.band[0]) * speedShare + 60 * charge,
+    wind: 1 - (1 - SLIP_SOUND.duck) * level,
+  };
+}
+
 
 export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNode): SfxPlayer {
   const { context } = kit;
@@ -177,6 +209,18 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
   // Nitro hiss while the perfect-shift boost lasts.
   const nitroGain = gainNode(0);
   noiseSource(1.2).connect(filterNode('highpass', 2600, 0.6)).connect(nitroGain).connect(out);
+  // Slipstream tunnel (R254): two resonant bands of one noise (a hollow tube), buffeting slowly.
+  const tunnelGain = gainNode(0);
+  tunnelGain.connect(out);
+  const tunnelNoise = noiseSource(0.9);
+  const tunnelLow = filterNode('bandpass', SLIP_SOUND.band[0], 5);
+  const tunnelHigh = filterNode('bandpass', SLIP_SOUND.band[0] * 2.1, 7);
+  tunnelNoise.connect(tunnelLow).connect(tunnelGain);
+  tunnelNoise.connect(tunnelHigh).connect(gainNode(0.5)).connect(tunnelGain);
+  const tunnelBuffet = gainNode(0);
+  oscillator('sine', 5.3).connect(tunnelBuffet);
+  oscillator('sine', 8.9).connect(tunnelBuffet);
+  tunnelBuffet.connect(tunnelGain.gain);
 
   let squeal = 0;
   let lastGear = 0;
@@ -284,10 +328,18 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
     pool.track(roar, [], end + 0.02);
   }
 
+  /** R338: how loud a wreck is at `metres` from the player along the course (1 alongside, 0 from 150 m on). */
+  function earshot(metres: number | undefined): number {
+    if (metres === undefined) return 1;
+    return Math.max(0, 1 - Math.abs(metres) / 150) ** 1.5;
+  }
+
   /** Traffic the player is about to pass (or that is about to pass the player) within earshot. */
   function listenTraffic(state: GameState, traffic: readonly PassingCar[], now: number): void {
     const playerSpeed = state.speed / 3.6;
     for (const car of traffic) {
+      // A wreck (R338) has no engine to roar past: its own sounds are the crash's.
+      if (car.wreck?.mode === 'wreck') continue;
       const gap = Math.abs(car.lateral - state.lateral);
       if (gap > PASS_BY.maxGap) continue;
       const ahead = car.distance - state.distance;
@@ -323,26 +375,36 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
       setSmooth(squealToneGain.gain, tires.source ? 0 : squeal * 0.08, context, 0.05);
       setSmooth(squealTone.frequency, 760 + squeal * 480 + Math.sin(now * 13) * 22, context, 0.05);
 
-      // Wind: the recorded loop plus the synthesized rush (it takes over at the top end, with gusts).
-      setSmooth(wind.gain.gain, Math.pow(speedRatio, 1.7) * 0.75, context, 0.15);
+      // Wind: the recorded loop plus the synthesized rush (it takes over at the top end, with gusts); a little
+      // louder with the car tipped up on two wheels.
+      const tipped = state.twoWheel ? leanAmount(state.twoWheel) : 0;
+      // In a slipstream (R254) the open wind ducks and the hollow tunnel of air swells with the charge.
+      const slip = slipstreamSound(state.draft ?? 0, state.speed);
+      setSmooth(wind.gain.gain, Math.pow(speedRatio, 1.7) * 0.75 * (1 + 0.18 * tipped) * slip.wind, context, 0.15);
       if (wind.source) setSmooth(wind.source.playbackRate, 0.75 + speedRatio * 0.6, context, 0.2);
-      setSmooth(wind.filter.frequency, 1200 + speedRatio * 9000, context, 0.2);
-      const rush = Math.pow(speedRatio, 2.2) * 0.34;
+      setSmooth(wind.filter.frequency, (1200 + speedRatio * 9000) * (0.55 + 0.45 * slip.wind), context, 0.2);
+      setSmooth(tunnelGain.gain, slip.tunnel, context, 0.18);
+      setSmooth(tunnelBuffet.gain, slip.tunnel * 0.25, context, 0.2);
+      setSmooth(tunnelLow.frequency, slip.band, context, 0.25);
+      setSmooth(tunnelHigh.frequency, slip.band * 2.1, context, 0.25);
+      const rush = Math.pow(speedRatio, 2.2) * 0.34 * slip.wind;
       setSmooth(rushGain.gain, rush, context, 0.12);
       setSmooth(gustDepth.gain, rush * 0.22, context, 0.2);
       setSmooth(rushFilter.frequency, 450 + speedRatio * 2800, context, 0.15);
 
-      // Guardrail scrape: grind + spark hiss + one thump per post, louder and faster with speed.
+      // Guardrail scrape: grind + spark hiss + one thump per post, louder and faster with speed. On two wheels the
+      // sill scraping the road uses the same grind and hiss (lighter, panned to the grounded side, no post thumps).
       const scraping = state.scraping && state.speed > 20;
-      const side = Math.sign(state.lateral) || 1;
+      const underbody = state.twoWheel && state.twoWheel.side !== 0 ? clamp(state.twoWheel.scrape, 0, 1) * clamp((state.speed - 50) / 150, 0, 1) : 0;
+      const side = scraping ? Math.sign(state.lateral) || 1 : state.twoWheel?.side || Math.sign(state.lateral) || 1;
       if (scraping && !wasScraping) railHit(0.32, side);
       wasScraping = scraping;
-      if (scrapePan) setSmooth(scrapePan.pan, side * 0.55, context, 0.05);
-      const grind = scraping ? 0.55 + clamp(state.speed / 250, 0, 1) * 0.35 : 0;
-      const ramp = scraping ? 0.02 : 0.08;
+      if (scrapePan) setSmooth(scrapePan.pan, side * (scraping ? 0.55 : 0.35), context, 0.05);
+      const grind = Math.max(scraping ? 0.55 + clamp(state.speed / 250, 0, 1) * 0.35 : 0, underbody * 0.42);
+      const ramp = scraping || underbody > 0.05 ? 0.02 : 0.08;
       setSmooth(scrape.gain.gain, grind, context, ramp);
-      if (scrape.source) setSmooth(scrape.source.playbackRate, 0.8 + clamp(state.speed / 300, 0, 1) * 0.5, context, 0.08);
-      const sparks = scraping ? 0.08 + 0.16 * clamp(state.speed / 260, 0, 1) : 0;
+      if (scrape.source) setSmooth(scrape.source.playbackRate, (scraping ? 0.8 : 1.05) + clamp(state.speed / 300, 0, 1) * 0.5, context, 0.08);
+      const sparks = Math.max(scraping ? 0.08 + 0.16 * clamp(state.speed / 260, 0, 1) : 0, underbody * 0.2);
       setSmooth(sparkGain.gain, sparks, context, ramp);
       setSmooth(sparkCrackle.gain, sparks * 0.6, context, ramp);
       const thump = scraping ? 0.22 + 0.18 * clamp(state.speed / 250, 0, 1) : 0;
@@ -390,6 +452,47 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
             playNoise(kit, out, now, 0.25, 0.3 * severity, 460, 'lowpass');
             playTone(kit, out, 115, now, 0.25, 0.25 * severity, 'sine', 36);
           }
+          // R338, Burnout punch: a low thump under the crunch, and the tyres yelping as the car is knocked aside.
+          playTone(kit, out, 62, now, 0.34, 0.16 + 0.14 * severity, 'sine', 30);
+          if (severity > 0.7) playSample('sfx-tire-squeal-short', { offset: 2.4 + Math.random(), duration: 0.45, volume: 0.22 + 0.12 * severity, rate: 0.92, delay: 0.05 });
+          break;
+        }
+        // R338: the wrecks, quieter the farther from the player they are (`value`: metres along the course).
+        case 'wreck-land': {
+          const near = earshot(event.value);
+          if (near <= 0) break;
+          const severity = clamp(event.severity ?? 0.5, 0.15, 1.4);
+          playSample('sfx-crash-2', { volume: (0.12 + 0.3 * severity) * near, rate: 0.74 + Math.random() * 0.1 })
+            || playNoise(kit, out, now, 0.3, 0.22 * severity * near, 380, 'lowpass');
+          playTone(kit, out, 68, now, 0.3, 0.2 * severity * near, 'sine', 32);
+          if (severity > 0.6) playSample('sfx-crash-glass', { volume: 0.16 * severity * near, delay: 0.03, rate: 1.12 });
+          break;
+        }
+        case 'wreck-scrape': {
+          // Metal grinding on the asphalt: a narrow band of noise sliding down, with a fizz on top.
+          const near = earshot(event.value);
+          if (near <= 0) break;
+          const severity = clamp(event.severity ?? 0.5, 0.2, 1);
+          playNoise(kit, out, now, 0.24, 0.07 * severity * near, 2600 + Math.random() * 600, 'bandpass', 1500, 5);
+          playNoise(kit, out, now, 0.2, 0.035 * severity * near, 5200, 'highpass');
+          break;
+        }
+        case 'wreck-rail': {
+          const near = earshot(event.value);
+          if (near <= 0) break;
+          const severity = clamp(event.severity ?? 0.5, 0.2, 1.4);
+          playSample('sfx-crash-2', { volume: (0.1 + 0.22 * severity) * near, rate: 1.05 + Math.random() * 0.1 });
+          playTone(kit, out, 880 + Math.random() * 120, now, 0.5, 0.04 * severity * near, 'sine');
+          break;
+        }
+        case 'wreck-hit': {
+          // A wreck taking another car along: a second crash, lighter.
+          const near = earshot(event.value);
+          if (near <= 0) break;
+          const severity = clamp(event.severity ?? 0.5, 0.2, 1.4);
+          playSample('sfx-crash-1', { offset: 0.3, duration: 1.2, volume: (0.22 + 0.3 * severity) * near, rate: 1.1 - severity * 0.08 })
+            || playNoise(kit, out, now, 0.25, 0.25 * severity * near, 520, 'lowpass');
+          playTone(kit, out, 74, now, 0.28, 0.14 * severity * near, 'sine', 34);
           break;
         }
         case 'shift': {
@@ -415,6 +518,25 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
         case 'respawn':
           playNoise(kit, out, now, 0.35, 0.08, 3000, 'highpass', 600);
           break;
+        // Two-wheel driving: weight transfer (a low heave and the chassis creaking) with a short tyre chirp; the
+        // landing thump; and the impact when it is knocked down.
+        case 'two-wheel-start':
+          playTone(kit, out, 82, now, 0.22, 0.16, 'sine', 48);
+          playNoise(kit, out, now + 0.02, 0.26, 0.05, 900, 'bandpass', 420);
+          playSample('sfx-tire-squeal-short', { offset: 1.2 + Math.random(), duration: 0.28, volume: 0.28, rate: 1.15 })
+            || playNoise(kit, out, now, 0.12, 0.04, 1800);
+          break;
+        case 'two-wheel-land': {
+          const strength = clamp(event.severity ?? 0.6, 0.2, 1);
+          playTone(kit, out, 64, now, 0.2, 0.18 + 0.2 * strength, 'sine', 34);
+          playNoise(kit, out, now, 0.12, 0.06 + 0.08 * strength, 320, 'lowpass');
+          playNoise(kit, out, now + 0.03, 0.08, 0.03 * strength, 2400, 'bandpass', 900);
+          break;
+        }
+        case 'two-wheel-fail':
+          playSample('sfx-crash-2', { volume: 0.22, rate: 1.2 }) || playNoise(kit, out, now, 0.2, 0.14, 500, 'lowpass');
+          playTone(kit, out, 58, now, 0.26, 0.26, 'sine', 30);
+          break;
         default:
           break;
       }
@@ -426,7 +548,7 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
       wasScraping = false;
       passes.clear();
       setSmooth(out.gain, 0, context, 0.04);
-      for (const gain of [tires.gain, wind.gain, scrape.gain, rumble, squealToneGain, rushGain, gustDepth, sparkGain, sparkCrackle, thumpGain, thumpDepth, bassGain, nitroGain]) setSmooth(gain.gain, 0, context, 0.04);
+      for (const gain of [tires.gain, wind.gain, scrape.gain, rumble, squealToneGain, rushGain, gustDepth, sparkGain, sparkCrackle, thumpGain, thumpDepth, bassGain, nitroGain, tunnelGain, tunnelBuffet]) setSmooth(gain.gain, 0, context, 0.04);
     },
 
     dispose() {

@@ -31,20 +31,6 @@
   transform-origin: 0 0;
   animation: mm-sfx-rise 1.5s cubic-bezier(.16, .8, .3, 1) both;
 }
-/* Manga focus lines bursting behind the word, centred on the middle of the column. */
-.mm-sfx-rise::before {
-  content: '';
-  position: absolute;
-  left: calc((var(--cx, 0) - var(--h, 2)) * 1em);
-  bottom: calc(var(--h, 2) * -.5em);
-  width: calc(var(--h, 2) * 2em);
-  height: calc(var(--h, 2) * 2em);
-  z-index: -1;
-  background: repeating-conic-gradient(from 4deg, transparent 0deg 7deg, rgba(255, 255, 255, .7) 7deg 8.2deg, transparent 8.2deg 13deg, rgba(10, 8, 20, .45) 13deg 13.8deg);
-  -webkit-mask: radial-gradient(closest-side, transparent 38%, #000 52%, transparent 100%);
-  mask: radial-gradient(closest-side, transparent 38%, #000 52%, transparent 100%);
-  animation: mm-sfx-lines 1.5s ease-out both;
-}
 /* The whole column shakes finely. */
 .mm-sfx-word {
   position: absolute;
@@ -91,12 +77,6 @@
   12% { transform: translateY(-.04em) scale(1.08); opacity: 1; }
   20% { transform: translateY(-.06em) scale(1); }
   100% { transform: translateY(-.3em) scale(1.04); opacity: 1; }
-}
-@keyframes mm-sfx-lines {
-  0% { opacity: 0; transform: scale(.4); }
-  12% { opacity: .95; transform: scale(1); }
-  45% { opacity: .55; }
-  100% { opacity: 0; transform: scale(1.25); }
 }
 @keyframes mm-sfx-shake {
   0% { translate: .025em -.02em; }
@@ -168,7 +148,7 @@
   transform: rotate(2.2deg);
 }
 .mc-caption b { color: #ffd23f; font-weight: 800; }
-.mc-caption span { font-family: 'Dela Gothic One', sans-serif; letter-spacing: .2em; opacity: .8; }
+.mc-caption span { font-family: 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif; font-weight: 700; letter-spacing: .2em; opacity: .8; }
 .mc-hint {
   position: absolute;
   right: 28px;
@@ -230,7 +210,7 @@
   padding: 1cqh 1.4cqw;
   background: #fff;
 }
-.mc-barcode i { display: block; background: #111; }
+.mc-barcode i { flex: none; display: block; background: #111; }
 
 /* JP: touge monthly. Red brush masthead, vertical cover lines, yellow tags. */
 .mc-jp-head {
@@ -299,6 +279,9 @@
   flex-direction: column;
   align-items: center;
   gap: 1cqh;
+  /* R305: a long name (INFINITA UNDERGROUND EXPRESSWAY) wraps into a second column instead of running down onto the
+     car's name under it. */
+  max-height: 36cqh;
   writing-mode: vertical-rl;
   color: #fff;
   font: 400 2.6cqh/1.05 'Dela Gothic One', sans-serif;
@@ -306,6 +289,7 @@
 }
 .mc-jp-side li b {
   padding: 1cqh .4cqw;
+  font-weight: 400; /* the face has one weight: a faux bold fills dense kanji into blocks */
   background: #e8202a;
   color: #fff;
   font-size: 3.2cqh;
@@ -362,7 +346,7 @@
   bottom: 0;
   display: flex;
   align-items: center;
-  gap: 2.2cqw;
+  gap: 1.6cqw;
   padding: 1.4cqh 3.6cqw;
   background: linear-gradient(90deg, #e8202a, #b4141c);
   color: #fff;
@@ -370,10 +354,11 @@
   letter-spacing: .14em;
 }
 .mc-jp-foot span { display: flex; flex-direction: column; gap: .4cqh; }
-.mc-jp-foot b { font: italic 900 3cqh/1 'Saira', sans-serif; letter-spacing: 0; }
-.mc-jp-foot .mc-dvd { margin-left: auto; padding: .6cqh 1cqw; background: #ffd23f; color: #111; font-family: 'Dela Gothic One', sans-serif; letter-spacing: .04em; }
+.mc-jp-foot b { font: italic 900 3cqh/1 'Saira', sans-serif; letter-spacing: 0; white-space: nowrap; }
+.mc-jp-foot .mc-dvd { margin-left: auto; padding: .6cqh 1cqw; background: #ffd23f; color: #111; font-family: 'Dela Gothic One', sans-serif; letter-spacing: .04em; white-space: nowrap; }
 .mc-jp-foot .mc-dvd b { font-family: 'Dela Gothic One', sans-serif; font-style: normal; font-size: 2.2cqh; }
-.mc-jp-foot .mc-barcode { flex: none; flex-direction: row; gap: 1px; height: 5.6cqh; }
+/* The numbers never wrap (R285); with a huge score the barcode gives up width instead of running off the edge. */
+.mc-jp-foot .mc-barcode { flex: 0 1 auto; min-width: 8cqw; overflow: hidden; flex-direction: row; gap: 1px; height: 5.6cqh; }
 
 /* US: tuner mag. Huge condensed masthead, left cover lines, starburst, headline at the bottom. */
 .mc-us-head {
@@ -384,9 +369,13 @@
   display: flex;
   flex-direction: column;
 }
+/* The masthead stays whole on one line (R285: "ANGLE" used to run off the right edge). 11.2cqh fits the cover's
+   width in Saira; coverShot's fitMastheads shrinks it further if a fallback face is wider (data-fit = size in cqh). */
 .mc-us-mast {
-  font: italic 900 15cqh/.84 'Saira', 'Barlow Condensed', sans-serif;
+  align-self: flex-start;
+  font: italic 900 11.2cqh/.84 'Saira', 'Barlow Condensed', sans-serif;
   letter-spacing: -.045em;
+  white-space: nowrap;
   color: #fff;
   text-shadow: .03em .04em 0 #ff2d6f, 0 .1em .3em rgba(0, 0, 0, .45);
 }
@@ -402,7 +391,7 @@
 }
 .mc-us-side {
   position: absolute;
-  top: 27cqh;
+  top: 24cqh;
   left: 3.4cqw;
   width: 34cqw;
   display: flex;
@@ -428,7 +417,7 @@
 }
 .mc-us-burst {
   position: absolute;
-  top: 26cqh;
+  top: 23cqh;
   right: 4cqw;
   width: 19cqh;
   height: 19cqh;

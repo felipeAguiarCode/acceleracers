@@ -1,34 +1,47 @@
 /**
- * Rapier vehicle model. The world is planar (gravity 0): the player is a dynamic body that only translates in x/z
- * and only yaws, traffic are kinematic bodies and the guard rails a chain of fixed cuboids. Each fixed step the
+ * Rapier vehicle model. The world is planar (gravity 0): each driven car is a dynamic body that only translates in
+ * x/z and only yaws, traffic are kinematic bodies and the guard rails a chain of fixed cuboids. Each fixed step the
  * drift director's commands are applied at velocity level before `world.step`; the solver resolves the contacts.
  * The game state (distance, lateral, speed, slip) is derived from the body afterwards.
+ *
+ * One world can hold several driven cars (`CarRig`): the TIME ATTACK drives one (`createRapierModel`), the OUTRUN
+ * two (`createDuelModel`, R204), which touch each other, share the traffic and the rails, and tow each other in
+ * the slipstream (R208).
+ *
+ * The traffic's bodies come from a pool, and only the cars inside the bubble around the driven cars have one
+ * (R295, src/physics/trafficPool.ts); `TRAFFIC_POOL.enabled = false` gives every logical car a body, as before.
  */
 import type { Collider, EventQueue, RigidBody, World } from '@dimforge/rapier3d-compat';
 import {
-  beginStep, collide, endStep, integrateSpeed, smoothSteering,
-  type GameEvent, type GameInput, type GameState,
+  beginStep, collide, endStep, integrateSpeed, smoothSteering, topSpeed,
+  type GameEvent, type GameInput, type GameState, type StepStart,
 } from '../game';
 import { GRADE_SHARE, RAIL_OFFSET, ROSSO_TRACK, createFlatSample, type Track } from '../track';
 import { LANES, stepTraffic, type TrafficCar, type TrafficState } from '../traffic';
+import { bestWake, stepDraft, wakeOf, type WakeSource } from '../slipstream';
 import { createDirector, resetDirector, stepDirector, type DirectorState } from './director';
+import { handlingScale, resetTwoWheel, stepTwoWheel, twoWheelImpact, widthScale, type TwoWheelEvent, type TwoWheelState } from '../twoWheel';
 import { COMMON, getHandling, type HandlingConfig } from './handling';
+import { contactBlame } from './contact';
 import type { Rapier } from './rapier';
+import { TRAFFIC_POOL, createTrafficPool, type TrafficEntity, type TrafficPool, type TrafficPoolStats, type TrafficZone } from './trafficPool';
+import { WRECK, contactsOn, kickFromImpact, trafficLateralVelocity, trafficVelocity } from '../wreck';
 
 export const PHYSICS_STEP = 1 / 120;
 const BODY_Y = 0.6;
 const GROUP_PLAYER = 0x0001;
 const GROUP_RAIL = 0x0002;
 const GROUP_TRAFFIC = 0x0004;
+/** Driven cars of a duel: they collide with each other (R204). */
+const GROUP_CAR = 0x0008;
 const groups = (membership: number, filter: number) => ((membership & 0xffff) << 16) | (filter & 0xffff);
-/** Inner face of the rail cuboids, metres from the centreline. */
 /** Inner face of the rails of the selected circuit (RAIL_OFFSET is a live binding). */
 export const railFace = () => RAIL_OFFSET - 0.05;
 /** Rail face of the coast road (tests). */
 export const RAIL_FACE = railFace();
 /** 10 m chords: 5 cm sagitta on the tightest (243 m) bend. */
 const RAIL_SEGMENT = 10;
-/** Only rail segments near the car take part in the simulation (metres behind / ahead). */
+/** Only rail segments near a car take part in the simulation (metres behind / ahead). */
 const RAIL_WINDOW_BEHIND = 60;
 const RAIL_WINDOW_AHEAD = 140;
 const RAIL_HALF_THICKNESS = 0.5;
@@ -36,6 +49,17 @@ const RAIL_HALF_THICKNESS = 0.5;
 const SCRAPE_SPEED = 3.5;
 const SCRAPE_ANGLE = Math.sin(2.5 * Math.PI / 180);
 const GHOST_TIME = 1.5;
+/** Player collider: half-width of the core box plus its rounded edge (m), and that edge's radius. */
+const PLAYER_HALF_WIDTH = 0.98;
+const PLAYER_ROUND = 0.18;
+/** Two duel cars: the same pair counts one hit per this long (s). */
+const CAR_CONTACT_COOLDOWN = 0.5;
+/**
+ * R338: the driven car's own reaction to a traffic hit (Burnout 3 style), on top of the rules' speed loss: an
+ * off-centre hit spins it (yaw rate per m/s of approach × lever, cap in rad/s, decay in s) and a hit on a side
+ * shoves it away sideways (m/s per m/s of approach, cap, decay). Both fade quickly: control comes back at once.
+ */
+export const HIT_REACTION = { spin: { gain: 0.5, max: 1.8, decay: 0.28 }, shove: { gain: 0.3, max: 4, decay: 0.25 } } as const;
 
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const smoothstep = (edge0: number, edge1: number, value: number) => { const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0))); return t * t * (3 - 2 * t); };
@@ -51,6 +75,8 @@ export interface PhysicsDebug {
   courseOffset: number;
   ghost: number;
   respawns: number;
+  /** Player collider half-width now (m): narrower on two wheels. */
+  width: number;
 }
 
 export interface PhysicsModel {
@@ -62,12 +88,96 @@ export interface PhysicsModel {
   reset(state: GameState, traffic: TrafficState, options?: { courseOffset?: number }): void;
   step(state: GameState, traffic: TrafficState, input: GameInput, dt?: number): GameEvent[];
   debug(): PhysicsDebug;
+  /** R295: the traffic pool's counters and each car's zone (null with the pool off). */
+  trafficPool(logical: number): TrafficPoolReport | null;
   dispose(): void;
 }
 
-interface TrafficBody { body: RigidBody; collider: Collider; car: TrafficCar }
+/** R295: the pool's counters, the zone of each logical car (by index) and the world's bodies and colliders. */
+export interface TrafficPoolReport extends TrafficPoolStats { zoneOf: readonly TrafficZone[]; bodies: number; colliders: number }
 
-export function createRapierModel(R: Rapier, track: Track = ROSSO_TRACK): PhysicsModel {
+/** Two duel cars touching (R204): where, how hard, and each car's share of the blame. */
+export interface CarContact {
+  a: number;
+  b: number;
+  /** World point of the contact (sparks). */
+  x: number;
+  z: number;
+  closing: number;
+  severity: number;
+  blame: [number, number];
+}
+
+export interface DuelStep {
+  /** Events per car, in the order of the states (traffic events go to car 0, the player). */
+  events: GameEvent[][];
+  contacts: CarContact[];
+}
+
+/** Several driven cars in one world: the OUTRUN's player (index 0) and rival (index 1). */
+export interface DuelModel {
+  readonly world: World;
+  reset(states: GameState[], traffic: TrafficState, options?: { courseOffset?: number }[]): void;
+  step(states: GameState[], traffic: TrafficState, inputs: GameInput[], dt?: number): DuelStep;
+  /** Move one car to its state's pose (the rival out of view ahead), leaving the others as they are. */
+  place(index: number, state: GameState): void;
+  debug(index: number): PhysicsDebug;
+  trafficPool(logical: number): TrafficPoolReport | null;
+  dispose(): void;
+}
+
+/** `filter`: the collision filter set on its collider now (R338: none while a wreck flies or right after a hit). */
+interface TrafficBody { body: RigidBody; collider: Collider; car: TrafficCar; filter?: number }
+/** R295: a pooled traffic body: its collider's half length now, where it parks when free, and its entity. */
+interface PoolBody { body: RigidBody; collider: Collider; halfLength: number; park: { x: number; y: number; z: number }; entity: TrafficEntity<PoolBody> | null; filter?: number }
+
+/** Everything one driven car carries between steps. */
+interface CarRig {
+  index: number;
+  body: RigidBody | null;
+  collider: Collider | null;
+  handling: HandlingConfig;
+  director: DirectorState;
+  touchingRails: Set<number>;
+  ghost: number;
+  stuckTime: number;
+  reversedTime: number;
+  respawns: number;
+  lastCourseOffset: number;
+  lastBeta: number;
+  /** Arcade side-step state (see COMMON.sideStepMax). */
+  sideVelocity: number;
+  heldSteer: number;
+  /** Two-wheel driving: collider width share applied now, the car's half length, and a reusable scaled input. */
+  appliedWidth: number;
+  halfLength: number;
+  leanInput: GameInput;
+  /** This step: the rules' start, the velocity set before the solver, contacts found. */
+  start: StepStart | null;
+  before: { x: number; z: number };
+  /** Touching a rail going into this step's solve (an impact is the empty → touching transition). */
+  wasTouching: boolean;
+  trafficHit: TrafficBody | null;
+  carHit: { severity: number; blame: number; contact?: { right: number; forward: number } } | null;
+  /** R338: hit reaction: extra yaw rate (right-positive, rad/s), the share applied last step, and the shove (m/s, world). */
+  spin: number;
+  spinApplied: number;
+  shoveX: number;
+  shoveZ: number;
+}
+
+function createRig(index: number): CarRig {
+  return {
+    index, body: null, collider: null, handling: getHandling('458'), director: createDirector(), touchingRails: new Set(),
+    ghost: 0, stuckTime: 0, reversedTime: 0, respawns: 0, lastCourseOffset: 0, lastBeta: 0, sideVelocity: 0, heldSteer: 0,
+    appliedWidth: 1, halfLength: 2.2, leanInput: { throttle: 0, brake: 0, steer: 0, handbrake: false },
+    start: null, before: { x: 0, z: 0 }, wasTouching: false, trafficHit: null, carHit: null,
+    spin: 0, spinApplied: 0, shoveX: 0, shoveZ: 0,
+  };
+}
+
+/** The shared world: rails, traffic and any number of driven cars. */
+function createCarWorld(R: Rapier, track: Track) {
   const world = new R.World({ x: 0, y: 0, z: 0 });
   const RAIL_FACE = railFace();
   world.timestep = PHYSICS_STEP;
@@ -76,31 +186,138 @@ export function createRapierModel(R: Rapier, track: Track = ROSSO_TRACK): Physic
   const railHandles = new Set<number>();
   /**
    * Rail segments per side, ordered by distance. Rapier pays per step even for disabled colliders, so only the
-   * segments inside a window around the car exist as colliders; they are created and removed as it moves.
+   * segments inside a window around each car exist as colliders; they are created and removed as the cars move.
    */
   interface RailSegment { x: number; z: number; yaw: number; halfLength: number; collider: Collider | null }
   const railSegments: RailSegment[][] = [[], []];
-  let railFirst = 0;
-  let railLast = -1;
+  /** Active segment indices (ascending) and the windows they were built for. */
+  let activeRails: number[] = [];
+  let lastWindows = '';
   let railBase = 0;
   const trafficByHandle = new Map<number, TrafficBody>();
   let trafficBodies: TrafficBody[] = [];
-  let body: RigidBody | null = null;
-  let collider: Collider | null = null;
-  let handling: HandlingConfig = getHandling('458');
-  const director: DirectorState = createDirector();
-  const touchingRails = new Set<number>();
-  let ghost = 0;
-  let stuckTime = 0;
-  let reversedTime = 0;
-  let respawns = 0;
-  let lastCourseOffset = 0;
-  let lastBeta = 0;
-  /** Arcade side-step state (see COMMON.sideStepMax). */
-  let sideVelocity = 0;
-  let heldSteer = 0;
+  /** R295: the traffic pool (null while TRAFFIC_POOL.enabled is off) and its bodies by collider handle. */
+  let pool: TrafficPool<PoolBody> | null = null;
+  const poolBodies = new Map<number, PoolBody>();
+  let poolSerial = 0;
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  const rigs: CarRig[] = [];
+  const rigByCollider = new Map<number, CarRig>();
+  let pairCooldown = 0;
+  /** R338: the driven cars this step (a wreck's contacts come back only once it is clear of them). */
+  let driven: readonly GameState[] = [];
 
   buildRails();
+
+  /**
+   * R295: the world's side of the traffic pool. A free entity is a kinematic body parked out of the way (below the
+   * road, far behind the start), disabled (Rapier leaves a disabled body out of the broad phase and the solver) and
+   * with contacts off.
+   *
+   * Made at the race's set-up (the first reset, under the loading screen), after the driven cars, as the bodies of
+   * the old one-per-car traffic were: Rapier orders a contact pair by collider handle, and a pair taken the other
+   * way round gives the same contact a different rounding (a few µm/s that grow, the physics being chaotic).
+   */
+  function ensurePool(initial: number): TrafficPool<PoolBody> {
+    if (pool) return pool;
+    pool = createTrafficPool<PoolBody>({
+      create() {
+        const park = { x: 0, y: -40, z: -8000 - poolSerial++ * 12 };
+        const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(park.x, park.y, park.z).setEnabled(false));
+        const collider = world.createCollider(R.ColliderDesc.cuboid(0.98, BODY_Y, 2.2)
+          .setFriction(0.08).setFrictionCombineRule(R.CoefficientCombineRule.Min)
+          .setRestitution(0.1)
+          .setCollisionGroups(groups(GROUP_TRAFFIC, 0)), body);
+        const handle: PoolBody = { body, collider, halfLength: 2.2, park, entity: null };
+        poolBodies.set(collider.handle, handle);
+        return handle;
+      },
+      bind(handle, car) {
+        // The car's own length (the models differ); the width and height are the same for every traffic car.
+        if (handle.halfLength !== car.length / 2) {
+          handle.halfLength = car.length / 2;
+          handle.collider.setHalfExtents({ x: 0.98, y: BODY_Y, z: handle.halfLength });
+        }
+        handle.body.setEnabled(true);
+        poseTraffic(handle.body, car, true);
+      },
+      activate(handle) { handle.collider.setCollisionGroups(groups(GROUP_TRAFFIC, GROUP_PLAYER)); handle.filter = GROUP_PLAYER; },
+      follow(handle, car) { syncFilter(handle, car); poseTraffic(handle.body, car, !!car.respawned); },
+      release(handle) {
+        handle.collider.setCollisionGroups(groups(GROUP_TRAFFIC, 0));
+        handle.filter = 0;
+        handle.body.setTranslation(handle.park, false);
+        handle.body.setNextKinematicTranslation(handle.park);
+        handle.body.setEnabled(false);
+      },
+      touching(handle) {
+        let touching = false;
+        world.contactPairsWith(handle.collider, () => { touching = true; });
+        return touching;
+      },
+      destroy(handle) {
+        poolBodies.delete(handle.collider.handle);
+        world.removeRigidBody(handle.body);
+      },
+    }, TRAFFIC_POOL, initial);
+    linkPool();
+    return pool;
+  }
+
+  /** Each pool body knows its entity (the pool grows during a race only when it runs dry). */
+  function linkPool(): void {
+    if (!pool) return;
+    for (const entity of pool.entities) entity.handle.entity ??= entity;
+  }
+
+  /**
+   * Switch between the pool and one body per car (TRAFFIC_POOL.enabled), whichever is asked now. The pool is made
+   * with the first traffic it meets (none on a road without traffic), sized for it.
+   */
+  function syncTrafficMode(traffic: TrafficState): void {
+    if (TRAFFIC_POOL.enabled) {
+      if (trafficBodies.length) {
+        for (const entry of trafficBodies) world.removeRigidBody(entry.body);
+        trafficBodies = [];
+        trafficByHandle.clear();
+      }
+      if (traffic.cars.length) ensurePool(Math.min(TRAFFIC_POOL.initialCapacity, traffic.cars.length));
+    } else if (pool) {
+      pool.dispose();
+      pool = null;
+      poolBodies.clear();
+    }
+  }
+
+  /**
+   * R338: a traffic body touches the driven cars unless its car is a wreck in the air or just hit (wreck.ts), and
+   * gets its contacts back only once clear of every driven car (no pop out of an overlap).
+   */
+  function syncFilter(entry: { collider: Collider; filter?: number }, car: TrafficCar): void {
+    let filter = contactsOn(car) ? GROUP_PLAYER : 0;
+    if (filter && entry.filter === 0) {
+      for (const state of driven) {
+        if (Math.abs(state.distance - car.distance) < (state.car.length + car.length) / 2 + 0.4 && Math.abs(state.lateral - car.lateral) < 2.3) { filter = 0; break; }
+      }
+    }
+    if (filter === entry.filter) return;
+    entry.filter = filter;
+    entry.collider.setCollisionGroups(groups(GROUP_TRAFFIC, filter));
+  }
+
+  /** Put a traffic body on its car: on the lane, facing its way; `teleport` jumps there instead of moving there. */
+  function poseTraffic(body: RigidBody, car: TrafficCar, teleport: boolean): void {
+    const point = pointAt(car.distance, car.lateral);
+    const translation = { x: point.x, y: BODY_Y, z: point.z };
+    // Oncoming cars face back down the course; a hit car turns with its wreck (R338).
+    const rotation = yawQuaternion((car.direction < 0 ? point.heading + Math.PI : point.heading) + (car.wreck?.yaw ?? 0));
+    if (teleport) {
+      body.setTranslation(translation, true);
+      body.setRotation(rotation, true);
+    }
+    body.setNextKinematicTranslation(translation);
+    body.setNextKinematicRotation(rotation);
+  }
 
   function buildRails(): void {
     railBase = track.start + 4;
@@ -130,25 +347,37 @@ export function createRapierModel(R: Rapier, track: Track = ROSSO_TRACK): Physic
   function removeRail(segment: RailSegment): void {
     if (!segment.collider) return;
     railHandles.delete(segment.collider.handle);
-    touchingRails.delete(segment.collider.handle);
+    for (const rig of rigs) rig.touchingRails.delete(segment.collider.handle);
     world.removeCollider(segment.collider, false);
     segment.collider = null;
   }
 
-  /** Enable the rail segments around `distance`, disable the ones that left the window. */
-  function updateRailWindow(distance: number): void {
+  /** Keep the rail segments inside the window of every car (their union); drop the rest. */
+  function updateRailWindow(distances: number[]): void {
     const count = railSegments[0].length;
-    const first = Math.max(0, Math.floor((distance - RAIL_WINDOW_BEHIND - railBase) / RAIL_SEGMENT));
-    const last = Math.min(count - 1, Math.ceil((distance + RAIL_WINDOW_AHEAD - railBase) / RAIL_SEGMENT));
-    if (first === railFirst && last === railLast) return;
-    for (let i = railFirst; i <= railLast; i++) {
-      if (i < first || i > last) for (const side of railSegments) removeRail(side[i]);
+    const windows = distances.map(distance => [
+      Math.max(0, Math.floor((distance - RAIL_WINDOW_BEHIND - railBase) / RAIL_SEGMENT)),
+      Math.min(count - 1, Math.ceil((distance + RAIL_WINDOW_AHEAD - railBase) / RAIL_SEGMENT)),
+    ]);
+    const key = windows.map(([first, last]) => `${first}:${last}`).join(',');
+    if (key === lastWindows) return;
+    lastWindows = key;
+    const inside = (index: number) => windows.some(([first, last]) => index >= first && index <= last);
+    const kept: number[] = [];
+    for (const index of activeRails) {
+      if (inside(index)) kept.push(index);
+      else for (const side of railSegments) removeRail(side[index]);
     }
-    for (let i = first; i <= last; i++) {
-      if (i < railFirst || i > railLast) for (const side of railSegments) addRail(side[i]);
+    const wanted: number[] = [];
+    for (const [first, last] of windows) for (let index = first; index <= last; index++) wanted.push(index);
+    wanted.sort((a, b) => a - b);
+    const active = new Set(kept);
+    for (const index of wanted) {
+      if (active.has(index)) continue;
+      active.add(index);
+      for (const side of railSegments) addRail(side[index]);
     }
-    railFirst = first;
-    railLast = last;
+    activeRails = [...active].sort((a, b) => a - b);
   }
 
   /** World point at distance s and right-positive lateral offset. */
@@ -157,30 +386,52 @@ export function createRapierModel(R: Rapier, track: Track = ROSSO_TRACK): Physic
     return { x: flat.x - Math.cos(flat.heading) * lateral, z: flat.z + Math.sin(flat.heading) * lateral, heading: flat.heading };
   }
 
-  function playerGroups(): number {
-    return groups(GROUP_PLAYER, ghost > 0 ? GROUP_RAIL : GROUP_RAIL | GROUP_TRAFFIC);
+  function carGroups(rig: CarRig): number {
+    // A respawn ghost passes through traffic and the other car for a moment.
+    return groups(GROUP_PLAYER | GROUP_CAR, rig.ghost > 0 ? GROUP_RAIL : GROUP_RAIL | GROUP_TRAFFIC | GROUP_CAR);
   }
 
-  function createPlayer(state: GameState): void {
-    if (body) world.removeRigidBody(body);
-    handling = getHandling(state.car.id);
+  function rigAt(index: number): CarRig {
+    while (rigs.length <= index) rigs.push(createRig(rigs.length));
+    return rigs[index];
+  }
+
+  function createCar(rig: CarRig, state: GameState): void {
+    if (rig.body) {
+      if (rig.collider) rigByCollider.delete(rig.collider.handle);
+      world.removeRigidBody(rig.body);
+    }
+    rig.handling = getHandling(state.car.id);
     const half = state.car.length / 2;
-    body = world.createRigidBody(R.RigidBodyDesc.dynamic()
+    rig.body = world.createRigidBody(R.RigidBodyDesc.dynamic()
       .setTranslation(0, BODY_Y, 0)
       .enabledTranslations(true, false, true)
       .enabledRotations(false, true, false)
       .setCcdEnabled(true)
       .setCanSleep(false));
-    collider = world.createCollider(R.ColliderDesc.roundCuboid(0.8, 0.45, half - 0.18, 0.18)
-      .setMass(handling.mass)
+    rig.halfLength = half;
+    rig.appliedWidth = 1;
+    rig.collider = world.createCollider(R.ColliderDesc.roundCuboid(PLAYER_HALF_WIDTH - PLAYER_ROUND, 0.45, half - PLAYER_ROUND, PLAYER_ROUND)
+      .setMass(rig.handling.mass)
       .setFriction(0.08).setFrictionCombineRule(R.CoefficientCombineRule.Min)
       .setRestitution(0.1)
-      .setCollisionGroups(playerGroups())
-      .setActiveEvents(R.ActiveEvents.COLLISION_EVENTS), body);
+      .setCollisionGroups(carGroups(rig))
+      .setActiveEvents(R.ActiveEvents.COLLISION_EVENTS), rig.body);
+    rigByCollider.set(rig.collider.handle, rig);
   }
 
-  function syncTrafficBodies(traffic: TrafficState): void {
-    if (trafficBodies.length === traffic.cars.length && trafficBodies.every((entry, index) => entry.car === traffic.cars[index])) return;
+  /** Remove the cars past `count` (a duel model reused for fewer cars). */
+  function dropRigs(count: number): void {
+    while (rigs.length > count) {
+      const rig = rigs.pop()!;
+      if (rig.collider) rigByCollider.delete(rig.collider.handle);
+      if (rig.body) world.removeRigidBody(rig.body);
+    }
+  }
+
+  /** One body per logical car (the pool off): rebuilt when the car list changes; true when it was. */
+  function syncTrafficBodies(traffic: TrafficState): boolean {
+    if (trafficBodies.length === traffic.cars.length && trafficBodies.every((entry, index) => entry.car === traffic.cars[index])) return false;
     for (const entry of trafficBodies) world.removeRigidBody(entry.body);
     trafficByHandle.clear();
     trafficBodies = traffic.cars.map(car => {
@@ -189,52 +440,66 @@ export function createRapierModel(R: Rapier, track: Track = ROSSO_TRACK): Physic
         .setFriction(0.08).setFrictionCombineRule(R.CoefficientCombineRule.Min)
         .setRestitution(0.1)
         .setCollisionGroups(groups(GROUP_TRAFFIC, GROUP_PLAYER)), trafficBody);
-      const entry = { body: trafficBody, collider: trafficCollider, car };
+      const entry: TrafficBody = { body: trafficBody, collider: trafficCollider, car, filter: GROUP_PLAYER };
       trafficByHandle.set(trafficCollider.handle, entry);
       return entry;
     });
+    return true;
   }
 
   function placeTraffic(teleportAll: boolean): void {
     for (const entry of trafficBodies) {
-      const point = pointAt(entry.car.distance, entry.car.lateral);
-      const translation = { x: point.x, y: BODY_Y, z: point.z };
-      // Oncoming cars face back down the course.
-      const rotation = yawQuaternion(entry.car.direction < 0 ? point.heading + Math.PI : point.heading);
-      if (teleportAll || entry.car.respawned) {
-        entry.body.setTranslation(translation, true);
-        entry.body.setRotation(rotation, true);
-      }
-      entry.body.setNextKinematicTranslation(translation);
-      entry.body.setNextKinematicRotation(rotation);
+      syncFilter(entry, entry.car);
+      poseTraffic(entry.body, entry.car, teleportAll || !!entry.car.respawned);
     }
   }
 
-  function placePlayer(distance: number, lateral: number, yawOffset: number, speed: number, courseOffset = 0): void {
-    sideVelocity = 0;
-    heldSteer = 0;
-    if (!body) return;
+  /** The traffic's bodies for this step: the pool's bubble, or one body per car (TRAFFIC_POOL.enabled off). */
+  function updateTrafficBodies(traffic: TrafficState, states: GameState[], dt: number, reset: boolean): void {
+    syncTrafficMode(traffic);
+    if (pool) {
+      const start = now();
+      if (reset) pool.releaseAll();
+      pool.step(traffic, states, reset ? 0 : dt, reset);
+      linkPool();
+      pool.noteManagement(now() - start);
+    } else if (!TRAFFIC_POOL.enabled) {
+      const rebuilt = syncTrafficBodies(traffic);
+      placeTraffic(reset || rebuilt);
+    }
+  }
+
+  function placeCar(rig: CarRig, distance: number, lateral: number, yawOffset: number, speed: number, courseOffset = 0): void {
+    rig.sideVelocity = 0;
+    rig.heldSteer = 0;
+    if (!rig.body) return;
     const point = pointAt(distance, lateral);
     const yaw = point.heading - yawOffset;
     const course = point.heading - courseOffset;
-    body.setTranslation({ x: point.x, y: BODY_Y, z: point.z }, true);
-    body.setRotation(yawQuaternion(yaw), true);
-    body.setLinvel({ x: Math.sin(course) * speed, y: 0, z: Math.cos(course) * speed }, true);
-    body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    rig.body.setTranslation({ x: point.x, y: BODY_Y, z: point.z }, true);
+    rig.body.setRotation(yawQuaternion(yaw), true);
+    rig.body.setLinvel({ x: Math.sin(course) * speed, y: 0, z: Math.cos(course) * speed }, true);
+    rig.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
 
-  function respawn(state: GameState, traffic: TrafficState, events: GameEvent[]): void {
-    // Nearest lane with no traffic within ±30 m.
+  function respawn(rig: CarRig, state: GameState, traffic: TrafficState, events: GameEvent[], others: GameState[]): void {
+    // Nearest lane with no traffic (and no other duel car) within ±30 m.
     const lanes = [...LANES].sort((a, b) => Math.abs(a - state.lateral) - Math.abs(b - state.lateral));
-    const free = lanes.find(lane => !traffic.cars.some(car => Math.abs(car.distance - state.distance) < 30 && Math.abs(car.lateral - lane) < 2.5)) ?? lanes[0];
+    const blocked = (lane: number) => traffic.cars.some(car => Math.abs(car.distance - state.distance) < 30 && Math.abs(car.lateral - lane) < 2.5)
+      || others.some(other => Math.abs(other.distance - state.distance) < 30 && Math.abs(other.lateral - lane) < 2.5);
+    const free = lanes.find(lane => !blocked(lane)) ?? lanes[0];
     const speed = Math.max(state.speed / 3.6, 60 / 3.6);
-    placePlayer(state.distance, free, 0, speed);
-    resetDirector(director);
-    ghost = GHOST_TIME;
-    collider?.setCollisionGroups(playerGroups());
-    touchingRails.clear();
-    stuckTime = reversedTime = 0;
-    respawns++;
+    placeCar(rig, state.distance, free, 0, speed);
+    resetDirector(rig.director);
+    rig.ghost = GHOST_TIME;
+    rig.collider?.setCollisionGroups(carGroups(rig));
+    rig.spin = rig.spinApplied = rig.shoveX = rig.shoveZ = 0;
+    rig.touchingRails.clear();
+    rig.stuckTime = rig.reversedTime = 0;
+    rig.respawns++;
+    // Back on four wheels (and full width) after a respawn.
+    resetTwoWheel(state.twoWheel);
+    applyWidth(rig, 1);
     state.speed = speed * 3.6;
     state.lateral = free;
     state.slip = 0;
@@ -243,17 +508,27 @@ export function createRapierModel(R: Rapier, track: Track = ROSSO_TRACK): Physic
     events.push({ type: 'respawn', message: 'DE VOLTA À PISTA' });
   }
 
-  /** Planar velocity without the arcade side-step, so the course (and β) stay the vehicle's own. */
-  function travelVelocity(yaw: number): { x: number; z: number } {
-    const velocity = body!.linvel();
-    return { x: velocity.x + sideVelocity * Math.cos(yaw), z: velocity.z - sideVelocity * Math.sin(yaw) };
+  /**
+   * Two-wheel driving narrows the collider progressively with the lean (length unchanged). Widening back between
+   * cars is resolved by the solver like any contact: no teleport, and a touch counts by the usual rules.
+   */
+  function applyWidth(rig: CarRig, share: number): void {
+    if (!rig.collider || Math.abs(share - rig.appliedWidth) < 0.002) return;
+    rig.appliedWidth = share;
+    rig.collider.setHalfExtents({ x: PLAYER_HALF_WIDTH * share - PLAYER_ROUND, y: 0.45, z: rig.halfLength - PLAYER_ROUND });
   }
 
-  function readTelemetry(state: GameState): number {
-    const translation = body!.translation();
-    const rotation = body!.rotation();
+  /** Planar velocity without the arcade side-step and a hit's shove, so the course (and β) stay the vehicle's own. */
+  function travelVelocity(rig: CarRig, yaw: number): { x: number; z: number } {
+    const velocity = rig.body!.linvel();
+    return { x: velocity.x + rig.sideVelocity * Math.cos(yaw) - rig.shoveX, z: velocity.z - rig.sideVelocity * Math.sin(yaw) - rig.shoveZ };
+  }
+
+  function readTelemetry(rig: CarRig, state: GameState): number {
+    const translation = rig.body!.translation();
+    const rotation = rig.body!.rotation();
     const yaw = 2 * Math.atan2(rotation.y, rotation.w);
-    const velocity = travelVelocity(yaw);
+    const velocity = travelVelocity(rig, yaw);
     const speed = Math.hypot(velocity.x, velocity.z);
     const course = speed > 0.5 ? Math.atan2(velocity.x, velocity.z) : yaw;
     const previous = state.distance;
@@ -261,151 +536,379 @@ export function createRapierModel(R: Rapier, track: Track = ROSSO_TRACK): Physic
     track.sampleInto(projection.distance, flat);
     state.distance = projection.distance;
     state.lateral = projection.lateral;
-    state.speed = Math.min(speed * 3.6, state.car.maxSpeed + 5);
+    state.speed = Math.min(speed * 3.6, topSpeed(state) + 5);
     state.slip = wrap(course - yaw);
-    lastBeta = state.slip;
+    rig.lastBeta = state.slip;
     state.yawOffset = wrap(flat.heading - yaw);
-    lastCourseOffset = wrap(flat.heading - course);
+    rig.lastCourseOffset = wrap(flat.heading - course);
     state.offRoad = Math.abs(state.lateral) > COMMON.offRoadLateral;
-    state.driftPhase = director.phase;
+    state.driftPhase = rig.director.phase;
     return Math.max(0, state.distance - previous);
   }
 
-  const model: PhysicsModel = {
-    world,
-    reset(state, traffic, options = {}) {
-      createPlayer(state);
-      syncTrafficBodies(traffic);
-      placeTraffic(true);
-      resetDirector(director);
-      touchingRails.clear();
-      ghost = 0;
-      stuckTime = reversedTime = 0;
-      collider!.setCollisionGroups(playerGroups());
-      placePlayer(state.distance, state.lateral, state.yawOffset, state.speed / 3.6, options.courseOffset ?? 0);
-      updateRailWindow(state.distance);
-      readTelemetry(state);
-    },
+  function pushLeanEvents(events: GameEvent[], lean: TwoWheelEvent[], twoWheel: TwoWheelState): void {
+    const side = twoWheel.side || twoWheel.lastSide;
+    // `severity` of a landing is its strength (renderer kick, vibration); a fall lands at full strength.
+    for (const type of lean) events.push({ type, value: side, message: type === 'two-wheel-start' ? 'TWO-WHEEL DRIVING' : undefined, severity: type === 'two-wheel-land' ? twoWheel.landing : undefined });
+  }
 
-    step(state, traffic, rawInput, dt = PHYSICS_STEP) {
-      if (!body || !collider) model.reset(state, traffic);
-      const start = beginStep(state, rawInput, dt);
-      if (!start) return [];
-      const { input, events } = start;
-      const player = body!;
-      smoothSteering(state, input, start.dt, COMMON.steerRateGrip, COMMON.steerRateDrift);
+  function resetCar(rig: CarRig, state: GameState, courseOffset = 0): void {
+    createCar(rig, state);
+    resetDirector(rig.director);
+    rig.touchingRails.clear();
+    rig.ghost = 0;
+    rig.stuckTime = rig.reversedTime = 0;
+    rig.collider!.setCollisionGroups(carGroups(rig));
+    rig.start = null;
+    rig.trafficHit = null;
+    rig.carHit = null;
+    rig.spin = rig.spinApplied = rig.shoveX = rig.shoveZ = 0;
+    // A new race or car starts flat on four wheels.
+    resetTwoWheel(state.twoWheel, false);
+    placeCar(rig, state.distance, state.lateral, state.yawOffset, state.speed / 3.6, courseOffset);
+  }
 
-      // Longitudinal: engine, gearbox, drag and brakes from the rules, on the measured planar speed.
-      integrateSpeed(state, input, start.dt, {
-        shoulderLoss: state.offRoad ? COMMON.offRoadLoss : 0,
-        driftEngineScale: COMMON.driftEngineScale,
-        gradeAccel: GRADE_SHARE ? -9.81 * 3.6 * GRADE_SHARE * track.grade(state.distance) : 0,
-      });
-      const speed = state.speed / 3.6;
+  /** Before the solver: rules, lean, steering, engine, slipstream and the director's commands as velocities. */
+  function preStep(rig: CarRig, state: GameState, rawInput: GameInput, dt: number, traffic: TrafficState, wakes: WakeSource[]): boolean {
+    rig.trafficHit = null;
+    rig.carHit = null;
+    const start = beginStep(state, rawInput, dt);
+    rig.start = start;
+    if (!start) return false;
+    const { input, events } = start;
+    const body = rig.body!;
+    // Two-wheel driving: the lean, then its small handling penalties (steering, grip, engine, brakes), all 1 flat.
+    const twoWheel = state.twoWheel;
+    const leanEvents = stepTwoWheel(twoWheel, {
+      modifier: !!input.lean, direction: input.leanDirection ?? 0, speedKmh: state.speed, steering: state.steering,
+      brake: input.brake, drifting: state.drifting, controllable: state.collisionCooldown <= 0 && rig.ghost <= 0,
+      lateralAccel: (state.speed / 3.6) * body.angvel().y, scraping: state.scraping,
+    }, start.dt);
+    pushLeanEvents(events, leanEvents, twoWheel);
+    applyWidth(rig, widthScale(twoWheel));
+    const lean = handlingScale(twoWheel);
+    const leanInput = rig.leanInput;
+    leanInput.throttle = input.throttle; leanInput.brake = input.brake; leanInput.handbrake = input.handbrake;
+    leanInput.steer = input.steer * lean.steer;
+    smoothSteering(state, leanInput, start.dt, COMMON.steerRateGrip, COMMON.steerRateDrift);
 
-      // Body and travel direction.
-      const rotation = player.rotation();
+    // Slipstream (R208): tucked in behind traffic or the other duel car.
+    stepDraft(state, bestWake(state, traffic.cars, wakes), start.dt);
+
+    // Longitudinal: engine, gearbox, drag and brakes from the rules, on the measured planar speed.
+    integrateSpeed(state, input, start.dt, {
+      shoulderLoss: state.offRoad ? COMMON.offRoadLoss : 0,
+      driftEngineScale: COMMON.driftEngineScale,
+      gradeAccel: GRADE_SHARE ? -9.81 * 3.6 * GRADE_SHARE * track.grade(state.distance) : 0,
+      accelScale: lean.accel, brakeScale: lean.brake,
+    });
+    const speed = state.speed / 3.6;
+
+    // Body and travel direction.
+    const rotation = body.rotation();
+    const yaw = 2 * Math.atan2(rotation.y, rotation.w);
+    const velocity = travelVelocity(rig, yaw);
+    const measured = Math.hypot(velocity.x, velocity.z);
+    let course = measured > 0.5 ? Math.atan2(velocity.x, velocity.z) : yaw;
+    // The director sees its own yaw rate, without the spin a hit added last step (R338).
+    let yawRate = -body.angvel().y - rig.spinApplied;
+    const command = stepDirector(rig.director, rig.handling, {
+      dt: start.dt, speed, beta: wrap(course - yaw), yawRate, courseOffset: rig.lastCourseOffset,
+      curvatureAhead: track.curvature(state.distance + COMMON.curvatureLookAhead * speed),
+      lateral: state.lateral, steering: state.steering, throttle: input.throttle, brake: input.brake,
+      drifting: state.drifting, driftDirection: state.driftDirection, entryKind: state.driftEntryKind,
+      gripScale: lean.grip * (state.perf?.grip ?? 1),
+    });
+    const scrubbed = Math.max(0, speed - command.scrub * start.dt);
+    if (scrubbed !== speed) state.speed = scrubbed * 3.6;
+    yawRate = clamp(yawRate + command.yawImpulse + command.yawAccel * start.dt, -COMMON.maxYawRate, COMMON.maxYawRate);
+    // Right-positive rates turn the (left-positive) Three.js yaw the other way.
+    course -= command.courseRate * start.dt;
+    if (scrubbed < 0.5) course = yaw - yawRate * start.dt;
+    // Arcade side-step: high-passed wheel → sideways velocity along the body's right (grip only).
+    rig.heldSteer += (state.steering - rig.heldSteer) * (1 - Math.exp(-COMMON.sideStepRelax * start.dt));
+    const sideAuthority = (1 - rig.director.lambda) * smoothstep(8, 28, speed) * (state.collisionCooldown > 0 ? 0 : 1);
+    const sideTarget = clamp((state.steering - rig.heldSteer) * COMMON.sideStepGain, -1, 1) * COMMON.sideStepMax * sideAuthority;
+    rig.sideVelocity += (sideTarget - rig.sideVelocity) * (1 - Math.exp(-COMMON.sideStepRate * start.dt));
+    const sideX = -Math.cos(yaw) * rig.sideVelocity;
+    const sideZ = Math.sin(yaw) * rig.sideVelocity;
+    // R338: a hit's spin and shove on top, fading fast.
+    const spin = rig.spin;
+    rig.spinApplied = spin;
+    rig.spin = Math.abs(spin) < 1e-4 ? 0 : spin * Math.exp(-start.dt / HIT_REACTION.spin.decay);
+    const shove = Math.exp(-start.dt / HIT_REACTION.shove.decay);
+    rig.shoveX = Math.abs(rig.shoveX) < 1e-4 ? 0 : rig.shoveX * shove;
+    rig.shoveZ = Math.abs(rig.shoveZ) < 1e-4 ? 0 : rig.shoveZ * shove;
+    rig.before = { x: Math.sin(course) * scrubbed + sideX + rig.shoveX, z: Math.cos(course) * scrubbed + sideZ + rig.shoveZ };
+    body.setLinvel({ x: rig.before.x, y: 0, z: rig.before.z }, true);
+    body.setAngvel({ x: 0, y: -(yawRate + spin), z: 0 }, true);
+    return true;
+  }
+
+  /** The solver's contacts, sorted to the cars: rails touched, traffic hit, the other car hit. */
+  function drainContacts(dt: number): [CarRig, CarRig] | null {
+    pairCooldown = Math.max(0, pairCooldown - dt);
+    const found: { pair: [CarRig, CarRig] | null } = { pair: null };
+    queue.drainCollisionEvents((first, second, started) => {
+      const one = rigByCollider.get(first);
+      const two = rigByCollider.get(second);
+      if (one && two) {
+        if (started) found.pair = one.index < two.index ? [one, two] : [two, one];
+        return;
+      }
+      const rig = one ?? two;
+      if (!rig) return;
+      const other = one ? second : first;
+      if (railHandles.has(other)) {
+        if (started) rig.touchingRails.add(other); else rig.touchingRails.delete(other);
+      } else if (started && poolBodies.has(other)) {
+        const entity = poolBodies.get(other)!.entity;
+        if (entity?.car && pool) {
+          pool.hit(entity);
+          rig.trafficHit = { body: entity.handle.body, collider: entity.handle.collider, car: entity.car };
+        }
+      } else if (started && trafficByHandle.has(other)) rig.trafficHit = trafficByHandle.get(other)!;
+    });
+    return found.pair;
+  }
+
+  /** After the solver: impacts, collision rules, telemetry, the safety net and the rules after motion. */
+  function postStep(rig: CarRig, state: GameState, traffic: TrafficState, others: GameState[]): GameEvent[] {
+    const start = rig.start;
+    if (!start) return [];
+    const { input, events } = start;
+    const body = rig.body!;
+    const before = rig.before;
+    const wasTouching = rig.wasTouching;
+    const position = body.translation();
+    const after = body.linvel();
+    const speedAfter = Math.hypot(after.x, after.z);
+    state.speed = speedAfter * 3.6;
+    if (!wasTouching && rig.touchingRails.size > 0) {
+      track.sampleInto(state.distance, flat);
+      const approach = (before.x * -Math.cos(flat.heading) + before.z * Math.sin(flat.heading)) * Math.sign(state.lateral);
+      const beforeSpeed = Math.hypot(before.x, before.z);
+      if (approach >= SCRAPE_SPEED && approach >= SCRAPE_ANGLE * beforeSpeed) {
+        for (const event of collide(state, 'wall', clamp(approach / 7, 0.35, 1.4))) events.push({ ...event, contact: { right: Math.sign(state.lateral) || 1, forward: 0 } });
+      }
+    }
+    state.scraping = rig.touchingRails.size > 0;
+    if (state.scraping) { rig.sideVelocity = 0; rig.heldSteer = state.steering; }
+    const hit = rig.trafficHit;
+    if (hit) {
+      const target = hit.body.translation();
+      const offsetX = target.x - position.x;
+      const offsetZ = target.z - position.z;
+      const length = Math.hypot(offsetX, offsetZ) || 1;
+      const normalX = offsetX / length;
+      const normalZ = offsetZ / length;
+      // The car hit moves at its own pace (a wreck at its wreck's, R338): along the course and across it.
+      const point = pointAt(hit.car.distance, hit.car.lateral);
+      const forwardX = Math.sin(point.heading), forwardZ = Math.cos(point.heading);
+      const rightX = -Math.cos(point.heading), rightZ = Math.sin(point.heading);
+      const along = trafficVelocity(hit.car), across = trafficLateralVelocity(hit.car);
+      const relativeX = before.x - forwardX * along - rightX * across;
+      const relativeZ = before.z - forwardZ * along - rightZ * across;
+      const approach = Math.max(0, relativeX * normalX + relativeZ * normalZ);
+      // The crash camera (R199) wants the speed going into the hit, before the solver took it away this step.
+      const impactSpeed = Math.hypot(before.x, before.z) * 3.6;
+      // R338: the player's car in its own frame (right, forward): where the hit is and the lever it has.
+      const rotation = body.rotation();
       const yaw = 2 * Math.atan2(rotation.y, rotation.w);
-      const velocity = travelVelocity(yaw);
-      const measured = Math.hypot(velocity.x, velocity.z);
-      let course = measured > 0.5 ? Math.atan2(velocity.x, velocity.z) : yaw;
-      let yawRate = -player.angvel().y;
-      const command = stepDirector(director, handling, {
-        dt: start.dt, speed, beta: wrap(course - yaw), yawRate, courseOffset: lastCourseOffset,
-        curvatureAhead: track.curvature(state.distance + COMMON.curvatureLookAhead * speed),
-        lateral: state.lateral, steering: state.steering, throttle: input.throttle, brake: input.brake,
-        drifting: state.drifting, driftDirection: state.driftDirection, entryKind: state.driftEntryKind,
+      const carRightX = -Math.cos(yaw), carRightZ = Math.sin(yaw);
+      const carForwardX = Math.sin(yaw), carForwardZ = Math.cos(yaw);
+      const towardRight = normalX * carRightX + normalZ * carRightZ;
+      const towardForward = normalX * carForwardX + normalZ * carForwardZ;
+      const contact = { right: towardRight, forward: towardForward };
+      for (const event of collide(state, 'traffic', 0.35 + approach / 15)) events.push({ ...event, other: hit.car.index, speed: impactSpeed, contact });
+      // R338: the car hit takes the blow (knocked aside, or thrown, spun and rolled: wreck.ts), at the contact point
+      // on its side of the pair (from its centre, in road space).
+      const backX = -offsetX, backZ = -offsetZ;
+      kickFromImpact(hit.car, {
+        relAlong: relativeX * forwardX + relativeZ * forwardZ, relAcross: relativeX * rightX + relativeZ * rightZ,
+        nAlong: normalX * forwardX + normalZ * forwardZ, nAcross: normalX * rightX + normalZ * rightZ,
+        atAlong: clamp(backX * forwardX + backZ * forwardZ, -hit.car.length / 2, hit.car.length / 2),
+        atAcross: clamp(backX * rightX + backZ * rightZ, -WRECK.halfWidth, WRECK.halfWidth),
       });
-      const scrubbed = Math.max(0, speed - command.scrub * start.dt);
-      if (scrubbed !== speed) state.speed = scrubbed * 3.6;
-      yawRate = clamp(yawRate + command.yawImpulse + command.yawAccel * start.dt, -COMMON.maxYawRate, COMMON.maxYawRate);
-      // Right-positive rates turn the (left-positive) Three.js yaw the other way.
-      course -= command.courseRate * start.dt;
-      if (scrubbed < 0.5) course = yaw - yawRate * start.dt;
-      // Arcade side-step: high-passed wheel → sideways velocity along the body's right (grip only).
-      heldSteer += (state.steering - heldSteer) * (1 - Math.exp(-COMMON.sideStepRelax * start.dt));
-      const sideAuthority = (1 - director.lambda) * smoothstep(8, 28, speed) * (state.collisionCooldown > 0 ? 0 : 1);
-      const sideTarget = clamp((state.steering - heldSteer) * COMMON.sideStepGain, -1, 1) * COMMON.sideStepMax * sideAuthority;
-      sideVelocity += (sideTarget - sideVelocity) * (1 - Math.exp(-COMMON.sideStepRate * start.dt));
-      const sideX = -Math.cos(yaw) * sideVelocity;
-      const sideZ = Math.sin(yaw) * sideVelocity;
-      const before = { x: Math.sin(course) * scrubbed + sideX, z: Math.cos(course) * scrubbed + sideZ };
-      player.setLinvel({ x: before.x, y: 0, z: before.z }, true);
-      player.setAngvel({ x: 0, y: -yawRate, z: 0 }, true);
+      // And the player's car its own: an off-centre hit spins it (the force −n at the contact r: torque r × F, a
+      // left turn positive), a hit on a side shoves it away sideways.
+      const leverRight = clamp(offsetX * carRightX + offsetZ * carRightZ, -PLAYER_HALF_WIDTH, PLAYER_HALF_WIDTH);
+      const leverForward = clamp(offsetX * carForwardX + offsetZ * carForwardZ, -rig.halfLength, rig.halfLength);
+      const torque = -(leverRight * towardForward - leverForward * towardRight) / Math.max(1, rig.halfLength);
+      const { spin: spinLaw, shove: shoveLaw } = HIT_REACTION;
+      // Right-positive like the director's rates (a left turn is negative).
+      rig.spin = clamp(rig.spin - torque * approach * spinLaw.gain, -spinLaw.max, spinLaw.max);
+      const shove = -towardRight * Math.min(shoveLaw.max, approach * shoveLaw.gain);
+      rig.shoveX += carRightX * shove;
+      rig.shoveZ += carRightZ * shove;
+    }
+    if (rig.carHit) for (const event of collide(state, 'car', rig.carHit.severity, rig.carHit.blame)) events.push(rig.carHit.contact ? { ...event, contact: rig.carHit.contact } : event);
+    // Hits while on two wheels: a light one wobbles, a hard one unsettles, a severe one knocks the car down.
+    const twoWheel = state.twoWheel;
+    for (let i = 0; i < events.length; i++) {
+      const event = events[i];
+      if (event.type === 'collision') pushLeanEvents(events, twoWheelImpact(twoWheel, event.severity ?? 1), twoWheel);
+    }
+    // Collisions scale the speed: carry that into the body.
+    if (speedAfter > 1e-3 && Math.abs(state.speed / 3.6 - speedAfter) > 1e-6) {
+      const scale = state.speed / 3.6 / speedAfter;
+      body.setLinvel({ x: after.x * scale, y: 0, z: after.z * scale }, true);
+    }
 
-      // Traffic (kinematic) and near-misses; the solver handles their contacts.
-      events.push(...stepTraffic(traffic, state, start.dt, false));
-      syncTrafficBodies(traffic);
-      placeTraffic(false);
-      updateRailWindow(state.distance);
+    const distanceStep = readTelemetry(rig, state);
 
-      world.step(queue);
+    // Safety net: stuck, facing backwards or outside the rails puts the car back on a free lane.
+    if (rig.ghost > 0) {
+      rig.ghost = Math.max(0, rig.ghost - start.dt);
+      if (rig.ghost === 0) rig.collider!.setCollisionGroups(carGroups(rig));
+    }
+    rig.stuckTime = input.throttle > 0.5 && state.speed < 11 ? rig.stuckTime + start.dt : 0;
+    rig.reversedTime = Math.abs(rig.lastCourseOffset) > 110 * Math.PI / 180 && state.speed > 5 || Math.abs(state.yawOffset) > 110 * Math.PI / 180 ? rig.reversedTime + start.dt : 0;
+    if (rig.stuckTime > 2 || rig.reversedTime > 1.2 || Math.abs(state.lateral) > RAIL_FACE + 1.5) respawn(rig, state, traffic, events, others);
 
-      // Contacts: rail impacts on the empty → touching transition, traffic hits on contact start.
-      const wasTouching = touchingRails.size > 0;
-      const position = player.translation();
-      let trafficHit: TrafficBody | null = null;
-      queue.drainCollisionEvents((first, second, started) => {
-        const other = first === collider!.handle ? second : first;
-        if (railHandles.has(other)) {
-          if (started) touchingRails.add(other); else touchingRails.delete(other);
-        } else if (started && trafficByHandle.has(other)) trafficHit = trafficByHandle.get(other)!;
+    return endStep(state, input, start.dt, distanceStep, events);
+  }
+
+  /** Who hit whom: blame and severity from the velocities going into the contact (R204). */
+  function resolveCarContact(pair: [CarRig, CarRig], states: GameState[]): CarContact | null {
+    if (pairCooldown > 0) return null;
+    const [one, two] = pair;
+    const a = states[one.index];
+    const b = states[two.index];
+    if (!a || !b || !one.body || !two.body || !one.start || !two.start) return null;
+    pairCooldown = CAR_CONTACT_COOLDOWN;
+    const pa = one.body.translation();
+    const pb = two.body.translation();
+    let x = (pa.x + pb.x) / 2;
+    let z = (pa.z + pb.z) / 2;
+    if (one.collider && two.collider) {
+      world.contactPair(one.collider, two.collider, manifold => {
+        const point = manifold.numSolverContacts() > 0 ? manifold.solverContactPoint(0) : null;
+        if (point) { x = point.x; z = point.z; }
       });
-      const after = player.linvel();
-      const speedAfter = Math.hypot(after.x, after.z);
-      state.speed = speedAfter * 3.6;
-      if (!wasTouching && touchingRails.size > 0) {
-        track.sampleInto(state.distance, flat);
-        const approach = (before.x * -Math.cos(flat.heading) + before.z * Math.sin(flat.heading)) * Math.sign(state.lateral);
-        const beforeSpeed = Math.hypot(before.x, before.z);
-        if (approach >= SCRAPE_SPEED && approach >= SCRAPE_ANGLE * beforeSpeed) events.push(...collide(state, 'wall', clamp(approach / 7, 0.35, 1.4)));
-      }
-      state.scraping = touchingRails.size > 0;
-      if (state.scraping) { sideVelocity = 0; heldSteer = state.steering; }
-      const hit = trafficHit as TrafficBody | null;
-      if (hit) {
-        const target = hit.body.translation();
-        const normalX = target.x - position.x;
-        const normalZ = target.z - position.z;
-        const length = Math.hypot(normalX, normalZ) || 1;
-        const trafficSpeed = hit.car.direction * hit.car.speed / 3.6;
-        const point = pointAt(hit.car.distance, hit.car.lateral);
-        const relativeX = before.x - Math.sin(point.heading) * trafficSpeed;
-        const relativeZ = before.z - Math.cos(point.heading) * trafficSpeed;
-        const approach = Math.max(0, (relativeX * normalX + relativeZ * normalZ) / length);
-        events.push(...collide(state, 'traffic', 0.35 + approach / 15));
-      }
-      // Collisions scale the speed: carry that into the body.
-      if (speedAfter > 1e-3 && Math.abs(state.speed / 3.6 - speedAfter) > 1e-6) {
-        const scale = state.speed / 3.6 / speedAfter;
-        player.setLinvel({ x: after.x * scale, y: 0, z: after.z * scale }, true);
-      }
+    }
+    track.sampleInto((a.distance + b.distance) / 2, flat);
+    const result = contactBlame(
+      { vx: one.before.x, vz: one.before.z, distance: a.distance, steer: a.steering },
+      { vx: two.before.x, vz: two.before.z, distance: b.distance, steer: b.steering },
+      pb.x - pa.x, pb.z - pa.z, flat.heading,
+    );
+    // Where each car was touched, in its own frame (R338: the body jolt).
+    const local = (rig: CarRig, px: number, pz: number) => {
+      const rotation = rig.body!.rotation();
+      const yaw = 2 * Math.atan2(rotation.y, rotation.w);
+      const length = Math.hypot(x - px, z - pz) || 1;
+      return { right: ((x - px) * -Math.cos(yaw) + (z - pz) * Math.sin(yaw)) / length, forward: ((x - px) * Math.sin(yaw) + (z - pz) * Math.cos(yaw)) / length };
+    };
+    one.carHit = { severity: result.severity, blame: result.blame[0], contact: local(one, pa.x, pa.z) };
+    two.carHit = { severity: result.severity, blame: result.blame[1], contact: local(two, pb.x, pb.z) };
+    return { a: one.index, b: two.index, x, z, closing: result.closing, severity: result.severity, blame: result.blame };
+  }
 
-      const distanceStep = readTelemetry(state);
+  /** One fixed step of every car, the traffic and the solver. */
+  function stepAll(states: GameState[], traffic: TrafficState, inputs: GameInput[], dt: number): DuelStep {
+    const count = states.length;
+    const events: GameEvent[][] = states.map(() => []);
+    for (let i = 0; i < count; i++) if (!rigAt(i).body) resetCar(rigs[i], states[i]);
+    let anyRunning = false;
+    for (let i = 0; i < count; i++) {
+      const wakes = count > 1 ? states.filter((_, j) => j !== i).map(wakeOf) : [];
+      if (preStep(rigs[i], states[i], inputs[i], dt, traffic, wakes)) anyRunning = true;
+    }
+    if (!anyRunning) return { events, contacts: [] };
 
-      // Safety net: stuck, facing backwards or outside the rails puts the car back on a free lane.
-      if (ghost > 0) {
-        ghost = Math.max(0, ghost - start.dt);
-        if (ghost === 0) collider!.setCollisionGroups(playerGroups());
-      }
-      stuckTime = input.throttle > 0.5 && state.speed < 11 ? stuckTime + start.dt : 0;
-      reversedTime = Math.abs(lastCourseOffset) > 110 * Math.PI / 180 && state.speed > 5 || Math.abs(state.yawOffset) > 110 * Math.PI / 180 ? reversedTime + start.dt : 0;
-      if (stuckTime > 2 || reversedTime > 1.2 || Math.abs(state.lateral) > RAIL_FACE + 1.5) respawn(state, traffic, events);
+    // Traffic (kinematic) and near-misses; the solver handles their contacts. In a duel it lives around both cars.
+    const span = count > 1 ? { behind: Math.min(...states.map(s => s.distance)), ahead: Math.max(...states.map(s => s.distance)) } : undefined;
+    const updateStart = now();
+    driven = states;
+    const trafficEvents = stepTraffic(traffic, states[0], rigs[0].start?.dt ?? dt, false, span);
+    pool?.noteUpdate(now() - updateStart);
+    updateTrafficBodies(traffic, states, rigs[0].start?.dt ?? dt, false);
+    updateRailWindow(states.map(s => s.distance));
+    for (let i = 0; i < count; i++) rigs[i].wasTouching = rigs[i].touchingRails.size > 0;
 
-      return endStep(state, input, start.dt, distanceStep, events);
-    },
+    world.step(queue);
 
-    debug() {
-      return {
-        phase: director.phase, beta: lastBeta, targetBeta: director.targetBeta, lambda: director.lambda,
-        yawRate: body ? -body.angvel().y : 0, courseOffset: lastCourseOffset, ghost, respawns,
-      };
-    },
+    const pair = drainContacts(rigs[0].start?.dt ?? dt);
+    const contacts: CarContact[] = [];
+    if (pair) {
+      const contact = resolveCarContact(pair, states);
+      if (contact) contacts.push(contact);
+    }
+    if (rigs[0].start) rigs[0].start.events.push(...trafficEvents);
+    for (let i = 0; i < count; i++) {
+      const others = states.filter((_, j) => j !== i);
+      events[i] = postStep(rigs[i], states[i], traffic, others);
+    }
+    return { events, contacts };
+  }
 
-    dispose() {
-      queue.free();
-      world.free();
-    },
+  function resetAll(states: GameState[], traffic: TrafficState, options: { courseOffset?: number }[] = []): void {
+    dropRigs(states.length);
+    states.forEach((state, index) => resetCar(rigAt(index), state, options[index]?.courseOffset ?? 0));
+    driven = states;
+    updateTrafficBodies(traffic, states, 0, true);
+    pairCooldown = 0;
+    updateRailWindow(states.map(state => state.distance));
+    states.forEach((state, index) => readTelemetry(rigs[index], state));
+  }
+
+  /** Put one car back at its state's pose (a teleport), the others untouched. */
+  function placeOne(index: number, state: GameState): void {
+    resetCar(rigAt(index), state, 0);
+    readTelemetry(rigs[index], state);
+  }
+
+  function debugOf(index: number): PhysicsDebug {
+    const rig = rigs[index];
+    if (!rig) return { phase: 'grip', beta: 0, targetBeta: 0, lambda: 0, yawRate: 0, courseOffset: 0, ghost: 0, respawns: 0, width: PLAYER_HALF_WIDTH };
+    return {
+      phase: rig.director.phase, beta: rig.lastBeta, targetBeta: rig.director.targetBeta, lambda: rig.director.lambda,
+      yawRate: rig.body ? -rig.body.angvel().y : 0, courseOffset: rig.lastCourseOffset, ghost: rig.ghost, respawns: rig.respawns,
+      width: PLAYER_HALF_WIDTH * rig.appliedWidth,
+    };
+  }
+
+  function trafficPoolReport(logical: number): TrafficPoolReport | null {
+    if (!pool) return null;
+    return { ...pool.stats(logical), zoneOf: pool.zones(), bodies: world.bodies.len(), colliders: world.colliders.len() };
+  }
+
+  return {
+    world, stepAll, resetAll, placeOne, debugOf, trafficPoolReport,
+    dispose() { pool = null; poolBodies.clear(); queue.free(); world.free(); },
   };
-  return model;
+}
+
+/** One driven car (the TIME ATTACK), with the API the game has always used. */
+export function createRapierModel(R: Rapier, track: Track = ROSSO_TRACK): PhysicsModel {
+  const core = createCarWorld(R, track);
+  const one: GameState[] = [];
+  const oneInput: GameInput[] = [];
+  return {
+    world: core.world,
+    reset(state, traffic, options = {}) { core.resetAll([state], traffic, [options]); },
+    step(state, traffic, input, dt = PHYSICS_STEP) {
+      one[0] = state;
+      oneInput[0] = input;
+      return core.stepAll(one, traffic, oneInput, dt).events[0];
+    },
+    debug: () => core.debugOf(0),
+    trafficPool: logical => core.trafficPoolReport(logical),
+    dispose: () => core.dispose(),
+  };
+}
+
+/** Two driven cars in one world (OUTRUN, R204): car-to-car contact, shared traffic and rails, mutual slipstream. */
+export function createDuelModel(R: Rapier, track: Track = ROSSO_TRACK): DuelModel {
+  const core = createCarWorld(R, track);
+  return {
+    world: core.world,
+    reset: (states, traffic, options) => core.resetAll(states, traffic, options),
+    step: (states, traffic, inputs, dt = PHYSICS_STEP) => core.stepAll(states, traffic, inputs, dt),
+    place: (index, state) => core.placeOne(index, state),
+    debug: index => core.debugOf(index),
+    trafficPool: logical => core.trafficPoolReport(logical),
+    dispose: () => core.dispose(),
+  };
 }

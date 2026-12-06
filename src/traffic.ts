@@ -7,13 +7,20 @@
  */
 import { TRAFFIC_CARS, collide, registerNearMiss, type GameEvent, type GameState } from './game';
 import { DEFAULT_COURSE, type TrafficConfig } from './courses';
+import { chainWrecks, contactsOn, cruiseVelocity, kickFromImpact, outOfControl, stepWreck, trafficVelocity, type Wreck, type WreckEvent } from './wreck';
 
 /** Right-positive lane centres in metres: four lanes on the coast road; live binding (see `setLanes`). */
 export const COAST_LANES: readonly number[] = [-6.15, -2.05, 2.05, 6.15];
 export let LANES: readonly number[] = COAST_LANES;
 
-/** Lane centres of the selected circuit (called by `selectCircuit`). */
-export function setLanes(lanes: readonly number[]): void { LANES = lanes; }
+/** Inner face of the rails (m) the wrecks bounce off (R338); live binding (see `setLanes`). */
+export let TRAFFIC_RAIL_FACE = 9.55;
+
+/** Lane centres and rail offset of the selected circuit (called by `selectCircuit`). */
+export function setLanes(lanes: readonly number[], railOffset?: number): void {
+  LANES = lanes;
+  if (railOffset !== undefined) TRAFFIC_RAIL_FACE = railOffset - 0.05;
+}
 export const TRAFFIC_COUNT = DEFAULT_COURSE.traffic.count;
 const DEFAULT_SEED = 73451;
 
@@ -34,7 +41,18 @@ export interface TrafficCar {
   passed: boolean;
   /** Set when the car was recycled ahead this step (physics teleports instead of sweeping). */
   respawned?: boolean;
+  /** Lateral at the start of the last fixed step, for render interpolation (lane changes, wrecks). */
+  previousLateral?: number;
+  /** R338: knocked aside or out of control after a hit (see wreck.ts); null/absent when it drives normally. */
+  wreck?: Wreck | null;
+  /** R338: its cruise speed (km/h) while it brakes behind a wreck it cannot steer around. */
+  cruise?: number;
+  /** R338: changing lanes around a wreck (toward `LANES[lane]`). */
+  swerving?: boolean;
 }
+
+/** R338: lane change speed (m/s) of a car steering around a wreck. */
+export const LANE_CHANGE_RATE = 3.2;
 
 export interface TrafficState {
   cars: TrafficCar[];
@@ -64,12 +82,15 @@ export function lanesFor(config: TrafficConfig, direction: 1 | -1): number[] {
  * oncoming traffic keeps to the left half of that road: one lane of two on a mountain pass.
  */
 export function oncomingLanesOf(config: TrafficConfig): number[] {
+  // Wrong way: the whole road comes at the player.
+  if (config.wrongWay) return LANES.map((_, index) => index);
   if (LANES.length === 4) return [...config.oncomingLanes];
   return config.oncomingLanes.length ? Array.from({ length: Math.floor(LANES.length / 2) }, (_, index) => index) : [];
 }
 
 /** Deterministic, evenly spread choice of the oncoming cars (golden-ratio sequence). */
 function directionFor(config: TrafficConfig, index: number): 1 | -1 {
+  if (config.wrongWay) return -1;
   if (!config.oncomingLanes.length || config.oncomingShare <= 0) return 1;
   return ((index + 1) * 0.6180339887) % 1 < config.oncomingShare ? -1 : 1;
 }
@@ -82,7 +103,7 @@ function speedFor(traffic: TrafficState, direction: 1 | -1): number {
 function buildCars(config: TrafficConfig): TrafficCar[] {
   return Array.from({ length: config.count }, (_, index) => {
     const car = TRAFFIC_CARS[index % TRAFFIC_CARS.length];
-    return { index, carId: car.id, length: car.length, distance: 0, previousDistance: 0, lateral: 0, speed: 100, direction: directionFor(config, index), lane: 0, previousDelta: 1, passed: false };
+    return { index, carId: car.id, length: car.length, distance: 0, previousDistance: 0, lateral: 0, previousLateral: 0, speed: 100, direction: directionFor(config, index), lane: 0, previousDelta: 1, passed: false, wreck: null };
   });
 }
 
@@ -105,50 +126,101 @@ export function resetTraffic(traffic: TrafficState, seed = DEFAULT_SEED, startDi
   const { config } = traffic;
   traffic.cars.forEach((vehicle, index) => {
     const lanes = lanesFor(config, vehicle.direction);
-    vehicle.lane = lanes[(index * 3 + Math.floor(random(traffic) * 2)) % lanes.length];
-    vehicle.lateral = LANES[vehicle.lane];
+    // A stride coprime with the lane count, so the cars spread over every lane (three or six lanes: step 1).
+    const stride = lanes.length % 3 === 0 ? 1 : 3;
+    vehicle.lane = lanes[(index * stride + Math.floor(random(traffic) * 2)) % lanes.length];
+    vehicle.lateral = vehicle.previousLateral = LANES[vehicle.lane];
     vehicle.distance = startDistance + 265 + index * config.spacing + random(traffic) * 18;
     vehicle.previousDistance = vehicle.distance;
     vehicle.speed = speedFor(traffic, vehicle.direction);
     vehicle.previousDelta = vehicle.distance;
     vehicle.passed = false;
     vehicle.respawned = false;
+    vehicle.wreck = null;
+    vehicle.cruise = undefined;
+    vehicle.swerving = false;
   });
 }
+
+/**
+ * Stretch of road the traffic lives on in a duel (OUTRUN): from the car behind to the car ahead, so the rival
+ * meets traffic too. Without it (or with the cars too far apart) the traffic follows the player alone.
+ */
+export interface TrafficSpan { behind: number; ahead: number }
+/** Beyond this gap the traffic stays around the player only. */
+export const TRAFFIC_SPAN_MAX = 600;
 
 /**
  * Advance traffic by one fixed step and resolve contacts with the player.
  * Must be called after the player has been stepped for the same tick.
  */
-export function stepTraffic(traffic: TrafficState, state: GameState, dt: number, geometricCollisions = true): GameEvent[] {
+export function stepTraffic(traffic: TrafficState, state: GameState, dt: number, geometricCollisions = true, span?: TrafficSpan): GameEvent[] {
   const events: GameEvent[] = [];
   if (state.status !== 'running') return events;
-  let furthest = state.distance + 820;
+  const wide = span && span.ahead - span.behind <= TRAFFIC_SPAN_MAX;
+  const behind = wide ? Math.min(span.behind, state.distance) : state.distance;
+  const ahead = wide ? Math.max(span.ahead, state.distance) : state.distance;
+  let furthest = ahead + 820;
   for (const vehicle of traffic.cars) furthest = Math.max(furthest, vehicle.distance);
   const playerLength = state.car.length;
+  const crashes: WreckEvent[] = [];
+  let wrecks = 0;
   for (const vehicle of traffic.cars) {
     vehicle.respawned = false;
     vehicle.previousDistance = vehicle.distance;
-    vehicle.distance += vehicle.direction * vehicle.speed / 3.6 * dt;
-    if (vehicle.distance < state.distance - 75) {
+    vehicle.previousLateral = vehicle.lateral;
+    if (vehicle.wreck) {
+      // R338: a hit car moves by its own reaction (knocked aside, or out of control).
+      crashes.length = 0;
+      stepWreck(vehicle, dt, LANES[vehicle.lane], TRAFFIC_RAIL_FACE, crashes);
+      for (const crash of crashes) events.push({ type: `wreck-${crash.kind}`, other: vehicle.index, severity: crash.severity, value: vehicle.distance - state.distance });
+    } else {
+      vehicle.distance += vehicle.direction * vehicle.speed / 3.6 * dt;
+      // Steering around a wreck: over to the new lane at a lane change's pace.
+      if (vehicle.swerving) {
+        const target = LANES[vehicle.lane];
+        const move = LANE_CHANGE_RATE * dt;
+        if (Math.abs(target - vehicle.lateral) <= move) { vehicle.lateral = target; vehicle.swerving = false; }
+        else vehicle.lateral += Math.sign(target - vehicle.lateral) * move;
+      }
+    }
+    if (vehicle.distance < behind - 75) {
       vehicle.distance = furthest + 42 + random(traffic) * 30;
       vehicle.previousDistance = vehicle.distance;
       furthest = vehicle.distance;
       const lanes = lanesFor(traffic.config, vehicle.direction);
       const position = Math.max(0, lanes.indexOf(vehicle.lane));
       vehicle.lane = lanes[(position + 1 + vehicle.index % 2) % lanes.length];
-      vehicle.lateral = LANES[vehicle.lane];
+      vehicle.lateral = vehicle.previousLateral = LANES[vehicle.lane];
       vehicle.passed = false;
       vehicle.previousDelta = vehicle.distance - state.distance;
       vehicle.respawned = true;
+      // Recycled ahead as a fresh car: no wreck, its own speed again.
+      vehicle.wreck = null;
+      vehicle.swerving = false;
+      if (vehicle.cruise !== undefined) { vehicle.speed = vehicle.cruise; vehicle.cruise = undefined; }
     }
+    if (outOfControl(vehicle)) wrecks++;
     const delta = vehicle.distance - state.distance;
     const lateralGap = Math.abs(vehicle.lateral - state.lateral);
     const reach = (playerLength + vehicle.length) * 0.48;
     const driftWidth = Math.sin(Math.abs(state.slip)) * 1.05;
     const crossed = vehicle.previousDelta > reach && delta < -reach;
     // The physics model gets contacts from the solver; the legacy model uses this road-space overlap test.
-    if (geometricCollisions && (Math.abs(delta) < reach || crossed) && lateralGap < 1.82 + driftWidth) events.push(...collide(state, 'traffic'));
+    if (geometricCollisions && contactsOn(vehicle) && (Math.abs(delta) < reach || crossed) && lateralGap < 1.82 + driftWidth) {
+      const hit = collide(state, 'traffic');
+      for (const event of hit) events.push({ ...event, other: vehicle.index });
+      // R338: the car hit takes the blow (the legacy model has no contact normal: from the centres in road space).
+      if (hit.length) {
+        const across = vehicle.lateral - state.lateral;
+        const along = Math.abs(delta) < reach ? delta : Math.sign(vehicle.previousDelta) * reach;
+        const length = Math.hypot(along, across) || 1;
+        kickFromImpact(vehicle, {
+          relAlong: hit[0].speed! / 3.6 - trafficVelocity(vehicle), relAcross: 0, nAlong: along / length, nAcross: across / length,
+          atAlong: Math.max(-vehicle.length / 2, Math.min(vehicle.length / 2, -along / 2)), atAcross: Math.max(-0.98, Math.min(0.98, -across / 2)),
+        });
+      }
+    }
     if (!vehicle.passed && vehicle.previousDelta > 0 && delta <= 0) {
       vehicle.passed = true;
       // Only cars going the player's way count as overtaken; oncoming cars still give near misses.
@@ -157,5 +229,60 @@ export function stepTraffic(traffic: TrafficState, state: GameState, dt: number,
     }
     vehicle.previousDelta = delta;
   }
+  if (wrecks > 0) {
+    // R338: wrecks sliding into other traffic take it along; the rest steer around them or brake behind.
+    const hits: { index: number; severity: number }[] = [];
+    chainWrecks(traffic.cars, hits);
+    for (const hit of hits) events.push({ type: 'wreck-hit', other: hit.index, severity: hit.severity, value: traffic.cars[hit.index].distance - state.distance });
+  }
+  avoidWrecks(traffic, dt, wrecks > 0);
   return events;
+}
+
+/**
+ * R338: a car closing on a wreck in its lane changes to a free lane of its own way if there is one, otherwise brakes
+ * to the wreck's pace (and stops behind a stopped one); with the road clear again it gets back to its cruise speed.
+ */
+function avoidWrecks(traffic: TrafficState, dt: number, any: boolean): void {
+  for (const car of traffic.cars) {
+    if (car.wreck) continue;
+    let blocker: TrafficCar | null = null;
+    let nearest = Infinity;
+    if (any) {
+      const velocity = cruiseVelocity(car);
+      for (const other of traffic.cars) {
+        if (other === car || !outOfControl(other)) continue;
+        const gap = (other.distance - car.distance) * car.direction - (car.length + other.length) / 2;
+        const closing = (velocity - trafficVelocity(other)) * car.direction;
+        if (gap < -1 || closing < 1.5 || gap > 14 + closing * 1.7 || Math.abs(other.lateral - car.lateral) > 2.4) continue;
+        if (gap < nearest) { nearest = gap; blocker = other; }
+      }
+    }
+    if (blocker) {
+      // Only when not already changing lanes, to a neighbouring lane of its own way.
+      const lanes = lanesFor(traffic.config, car.direction);
+      const free = car.swerving ? undefined : [car.lane - 1, car.lane + 1].find(lane => lanes.includes(lane) && laneClear(traffic, car, lane));
+      if (free !== undefined) { car.lane = free; car.swerving = true; }
+      else if (!car.swerving) {
+        car.cruise ??= car.speed;
+        const pace = Math.max(0, trafficVelocity(blocker) * car.direction * 3.6);
+        car.speed = nearest < 2 ? Math.min(car.speed, pace) : Math.max(pace, car.speed - 29 * dt);
+      }
+    } else if (car.cruise !== undefined) {
+      car.speed = Math.min(car.cruise, car.speed + 12 * dt);
+      if (car.speed >= car.cruise) car.cruise = undefined;
+    }
+  }
+}
+
+/** No wreck near that lane ahead, and no other car alongside in it. */
+function laneClear(traffic: TrafficState, car: TrafficCar, lane: number): boolean {
+  const centre = LANES[lane];
+  for (const other of traffic.cars) {
+    if (other === car) continue;
+    const gap = (other.distance - car.distance) * car.direction;
+    if (Math.abs(other.lateral - centre) > 2.4) continue;
+    if (outOfControl(other) ? gap > -8 && gap < 60 : Math.abs(gap) < 12) return false;
+  }
+  return true;
 }

@@ -24,6 +24,8 @@ export interface CoverData {
   record: boolean;
   /** Glyph of the confirm button on the device in use (ENTER, A, ✕). */
   confirmKey?: string;
+  /** A headline of its own per magazine (OUTRUN win: about the rival beaten), instead of the rank's pool. */
+  headline?: { jp: readonly [string, string]; us: readonly [string, string] };
 }
 
 export interface CoverShot {
@@ -56,6 +58,29 @@ export const COVER_LINES: Record<Style, Record<CoverRank, readonly (readonly [st
 };
 
 const AUTO_SECONDS = 8;
+/** Size of the US masthead in cqh (the CSS default); see fitMastheads. */
+export const US_MAST_SIZE = 11.2;
+/** Share of its box a masthead may fill: room for the italic overhang and the offset shadow. */
+export const MAST_FILL = 0.97;
+
+/** The font size (cqh) that makes a one-line masthead `need` px wide at `base` cqh fit `room` px. */
+export function fitSize(base: number, need: number, room: number): number {
+  if (!(need > 0) || !(room > 0) || need <= room * MAST_FILL) return base;
+  return Math.floor(base * (room * MAST_FILL) / need * 100) / 100;
+}
+
+/**
+ * Keep every masthead marked data-fit whole on one line (R285): if the face loads late or falls back to a wider one,
+ * shrink it to its header's width. Layout sizes (offsetWidth, clientWidth) ignore the stage's tilt and drop-in scale.
+ */
+function fitMastheads(root: HTMLElement): void {
+  for (const el of root.querySelectorAll<HTMLElement>('[data-fit]')) {
+    const base = Number(el.dataset.fit);
+    el.style.fontSize = `${base}cqh`;
+    const size = fitSize(base, el.offsetWidth, el.parentElement?.clientWidth ?? 0);
+    if (size !== base) el.style.fontSize = `${size}cqh`;
+  }
+}
 const escape = (value: string) => value.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 const group = (value: number) => Math.round(value).toLocaleString('pt-BR');
 
@@ -76,7 +101,7 @@ export function createCoverShot(root: HTMLElement, random: () => number = Math.r
 
   function render(data: CoverData, style: Style): string {
     const pool = COVER_LINES[style][data.rank];
-    const [headline, strap] = pool[Math.floor(random() * pool.length)];
+    const [headline, strap] = data.headline?.[style] ?? pool[Math.floor(random() * pool.length)];
     const now = new Date();
     const issue = style === 'jp' ? `${now.getFullYear()}年${now.getMonth() + 1}月号` : `${now.toLocaleString('en-US', { month: 'long' }).toUpperCase()} ${now.getFullYear()}`;
     const car = carTitle({ brand: data.brand, name: data.car }).toUpperCase();
@@ -112,7 +137,7 @@ export function createCoverShot(root: HTMLElement, random: () => number = Math.r
       <div class="mc-photo" style="background-image:url('${data.photo}')"></div>
       <div class="mc-grade"></div>
       <header class="mc-us-head">
-        <span class="mc-us-mast">STREET<b>ANGLE</b></span>
+        <span class="mc-us-mast" data-fit="${US_MAST_SIZE}">STREET<b>ANGLE</b></span>
         <span class="mc-us-issue">THE DRIFT ISSUE · ${issue} · $7.99 US</span>
       </header>
       <ul class="mc-us-side">
@@ -141,6 +166,8 @@ export function createCoverShot(root: HTMLElement, random: () => number = Math.r
         <p class="mc-hint"><kbd data-key="confirm">${escape(data.confirmKey ?? 'ENTER')}</kbd> RESULTADO</p>`;
       root.classList.remove('hidden');
       void root.offsetWidth;
+      fitMastheads(root);
+      void document.fonts?.ready.then(() => { if (open) fitMastheads(root); });
       root.classList.add('visible');
       open = true;
       timer = AUTO_SECONDS;

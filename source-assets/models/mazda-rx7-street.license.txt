@@ -1,0 +1,18 @@
+Mazda RX-7 Street (FD3S)
+File downloaded: Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-122/45cb02e634ed477a9a04bb19813443f2.glb — a snapshot of Sketchfab models published under Creative Commons licences. CC BY 4.0 cannot be revoked for copies released under it.
+Saved unchanged as mazda-rx7-street.glb (Sketchfab GLB export). Downloaded and prepared: 2026-12-04
+
+"asset" block of the GLB (verbatim):
+{
+ "extras": {
+  "author": "wallon (https://sketchfab.com/realwallon)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "source": "https://sketchfab.com/3d-models/mazda-rx-7-45cb02e634ed477a9a04bb19813443f2",
+  "title": "Mazda RX-7"
+ },
+ "generator": "Sketchfab-13.39.0",
+ "version": "2.0"
+}
+
+Game changes: Before optimisation (scratch script rx7-clean.mjs): the tyre-maker lettering on both sidewalls of the wheel texture was painted over with the rubber colour and the small decal text patch with its grey (third-party brand marks), the embossed letters were flattened in the normal map, and the glass was darkened (the body has no cabin behind the windows). Then: PBR metal/roughness and occlusion maps removed, meshes joined and simplified from 361k to ~78k triangles (LOD ~11k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin (the steered front wheels, about 30 degrees, were straightened), textures resized to 1024 px and converted to WebP, Draco compression, scaled to the real car length. Body material (Car_body) renamed rc_paint (repaintable).
+Mazda and RX-7 are trademarks of Mazda Motor Corporation. No affiliation or endorsement is implied.

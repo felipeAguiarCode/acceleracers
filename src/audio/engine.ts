@@ -114,7 +114,8 @@ interface Bank { buffers: AudioBuffer[]; points: GrainPoint[]; curves: { hz: num
 export interface EngineInput { throttle: number }
 
 export interface EngineSound {
-  setCar(carId: string): void;
+  /** Switch to a car's recordings; resolves once they are decoded (the loading screen waits for it). */
+  setCar(carId: string): Promise<void>;
   update(state: GameState, input: EngineInput, dt: number): void;
   silence(): void;
   dispose(): void;
@@ -159,6 +160,8 @@ function makeShaperCurve(drive: number): Float32Array<ArrayBuffer> {
 export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: AudioNode): EngineSound {
   const { context } = kit;
   const pool = new VoicePool(14);
+  /** This voice's claim on the recordings it plays from (`library.claim`, R294). */
+  const claimToken = {};
   const nodes: AudioNode[] = [];
   const keep = <T extends AudioNode>(node: T): T => { nodes.push(node); return node; };
   const sources: AudioScheduledSourceNode[] = [];
@@ -244,6 +247,8 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
   let carId = '';
   let bank: Bank | null = null;
   let bankToken = 0;
+  /** The current car's recordings being decoded (the loading screen waits for it). */
+  let banking: Promise<void> = Promise.resolve();
   let nextGrain = 0;
   let last: { point: GrainPoint; rate: number; offset: number } | null = null;
   let stretch = 1;
@@ -335,7 +340,7 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
 
   return {
     setCar(id) {
-      if (id === carId) return;
+      if (id === carId) return banking;
       carId = id;
       profile = ENGINE_PROFILES[engineSoundOf(id)] ?? ENGINE_PROFILES['458'];
       bank = null;
@@ -343,15 +348,18 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
       const token = ++bankToken;
       const { cylinders } = profile;
       shaper.curve = makeShaperCurve(profile.grit);
-      void Promise.all(profile.sources.map(source => library.load(source.id))).then(buffers => {
+      banking = Promise.all(profile.sources.map(source => library.load(source.id))).then(buffers => {
         if (token !== bankToken) return;
         bank = buildBank(buffers);
         if (bank.points.length === 0) bank = null;
-        // The other cars' recordings (decoded PCM, several MB each) are let go until a car needs them again.
+        // The other cars' recordings (decoded PCM, several MB each) are let go until a car needs them again, except
+        // what another engine voice still plays from (the player's and the duel rival's claim theirs, R294).
         const wanted = new Set(profile.sources.map(source => source.id));
+        library.claim(claimToken, [...wanted]);
         library.release(ENGINE_SAMPLE_IDS.filter(id => !wanted.has(id)));
-      });
+      }).catch(() => undefined);
       oscillators.forEach(osc => osc.frequency.setValueAtTime(firingFrequency(900, cylinders), context.currentTime));
+      return banking;
     },
 
     update(state, input, dt) {
@@ -434,6 +442,7 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
       pool.stopAll();
       for (const source of sources) { try { source.stop(); } catch { /* Already stopped. */ } }
       nodes.forEach(node => node.disconnect());
+      library.claim(claimToken, []);
     },
   };
 }

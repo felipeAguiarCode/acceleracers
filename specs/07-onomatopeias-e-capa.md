@@ -67,3 +67,24 @@ Pedidos do usuário com o texto original, a data, o status e como foram atendido
 > Exemplo dos efeitos de onomatopeias em uso
 
 **Como ficou:** Referência aplicada.
+
+## R153 · 2026-12-03 12:00 · ✅ Feito
+
+> Em volta das onomatopeias aparecem linhas brancas eu não quero elas
+
+**Critérios de aceite:**
+- [x] As onomatopeias não têm mais as linhas brancas em volta (linhas de foco/raios); só as letras com o contorno.
+
+**Como ficou:** As linhas de foco brancas em volta das onomatopeias foram removidas (regra `.mm-sfx-rise::before` e `@keyframes mm-sfx-lines`); fica só o contorno duplo de mangá e o tremor (`src/styles/cover-sfx.css`). Conferido no navegador.
+
+## R285 · 2026-12-04 23:30 · ✅ Feito
+
+> O nome da capa da revista aparece cortado, melhore isso.
+
+**Critérios de aceite:**
+- [x] O nome da revista na capa da chegada aparece inteiro, numa linha só, nas duas revistas (峠王 TOUGE-OH e STREET ANGLE).
+- [x] Nenhum outro texto da capa é cortado pela borda, mesmo com nomes longos (piloto de 8 letras largas, carros e rivais com os nomes mais compridos) e pontuação enorme.
+- [x] Vale nas resoluções comuns de desktop e também se a fonte carregar tarde ou cair numa fonte mais larga.
+- [x] Conferido no navegador headless e sem som; teste, README, verificação e specs atualizados.
+
+**Como ficou:** O nome cortado era o da revista americana: o título **STREET ANGLE**, em 15cqh, media 580 px num cabeçalho de 451 px (em 1280 × 720) e o "ANGLE" sumia na borda direita da capa. Agora ele fica numa linha só, em 11,2cqh (96% da largura), e o `coverShot` mede o título ao abrir a capa e de novo quando as fontes terminam de carregar: se ele não couber (fonte atrasada ou substituta mais larga), a fonte diminui até caber (`fitSize`, `fitMastheads`). Na mesma checagem, o rodapé da revista japonesa quebrava os números ("4.210 / m") e, com a pontuação máxima, empurrava o código de barras 41 px para fora; os números ficaram numa linha e o código de barras encolhe quando falta espaço. Conferido no navegador headless e sem som, com as duas revistas, nomes curtos e longos (piloto WWWWWWWW, Countach 25th Anniversary, Skyline GT-R V-spec II, os rivais AGENT NITRO II e TROUBLE & DOUBLE) e 9.999.999 pontos, em 1280 × 720, 1920 × 1080 e 1024 × 768: nenhum texto passa da borda. Também numa corrida de verdade na costa, com as duas revistas na foto da chegada. Também conferido com o CSS antigo, em que o ajuste por script reduziu o título até caber. Novo `tests/cover.test.ts` (3). README e `docs/verification.md` atualizados.

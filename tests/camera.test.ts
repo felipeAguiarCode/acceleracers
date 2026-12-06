@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { CAMERA_PRESETS, coverShotFor, createChaseRig, type ChaseInput } from '../src/render/camera.ts';
+import { CAMERA_PRESETS, CRASH_CAM, coverShotFor, crashShotFor, createChaseRig, type ChaseInput, twoWheelRoll } from '../src/render/camera.ts';
+import { CARS, collide, createGame } from '../src/game.ts';
+import { crashTitle } from '../src/ui/crashCam.ts';
 
 const right = (yaw: number) => new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw));
 
@@ -75,4 +77,103 @@ test('goal photo angles are random but repeatable, never from straight behind th
     const range = Math.hypot(shot.along, shot.side);
     assert.ok(range > 6 && range < 11.2 && shot.fov >= 30 && shot.fov <= 42 && shot.height <= 4);
   }
+});
+
+function cornerTilt(curvature: number, level: number, preset = 0, twoWheel = 0) {
+  const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 2000);
+  const rig = createChaseRig();
+  rig.setPreset(preset);
+  rig.setCornerRoll(level);
+  const yaw = 0.3;
+  const input: ChaseInput = { position: new THREE.Vector3(), bodyYaw: yaw, travelYaw: yaw, roadYaw: yaw, grade: 0, speedKmh: 200, slip: 0, steering: 0, drifting: false, curvature, twoWheel };
+  for (let t = 0; t < 3; t += 1 / 60) rig.update(camera, input, 1 / 60);
+  camera.updateMatrixWorld(true);
+  // How far the top of the frame leans toward the driver's right.
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+  return up.dot(right(yaw));
+}
+
+test('camera roll: a slight lean into the bend, symmetric, off when disabled, stronger when set strong', () => {
+  const rightBend = cornerTilt(0.004, 1);
+  const leftBend = cornerTilt(-0.004, 1);
+  assert.ok(rightBend > 0.01, `leans right in a right-hand bend (${rightBend})`);
+  assert.ok(leftBend < -0.01, `leans left in a left-hand bend (${leftBend})`);
+  assert.ok(Math.abs(rightBend + leftBend) < 1e-3, 'symmetric');
+  assert.ok(Math.abs(rightBend) < Math.sin(THREE.MathUtils.degToRad(5)), 'a slight lean, a few degrees at most');
+  assert.ok(Math.abs(cornerTilt(0.004, 0)) < 1e-4, 'off');
+  assert.ok(cornerTilt(0.004, 2) > rightBend * 1.5, 'strong');
+  assert.ok(Math.abs(cornerTilt(0, 1)) < 1e-4, 'level on a straight');
+});
+
+test('new chase cameras: CHASE W sits further back and higher, CHASE FOV Y low with a tall vertical field of view', () => {
+  const ids = CAMERA_PRESETS.map(preset => preset.id);
+  const w = CAMERA_PRESETS[ids.indexOf('chase-w')];
+  const fovY = CAMERA_PRESETS[ids.indexOf('chase-fov-y')];
+  const outrun = CAMERA_PRESETS[ids.indexOf('outrun')];
+  assert.equal(w.label, 'CHASE W');
+  assert.equal(fovY.label, 'CHASE FOV Y');
+  assert.ok(w.distance > outrun.distance + 3 && w.height > outrun.height);
+  assert.ok(fovY.height < outrun.height && fovY.fovMin > outrun.fovMin + 10 && fovY.fovMax > outrun.fovMax + 10);
+  const chaseW = simulate(0, false, 2, ids.indexOf('chase-w'));
+  const chaseFov = simulate(0, false, 2, ids.indexOf('chase-fov-y'));
+  assert.ok(chaseW.relative.length() > chaseFov.relative.length() + 3, 'CHASE W further from the car');
+  assert.ok(chaseFov.camera.fov > chaseW.camera.fov + 15, 'CHASE FOV Y wider vertically');
+  assert.ok(chaseW.screen.y < 0 && chaseFov.screen.y < 0, 'car below the centre of the frame');
+});
+
+test('WANGAN camera: set back behind the car, locked and centred, car in the lower middle, narrow field of view', () => {
+  const ids = CAMERA_PRESETS.map(preset => preset.id);
+  const index = ids.indexOf('wangan');
+  const wangan = CAMERA_PRESETS[index];
+  const outrun = CAMERA_PRESETS[ids.indexOf('outrun')];
+  assert.equal(wangan.label, 'WANGAN');
+  assert.equal(index, 1, 'right after the default in the C / Y cycle');
+  assert.ok(wangan.distance > outrun.distance && wangan.height > outrun.height, 'further back and a little higher than OUTRUN');
+  assert.ok(wangan.fovMax < outrun.fovMax - 10, 'narrower view');
+  assert.ok(wangan.frequency > outrun.frequency && wangan.travelBlend > outrun.travelBlend, 'locked tighter behind the car');
+  const view = simulate(0, false, 2, index);
+  assert.ok(Math.abs(view.screen.x) < 0.03, `centred: ${view.screen.x}`);
+  assert.ok(view.screen.y < -0.1 && view.screen.y > -0.6, `lower middle: ${view.screen.y}`);
+});
+
+test('two-wheel driving tips the view a little toward the side the car leans onto (at most 4 degrees)', () => {
+  const tippedRight = cornerTilt(0, 1, 0, 1);
+  const tippedLeft = cornerTilt(0, 1, 0, -1);
+  assert.ok(tippedRight > 0.01 && tippedLeft < -0.01);
+  assert.ok(Math.abs(tippedRight) <= Math.sin(THREE.MathUtils.degToRad(4)) + 1e-6);
+  // Spec scale: ~2° held, +1° at high speed, +1° when struggling, 4° at most; half way up about 1°.
+  const deg = (value: number) => THREE.MathUtils.radToDeg(value);
+  assert.ok(Math.abs(deg(twoWheelRoll(1, 0, 120)) - 2) < 0.05);
+  assert.ok(Math.abs(deg(twoWheelRoll(0.5, 0, 120)) - 1) < 0.05);
+  assert.ok(Math.abs(deg(twoWheelRoll(1, 0, 320)) - 3) < 0.05);
+  assert.ok(deg(twoWheelRoll(1, 1, 330)) <= 4 + 1e-9 && deg(twoWheelRoll(1, 1, 330)) > 3.9);
+  // Camera roll set to off: none on two wheels either.
+  assert.ok(Math.abs(cornerTilt(0, 0, 0, 1)) < 1e-6);
+});
+
+test('R199: crash shots come from random angles around the cars, never the chase view from behind', () => {
+  const shots = Array.from({ length: 400 }, (_, i) => crashShotFor(i / 400 + 0.0013));
+  for (const shot of shots) {
+    assert.ok(Math.abs(shot.angle) <= Math.PI - CRASH_CAM.behind + 1e-9, `angle ${shot.angle} is in the chase cone`);
+    assert.ok(shot.range >= CRASH_CAM.range[0] && shot.range <= CRASH_CAM.range[1]);
+    assert.ok(shot.fov >= CRASH_CAM.fov[0] && shot.fov <= CRASH_CAM.fov[1]);
+    assert.ok(shot.height >= CRASH_CAM.low[0] && shot.height <= CRASH_CAM.high[1]);
+    assert.ok(Math.abs(shot.roll) <= CRASH_CAM.roll);
+  }
+  // Spread all around: ahead, both sides and the rear three-quarters, low and high.
+  const bins = new Set(shots.map(shot => Math.floor((shot.angle + Math.PI) / (Math.PI / 4))));
+  assert.ok(bins.size >= 7, `angle bins ${[...bins]}`);
+  assert.ok(shots.some(shot => shot.height > CRASH_CAM.high[0]) && shots.some(shot => shot.height < CRASH_CAM.low[1]));
+  assert.deepEqual(crashShotFor(0.42), crashShotFor(0.42), 'same seed, same shot');
+  assert.ok(CRASH_CAM.minSpeed === 200 && CRASH_CAM.timeScale <= 0.3 && CRASH_CAM.seconds >= 1.5 && CRASH_CAM.cooldown > 0);
+});
+
+test('R199: a collision reports the speed of the hit (before the crash slows the car) for the crash camera', () => {
+  const state = createGame(CARS[0].id, 'manual');
+  state.status = 'running';
+  state.speed = 243;
+  const [event] = collide(state, 'traffic', 1);
+  assert.equal(event.speed, 243);
+  assert.ok(state.speed < 243, 'the hit still costs speed');
+  assert.deepEqual(crashTitle(243.4), { title: 'CRASH!', detail: '243 KM/H · クラッシュ' });
 });

@@ -1,0 +1,18 @@
+Mazda MX-5 Miata (NA)
+File downloaded: Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-108/d51fcd44b74f4daf8012c41e0400c041.glb — a snapshot of Sketchfab models published under Creative Commons licences. CC BY 4.0 cannot be revoked for copies released under it.
+Saved unchanged as mazda-mx5-na.glb (Sketchfab GLB export). Downloaded and prepared: 2026-12-04
+
+"asset" block of the GLB (verbatim):
+{
+ "extras": {
+  "author": "Lexyc16 (https://sketchfab.com/Lexyc16)",
+  "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+  "source": "https://sketchfab.com/3d-models/mazda-miata-mx-5-na-d51fcd44b74f4daf8012c41e0400c041",
+  "title": "Mazda Miata MX-5 NA"
+ },
+ "generator": "Sketchfab-12.81.0",
+ "version": "2.0"
+}
+
+Game changes: PBR metal/roughness and occlusion maps removed, meshes joined (51k triangles kept in the player model, LOD ~9k), wheels split into rc_wheel_FL/FR/RL/RR nodes so they spin, textures resized to 512 px and converted to WebP, Draco compression, scaled to the real car length. Body material (Material.002) renamed rc_paint (repaintable).
+Mazda, MX-5 and Miata are trademarks of Mazda Motor Corporation. No affiliation or endorsement is implied.

@@ -1,4 +1,5 @@
 /** Deterministic arcade simulation. Distances are metres, speed is km/h. */
+import { createTwoWheel, type TwoWheelEvent, type TwoWheelState } from './twoWheel';
 import { REFERENCE_DISTANCE, STAGES, TOTAL_DISTANCE } from './stages';
 import { DEFAULT_COURSE, type CourseTime } from './courses';
 
@@ -11,6 +12,8 @@ export type ChallengeKind = 'distance' | 'duration' | 'score' | 'angle' | 'angle
 export interface CarConfig {
   id: string;
   name: string;
+  /** R313: the model's short name only, no maker (F40, F1 LM, AE86): shown over its card in the car select's strip. */
+  short: string;
   brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police';
   subtitle: string;
   color: string;
@@ -33,246 +36,259 @@ export interface CarConfig {
 
 export const CARS: CarConfig[] = [
   {
-    id: 'f40', name: 'F40', brand: 'Ferrari', subtitle: 'V8 BITURBO · TRAÇÃO TRASEIRA',
+    id: 'f40', name: 'F40', short: 'F40', brand: 'Ferrari', subtitle: 'V8 BITURBO · TRAÇÃO TRASEIRA',
     color: '#ee392d', gears: 5, maxSpeed: 324, redline: 7750, shiftRpm: 7400,
     shiftSpeeds: [78, 126, 179, 239], acceleration: 43, handling: 0.94, driftControl: 0.88, length: 4.358,
     modelPath: 'assets/models/ferrari-f40.glb',
   },
   // The 80s classics ("arcade spec" like the Japanese cars: quick enough for every circuit's clock).
   {
-    id: 'ferrari-testarossa', name: 'Testarossa', brand: 'Ferrari', subtitle: 'BOXER 12 · 390 CV · MOTOR CENTRAL',
+    id: 'ferrari-testarossa', name: 'Testarossa', short: 'TESTAROSSA', brand: 'Ferrari', subtitle: 'BOXER 12 · 390 CV · MOTOR CENTRAL',
     color: '#d0121b', gears: 5, maxSpeed: 302, redline: 6800, shiftRpm: 6500,
     shiftSpeeds: [84, 134, 188, 246], acceleration: 42, handling: 0.96, driftControl: 1.08, length: 4.485,
     modelPath: 'assets/models/ferrari-testarossa.glb', engineSound: 'aventador',
   },
   {
-    id: 'ferrari-512tr', name: '512 TR', brand: 'Ferrari', subtitle: 'BOXER 12 4.9 · 428 CV · EVOLUÇÃO DA TESTAROSSA',
+    id: 'ferrari-512tr', name: '512 TR', short: '512 TR', brand: 'Ferrari', subtitle: 'BOXER 12 4.9 · 428 CV · EVOLUÇÃO DA TESTAROSSA',
     color: '#c8101a', gears: 5, maxSpeed: 308, redline: 7300, shiftRpm: 7000,
     shiftSpeeds: [86, 138, 192, 250], acceleration: 44, handling: 0.97, driftControl: 1.06, length: 4.48,
     modelPath: 'assets/models/ferrari-512tr.glb', engineSound: 'aventador',
   },
   {
-    id: 'ferrari-288gto', name: '288 GTO', brand: 'Ferrari', subtitle: 'V8 BITURBO · HOMOLOGAÇÃO GRUPO B · 400 CV',
+    id: 'ferrari-288gto', name: '288 GTO', short: '288 GTO', brand: 'Ferrari', subtitle: 'V8 BITURBO · HOMOLOGAÇÃO GRUPO B · 400 CV',
     color: '#c8141c', gears: 5, maxSpeed: 306, redline: 7800, shiftRpm: 7500,
     shiftSpeeds: [80, 128, 182, 242], acceleration: 43, handling: 0.98, driftControl: 0.98, length: 4.29,
     modelPath: 'assets/models/ferrari-288gto.glb', engineSound: 'f40',
   },
   {
-    id: 'ferrari-dino', name: 'Dino 246', brand: 'Ferrari', subtitle: 'V6 2.4 · 195 CV · MOTOR CENTRAL',
+    id: 'ferrari-dino', name: 'Dino 246', short: 'DINO', brand: 'Ferrari', subtitle: 'V6 2.4 · 195 CV · MOTOR CENTRAL',
     color: '#c41e1a', gears: 5, maxSpeed: 290, redline: 7800, shiftRpm: 7600,
     shiftSpeeds: [82, 130, 182, 236], acceleration: 41, handling: 1.04, driftControl: 1.1, length: 4.235,
     modelPath: 'assets/models/ferrari-dino.glb', engineSound: '458',
   },
   {
-    id: 'ferrari-dino-gts', name: 'Dino 246 GTS', brand: 'Ferrari', subtitle: 'V6 2.4 · 195 CV · SPIDER COM TETO TARGA',
+    id: 'ferrari-dino-gts', name: 'Dino 246 GTS', short: 'DINO GTS', brand: 'Ferrari', subtitle: 'V6 2.4 · 195 CV · SPIDER COM TETO TARGA',
     color: '#e2a41c', gears: 5, maxSpeed: 287, redline: 7800, shiftRpm: 7600,
     shiftSpeeds: [82, 129, 180, 234], acceleration: 40.5, handling: 1.05, driftControl: 1.12, length: 4.235,
     modelPath: 'assets/models/ferrari-dino-gts.glb', engineSound: '458',
   },
   {
-    id: 'ferrari-166mm', name: '166 MM Barchetta', brand: 'Ferrari', subtitle: 'V12 2.0 COLOMBO · 140 CV · SPIDER DE 1948',
+    id: 'ferrari-166mm', name: '166 MM Barchetta', short: '166 MM', brand: 'Ferrari', subtitle: 'V12 2.0 COLOMBO · 140 CV · SPIDER DE 1948',
     color: '#b8121b', gears: 5, maxSpeed: 270, redline: 7000, shiftRpm: 6800,
     shiftSpeeds: [70, 112, 160, 214], acceleration: 38, handling: 1.08, driftControl: 1.14, length: 3.62,
     modelPath: 'assets/models/ferrari-166mm.glb', engineSound: 'aventador',
   },
   {
-    id: '458', name: '458 Italia', brand: 'Ferrari', subtitle: 'V8 ASPIRADO · DUPLA EMBREAGEM',
+    id: '458', name: '458 Italia', short: '458', brand: 'Ferrari', subtitle: 'V8 ASPIRADO · DUPLA EMBREAGEM',
     color: '#f8c848', gears: 7, maxSpeed: 325, redline: 9000, shiftRpm: 8700,
     shiftSpeeds: [74, 108, 145, 189, 236, 286], acceleration: 48, handling: 1.06, driftControl: 1.08, length: 4.527,
     modelPath: 'assets/models/ferrari-458.glb',
   },
   {
-    id: 'ferrari-f430', name: 'F430', brand: 'Ferrari', subtitle: 'V8 ASPIRADO · CÂMBIO F1 · 490 CV',
+    id: 'ferrari-f430', name: 'F430', short: 'F430', brand: 'Ferrari', subtitle: 'V8 ASPIRADO · CÂMBIO F1 · 490 CV',
     color: '#d8141c', gears: 6, maxSpeed: 315, redline: 8500, shiftRpm: 8200,
     shiftSpeeds: [78, 119, 166, 220, 277], acceleration: 44, handling: 1.0, driftControl: 1.02, length: 4.512,
     modelPath: 'assets/models/ferrari-f430.glb', engineSound: '458', fixedPaint: true,
   },
   {
-    id: 'ferrari-488', name: '488 Pista', brand: 'Ferrari', subtitle: 'V8 BITURBO · SPIDER · 720 CV',
+    id: 'ferrari-488', name: '488 Pista', short: '488', brand: 'Ferrari', subtitle: 'V8 BITURBO · SPIDER · 720 CV',
     color: '#ecebe4', gears: 7, maxSpeed: 335, redline: 8000, shiftRpm: 7700,
     shiftSpeeds: [76, 111, 149, 195, 243, 295], acceleration: 50, handling: 1.05, driftControl: 1.04, length: 4.605,
     modelPath: 'assets/models/ferrari-488.glb', engineSound: 'f40',
   },
   {
-    id: 'ferrari-812', name: '812 Superfast', brand: 'Ferrari', subtitle: 'V12 ASPIRADO · 800 CV',
+    id: 'ferrari-812', name: '812 Superfast', short: '812', brand: 'Ferrari', subtitle: 'V12 ASPIRADO · 800 CV',
     color: '#c8161d', gears: 7, maxSpeed: 340, redline: 8900, shiftRpm: 8600,
     shiftSpeeds: [78, 113, 152, 198, 247, 299], acceleration: 51, handling: 0.97, driftControl: 1.02, length: 4.657,
     modelPath: 'assets/models/ferrari-812.glb', engineSound: 'aventador', fixedPaint: true,
   },
   {
-    id: 'ferrari-sf90', name: 'SF90 XX', brand: 'Ferrari', subtitle: 'V8 HÍBRIDO · TRAÇÃO INTEGRAL · 1030 CV',
+    id: 'ferrari-sf90', name: 'SF90 XX', short: 'SF90', brand: 'Ferrari', subtitle: 'V8 HÍBRIDO · TRAÇÃO INTEGRAL · 1030 CV',
     color: '#e0262c', gears: 8, maxSpeed: 330, redline: 8000, shiftRpm: 7700,
     shiftSpeeds: [70, 100, 131, 166, 206, 247, 290], acceleration: 55, handling: 1.04, driftControl: 0.96, length: 4.85,
     modelPath: 'assets/models/ferrari-sf90.glb', engineSound: 'f40',
   },
   {
-    id: 'ferrari-12cilindri', name: '12Cilindri', brand: 'Ferrari', subtitle: 'V12 ASPIRADO · 830 CV · 9.500 RPM',
+    id: 'ferrari-12cilindri', name: '12Cilindri', short: '12CILINDRI', brand: 'Ferrari', subtitle: 'V12 ASPIRADO · 830 CV · 9.500 RPM',
     color: '#3d8bd6', gears: 8, maxSpeed: 340, redline: 9500, shiftRpm: 9200,
     shiftSpeeds: [72, 103, 135, 171, 212, 254, 299], acceleration: 51, handling: 0.98, driftControl: 1.0, length: 4.733,
     modelPath: 'assets/models/ferrari-12cilindri.glb', engineSound: 'aventador',
   },
   {
-    id: 'ferrari-roma', name: 'Roma', brand: 'Ferrari', subtitle: 'V8 BITURBO · GRAN TURISMO · 620 CV',
+    id: 'ferrari-roma', name: 'Roma', short: 'ROMA', brand: 'Ferrari', subtitle: 'V8 BITURBO · GRAN TURISMO · 620 CV',
     color: '#9ccbe0', gears: 8, maxSpeed: 320, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [68, 97, 127, 161, 199, 239, 282], acceleration: 46, handling: 1.0, driftControl: 1.0, length: 4.656,
     modelPath: 'assets/models/ferrari-roma.glb', engineSound: 'f40',
   },
   {
-    id: 'aventador', name: 'Aventador SVJ', brand: 'Lamborghini', subtitle: 'V12 ASPIRADO · 770 CV',
+    id: 'aventador', name: 'Aventador SVJ', short: 'AVENTADOR', brand: 'Lamborghini', subtitle: 'V12 ASPIRADO · 770 CV',
     color: '#a3ed57', gears: 7, maxSpeed: 350, redline: 8700, shiftRpm: 8400,
     shiftSpeeds: [80, 124, 171, 218, 269, 312], acceleration: 52, handling: 0.99, driftControl: 0.98, length: 4.943,
     modelPath: 'assets/models/lamborghini-aventador.glb',
   },
   {
-    id: 'lamborghini-countach', name: 'Countach 25th Anniversary', brand: 'Lamborghini', subtitle: 'V12 5.2 QUATTROVALVOLE · 455 CV',
+    id: 'lamborghini-countach', name: 'Countach 25th Anniversary', short: 'COUNTACH 25', brand: 'Lamborghini', subtitle: 'V12 5.2 QUATTROVALVOLE · 455 CV',
     color: '#f2f0e8', gears: 5, maxSpeed: 304, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [84, 134, 188, 246], acceleration: 43, handling: 0.94, driftControl: 1.0, length: 4.2,
     modelPath: 'assets/models/lamborghini-countach.glb', engineSound: 'aventador',
   },
   {
-    id: 'lamborghini-countach-qv', name: 'Countach 5000 QV', brand: 'Lamborghini', subtitle: 'V12 5.2 · 455 CV · SEIS WEBER E ASA TRASEIRA',
+    id: 'lamborghini-countach-qv', name: 'Countach 5000 QV', short: 'COUNTACH QV', brand: 'Lamborghini', subtitle: 'V12 5.2 · 455 CV · SEIS WEBER E ASA TRASEIRA',
     color: '#c8161d', gears: 5, maxSpeed: 300, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [84, 134, 188, 246], acceleration: 43, handling: 0.93, driftControl: 1.02, length: 4.14,
     modelPath: 'assets/models/lamborghini-countach-qv.glb', engineSound: 'aventador',
   },
   {
-    id: 'lamborghini-diablo', name: 'Diablo SV', brand: 'Lamborghini', subtitle: 'V12 5.7 · 530 CV · TRAÇÃO TRASEIRA',
+    id: 'lamborghini-diablo', name: 'Diablo SV', short: 'DIABLO', brand: 'Lamborghini', subtitle: 'V12 5.7 · 530 CV · TRAÇÃO TRASEIRA',
     color: '#f2c500', gears: 5, maxSpeed: 318, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [88, 142, 198, 258], acceleration: 46, handling: 0.95, driftControl: 1.02, length: 4.47,
     modelPath: 'assets/models/lamborghini-diablo.glb', engineSound: 'aventador', fixedPaint: true,
   },
   {
-    id: 'lamborghini-huracan', name: 'Huracán EVO', brand: 'Lamborghini', subtitle: 'V10 ASPIRADO · 640 CV',
+    id: 'lamborghini-huracan', name: 'Huracán EVO', short: 'HURACÁN', brand: 'Lamborghini', subtitle: 'V10 ASPIRADO · 640 CV',
     color: '#ff8f1f', gears: 7, maxSpeed: 325, redline: 8500, shiftRpm: 8200,
     shiftSpeeds: [74, 108, 145, 189, 236, 286], acceleration: 49, handling: 1.04, driftControl: 1.06, length: 4.52,
     modelPath: 'assets/models/lamborghini-huracan.glb', engineSound: 'v10',
   },
   {
-    id: 'lamborghini-revuelto', name: 'Revuelto', brand: 'Lamborghini', subtitle: 'V12 HÍBRIDO · 1015 CV',
+    id: 'lamborghini-revuelto', name: 'Revuelto', short: 'REVUELTO', brand: 'Lamborghini', subtitle: 'V12 HÍBRIDO · 1015 CV',
     color: '#14a096', gears: 8, maxSpeed: 350, redline: 9500, shiftRpm: 9200,
     shiftSpeeds: [74, 106, 139, 176, 218, 262, 308], acceleration: 55, handling: 1.0, driftControl: 0.95, length: 4.947,
     modelPath: 'assets/models/lamborghini-revuelto.glb', engineSound: 'aventador',
   },
   {
-    id: 'lamborghini-temerario', name: 'Temerario', brand: 'Lamborghini', subtitle: 'V8 BITURBO HÍBRIDO · 10.000 RPM',
+    id: 'lamborghini-temerario', name: 'Temerario', short: 'TEMERARIO', brand: 'Lamborghini', subtitle: 'V8 BITURBO HÍBRIDO · 10.000 RPM',
     color: '#9b5cff', gears: 8, maxSpeed: 343, redline: 10000, shiftRpm: 9700,
     shiftSpeeds: [73, 104, 136, 173, 214, 257, 302], acceleration: 54, handling: 1.02, driftControl: 1.0, length: 4.706,
     modelPath: 'assets/models/lamborghini-temerario.glb', engineSound: 'f40',
   },
   {
-    id: 'mclaren-f1lm', name: 'F1 LM', brand: 'McLaren', subtitle: 'V12 CENTRAL · 680 CV · LE MANS',
+    id: 'mclaren-f1lm', name: 'F1 LM', short: 'F1 LM', brand: 'McLaren', subtitle: 'V12 CENTRAL · 680 CV · LE MANS',
     color: '#ff7a12', gears: 6, maxSpeed: 355, redline: 7800, shiftRpm: 7500,
     shiftSpeeds: [88, 134, 187, 248, 312], acceleration: 50, handling: 0.96, driftControl: 0.9, length: 4.36,
     modelPath: 'assets/models/mclaren-f1lm.glb', engineSound: 'aventador', fixedPaint: true,
   },
   {
-    id: 'mclaren-570s', name: '570S', brand: 'McLaren', subtitle: 'V8 BITURBO · SPORTS SERIES · 570 CV',
+    id: 'mclaren-570s', name: '570S', short: '570S', brand: 'McLaren', subtitle: 'V8 BITURBO · SPORTS SERIES · 570 CV',
     color: '#c4ccd6', gears: 7, maxSpeed: 328, redline: 8500, shiftRpm: 8200,
     shiftSpeeds: [75, 109, 146, 191, 238, 289], acceleration: 45, handling: 1.02, driftControl: 1.02, length: 4.53,
     modelPath: 'assets/models/mclaren-570s.glb', engineSound: 'f40',
   },
   {
-    id: 'mclaren-elva', name: 'Elva', brand: 'McLaren', subtitle: 'V8 BITURBO · ROADSTER · 815 CV',
+    id: 'mclaren-elva', name: 'Elva', short: 'ELVA', brand: 'McLaren', subtitle: 'V8 BITURBO · ROADSTER · 815 CV',
     color: '#ff3d8b', gears: 7, maxSpeed: 326, redline: 8100, shiftRpm: 7800,
     shiftSpeeds: [74, 108, 145, 190, 237, 287], acceleration: 52, handling: 1.06, driftControl: 1.02, length: 4.611,
     modelPath: 'assets/models/mclaren-elva.glb', engineSound: 'f40',
   },
   // Japanese classics of the mountain passes (tuned "arcade spec": quick enough for every circuit's clock).
   {
-    id: 'toyota-ae86', name: 'Sprinter Trueno GT-APEX', brand: 'Toyota', subtitle: '4A-GE 1.6 TWIN CAM · TRAÇÃO TRASEIRA',
+    id: 'toyota-ae86', name: 'Sprinter Trueno GT-APEX', short: 'AE86', brand: 'Toyota', subtitle: '4A-GE 1.6 TWIN CAM · TRAÇÃO TRASEIRA',
     color: '#f2f2ec', gears: 5, maxSpeed: 292, redline: 7800, shiftRpm: 7500,
     shiftSpeeds: [72, 116, 165, 222], acceleration: 41, handling: 1.12, driftControl: 1.16, length: 4.18,
     modelPath: 'assets/models/toyota-ae86.glb', engineSound: 'i4',
   },
   {
-    id: 'toyota-supra', name: 'Supra RZ', brand: 'Toyota', subtitle: '2JZ-GTE 3.0 BITURBO · SEIS EM LINHA',
+    id: 'toyota-supra', name: 'Supra RZ', short: 'SUPRA', brand: 'Toyota', subtitle: '2JZ-GTE 3.0 BITURBO · SEIS EM LINHA',
     color: '#f07c1a', gears: 6, maxSpeed: 318, redline: 7000, shiftRpm: 6800,
     shiftSpeeds: [80, 126, 176, 232, 284], acceleration: 45, handling: 0.98, driftControl: 1.02, length: 4.515,
     modelPath: 'assets/models/toyota-supra.glb', engineSound: 'i6t',
   },
   // Rotary Mazdas: light, balanced, a buzzing twin-rotor note.
   {
-    id: 'mazda-rx7-fc', name: 'Savanna RX-7 (FC3S)', brand: 'Mazda', subtitle: '13B BIRROTOR TURBO · TRAÇÃO TRASEIRA',
+    id: 'mazda-rx7-fc', name: 'Savanna RX-7 (FC3S)', short: 'RX-7 FC', brand: 'Mazda', subtitle: '13B BIRROTOR TURBO · TRAÇÃO TRASEIRA',
     color: '#eceef1', gears: 5, maxSpeed: 296, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [74, 120, 170, 226], acceleration: 42, handling: 1.06, driftControl: 1.12, length: 4.31,
     modelPath: 'assets/models/mazda-rx7-fc.glb', engineSound: 'rotary',
   },
   {
-    id: 'mazda-rx7-fd', name: 'RX-7 Type R (FD3S)', brand: 'Mazda', subtitle: '13B-REW BIRROTOR BITURBO · TRAÇÃO TRASEIRA',
+    id: 'mazda-rx7-fd', name: 'RX-7 Type R (FD3S)', short: 'RX-7 FD', brand: 'Mazda', subtitle: '13B-REW BIRROTOR BITURBO · TRAÇÃO TRASEIRA',
     color: '#f2c21b', gears: 5, maxSpeed: 306, redline: 8000, shiftRpm: 7700,
     shiftSpeeds: [78, 124, 174, 232], acceleration: 44, handling: 1.08, driftControl: 1.12, length: 4.295,
     modelPath: 'assets/models/mazda-rx7-fd.glb', engineSound: 'rotary',
   },
+  // R246: a street-tuned FD (lowered, wide wheels) and the light roadster that revived the genre.
   {
-    id: 'nissan-fairlady-240z', name: 'Fairlady Z (S30)', brand: 'Nissan', subtitle: 'L24 SEIS EM LINHA · CUPÊ DOS ANOS 70',
+    id: 'mazda-rx7-street', name: 'RX-7 Street (FD3S)', short: 'RX-7 STREET', brand: 'Mazda', subtitle: '13B-REW BIRROTOR BITURBO · REBAIXADO DE RUA',
+    color: '#17191d', gears: 5, maxSpeed: 310, redline: 8200, shiftRpm: 7900,
+    shiftSpeeds: [80, 127, 178, 236], acceleration: 45, handling: 1.1, driftControl: 1.14, length: 4.295,
+    modelPath: 'assets/models/mazda-rx7-street.glb', engineSound: 'rotary',
+  },
+  {
+    id: 'mazda-mx5-na', name: 'MX-5 Miata (NA)', short: 'MX-5', brand: 'Mazda', subtitle: 'B6 1.6 DOHC · ROADSTER LEVE',
+    color: '#c8102e', gears: 5, maxSpeed: 282, redline: 7200, shiftRpm: 7000,
+    shiftSpeeds: [70, 112, 160, 214], acceleration: 39, handling: 1.16, driftControl: 1.16, length: 3.97,
+    modelPath: 'assets/models/mazda-mx5-na.glb', engineSound: 'i4',
+  },
+  {
+    id: 'nissan-fairlady-240z', name: 'Fairlady Z (S30)', short: '240Z', brand: 'Nissan', subtitle: 'L24 SEIS EM LINHA · CUPÊ DOS ANOS 70',
     color: '#1d3f8c', gears: 5, maxSpeed: 286, redline: 7000, shiftRpm: 6700,
     shiftSpeeds: [72, 116, 164, 220], acceleration: 39, handling: 1.06, driftControl: 1.12, length: 4.115,
     modelPath: 'assets/models/nissan-fairlady-240z.glb', engineSound: 'i6',
   },
   {
-    id: 'nissan-skyline-r32', name: 'Skyline GT-R (R32)', brand: 'Nissan', subtitle: 'RB26DETT BITURBO · ATTESA E-TS',
+    id: 'nissan-skyline-r32', name: 'Skyline GT-R (R32)', short: 'GT-R R32', brand: 'Nissan', subtitle: 'RB26DETT BITURBO · ATTESA E-TS',
     color: '#3c3f45', gears: 5, maxSpeed: 308, redline: 8000, shiftRpm: 7700,
     shiftSpeeds: [80, 126, 176, 234], acceleration: 45, handling: 1.03, driftControl: 0.95, length: 4.545,
     modelPath: 'assets/models/nissan-skyline-r32.glb', engineSound: 'i6t',
   },
   {
-    id: 'nissan-skyline-r34', name: 'Skyline GT-R (R34)', brand: 'Nissan', subtitle: 'RB26DETT BITURBO · TRAÇÃO INTEGRAL',
+    id: 'nissan-skyline-r34', name: 'Skyline GT-R (R34)', short: 'GT-R R34', brand: 'Nissan', subtitle: 'RB26DETT BITURBO · TRAÇÃO INTEGRAL',
     color: '#2456c9', gears: 6, maxSpeed: 312, redline: 8000, shiftRpm: 7700,
     shiftSpeeds: [78, 122, 170, 224, 276], acceleration: 46, handling: 1.04, driftControl: 0.94, length: 4.6,
     modelPath: 'assets/models/nissan-skyline-r34.glb', engineSound: 'i6t',
   },
   {
-    id: 'nissan-silvia-s13', name: "Silvia K's (S13)", brand: 'Nissan', subtitle: 'SR20DET TURBO · TRAÇÃO TRASEIRA',
+    id: 'nissan-silvia-s13', name: "Silvia K's (S13)", short: 'SILVIA S13', brand: 'Nissan', subtitle: 'SR20DET TURBO · TRAÇÃO TRASEIRA',
     color: '#d7dbe0', gears: 5, maxSpeed: 298, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [74, 120, 170, 228], acceleration: 42, handling: 1.08, driftControl: 1.14, length: 4.47,
     modelPath: 'assets/models/nissan-silvia-s13.glb', engineSound: 'i4t',
   },
   {
-    id: 'nissan-silvia-s14', name: "Silvia K's (S14)", brand: 'Nissan', subtitle: 'SR20DET TURBO · TRAÇÃO TRASEIRA',
+    id: 'nissan-silvia-s14', name: "Silvia K's (S14)", short: 'SILVIA S14', brand: 'Nissan', subtitle: 'SR20DET TURBO · TRAÇÃO TRASEIRA',
     color: '#e9eaec', gears: 5, maxSpeed: 300, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [76, 122, 172, 230], acceleration: 43, handling: 1.08, driftControl: 1.14, length: 4.5,
     modelPath: 'assets/models/nissan-silvia-s14.glb', engineSound: 'i4t',
   },
   {
-    id: 'nissan-180sx', name: '180SX Type X', brand: 'Nissan', subtitle: 'SR20DET TURBO · FARÓIS ESCAMOTEÁVEIS',
+    id: 'nissan-180sx', name: '180SX Type X', short: '180SX', brand: 'Nissan', subtitle: 'SR20DET TURBO · FARÓIS ESCAMOTEÁVEIS',
     color: '#c9ccd1', gears: 5, maxSpeed: 296, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [74, 120, 170, 226], acceleration: 42, handling: 1.08, driftControl: 1.16, length: 4.54,
     modelPath: 'assets/models/nissan-180sx.glb', engineSound: 'i4t',
   },
   {
-    id: 'nissan-sileighty', name: 'Sileighty', brand: 'Nissan', subtitle: 'FRENTE DE S13 NO 180SX · SR20DET TURBO',
+    id: 'nissan-sileighty', name: 'Sileighty', short: 'SILEIGHTY', brand: 'Nissan', subtitle: 'FRENTE DE S13 NO 180SX · SR20DET TURBO',
     color: '#b3121b', gears: 5, maxSpeed: 298, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [74, 120, 170, 228], acceleration: 42, handling: 1.09, driftControl: 1.16, length: 4.52,
     modelPath: 'assets/models/nissan-sileighty.glb', engineSound: 'i4t',
   },
   {
-    id: 'nissan-300zx', name: 'Fairlady Z 300ZX (Z32)', brand: 'Nissan', subtitle: 'VG30DETT V6 BITURBO · 280 CV',
+    id: 'nissan-300zx', name: 'Fairlady Z 300ZX (Z32)', short: '300ZX', brand: 'Nissan', subtitle: 'VG30DETT V6 BITURBO · 280 CV',
     color: '#c41a1a', gears: 5, maxSpeed: 310, redline: 7000, shiftRpm: 6800,
     shiftSpeeds: [80, 128, 180, 238], acceleration: 45, handling: 1.0, driftControl: 1.02, length: 4.31,
     modelPath: 'assets/models/nissan-300zx.glb', engineSound: 'i6t',
   },
   {
-    id: 'honda-nsx', name: 'NSX (NA1)', brand: 'Honda', subtitle: 'C30A V6 VTEC · MOTOR CENTRAL · ALUMÍNIO',
+    id: 'honda-nsx', name: 'NSX (NA1)', short: 'NSX', brand: 'Honda', subtitle: 'C30A V6 VTEC · MOTOR CENTRAL · ALUMÍNIO',
     color: '#f1f1ee', gears: 5, maxSpeed: 310, redline: 8000, shiftRpm: 7800,
     shiftSpeeds: [80, 128, 180, 238], acceleration: 45, handling: 1.08, driftControl: 1.04, length: 4.405,
     modelPath: 'assets/models/honda-nsx.glb', engineSound: 'v6',
   },
   // A rear-engined 911 in an original green, red and white race livery (baked into its texture, so fixed paint).
   {
-    id: 'porsche-911', name: '911 Carrera RS', brand: 'Porsche', subtitle: 'BOXER SEIS 2.7 · MOTOR TRASEIRO',
+    id: 'porsche-911', name: '911 Carrera RS', short: '911 RS', brand: 'Porsche', subtitle: 'BOXER SEIS 2.7 · MOTOR TRASEIRO',
     color: '#f3f2ec', gears: 5, maxSpeed: 300, redline: 7400, shiftRpm: 7100,
     shiftSpeeds: [76, 122, 172, 232], acceleration: 42, handling: 1.06, driftControl: 1.12, length: 4.15,
     modelPath: 'assets/models/porsche-911.glb', engineSound: '458', fixedPaint: true,
   },
   {
-    id: 'porsche-930', name: '911 Turbo (930)', brand: 'Porsche', subtitle: 'BOXER SEIS 3.0 TURBO · QUATRO MARCHAS',
+    id: 'porsche-930', name: '911 Turbo (930)', short: '930 TURBO', brand: 'Porsche', subtitle: 'BOXER SEIS 3.0 TURBO · QUATRO MARCHAS',
     color: '#1e1e21', gears: 4, maxSpeed: 296, redline: 7000, shiftRpm: 6800,
     shiftSpeeds: [86, 142, 204], acceleration: 43, handling: 0.98, driftControl: 1.1, length: 4.29,
     modelPath: 'assets/models/porsche-930.glb', engineSound: 'i6t',
   },
   // The late-night yellow cab: a big soft American V8 sedan that slides everywhere (an original fictional fleet).
   {
-    id: 'miami-cab', name: 'Cab 2001', brand: 'Miami Cab', subtitle: 'V8 4.6 · SEDÃ AMERICANO · TÁXI',
+    id: 'miami-cab', name: 'Cab 2001', short: 'CAB 2001', brand: 'Miami Cab', subtitle: 'V8 4.6 · SEDÃ AMERICANO · TÁXI',
     color: '#ffc21a', gears: 4, maxSpeed: 290, redline: 5600, shiftRpm: 5300,
     shiftSpeeds: [92, 158, 224], acceleration: 40, handling: 0.96, driftControl: 1.2, length: 5.39,
     modelPath: 'assets/models/miami-cab.glb', engineSound: 'v8us', fixedPaint: true,
@@ -280,43 +296,43 @@ export const CARS: CarConfig[] = [
   // Police: big American patrol cars and interceptors in generic liveries (no real agency), each one its own
   // category in the garage. Fixed paint: the livery is the texture.
   {
-    id: 'police-fairheaven', name: "Fairheaven LT '80", brand: 'Police', subtitle: 'V8 5.7 · SEDÃ DE PATRULHA',
+    id: 'police-fairheaven', name: "Fairheaven LT '80", short: 'FAIRHEAVEN', brand: 'Police', subtitle: 'V8 5.7 · SEDÃ DE PATRULHA',
     color: '#f2f2ee', gears: 4, maxSpeed: 290, redline: 5500, shiftRpm: 5200,
     shiftSpeeds: [90, 156, 222], acceleration: 40, handling: 0.95, driftControl: 1.18, length: 5.35,
     modelPath: 'assets/models/police-fairheaven.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
-    id: 'police-negotiator', name: "Negotiator '80", brand: 'Police', subtitle: 'V8 5.9 · PATRULHA RODOVIÁRIA',
+    id: 'police-negotiator', name: "Negotiator '80", short: 'NEGOTIATOR', brand: 'Police', subtitle: 'V8 5.9 · PATRULHA RODOVIÁRIA',
     color: '#e9e9e4', gears: 4, maxSpeed: 292, redline: 5400, shiftRpm: 5100,
     shiftSpeeds: [92, 158, 224], acceleration: 40, handling: 0.95, driftControl: 1.17, length: 5.2,
     modelPath: 'assets/models/police-negotiator.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
-    id: 'police-phoenix', name: "Phoenix 455 '71", brand: 'Police', subtitle: 'V8 7.5 · MUSCLE DE PERSEGUIÇÃO',
+    id: 'police-phoenix', name: "Phoenix 455 '71", short: 'PHOENIX', brand: 'Police', subtitle: 'V8 7.5 · MUSCLE DE PERSEGUIÇÃO',
     color: '#1b1d22', gears: 4, maxSpeed: 300, redline: 5800, shiftRpm: 5500,
     shiftSpeeds: [96, 160, 228], acceleration: 43, handling: 0.96, driftControl: 1.14, length: 5.1,
     modelPath: 'assets/models/police-phoenix.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
-    id: 'police-crownvic', name: "Crown Victoria '98", brand: 'Police', subtitle: 'V8 4.6 · VIATURA DE PATRULHA',
+    id: 'police-crownvic', name: "Crown Victoria '98", short: 'CROWN VIC', brand: 'Police', subtitle: 'V8 4.6 · VIATURA DE PATRULHA',
     color: '#111318', gears: 4, maxSpeed: 294, redline: 5800, shiftRpm: 5500,
     shiftSpeeds: [92, 158, 224], acceleration: 41, handling: 0.96, driftControl: 1.16, length: 5.39,
     modelPath: 'assets/models/police-crownvic.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
-    id: 'police-thunderbolt', name: "Thunderbolt '96", brand: 'Police', subtitle: 'V8 5.7 · INTERCEPTOR',
+    id: 'police-thunderbolt', name: "Thunderbolt '96", short: 'THUNDERBOLT', brand: 'Police', subtitle: 'V8 5.7 · INTERCEPTOR',
     color: '#f2f2f2', gears: 4, maxSpeed: 298, redline: 5800, shiftRpm: 5500,
     shiftSpeeds: [94, 160, 226], acceleration: 42, handling: 0.98, driftControl: 1.12, length: 5.15,
     modelPath: 'assets/models/police-thunderbolt.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
-    id: 'police-urban10', name: "Urban '10 Enforcer", brand: 'Police', subtitle: 'V8 5.7 · PERSEGUIÇÃO MODERNA',
+    id: 'police-urban10', name: "Urban '10 Enforcer", short: 'ENFORCER', brand: 'Police', subtitle: 'V8 5.7 · PERSEGUIÇÃO MODERNA',
     color: '#f2f2f2', gears: 5, maxSpeed: 302, redline: 6200, shiftRpm: 5900,
     shiftSpeeds: [82, 130, 184, 244], acceleration: 44, handling: 1.0, driftControl: 1.06, length: 4.8,
     modelPath: 'assets/models/police-urban10.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
-    id: 'police-saba', name: "Saba V12 '95", brand: 'Police', subtitle: 'V12 5.4 · INTERCEPTOR DE AUTOESTRADA',
+    id: 'police-saba', name: "Saba V12 '95", short: 'SABA V12', brand: 'Police', subtitle: 'V12 5.4 · INTERCEPTOR DE AUTOESTRADA',
     color: '#141414', gears: 6, maxSpeed: 305, redline: 6500, shiftRpm: 6200,
     shiftSpeeds: [76, 122, 170, 222, 270], acceleration: 44, handling: 1.0, driftControl: 1.04, length: 4.6,
     modelPath: 'assets/models/police-saba.glb', engineSound: 'aventador', fixedPaint: true,
@@ -345,6 +361,9 @@ export interface GameInput {
   brake: number;
   steer: number;
   handbrake: boolean;
+  /** Two-wheel driving: modifier held, and the deliberate direction now (−1, 0, +1; 0 for none or both). */
+  lean?: boolean;
+  leanDirection?: number;
 }
 
 export interface RoadState { curvature: number; halfWidth: number }
@@ -367,12 +386,30 @@ const BASE_ENTRY_SLIP = 0.28;
 
 export interface GameEvent {
   type: 'drift-start' | 'drift-bank' | 'collision' | 'challenge-complete' | 'challenge-new'
-    | 'checkpoint' | 'shift' | 'near-miss' | 'finish' | 'timeout' | 'drift-transfer' | 'respawn';
+    | 'checkpoint' | 'shift' | 'near-miss' | 'finish' | 'timeout' | 'drift-transfer' | 'respawn'
+    /** Two-wheel driving: lean start, back on four wheels, knocked down. `value` is the side (+1 right). */
+    | TwoWheelEvent
+    /**
+     * R338: a hit traffic car (`other`) landing, bouncing off a rail, grinding on its roof or a side, or a wreck
+     * sliding into it; `value` is its distance from the player along the course (m, sound and effects).
+     */
+    | 'wreck-land' | 'wreck-rail' | 'wreck-scrape' | 'wreck-hit';
   message?: string;
   value?: number;
-  /** Collisions: what was hit and how hard (0..1.6), for sound and effects. */
-  kind?: 'traffic' | 'wall';
+  /** Collisions: what was hit and how hard (0..1.6), for sound and effects. `car`: the other duel car (OUTRUN). */
+  kind?: 'traffic' | 'wall' | 'car';
   severity?: number;
+  /** Collisions: the player's speed (km/h) at the moment of the hit, before the crash took it away (R199). */
+  speed?: number;
+  /** Traffic collisions: index of the traffic car hit, when known (R199 crash camera). */
+  other?: number;
+  /** Car-to-car contact (OUTRUN): this car's share of the blame (0..1). */
+  blame?: number;
+  /**
+   * R338: collisions: where the car was hit, as the unit direction from its centre toward the contact in its own
+   * frame (`right` +1 the right side, `forward` +1 the nose), for the body jolt, the sparks and the debris.
+   */
+  contact?: { right: number; forward: number };
 }
 
 export interface Challenge {
@@ -395,6 +432,10 @@ export interface GameState {
   transmission: Transmission;
   /** Free run: no traffic on the road, so no traffic missions. */
   noTraffic: boolean;
+  /** A straight acceleration run (the Neon Highway): speed missions only, no drift missions. */
+  straight: boolean;
+  /** Wrong way: every car comes at the player, so there is nothing to overtake. */
+  wrongWay: boolean;
   status: GameStatus;
   distance: number;
   speed: number;
@@ -430,6 +471,17 @@ export interface GameState {
   shiftCooldown: number;
   shiftCut: number;
   shiftBoost: number;
+  /**
+   * Launch from the start lights (R180): engine share and how long it lasts (s), the revs held at the line that
+   * drop as the clutch bites, the wheelspin smoke 0..1 and the grade of the start.
+   */
+  launchBoost: number;
+  launchScale: number;
+  launchRpm: number;
+  launchSpin: number;
+  launchGrade: LaunchGrade | '';
+  /** Perfect start (R193): seconds left of the front lift (the nose rises a little and settles). */
+  launchLift: number;
   totalDriftScore: number;
   totalAngleTime: number;
   driftNearMisses: number;
@@ -456,6 +508,9 @@ export interface GameState {
   scraping: boolean;
   /** Counters for missions. */
   driftsBanked: number;
+  /** R349: the points of the confirmed drifts only (DRIFT CONFIRMADO, 25 points and more); a drift lost in a crash
+   *  never gets here. The result's DRIFT POINTS (the score itself is unchanged). */
+  driftPoints: number;
   driftTransfers: number;
   carsPassed: number;
   perfectShifts: number;
@@ -464,6 +519,28 @@ export interface GameState {
   courseStart: number;
   /** Seconds added at each checkpoint (set by the course). */
   checkpointBonus: number;
+  /** Two-wheel driving (src/twoWheel.ts): flat on four wheels unless the player leans. */
+  twoWheel: TwoWheelState;
+  /**
+   * Which rules run on this car: `challenge` (the clock, missions, checkpoints and the finish, as always),
+   * `battle` (the player in a duel: drift scoring only, the duel session decides the end) or `ai` (the rival:
+   * dynamics and drift scoring, which drives its smoke/spark/fire tiers).
+   */
+  rules: CarRules;
+  /** Performance multipliers (rubber band, OUTRUN): top speed, engine and grip. 1 = the car as it is. */
+  perf: { top: number; accel: number; grip: number };
+  /** Slipstream charge 0..1 (src/slipstream.ts): more top speed and engine while tucked behind a car. */
+  draft: number;
+}
+
+export type CarRules = 'challenge' | 'battle' | 'ai';
+
+/** Slipstream gains at full charge (R208): top speed share and engine share. */
+export const DRAFT_GAIN = { top: 0.06, accel: 0.30 } as const;
+
+/** The car's top speed now: its own, times the performance multiplier, plus the slipstream (R206, R208). */
+export function topSpeed(state: GameState): number {
+  return state.car.maxSpeed * (state.perf?.top ?? 1) * (1 + DRAFT_GAIN.top * (state.draft ?? 0));
 }
 
 export type DriftPhase = 'grip' | 'entry' | 'drift' | 'recovery';
@@ -582,12 +659,15 @@ const CHALLENGES: Record<ChallengeKind, (state: GameState, level: number) => Cha
 const FIRST_CHALLENGES: ChallengeKind[] = ['distance', 'duration', 'angle', 'drift-count', 'overtake', 'top-speed'];
 /** Missions that need cars on the road. */
 const TRAFFIC_CHALLENGES: readonly ChallengeKind[] = ['overtake', 'near-miss', 'near-miss-any'];
+/** Missions of a straight acceleration run: speed, shifts and traffic, no drifting. */
+export const STRAIGHT_CHALLENGES: readonly ChallengeKind[] = ['top-speed', 'perfect-shift', 'clean-run', 'overtake', 'near-miss-any'];
 
 export function createChallenge(state: GameState, initial = false): Challenge {
   const all = Object.keys(CHALLENGES) as ChallengeKind[];
-  const kinds = (initial ? FIRST_CHALLENGES : all)
+  const kinds = (state.straight ? STRAIGHT_CHALLENGES : initial ? FIRST_CHALLENGES : all)
     .filter(kind => kind !== 'perfect-shift' || state.transmission === 'manual')
-    .filter(kind => !state.noTraffic || !TRAFFIC_CHALLENGES.includes(kind));
+    .filter(kind => !state.noTraffic || !TRAFFIC_CHALLENGES.includes(kind))
+    .filter(kind => kind !== 'overtake' || !state.wrongWay);
   const previous = state.challenge?.kind;
   const pool = kinds.filter(kind => kind !== previous);
   const kind = pool[Math.floor(getRandom(state) * pool.length)];
@@ -604,23 +684,25 @@ export function createChallenge(state: GameState, initial = false): Challenge {
  * Every course runs the whole coast (five stages). `startStage` > 0 starts at that stage's checkpoint
  * (practice and tests); `time` is the course's clock (start seconds, checkpoint bonus).
  */
-export function createGame(carId: string, transmission: Transmission, seed = Date.now(), startStage = 0, time: CourseTime = DEFAULT_COURSE.time, noTraffic = false): GameState {
-  const car = CARS.find(candidate => candidate.id === carId) ?? CARS[0];
+export function createGame(carId: string, transmission: Transmission, seed = Date.now(), startStage = 0, time: CourseTime = DEFAULT_COURSE.time, noTraffic = false, run: { straight?: boolean; wrongWay?: boolean; rules?: CarRules; car?: CarConfig } = {}): GameState {
+  const car = run.car ?? CARS.find(candidate => candidate.id === carId) ?? CARS[0];
   const state: GameState = {
-    car, transmission, noTraffic, status: 'running', distance: 0, speed: 0, lateral: 0, slip: 0,
+    car, transmission, noTraffic, straight: !!run.straight, wrongWay: !!run.wrongWay, status: 'running', distance: 0, speed: 0, lateral: 0, slip: 0,
     gear: 1, rpm: 1100, timeLeft: time.start, elapsed: 0, stageIndex: 0, score: 0,
     comboScore: 0, multiplier: 1, drifting: false, driftTime: 0, driftDistance: 0,
     totalDriftDistance: 0, bestDrift: 0, challenge: undefined as unknown as Challenge,
     challengesCompleted: 0, collisions: 0, nearMisses: 0, collisionCooldown: 0,
     shiftFeedback: '', shiftFeedbackTime: 0, lateralVelocity: 0, steering: 0,
     driftGrace: 0, driftEntryWindow: 0, brakeWasDown: false, handbrakeWasDown: false,
-    shiftCooldown: 0, shiftCut: 0, shiftBoost: 0, totalDriftScore: 0,
+    shiftCooldown: 0, shiftCut: 0, shiftBoost: 0, launchBoost: 0, launchScale: 1, launchRpm: 0, launchSpin: 0, launchGrade: '', launchLift: 0, totalDriftScore: 0,
     totalAngleTime: 0, driftNearMisses: 0, bestDriftTime: 0, lastNearMissTime: -10,
     rngState: (seed >>> 0) || 0x6d2b79f5, challengeNumber: 0, maxMultiplier: 1,
     brakeHeldTime: 0, entryWindowKind: 'brake', flickWindow: 0, flickFromGear: 0, flickEntryWindow: 0,
     driftDirection: 0, driftEntryKind: '', yawOffset: 0, driftPhase: 'grip', offRoad: false, scraping: false,
-    driftsBanked: 0, driftTransfers: 0, carsPassed: 0, perfectShifts: 0, lastCollisionDistance: -1,
+    driftsBanked: 0, driftPoints: 0, driftTransfers: 0, carsPassed: 0, perfectShifts: 0, lastCollisionDistance: -1,
     courseStart: 0, checkpointBonus: time.bonus,
+    twoWheel: createTwoWheel(),
+    rules: run.rules ?? 'challenge', perf: { top: 1, accel: 1, grip: 1 }, draft: 0,
   };
   const stage = Math.max(0, Math.min(STAGES.length - 1, Math.floor(startStage)));
   if (stage > 0) {
@@ -735,7 +817,7 @@ function bankDrift(state: GameState): GameEvent | null {
   state.totalDriftScore += points;
   state.score += points;
   clearDrift(state);
-  if (points >= 25) state.driftsBanked += 1;
+  if (points >= 25) { state.driftsBanked += 1; state.driftPoints += points; }
   return points >= 25 ? { type: 'drift-bank', message: 'DRIFT CONFIRMADO', value: points } : null;
 }
 
@@ -743,21 +825,40 @@ function bankDrift(state: GameState): GameEvent | null {
  * Register a crash. `severity` scales the speed penalty (1 = the classic full hit); the physics model derives it
  * from the approach speed along the contact normal. Time penalty and combo loss are fixed.
  */
-export function collide(state: GameState, kind: 'traffic' | 'wall', severity = 1): GameEvent[] {
+export function collide(state: GameState, kind: 'traffic' | 'wall' | 'car', severity = 1, blame?: number): GameEvent[] {
   if (state.status !== 'running' || state.collisionCooldown > 0) return [];
+  const level = clamp(finite(severity, 1), 0, 1.6);
+  const impactSpeed = state.speed;
+  if (kind === 'car') {
+    // Two duel cars rubbing: a smaller speed loss, a short cooldown, and the drift survives a light touch.
+    state.collisionCooldown = 0.5;
+    state.speed *= Math.max(0.5, 1 - 0.10 * level);
+    const lost = level >= 0.9 ? Math.round(state.comboScore) : 0;
+    if (level >= 0.9) {
+      state.collisions += 1;
+      state.lastCollisionDistance = state.distance;
+      state.slip *= 0.4;
+      state.driftEntryWindow = 0;
+      state.flickEntryWindow = 0;
+      clearDrift(state);
+    }
+    return [{ type: 'collision', message: 'CONTATO', value: lost, kind, severity: level, speed: impactSpeed, blame }];
+  }
   const lost = Math.round(state.comboScore);
   state.collisions += 1;
   state.lastCollisionDistance = state.distance;
   state.collisionCooldown = kind === 'traffic' ? 1.35 : 0.95;
-  const loss = (kind === 'traffic' ? 0.43 : 0.24) * clamp(finite(severity, 1), 0, 1.6);
+  const loss = (kind === 'traffic' ? 0.43 : 0.24) * level;
   state.speed *= Math.max(0.3, 1 - loss);
-  state.timeLeft = Math.max(0, state.timeLeft - (kind === 'traffic' ? 2 : 1));
+  const clock = state.rules === 'challenge';
+  if (clock) state.timeLeft = Math.max(0, state.timeLeft - (kind === 'traffic' ? 2 : 1));
   state.slip *= 0.22;
   state.lateralVelocity *= -0.14;
   state.driftEntryWindow = 0;
   state.flickEntryWindow = 0;
   clearDrift(state);
-  return [{ type: 'collision', message: kind === 'traffic' ? 'COLISÃO · −2s' : 'GUARD RAIL · −1s', value: lost, kind, severity: clamp(finite(severity, 1), 0, 1.6) }];
+  const message = kind === 'traffic' ? (clock ? 'COLISÃO · −2s' : 'COLISÃO') : (clock ? 'GUARD RAIL · −1s' : 'GUARD RAIL');
+  return [{ type: 'collision', message, value: lost, kind, severity: level, speed: impactSpeed }];
 }
 
 export function registerNearMiss(state: GameState): GameEvent[] {
@@ -775,14 +876,17 @@ export function registerNearMiss(state: GameState): GameEvent[] {
 
 function updateTimers(state: GameState, dt: number): void {
   state.elapsed += dt;
-  state.timeLeft = Math.max(0, state.timeLeft - dt);
+  if (state.rules === 'challenge') state.timeLeft = Math.max(0, state.timeLeft - dt);
   if (state.flickWindow > 0 && state.flickWindow <= dt) {
     state.flickWindow = 0;
     applyDownshiftCut(state);
   }
-  for (const key of ['collisionCooldown', 'shiftCooldown', 'shiftFeedbackTime', 'shiftCut', 'shiftBoost', 'driftEntryWindow', 'flickWindow', 'flickEntryWindow'] as const) {
+  for (const key of ['collisionCooldown', 'shiftCooldown', 'shiftFeedbackTime', 'shiftCut', 'shiftBoost', 'launchBoost', 'launchLift', 'driftEntryWindow', 'flickWindow', 'flickEntryWindow'] as const) {
     state[key] = Math.max(0, state[key] - dt);
   }
+  // Off the line: the held revs fall as the clutch bites, the wheelspin smoke clears.
+  state.launchRpm = Math.max(0, state.launchRpm - LAUNCH.clutchDrop * dt);
+  state.launchSpin = Math.max(0, state.launchSpin - dt / LAUNCH.spinFade);
   if (state.shiftFeedbackTime === 0) state.shiftFeedback = '';
 }
 
@@ -843,6 +947,19 @@ export interface SpeedOptions {
   gradeAccel?: number;
   /** Engine share kept while drifting (legacy 1, physics model 0.8). */
   driftEngineScale?: number;
+  /** Two-wheel driving penalties (1 = none): engine and brake shares. Top speed is never touched. */
+  accelScale?: number;
+  brakeScale?: number;
+}
+
+/**
+ * Two-wheel engine share: the small penalty fades out near the top speed, so leaning never lowers the car's
+ * maximum (100%), only how quickly it gets there.
+ */
+function leanEngineShare(state: GameState, share = 1): number {
+  if (share >= 1) return 1;
+  const t = clamp((state.speed / state.car.maxSpeed - 0.85) / 0.12, 0, 1);
+  return 1 - (1 - share) * (1 - t * t * (3 - 2 * t));
 }
 
 /** Engine, gearbox, drag and brakes on `state.speed` (km/h), including the gear limiter. */
@@ -853,17 +970,110 @@ export function integrateSpeed(state: GameState, input: GameInput, dt: number, o
   const highGearLoss = 1 - (state.gear - 1) * 0.028;
   const shiftLoss = state.shiftCut > 0 ? 0.08 : 1;
   const boost = state.shiftBoost > 0 ? 1.14 : 1;
+  const launch = state.launchBoost > 0 ? state.launchScale : 1;
   const driftEngine = state.drifting ? options.driftEngineScale ?? 1 : 1;
-  const engine = state.car.acceleration * (1 - state.speed / state.car.maxSpeed * 0.68)
-    * clamp(torque, 0.09, 1) * highGearLoss * shiftLoss * boost * driftEngine;
+  // Rubber band and slipstream (R206, R208): engine share and top speed; 1 and 0 for an ordinary car.
+  const perfAccel = (state.perf?.accel ?? 1) * (1 + DRAFT_GAIN.accel * (state.draft ?? 0));
+  const top = topSpeed(state);
+  const engine = state.car.acceleration * (1 - state.speed / state.car.maxSpeed * 0.68) * perfAccel
+    * clamp(torque, 0.09, 1) * highGearLoss * shiftLoss * boost * launch * driftEngine * leanEngineShare(state, options.accelScale);
   const driftLoss = state.drifting ? (2 + Math.abs(state.slip) * 7) : 0;
   const coastLoss = input.throttle < 0.05 ? 4.2 : 0;
-  const deceleration = input.brake * 85 + (input.handbrake ? 33 : 0) + speedDrag + driftLoss + coastLoss + options.shoulderLoss;
-  state.speed = clamp(state.speed + (engine * input.throttle - deceleration + (options.gradeAccel ?? 0)) * dt, 0, state.car.maxSpeed);
+  const deceleration = input.brake * 85 * (options.brakeScale ?? 1) + (input.handbrake ? 33 : 0) + speedDrag + driftLoss + coastLoss + options.shoulderLoss;
+  state.speed = clamp(state.speed + (engine * input.throttle - deceleration + (options.gradeAccel ?? 0)) * dt, 0, top);
   // During a shift flick the over-revved lower gear does not scrub speed (the limiter bounces instead).
-  const limit = getGearLimit(state.car, state.flickWindow > 0 ? Math.max(state.gear, state.flickFromGear) : state.gear);
+  const limitGear = state.flickWindow > 0 ? Math.max(state.gear, state.flickFromGear) : state.gear;
+  const limit = limitGear >= state.car.gears ? top : getGearLimit(state.car, limitGear);
   if (state.speed > limit) state.speed = Math.max(limit, state.speed - 130 * dt);
-  state.rpm = getRpm(state);
+  // Just after the start the engine comes down from the revs held at the line instead of dropping to the wheels'.
+  state.rpm = Math.max(getRpm(state), Math.min(state.car.redline, state.launchRpm));
+}
+
+/**
+ * Start lights (R180), in the spirit of NFS ProStreet's launch: the car waits at the line while the lights go red,
+ * yellow, green, and the accelerator already works: the engine revs freely (it never moves). At the green the
+ * revs decide the start. Shares of the redline: inside `perfect` a PERFECT start (a strong pull and the boost's
+ * nitro), inside `good` a good one, below it the engine bogs, at the limiter (`spin` and up) the tyres spin up in
+ * smoke. Times in seconds, rates in rpm per second.
+ */
+export const LAUNCH = {
+  idle: 1100,
+  /** Shares of the redline at the green. PERFECT is a narrow slot in the middle of the meter (R193). */
+  perfect: [0.63, 0.68] as const,
+  good: [0.45, 0.86] as const,
+  spin: 0.94,
+  /** Free revving: rise and fall at full pedal, and how far the limiter cuts back. */
+  riseRate: 9000,
+  fallRate: 4600,
+  limiterCut: 380,
+  /** After the green: the held revs fall this fast, the wheelspin smoke clears in this long. */
+  clutchDrop: 7000,
+  spinFade: 1.3,
+  /** Perfect start (R193): rear tyre smoke 0..1, and the front lift (s, peak nose-up angle in rad). */
+  perfectSmoke: 0.65,
+  lift: { time: 1.15, angle: 0.072 },
+  grades: {
+    perfect: { scale: 1.72, time: 1.8, boost: 1.4, label: 'LARGADA PERFEITA!', tone: 'good' },
+    good: { scale: 1.22, time: 1.0, boost: 0, label: 'BOA LARGADA', tone: 'good' },
+    bog: { scale: 0.62, time: 0.9, boost: 0, label: 'LARGADA LENTA', tone: 'bad' },
+    spin: { scale: 0.55, time: 1.1, boost: 0, label: 'PATINOU NA LARGADA', tone: 'bad' },
+  },
+} as const;
+export type LaunchGrade = keyof typeof LAUNCH.grades;
+
+/** The start a car gets from these revs at the green. */
+export function launchGrade(car: CarConfig, rpm: number): LaunchGrade {
+  const share = rpm / car.redline;
+  if (share >= LAUNCH.spin) return 'spin';
+  if (share >= LAUNCH.perfect[0] && share <= LAUNCH.perfect[1]) return 'perfect';
+  if (share >= LAUNCH.good[0] && share <= LAUNCH.good[1]) return 'good';
+  return share > LAUNCH.good[1] ? 'spin' : 'bog';
+}
+
+/**
+ * Nose-up angle (rad) of a perfect start (R193) from the lift time left: rises in under 0.2 s, holds, eases back
+ * down by the end with a small dip as the front lands. The renderer pivots the body on the rear axle.
+ */
+export function launchLiftAngle(left: number): number {
+  if (left <= 0 || left > LAUNCH.lift.time) return 0;
+  const step = (x: number, a: number, b: number) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+  const elapsed = LAUNCH.lift.time - left;
+  const rise = step(elapsed, 0, 0.18);
+  const fall = 1 - step(elapsed, 0.42, LAUNCH.lift.time - 0.16);
+  const landing = LAUNCH.lift.time - 0.2;
+  const land = elapsed > landing ? -0.16 * Math.sin((elapsed - landing) / 0.2 * Math.PI) : 0;
+  return LAUNCH.lift.angle * (rise * fall + land);
+}
+
+/**
+ * Revving at the line: the revs climb toward the pedal's share of the range and fall back when it is released;
+ * at the redline the limiter cuts them back (the bounce). The car stays put; the tachometer and the engine sound
+ * follow `state.rpm`.
+ */
+export function revInPlace(state: GameState, throttle: number, dt: number): void {
+  const pedal = clamp(throttle, 0, 1);
+  const redline = state.car.redline;
+  const target = LAUNCH.idle + pedal * (redline * 1.04 - LAUNCH.idle);
+  const rpm = state.rpm < target
+    ? Math.min(target, state.rpm + LAUNCH.riseRate * (0.35 + 0.65 * pedal) * dt)
+    : Math.max(target, state.rpm - LAUNCH.fallRate * dt);
+  state.rpm = rpm >= redline ? redline - LAUNCH.limiterCut : Math.max(LAUNCH.idle, rpm);
+  state.speed = 0;
+}
+
+/** The green: the grade of the start from the revs now, and its pull (or bog) for the first metres. */
+export function applyLaunch(state: GameState): LaunchGrade {
+  const grade = launchGrade(state.car, state.rpm);
+  const effect = LAUNCH.grades[grade];
+  state.launchGrade = grade;
+  state.launchScale = effect.scale;
+  state.launchBoost = effect.time;
+  state.launchRpm = state.rpm;
+  state.launchSpin = grade === 'spin' ? 1 : grade === 'perfect' ? LAUNCH.perfectSmoke : 0;
+  // A perfect start bites through the rear tyres: the nose lifts a little (renderer) while they smoke.
+  state.launchLift = grade === 'perfect' ? LAUNCH.lift.time : 0;
+  if (effect.boost > 0) state.shiftBoost = Math.max(state.shiftBoost, effect.boost);
+  return grade;
 }
 
 /** Wheel smoothing shared by both models: quicker with grip, calmer while sliding. */
@@ -994,6 +1204,7 @@ export function sanitizeInput(rawInput: GameInput): GameInput {
   return {
     throttle: clamp(finite(rawInput.throttle), 0, 1), brake: clamp(finite(rawInput.brake), 0, 1),
     steer: clamp(finite(rawInput.steer), -1, 1), handbrake: Boolean(rawInput.handbrake),
+    lean: Boolean(rawInput.lean), leanDirection: Math.sign(finite(rawInput.leanDirection ?? 0)),
   };
 }
 
@@ -1014,15 +1225,22 @@ export function beginStep(state: GameState, rawInput: GameInput, delta: number):
 /** Rules after motion: drift scoring, automatic gearbox, challenges, checkpoints and the finish. */
 export function endStep(state: GameState, input: GameInput, dt: number, distanceStep: number, events: GameEvent[]): GameEvent[] {
   updateDriftScore(state, input, dt, distanceStep, events);
-  if (state.transmission === 'auto') {
-    const direction = state.rpm >= state.car.shiftRpm ? 1 : state.rpm < state.car.redline * 0.36 ? -1 : 0;
+  // The duel rival's AI drives the pedals and the wheel only: its gearbox always shifts by itself (R212: from a
+  // standing start a manual rival would otherwise stay in first).
+  if (state.transmission === 'auto' || state.rules === 'ai') {
+    // Off the line the gearbox goes by the wheels, not by the revs still held from the start lights.
+    const rpm = state.launchRpm > 0 ? getRpm(state) : state.rpm;
+    const direction = rpm >= state.car.shiftRpm ? 1 : rpm < state.car.redline * 0.36 ? -1 : 0;
     if (direction !== 0) {
       const event = shiftGear(state, direction);
       if (event) events.push(event);
     }
   }
-  updateChallenge(state, events, dt);
-  updateProgress(state, events);
+  // The clock, missions, checkpoints and the finish belong to the TIME ATTACK; a duel's session decides its end.
+  if (state.rules === 'challenge') {
+    updateChallenge(state, events, dt);
+    updateProgress(state, events);
+  }
   return events;
 }
 

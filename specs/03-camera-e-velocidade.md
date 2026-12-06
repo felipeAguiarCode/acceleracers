@@ -105,7 +105,7 @@ Pedidos do usuário com o texto original, a data, o status e como foram atendido
 
 **Como ficou:** Distorção em barril de 120 a 340 km/h (máximo 0,11) no pós-processamento, com os cantos presos (sem bordas pretas), sem tocar o HUD, mais fraca na câmera de para-choque e desligada na qualidade leve (`POST.fisheye`).
 
-## R138 · 2026-12-03 06:57 · ⏳ Pendente
+## R138 · 2026-12-03 06:57 · ✅ Feito
 
 > Quero implementar mais algumas coisas para melhorarmos a sensação de velocidade 
 >
@@ -122,29 +122,64 @@ Pedidos do usuário com o texto original, a data, o status e como foram atendido
 > Leve efeito de Dynamic Fisheye Distorção óptica que aumenta progressivamente com a velocidade.
 
 **Critérios de aceite:**
-- [ ] Reenvio dos pedidos R129–R131 (tail light trails, optical flow, gear shift kick, dynamic fisheye): conferir que continuam ativos e visíveis em velocidades muito altas.
+- [x] Reenvio dos pedidos R129–R131 (tail light trails, optical flow, gear shift kick, dynamic fisheye): conferir que continuam ativos e visíveis em velocidades muito altas.
 
-## R142 · 2026-12-03 06:57 · ⏳ Pendente
+**Como ficou:** Conferido em 2026-12-03: rastros das lanternas (`src/render/lightTrails.ts`), optical flow dos túneis com luzes de sódio e dos refletores dos postes, tranco de câmera em cada troca (`SHIFT_KICK`) e fisheye dinâmico (`POST.fisheye`) continuam ligados; as linhas novas do R147 não mexem neles.
+
+## R142 · 2026-12-03 06:57 · ✅ Feito
 
 > Quero adicionar um efeito de Camera Roll Inclinação lateral de leve da câmera durante curvas.
 
 **Critérios de aceite:**
-- [ ] Camera roll: leve inclinação lateral da câmera para dentro da curva, proporcional à curvatura/esterço e à velocidade, suave (mola), limitada a poucos graus.
-- [ ] Desligável/ajustável sem afetar o HUD.
+- [x] Camera roll: leve inclinação lateral da câmera para dentro da curva, proporcional à curvatura/esterço e à velocidade, suave (mola), limitada a poucos graus.
+- [x] Desligável/ajustável sem afetar o HUD.
 
-## R144 · 2026-12-03 06:57 · ⏳ Pendente
+**Como ficou:** Camera roll suave para dentro da curva pela aceleração lateral (v²κ) e um pouco de esterço, limitado a poucos graus; HUD não inclina; opção INCLINAÇÃO NAS CURVAS (Desligada/Leve/Forte) nas Opções e na pausa (`CORNER_ROLL` em `src/render/camera.ts`).
+
+## R144 · 2026-12-03 06:57 · ✅ Feito
 
 > Quero duas novas câmeras, cada uma inspirada nas imagens em anexo 
 >
 > Chame elas de chase  w e chase fov y
 
 **Critérios de aceite:**
-- [ ] Duas câmeras novas no ciclo da tecla C/Y: "CHASE W" (inspirada na primeira imagem: um pouco mais alta e afastada, horizonte alto, carro pequeno no centro-baixo, vista ampla da pista) e "CHASE FOV Y" (inspirada na segunda: baixa e próxima, FOV vertical largo, carro grande no terço inferior).
-- [ ] Nomes aparecem no aviso de câmera e nas opções de câmera.
+- [x] Duas câmeras novas no ciclo da tecla C/Y: "CHASE W" (inspirada na primeira imagem: um pouco mais alta e afastada, horizonte alto, carro pequeno no centro-baixo, vista ampla da pista) e "CHASE FOV Y" (inspirada na segunda: baixa e próxima, FOV vertical largo, carro grande no terço inferior).
+- [x] Nomes aparecem no aviso de câmera e nas opções de câmera.
 
-## R147 · 2026-12-03 06:57 · ⏳ Pendente
+**Como ficou:** Duas câmeras novas no ciclo C/Y, antes da de capô: CHASE W (mais alta e afastada, pista aberta, carro pequeno) e CHASE FOV Y (baixa e próxima, FOV de 74° a 96°, carro grande no terço inferior); nomes no aviso de câmera e nas opções.
+
+## R147 · 2026-12-03 06:57 · ✅ Feito
 
 > Use as linhas de efeito em anexo como referência para as linhas de efeito de alta velocidade
 
 **Critérios de aceite:**
-- [ ] Linhas de velocidade como na referência (anime): traços brancos longos e finos, afinando nas pontas, saindo das bordas em direção ao ponto de fuga, mais densos nas laterais e no céu, deixando o centro livre.
+- [x] Linhas de velocidade como na referência (anime): traços brancos longos e finos, afinando nas pontas, saindo das bordas em direção ao ponto de fuga, mais densos nas laterais e no céu, deixando o centro livre.
+
+**Como ficou:** Linhas de velocidade no estilo anime: agulhas brancas longas e finas que entram pelas bordas e afinam até o ponto de fuga, mais densas nas laterais e no céu, raras sobre a pista, centro e carro livres; muitas vêm em feixes de duas ou três; cintilam saindo para as bordas, mais e mais longas com a velocidade, no drift e um pouco no duas rodas (`src/render/speedLines.ts`, `tests/speedLines.test.ts`).
+
+## R151 · 2026-12-03 12:00 · ✅ Feito
+
+> Crie uma câmera chamada wangan e posicione ela igual a câmera principal de wangan 6
+
+**Critérios de aceite:**
+- [x] Nova câmera WANGAN no ciclo C/Y e nas opções, como a câmera de perseguição principal das máquinas de Wangan: atrás e um pouco acima do carro, presa a ele (pouco atraso lateral), carro inteiro no terço inferior central, horizonte perto do meio da tela, FOV moderado que abre um pouco com a velocidade.
+
+**Como ficou:** Câmera WANGAN (2ª do ciclo C/Y): 6,6 m atrás e 2,25 m acima, mira 16 m à frente, FOV estreito 52°–64°, rígida (frequência 12, sem overshoot), quase sem rolagem; carro centrado e inteiro no terço de baixo, horizonte alto. Salva por id (`rosso-camera-id`), teste em `tests/camera.test.ts` (`src/render/camera.ts`).
+
+## R178 · 2026-12-04 00:30 · ✅ Feito
+
+> Outra coisa também é que a câmera padrão deve ser a câmera wangan. Essa deve ser a câmera padrão
+
+**Critérios de aceite:**
+- [x] A câmera padrão do jogo passa a ser a WANGAN, inclusive para quem já tinha a padrão anterior salva (migração única); o jogador ainda pode trocar depois, e a escolha fica salva.
+
+**Como ficou:** A câmera padrão agora é a WANGAN (`DEFAULT_CAMERA` em `src/render/camera.ts`). Os saves antigos passam para ela uma vez, pela migração `rosso-camera-default` em `src/main.ts`; depois, a escolha do jogador fica valendo. Num perfil novo, `cameraMode` = 1 (wangan) e as OPÇÕES mostram CÂMERA WANGAN.
+
+## R181 · 2026-12-04 00:30 · ✅ Feito
+
+> Quando fico acelerando antes da largada, a carroceria faz um leve shake e a câmera um leve zoom, ao estilo Need for Speed Pro Street
+
+**Critérios de aceite:**
+- [x] Acelerando parado no semáforo, a carroceria treme de leve e balança com o giro (torque do motor), e a câmera faz um zoom leve (aproxima/fecha o campo de visão) que cresce com o giro, no estilo da largada do NFS ProStreet; ao soltar o acelerador tudo volta.
+
+**Como ficou:** Acelerando na largada, a carroceria treme de leve: agacha na traseira, balança com o torque e tem um tremor fino (pitch, roll e altura) que cresce com o giro. A câmera chega mais perto, desce um pouco e fecha o FOV, com um tremor fino da vista (`LAUNCH_CAM` em `src/render/camera.ts`; `launchRev` no renderer). Tudo cresce com o giro e volta ao soltar o pedal ou ao largar. Conferido nos screenshots: o carro fica maior no quadro com o pé no fundo.

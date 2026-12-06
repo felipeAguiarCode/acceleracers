@@ -4,8 +4,12 @@
  * after `selectCircuit`.
  */
 import * as THREE from 'three';
-import { getRoadSample, sceneryPoint } from '../track';
+import { RAIL_OFFSET, getRoadSample, sceneryPoint } from '../track';
 import type { Atmosphere } from '../render/atmosphere';
+import type { RoadClearance } from './clearance';
+import type { CircuitConfig } from '../circuits';
+import { geometryForInstances } from '../render/instanceGeometry';
+import { sharpTexture } from '../render/sharpTextures';
 
 export const UP = new THREE.Vector3(0, 1, 0);
 export const clamp = THREE.MathUtils.clamp;
@@ -30,6 +34,23 @@ export interface Chunk {
   placements: Record<string, Placement[]>;
   centreDashes?: THREE.Object3D | null;
   centreLines?: THREE.Object3D[];
+  /** Guardrail posts, rails and their reflectors (hidden in the car select so nothing stands in front of the car). */
+  guardrails?: THREE.Object3D[];
+  /**
+   * Blossom crowns of the trees that shed petals (R273), filled when their models load: per tree its crown's
+   * middle x, y, z, its radius, the height of the ground at its trunk and the course distance it stands at
+   * (CANOPY_STRIDE numbers each).
+   */
+  canopies?: number[];
+}
+
+/** Numbers per tree in `Chunk.canopies`: x, y, z, radius, ground y, course distance. */
+export const CANOPY_STRIDE = 6;
+
+/** Registers a chunk's guardrail meshes (null-safe, for addInstances results). */
+export function markGuardrails(chunk: Chunk, ...meshes: (THREE.Object3D | null)[]): void {
+  chunk.guardrails ??= [];
+  for (const mesh of meshes) if (mesh) chunk.guardrails.push(mesh);
 }
 
 export type Materials = Record<string, THREE.Material>;
@@ -38,6 +59,15 @@ export type Materials = Record<string, THREE.Material>;
 export interface WorldTheme {
   /** GLB models in assets/environment/ used by `placements`. */
   models: readonly string[];
+  /** Colour overrides per model and material name (a download's palette tuned to the scene, e.g. white birch bark). */
+  modelTints?: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  /**
+   * Models that stand on their trunk (R268): placed by the middle of their lowest vertices instead of the middle of
+   * their bounds, so a leaning tree whose canopy hangs to one side keeps its trunk where it was placed.
+   */
+  modelAnchors?: Readonly<Record<string, 'trunk'>>;
+  /** Models whose windows or signs light up at night (R281). */
+  modelGlow?: Readonly<Record<string, ModelGlow>>;
   /** Theme materials, merged over the shared ones. */
   materials(): Materials;
   /** Things outside the chunks (sea, far mountains, skyline); returns per-frame and time-of-day hooks. */
@@ -54,6 +84,87 @@ export interface WorldTheme {
   shoulderMaterial?: string;
   /** Cat-eye reflectors on the guardrail posts (false: the theme draws its own). */
   reflectors?: boolean;
+  /** A lit city at night (R198): fill light from its windows and signs over the whole scene. */
+  cityLight?: CityLight;
+  /** Cherry petals falling through the air around the camera (R268, render/petals.ts). */
+  petals?: boolean;
+  /**
+   * Trees that shed petals from their crowns (R273): per model, how high up the tree (share of its height) the
+   * middle of the crown is.
+   */
+  canopies?: Readonly<Record<string, number>>;
+  /** Fallen petals lying on the road (R274): how thick they lie at a course distance, 0 none … 1 a carpet. */
+  petalCarpet?: (s: number) => number;
+  /** Guardrail posts and rails on both edges (false: the theme draws the wall the cars scrape itself, R305). */
+  guardrails?: boolean;
+  /** Share of the draw distance (R305: an enclosed tube hides whatever is beyond its haze). */
+  reach?: number;
+  /** Draws the circuit's tunnels itself, outside the clear zones, instead of world/tunnels.ts (R305). */
+  tunnels?(chunk: Chunk, circuit: CircuitConfig, materials: Materials): void;
+  /** The haze inside the tunnels (R305), applied by the renderer while the car is in one. */
+  tunnelAir?: TunnelAir;
+  /** Height of a ceiling over the road at a course distance (the stage gates hang under it), or null (R305). */
+  roofAt?(distance: number): number | null;
+}
+
+/** The air of a long tunnel (R305): its haze per course distance and the warm cast of its lights. */
+export interface TunnelAir {
+  /** The haze colour at a course distance (written into `out`). */
+  fog(distance: number, out: THREE.Color): THREE.Color;
+  /** Where the haze starts and where it hides everything (m). */
+  near: number;
+  far: number;
+  /** The colour the sky light takes in the tunnel, how far it goes toward it and the light it adds. */
+  hemi: THREE.Color;
+  tint: number;
+  intensity: number;
+}
+
+/** A rectangle of a model's texture, in uv space (v down, as glTF): u0, v0, u1, v1. */
+export type UvRect = readonly [number, number, number, number];
+
+/**
+ * Windows lit at night (R281). A building takes one of the `cells` variants (the texture cells its window panes use
+ * glow; a variant lighting only some of them leaves the others dark) or stays dark: `lit` is the share of lit ones,
+ * picked per building from where it stands. `materials`: names of untextured materials that glow whole (signs).
+ */
+export interface ModelGlow {
+  cells?: readonly (readonly UvRect[])[];
+  materials?: readonly string[];
+  /** Share of the placements that are lit (default 1). */
+  lit?: number;
+  /** Light colour (default a warm interior light) and strength at night. */
+  color?: number;
+  intensity?: number;
+}
+
+/** Window panes of the Kenney suburban houses (one cell of their colormap), most of them lit at night. */
+export const KENNEY_HOUSE_WINDOWS: ModelGlow = { cells: [[[11 / 16, 1 / 4, 12 / 16, 2 / 4]]], lit: 0.72 };
+
+/** Which glow variant a placement takes (−1: dark), stable for a given spot. */
+export function glowVariant(glow: ModelGlow, distance: number, lateral: number): number {
+  const variants = Math.max(1, glow.cells?.length ?? 1);
+  const n = hash(distance * 0.731 + lateral * 3.17);
+  const lit = glow.lit ?? 1;
+  return n >= lit ? -1 : Math.min(variants - 1, Math.floor((n / lit) * variants));
+}
+
+/**
+ * Night light of a city (R198): thousands of windows and signs bounced off the haze lift the whole scene (road,
+ * shoulders, facades, cars), not just the pools under the lamps. Faded in with the street lamps.
+ */
+export interface CityLight {
+  /** Hemisphere intensity added at night, and the sky/ground tint it leans toward (share 0..1). */
+  hemi: number;
+  sky: THREE.Color;
+  ground: THREE.Color;
+  tint: number;
+  /** Extra environment light (reflections on paint and glass). */
+  environment: number;
+  /** The haze colour the fog lifts toward. */
+  fog: THREE.Color;
+  /** Street-lamp pool opacity (the shared default is 0.42). */
+  pool: number;
 }
 
 export interface BackgroundHooks {
@@ -121,7 +232,8 @@ export function getTerrainStrip(start: number, end: number, offsets: readonly nu
 
 export function addInstances(group: THREE.Group, geometry: THREE.BufferGeometry, material: THREE.Material, transforms: THREE.Matrix4[], castShadow = false): THREE.InstancedMesh | null {
   if (!transforms.length) return null;
-  const mesh = new THREE.InstancedMesh(geometry, material, transforms.length);
+  // A view of a geometry shared with other instanced meshes: a VAO of its own (R293).
+  const mesh = new THREE.InstancedMesh(geometryForInstances(geometry), material, transforms.length);
   transforms.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
   mesh.castShadow = castShadow;
   mesh.receiveShadow = true;
@@ -152,6 +264,28 @@ export function isCleared(distance: number, lateral: number, height: number): bo
   return false;
 }
 
+/** The road clearance of the world being built (R188): props never stand on any stretch of the road. */
+let roadClearance: RoadClearance | null = null;
+const clearancePoint = new THREE.Vector3();
+
+export function setRoadClearance(clearance: RoadClearance | null): void {
+  roadClearance = clearance;
+}
+
+export function getRoadClearance(): RoadClearance | null {
+  return roadClearance;
+}
+
+/**
+ * Whether a prop of footprint `radius` placed at a course distance and scenery lateral would stand on the road: on
+ * the paved road anywhere, or with its footprint over another stretch of it (see `RoadClearance.blocksPlacement`).
+ */
+export function blocksRoad(distance: number, lateral: number, radius: number): boolean {
+  if (!roadClearance) return false;
+  const point = sceneryPoint(getRoadSample(distance), lateral, clearancePoint);
+  return roadClearance.blocksPlacement(point.x, point.z, distance, lateral, radius);
+}
+
 /** Run a theme's prop placement with the clear zones enforced by `getMatrix`. */
 export function keepClear<T>(build: () => T): T {
   clearing = true;
@@ -171,11 +305,54 @@ export function getMatrix(distance: number, lateral: number, height: number, sca
   return new THREE.Matrix4().compose(position, quaternion, clearing && isCleared(distance, lateral, height) ? NO_SCALE : scale);
 }
 
+/**
+ * Bend chevron at `distance`: on the rail outside the bend, facing the oncoming driver, its arrow (the texture's
+ * +u, a ">") pointing into the bend: right in a right-hand bend (curvature > 0), left in a left-hand one.
+ */
+export function getChevronMatrix(distance: number, curvature: number): THREE.Matrix4 {
+  // Right-hand bend: the outside is the screen-left side (scenery lateral > 0). Facing the driver (rotation π) the
+  // plane's +x is the driver's right, so the arrow keeps its ">" there and is mirrored to "<" in a left-hand bend.
+  const side = curvature > 0 ? 1 : -1;
+  return getMatrix(distance, side * (RAIL_OFFSET + 0.65), 1.6, new THREE.Vector3(side, 1, 1), Math.PI);
+}
+
+/**
+ * R335: resolution factor of the generated textures (signs, slopes, tunnel walls, asphalt…): 2 on the ULTRA quality,
+ * 1 otherwise. Read when a texture is drawn, so it applies to the circuits built after it is set (the renderer rebuilds
+ * the circuit when it changes in the menus).
+ */
+let canvasDetail = 1;
+/** The largest side a generated texture may reach at the ULTRA detail. */
+export const CANVAS_DETAIL_MAX = 2048;
+export function setCanvasDetail(detail: number): void { canvasDetail = Math.max(1, detail); }
+export function getCanvasDetail(): number { return canvasDetail; }
+
+/**
+ * A texture drawn on a canvas. `draw` works in the logical size (width × height); on the ULTRA detail the canvas has
+ * more pixels and the drawing is scaled into it (sharper lines and lettering), never past CANVAS_DETAIL_MAX. Per-pixel
+ * drawing (`putImageData`: noise, mottle) is laid in through the same scale with nearest-neighbour sampling, so the
+ * grain looks the same.
+ */
 export function canvasTexture(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void, repeat = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  draw(canvas.getContext('2d')!);
+  const scale = Math.max(1, Math.min(canvasDetail, CANVAS_DETAIL_MAX / Math.max(width, height)));
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const context = canvas.getContext('2d')!;
+  if (scale > 1) {
+    context.scale(scale, scale);
+    const scratch = document.createElement('canvas');
+    context.putImageData = ((data: ImageData, dx: number, dy: number) => {
+      scratch.width = data.width;
+      scratch.height = data.height;
+      scratch.getContext('2d')!.putImageData(data, 0, 0);
+      const smoothing = context.imageSmoothingEnabled;
+      context.imageSmoothingEnabled = false;
+      context.drawImage(scratch, dx, dy);
+      context.imageSmoothingEnabled = smoothing;
+    }) as CanvasRenderingContext2D['putImageData'];
+  }
+  draw(context);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   if (repeat) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -194,13 +371,14 @@ export function getAsphaltTexture(base = 83, spread = 32): THREE.CanvasTexture {
     }
     context.putImageData(pixels, 0, 0);
   }, true);
-  texture.anisotropy = 4;
-  return texture;
+  // R330: 16× on the high quality, 4× on the light one (the road runs away from the camera at a grazing angle).
+  return sharpTexture(texture);
 }
 
 export function getSignTexture(top: string, bottom: string, color = '#fd5b31', size = 1024, background = '#122c35'): THREE.CanvasTexture {
-  return canvasTexture(size, Math.round(size * 0.3), context => {
-    const { width, height } = context.canvas;
+  // The logical size (the canvas itself is larger on the ULTRA detail, R335).
+  const width = size, height = Math.round(size * 0.3);
+  return canvasTexture(width, height, context => {
     context.fillStyle = background;
     context.fillRect(0, 0, width, height);
     context.fillStyle = color;

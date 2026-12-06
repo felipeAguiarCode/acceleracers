@@ -123,6 +123,13 @@ and their textures resized and re-encoded as WebP.
 The four Japanese cars were also flattened and joined per material, except
 the wheels, which were re-centred on their hubs as separate nodes so the
 game can spin and steer them (on the Supra only the rims are separate).
+Later (2026) the texture maps of every textured car were rebuilt from the
+source images: re-encoded as WebP at quality 95 and, where the source is
+larger, raised up to 1024 px (256 px on the traffic LOD). Geometry,
+materials and colours were not changed.
+For the ULTRA graphics quality, 45 cars also ship <id>-lod-ultra.glb:
+the same traffic LOD (identical geometry) with its maps rebuilt from the
+source images up to 512 px. Same creators, licences and modifications.
 
 No endorsement by any creator or car manufacturer is implied.
 

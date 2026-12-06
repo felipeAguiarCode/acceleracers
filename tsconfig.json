@@ -10,5 +10,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "development/**/*.ts"],
+  "exclude": ["development/output", "development/node_modules"]
 }

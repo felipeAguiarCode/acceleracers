@@ -66,13 +66,15 @@ O texto de licença de cada download está ao lado do original, em `source-asset
 | Nissan Skyline GT-R (R34) | “Nissan Skyline R34 GT-R”, por **Lexyc16** | [Sketchfab](https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-ff8fb2251dfa4bb9979e7022c5a6666c) | [GigaSmurf/DS](https://github.com/GigaSmurf/DS/tree/HEAD/src/assets/nissan_skyline_r34_gt-r) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Nissan Silvia K's (S13) | “1992 Nissan Silvia S13”, por **bagged_ls** | [Sketchfab](https://sketchfab.com/3d-models/1992-nissan-silvia-s13-6fa8f1948f954e3b980b5e96f203815a) | [Finatticus/mklgame (cópia modificada)](https://github.com/Finatticus/mklgame/blob/HEAD/lotsgame/assets/racer/cars/s13_lod.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-### Clássicos do conjunto Objaverse (SantyFrow e Lexyc16)
+### Clássicos do conjunto Objaverse (SantyFrow, Lexyc16 e wallon)
 
 | Carro no jogo | Modelo original e autor | Página | Download e licença |
 | --- | --- | --- | --- |
 | Ferrari 166 MM Barchetta | “1948 Ferrari 166 MM Barchetta”, por **SantyFrow** | [Sketchfab](https://sketchfab.com/3d-models/1948-ferrari-166-mm-barchetta-afdc016cbd5741429f0e2d910b67db61) | [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-038/afdc016cbd5741429f0e2d910b67db61.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Mazda Savanna RX-7 (FC3S) | “Mazda RX-7 FC”, por **Lexyc16** | [Sketchfab](https://sketchfab.com/3d-models/mazda-rx-7-fc-8ac0df459f514950ab83ac37109a06ab) | [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-061/8ac0df459f514950ab83ac37109a06ab.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Mazda RX-7 Type R (FD3S) | “Mazda RX-7 FD”, por **Lexyc16** | [Sketchfab](https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e) | [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-000/d35ff630df614771b82e7b2f59035b1e.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Mazda RX-7 Street (FD3S) | “Mazda RX-7”, por **wallon** | [Sketchfab](https://sketchfab.com/3d-models/mazda-rx-7-45cb02e634ed477a9a04bb19813443f2) | [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-122/45cb02e634ed477a9a04bb19813443f2.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Mazda MX-5 Miata (NA) | “Mazda Miata MX-5 NA”, por **Lexyc16** | [Sketchfab](https://sketchfab.com/3d-models/mazda-miata-mx-5-na-d51fcd44b74f4daf8012c41e0400c041) | [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-108/d51fcd44b74f4daf8012c41e0400c041.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Nissan Fairlady Z (S30) | “Nissan Fairlady Z S30(240Z) 1978”, por **Lexyc16** | [Sketchfab](https://sketchfab.com/3d-models/nissan-fairlady-z-s30240z-1978-0d9286ebb8cc426e993e1d398b874a34) | [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-155/0d9286ebb8cc426e993e1d398b874a34.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Nissan Skyline GT-R (R32) | “Nissan Skyline R32 GT-R”, por **Lexyc16** | [Sketchfab](https://sketchfab.com/3d-models/nissan-skyline-r32-gt-r-8810e677eca543a6b840cf67dd064aa4) | [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-146/8810e677eca543a6b840cf67dd064aa4.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Nissan Silvia K's (S14) | “Nissan 200SX Silvia S14”, por **Lexyc16** | [Sketchfab](https://sketchfab.com/3d-models/nissan-200sx-silvia-s14-f2a917a924734a89a020e7f970e55e7c) | [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-136/f2a917a924734a89a020e7f970e55e7c.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
@@ -82,7 +84,7 @@ O texto de licença de cada download está ao lado do original, em `source-asset
 | Honda NSX (NA1) | “Honda NSX 1990”, por **Lexyc16** | [Sketchfab](https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d) | [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-009/1cc15628a00a4739a6b6c01128927c8d.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Porsche 911 Turbo (930) | “Porsche 911 (930) Turbo 1975”, por **Lexyc16** | [Sketchfab](https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136) | [Objaverse 1.0](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-152/de1ffd344c41481892511f7fd332c136.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-Estes onze carros e o AE86 vieram do **Objaverse 1.0** (Allen Institute for AI, conjunto `allenai/objaverse` no Hugging Face), um arquivo de modelos do Sketchfab publicados sob licenças Creative Commons. Cada arquivo foi baixado pelo endereço do conjunto e guardado sem mudanças em `source-assets/models/<id>.glb`; a licença de cada um (CC BY 4.0, irrevogável para as cópias distribuídas sob ela) e o autor vêm do bloco `asset` do próprio GLB, copiado palavra por palavra em `source-assets/models/<id>.license.txt`. Só entraram modelos CC BY 4.0. Alterações do jogo: malhas unidas e simplificadas (até cerca de 70 mil triângulos no carro do jogador e 9 a 16 mil na versão leve), rodas separadas em nós próprios para girar, texturas reduzidas a 512 px em WebP, compressão Draco, escala no comprimento real e o material da carroceria renomeado `rc_paint` (repintável). No AE86 foram removidos o letreiro de uma loja fictícia nas portas (um nome tirado de um mangá) e as placas; no RX-7 FC saiu o plano de sombra falsa sob o carro; a 166 MM, o S30, o R32, o 300ZX e o NSX foram simplificados mais (a 166 MM de 786 mil para cerca de 77 mil triângulos). Mazda, Savanna, RX-7, Nissan, Fairlady Z, Skyline, GT-R, Silvia, 180SX, 300ZX, Honda, NSX, Porsche, 911, Toyota, Sprinter Trueno e Ferrari são marcas dos respectivos titulares, mostradas só pelo nome (Mazda e Honda em letreiro próprio); não há vínculo com as fabricantes.
+Estes treze carros e o AE86 vieram do **Objaverse 1.0** (Allen Institute for AI, conjunto `allenai/objaverse` no Hugging Face), um arquivo de modelos do Sketchfab publicados sob licenças Creative Commons. Cada arquivo foi baixado pelo endereço do conjunto e guardado sem mudanças em `source-assets/models/<id>.glb`; a licença de cada um (CC BY 4.0, irrevogável para as cópias distribuídas sob ela) e o autor vêm do bloco `asset` do próprio GLB, copiado palavra por palavra em `source-assets/models/<id>.license.txt`. Só entraram modelos CC BY 4.0. Alterações do jogo: malhas unidas e simplificadas (até cerca de 80 mil triângulos no carro do jogador e 9 a 16 mil na versão leve), rodas separadas em nós próprios para girar, texturas reduzidas a 512 px em WebP, compressão Draco, escala no comprimento real e o material da carroceria renomeado `rc_paint` (repintável). No AE86 foram removidos o letreiro de uma loja fictícia nas portas (um nome tirado de um mangá) e as placas, e cada roda sai inteira (aro, pneu e lateral) do grupo de roda do próprio modelo; no RX-7 FC saiu o plano de sombra falsa sob o carro; no RX-7 FD de rua (de wallon, de 361 mil para cerca de 78 mil triângulos) foram apagadas as letras do fabricante de pneus nas laterais dos pneus e um pequeno decalque de texto na textura das rodas (marcas de terceiros), os vidros foram escurecidos (não há cabine atrás deles) e as rodas dianteiras, esterçadas no original, foram endireitadas; a 166 MM, o S30, o R32, o 300ZX e o NSX foram simplificados mais (a 166 MM de 786 mil para cerca de 77 mil triângulos). Mazda, Savanna, RX-7, MX-5, Miata, Nissan, Fairlady Z, Skyline, GT-R, Silvia, 180SX, 300ZX, Honda, NSX, Porsche, 911, Toyota, Sprinter Trueno e Ferrari são marcas dos respectivos titulares, mostradas só pelo nome (Mazda e Honda em letreiro próprio); não há vínculo com as fabricantes.
 
 ### Porsche, táxi, clássicos dos anos 80 e polícia
 
@@ -118,10 +120,16 @@ Nos doze carros adicionados, como o jogo é todo em cel-shading:
 
 - Os materiais perderam as extensões e os mapas que só servem ao PBR (transmissão, clearcoat, specular, metal/rugosidade e oclusão); os vidros com transmissão viraram transparência simples.
 - A hierarquia foi achatada e unida por material, e a malha foi simplificada com meshoptimizer.
-- As texturas foram reduzidas a 512 px (mapas normais a 256 px, versão leve a 128 px) e convertidas para WebP.
+- As texturas foram reduzidas a 512 px (mapas normais a 256 px, versão leve a 128 px) e convertidas para WebP. Desde o R329/R334, elas são refeitas a partir das imagens da fonte: até 1024 px no modelo detalhado e 256 px na versão leve quando a fonte é maior, sempre em WebP qualidade 95.
 - Na versão leve, o interior e o motor foram removidos.
 
 Nos quatro clássicos japoneses (script `optimize-jdm`, mesmo processo), cada roda virou um nó próprio (`rc_wheel_FL/FR/RL/RR`), com a geometria recentrada no cubo da roda, para o jogo girá-las e esterçar as dianteiras. No Supra, só os aros giram, porque os quatro pneus são uma única malha no original. O material da carroceria foi renomeado `rc_paint` para aceitar as cores da seleção.
+
+Nos quinze supercarros originais (F40, 458, Aventador e os doze que vieram depois), as rodas eram parte da carroceria. Um script (`wheels-cut`) recortou as quatro rodas de cada arquivo (modelo detalhado e versão leve) para nós próprios no cubo e gravou o giro até +Z nos vértices (458, 812 e Huracán 180°, Temerario 90°); materiais e texturas não mudaram. A alteração consta em `modifications` de cada carro em `dist/assets/vehicle-credits.json`.
+
+Texturas refeitas (R329/R334): em todos os carros com textura, cada mapa que bate com uma imagem da fonte original foi recodificado a partir dela (ferramenta `development/models/upgrade-textures.mjs`), em WebP qualidade 95. Onde a fonte é maior, o mapa subiu para até 1024 px no modelo detalhado e 256 px na versão leve, com teto de memória por carro. Geometria, materiais e cores não mudaram. A frase "Textures rebuilt from the source images" foi acrescentada às `modifications` de cada carro alterado (46 carros) e os tamanhos e hashes dos arquivos foram atualizados (`development/models/refresh-credits.mjs`).
+
+Versão leve da qualidade ULTRA (R335): 45 carros ganharam um terceiro arquivo, `<id>-lod-ultra.glb`, usado só na qualidade ULTRA para o trânsito, as miniaturas e o rival enquanto o modelo detalhado não chega. É a mesma versão leve (geometria byte a byte igual), com os mapas refeitos da fonte em até 512 px, WebP qualidade 95 (`upgrade-textures.mjs --lod-only --lod=512`). Cada arquivo está em `dist/assets/vehicle-credits.json` com o papel `lod-ultra`, o autor, a licença e as mesmas modificações da versão leve.
 
 Os arquivos originais foram preservados em `source-assets/models/`; os arquivos usados pelo jogo ficam em `dist/assets/models/`.
 
@@ -162,11 +170,11 @@ As atribuições, hashes SHA-256, dimensões, contagens de triângulos e caminho
 - Downloads versionados: `https://cdn.jsdelivr.net/gh/syuhei176/ai-game-assets@v1/models/environment/<arquivo>`.
 - Licença: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), [texto legal](https://creativecommons.org/publicdomain/zero/1.0/legalcode.en).
 
-Os bytes baixados dos modelos de cenário foram preservados. No jogo, as instâncias recebem escala, rotação e posição. A estrada, o terreno, o mar, as placas, os guard rails, os ciprestes e os barcos são criados por código. Detalhes: [environment-assets.md](environment-assets.md).
+Os bytes baixados dos modelos de cenário foram preservados, exceto a `building_house.glb`, repintada no R281 com telhado de terracota e paredes amarelo-claro. No jogo, as instâncias recebem escala, rotação e posição. A estrada, o terreno, o mar, as placas, os guard rails, o muro de pedra seca, os marcos de quilômetro e os barcos à vela são criados por código. Detalhes: [environment-assets.md](environment-assets.md).
 
 ### Cenários da serra e de Miami
 
-Dezoito modelos a mais, em `dist/assets/environment/` (originais e notas de licença em `source-assets/environment/`):
+Vinte e cinco modelos a mais, em `dist/assets/environment/` (originais e notas de licença em `source-assets/environment/`):
 
 | Arquivo | Origem | Licença |
 | --- | --- | --- |
@@ -174,17 +182,89 @@ Dezoito modelos a mais, em `dist/assets/environment/` (originais e notas de lice
 | `touge_house_a.glb`, `touge_house_b.glb` | Kenney, [City Kit Suburban](https://kenney.nl/assets/city-kit-suburban) 2.0 | CC0 1.0 |
 | `miami_deco_a.glb`, `miami_deco_b.glb`, `miami_tower_a.glb`, `miami_tower_b.glb` | Kenney, [City Kit Commercial](https://kenney.nl/assets/city-kit-commercial) 2.1 | CC0 1.0 |
 | `touge_bush.glb`, `miami_palm_curved.glb` | Quaternius, via [Poly Pizza](https://poly.pizza/u/Quaternius) | CC0 1.0 |
+| `touge_birch.glb` | “Birch Tree”, por **Quaternius** ([página](https://poly.pizza/m/k6cozoNfLH)) | CC0 1.0 |
+| `touge_maple.glb` | “Autumn Tree”, por **Quaternius** ([página](https://poly.pizza/m/2lRubrT6Na)) | CC0 1.0 |
+| `touge_dock.glb` | “Dock Long”, por **Quaternius** ([página](https://poly.pizza/m/bN9Oz3niNm)) | CC0 1.0 |
+| `touge_boat.glb` | “Boat”, por **Quaternius** ([página](https://poly.pizza/m/5UEl54KsuC)) | CC0 1.0 |
+| `touge_reeds.glb` | “Tall Grass”, por **Quaternius** ([página](https://poly.pizza/m/JSIYtscPmP)) | CC0 1.0 |
+| `touge_susuki.glb` | “Grass Wispy”, por **Quaternius** ([página](https://poly.pizza/m/Msr9zx66VU)) | CC0 1.0 |
+| `touge_cattail.glb` | “Cattail”, por **Poly by Google** ([página](https://poly.pizza/m/9uT74BMpRrl)) | CC BY 3.0 |
 | `touge_pole.glb` | “Telephone pole”, por **Poly by Google** ([página](https://poly.pizza/m/4Lp7FdQqR6i)) | CC BY 3.0 |
 | `touge_lantern.glb` | “Japanese Stone Lamp”, por **Flopsi** ([página](https://poly.pizza/m/5gZfOZIW92k)) | CC BY 3.0 |
 | `touge_torii.glb` | “Torii Gate”, por **Hattie Stroud** ([página](https://poly.pizza/m/07__lYTDdEH)) | CC BY 3.0 |
 | `touge_vending.glb` | “Low poly vending machine”, por **Anastasiia Ku** ([página](https://poly.pizza/m/aZcNr5-opYI)) | CC BY 3.0 |
 | `miami_lifeguard.glb` | “Lifeguard Tower”, por **Daniel Doran** ([página](https://poly.pizza/m/eTXK45QuLQT)) | CC BY 3.0 |
 
-Licença CC BY 3.0: [creativecommons.org/licenses/by/3.0](https://creativecommons.org/licenses/by/3.0/). Os modelos sem iluminação (KHR_materials_unlit) são convertidos em material padrão na carga, para receber o cel-shading e escurecer à noite. O relevo da serra, os paredões, o lago, o céu, os prédios com janelas de Miami, o néon, as placas, as pontes e os navios são gerados por código.
+Licença CC BY 3.0: [creativecommons.org/licenses/by/3.0](https://creativecommons.org/licenses/by/3.0/). Os modelos sem iluminação (KHR_materials_unlit) são convertidos em material padrão na carga, para receber o cel-shading e escurecer à noite. Na serra, a casca e as folhas da bétula e as folhas do bordo têm a cor ajustada na carga (casca quase branca, outono mais vermelho), e as normais que faltam na taboa são calculadas na carga. Os arquivos não são alterados. O relevo da serra, os paredões, o lago, o céu, os prédios com janelas de Miami, o néon, as placas, as pontes e os navios são gerados por código.
+
+### Cenário da descida das cerejeiras (Hanafubuki Touge, R268/R269/R273)
+
+Doze modelos baixados para a pista nova, em `dist/assets/environment/`. As fontes e as notas de licença ficam em `source-assets/environment/` (`polypizza-cc0.license.txt` e `polypizza-ccby.license.txt`):
+
+| Arquivo | Origem | Licença |
+| --- | --- | --- |
+| `sakura_tree_a.glb` | “Twisted Tree”, por **Quaternius** ([página](https://poly.pizza/m/8oraKn9m0x)) | CC0 1.0 |
+| `sakura_tree_b.glb` | “Twisted Tree”, por **Quaternius** ([página](https://poly.pizza/m/9aWlx82xUf)) | CC0 1.0 |
+| `sakura_tree_c.glb` | “Twisted Tree”, por **Quaternius** ([página](https://poly.pizza/m/7PDBpElkQr)) | CC0 1.0 |
+| `sakura_tree_d.glb` | “Twisted Tree”, por **Quaternius** ([página](https://poly.pizza/m/GVTsMmuzv7)) | CC0 1.0 |
+| `sakura_tree_e.glb` | “Tree” (copa redonda), por **Quaternius** ([página](https://poly.pizza/m/qZtx0AHhcy)) | CC0 1.0 |
+| `sakura_tree_f.glb` | “Tree” (alta), por **Quaternius** ([página](https://poly.pizza/m/aVOxaHRPWe)) | CC0 1.0 |
+| `sakura_weeping.glb` | “Willow”, por **Quaternius** ([página](https://poly.pizza/m/mBrUbIp9Zd)) | CC0 1.0 |
+| `sakura_maple_a.glb`, `sakura_maple_b.glb` | duas das cinco árvores de “Maple Trees”, por **Quaternius** ([página](https://poly.pizza/m/iGFtQd0PJO)) | CC0 1.0 |
+| `sakura_cedar.glb` | “Pine”, por **Quaternius** ([página](https://poly.pizza/m/79gmlLnweB)) | CC0 1.0 |
+| `sakura_lantern.glb` | “red lantern”, por **Sophie Kim** ([página](https://poly.pizza/m/7PZhxLFiGc2)) | CC BY 3.0 |
+| `sakura_pagoda.glb` | “Pagoda”, por **Poly by Google** ([página](https://poly.pizza/m/1zS7ucaAd4J)) | CC BY 3.0 |
+
+Estes arquivos foram convertidos para o jogo:
+- **Árvores:** as folhas das “Twisted Tree” e das duas “Tree” viraram flor de cerejeira rosa, com recorte por alfa, as duas faces e um leve brilho à noite. A casca perdeu o mapa de normais, ganhou tom de cerejeira e foi simplificada, e as texturas ficaram menores.
+- **Variedade (R273):** o “Willow” virou uma cerejeira-chorona (shidarezakura): ficaram o tronco e os galhos, a copa encolheu num miolo rosa e dela pendem fios e cachos de flor (cartões e textura de flores desenhados para o jogo); as folhas dos dois bordos ficaram carmim, como o bordo japonês vermelho; as agulhas do “Pine” escureceram, como um cedro da serra. Todos perderam o mapa de normais e ganharam texturas menores.
+- **Lanterna:** o papel brilha à noite.
+- **Pagode:** a textura caiu de 2048 para 512 px.
+
+A montanha, os paredões de rocha, os bosques de cerejeira ao longe, o rio, as pétalas no ar e as pétalas acumuladas na beira da pista são gerados por código.
+
+### Refinamento da Costa Rossa e da Tsukimi Touge (R281)
+
+Onze arquivos novos em `dist/assets/environment/`, todos feitos a partir de modelos que já tinham sido baixados (conversor `gltf-tools/r281-opt.mjs`). As fontes e as notas de licença ficam em `source-assets/environment/`: `polypizza-ccby.license.txt`, `polypizza-cc0.license.txt`, `kenney-nature-kit.license.txt`, `kenney-city-kit-suburban.license.txt` e `kaykit-city-builder-bits.license.txt`.
+
+| Arquivo | Origem | Licença |
+| --- | --- | --- |
+| `coast_cypress.glb` | “cypress tree”, por **Andrea Zvinakis** ([página](https://poly.pizza/m/4PHDVmmfFj9)) | CC BY 3.0 |
+| `coast_palm.glb` | “Queen Palm Tree”, por **Poly by Google** ([página](https://poly.pizza/m/ficLBIjGliK)) | CC BY 3.0 |
+| `touge_station.glb` | “Japanese Train Station”, por **Andrew-John Hickman** ([página](https://poly.pizza/m/f2ZQl-lX0gM)) | CC BY 3.0 |
+| `road_barrier.glb` | “Concrete Barrier”, por **J-Toastie** ([página](https://poly.pizza/m/5Cg2oW7EFn)) | CC BY 3.0 |
+| `coast_townhouse_a.glb`, `coast_townhouse_b.glb`, `coast_townhouse_c.glb` | `building_C` e `building_H` do [KayKit City Builder Bits](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0), de **Kay Lousberg** | CC0 1.0 |
+| `coast_villa_a.glb`, `coast_villa_b.glb` | `building-type-l` e `building-type-p` do [City Kit Suburban](https://kenney.nl/assets/city-kit-suburban), de **Kenney** | CC0 1.0 |
+| `coast_agave.glb`, `touge_fern.glb` | `plant_bushDetailed` do [Nature Kit](https://kenney.nl/assets/nature-kit), de **Kenney** | CC0 1.0 |
+| `coast_bougainvillea.glb` | “Bush”, por **Quaternius** ([página](https://poly.pizza/m/92EytlU1El)) | CC0 1.0 |
+
+As conversões mudam só cores, texturas e a junção das malhas:
+- **Cipreste:** verde-escuro mediterrâneo.
+- **Palmeira:** textura de 2048 para 512 px.
+- **Estação:** 375 malhas juntadas em 8, uma por material.
+- **Barreira:** concreto mais claro.
+- **Sobrados KayKit:** um deles pintado de ocre.
+- **Vilas Kenney:** telhado de terracota e paredes ocre, salmão e creme. A `building_house.glb` foi repintada no próprio arquivo, com telhado de terracota e paredes amarelo-claro.
+- **Agave:** verde-azulado.
+- **Samambaia:** verde de mata, as duas faces visíveis.
+- **Buganvília:** magenta.
+
+À noite, as janelas das casas, dos sobrados e da vila da serra e as placas verdes da estação acendem. O brilho vem de uma máscara gerada na carga; os arquivos não mudam. O muro de pedra seca, os mirantes, os marcos de quilômetro e os barcos à vela são gerados por código.
+
+### Céus noturnos (R283)
+
+Dois arquivos em `dist/assets/sky/`, adaptados das texturas do [Solar System Scope](https://www.solarsystemscope.com/textures/), de **INOVE**, baseadas em dados da NASA, sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). As cópias e a nota de licença ficam em `source-assets/sky/` (`solarsystemscope-textures.license.txt`).
+
+| Arquivo | Origem | Licença |
+| --- | --- | --- |
+| `moon.jpg` | `2k_moon.jpg`: a face visível da Lua reprojetada num disco de 512 px, em cinza | CC BY 4.0 |
+| `milkyway.jpg` | `8k_stars_milky_way.jpg`: só o brilho difuso da Via Láctea (estrelas tiradas por mediana, desfoque e níveis), 2048 × 1024, em cinza | CC BY 4.0 |
+
+O shader tinge as duas texturas conforme o circuito. Ele também desenha o degradê, o brilho do horizonte, a poluição luminosa, as estrelas, as nuvens, a névoa e os relâmpagos (`src/render/skyDome.ts`).
 
 ## Áudio
 
-Os sons do jogo são gravações reais baixadas por `scripts/fetch-assets.mjs` a partir do manifesto `assets.manifest.json` e preparadas por `scripts/prepare-assets.mjs` (corte, normalização e conversão com ffmpeg). Quase todas são **CC0 1.0** (Freesound, OpenGameArt e os packs de interface da Kenney).
+Os sons do jogo são gravações reais baixadas por `development/assets/fetch-assets.mjs` a partir do manifesto `assets.manifest.json` e preparadas por `development/assets/prepare-assets.mjs` (corte, normalização e conversão com ffmpeg). Quase todas são **CC0 1.0** (Freesound, OpenGameArt e os packs de interface da Kenney).
 
 O único item que exige atribuição é o loop de pneu:
 
@@ -193,7 +273,13 @@ O único item que exige atribuição é o loop de pneu:
 - Licença: [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/).
 - Alterações: corte, normalização e conversão para WAV mono de 16 bits; no jogo, o pitch e o volume seguem o ângulo de deslizamento e a velocidade.
 
-A lista completa (arquivo, autor, título, página, licença e duração de cada som) está em [audio-assets.md](audio-assets.md) e no bloco gerado de `dist/assets/CREDITS.txt`. A trilha **Coast FM** é sintetizada no navegador, e o rugido dos motores mistura as gravações com uma camada sintetizada.
+A lista completa (arquivo, autor, título, página, licença e duração de cada som) está em [audio-assets.md](audio-assets.md) e no bloco gerado de `dist/assets/CREDITS.txt`. A música da corrida, uma rádio de eurobeat com quatro músicas (MIDNIGHT DRAGON, BLAZING CORNER, ROLLING VOLTAGE e TWILIGHT CITY), é **original**: composta e sintetizada pelo gerador do projeto a partir de sementes (`development/audio-studio/eurobeat`, documentado em `development/audio-studio/eurobeat/README.md`), sem samples, sem letras e sem melodias de terceiros, e renderizada uma vez (`npm run music`) em `dist/assets/audio/music/*.mp3`, com o manifesto `eurobeat.json`; o jogo só toca esses arquivos. Os nomes foram inventados para o jogo e conferidos contra uma lista de títulos conhecidos. A música dos menus (R347), **RISING DREAM AGAIN**, também é original: do mesmo gerador, no estilo `select` (o clima de uma tela de seleção de personagens como eurobeat, sem melodia, letra, título ou som de outro jogo), renderizada por `npm run music -- --menu` em `dist/assets/audio/music/rising-dream-again.mp3`, com o manifesto `menu.json`. Até o R289 a rádio tocava NEON APEX, COUNTER STEER, COASTLINE RUSH e MIDNIGHT REDLINE, também compostas pelo projeto (`development/audio-studio/eurobeat/eurobeat.ts`). O rugido dos motores mistura as gravações com uma camada sintetizada.
+
+As cinco **aceleradas curtas dos menus** (`dist/assets/audio/ui/ui-rev-a…e.mp3`) são cortes de menos de um segundo das gravações CC0 de motor já creditadas (marcelweiss, cheesepuff, PritzProductions e richwise), feitos por `development/assets/make-menu-revs.mjs`, que também escreve o bloco delas em `dist/assets/CREDITS.txt` e em [audio-assets.md](audio-assets.md).
+
+O **som de ficha caindo** da tela de título (`dist/assets/audio/ui/coin-drop.mp3`) é a gravação **“vending_machine_coin_insert.wav”**, de **Krokulator** ([Freesound #696745](https://freesound.org/people/Krokulator/sounds/696745/), **CC0 1.0**): uma moeda entrando numa máquina e caindo até o fundo. Foi cortada (1,55 s) e normalizada por `development/assets/prepare-assets.mjs`; no jogo toca um pouco mais aguda, seguida de dois bipes sintetizados de crédito.
+
+A **voz do GO!** no verde do semáforo (`dist/assets/audio/sfx/voice-go.mp3`) é o arquivo `Male/go.ogg` do **Voiceover Pack**, de **Kenney** ([kenney.nl/assets/voiceover-pack](https://kenney.nl/assets/voiceover-pack), **CC0 1.0**). Foi normalizada e convertida por `development/assets/prepare-assets.mjs`; no jogo toca junto com o acorde sintetizado do semáforo e um eco curto feito no Web Audio. Os **efeitos de anime** das expressões dos rivais e o traço da tela VS são sintetizados pelo próprio jogo, sem gravações.
 
 ## Bibliotecas e decodificador
 
@@ -218,16 +304,27 @@ TypeScript, esbuild e tsx são ferramentas de desenvolvimento instaladas via npm
 
 São 12 arquivos TTF locais, referenciados por `dist/assets/fonts/fonts.css`: cinco pesos de Barlow, cinco pesos regulares de Barlow Condensed e dois pesos em itálico de Barlow Condensed. Os arquivos tipográficos não foram modificados.
 
-Os menus e o HUD no estilo arcade usam mais cinco famílias, todas sob **SIL Open Font License 1.1**:
+Os menus e o HUD no estilo arcade usam mais seis famílias, todas sob **SIL Open Font License 1.1**:
 
 - **Saira Italic** (The Saira Project Authors / Omnibus-Type): títulos e números grandes; subconjunto latino em WOFF2.
 - **Dela Gothic One** (artakana): legendas em japonês; subconjunto apenas com os caracteres usados no jogo, gerado com fontTools (pyftsubset).
 - **DSEG7 Classic** (keshikan): mostradores de 7 segmentos do HUD e do resultado.
 - **Yuji Syuku** (Kinuta Font Factory): letreiros de pincel dos menus e o selo do logotipo; subconjunto com os caracteres usados. [Fonte](https://github.com/google/fonts/tree/main/ofl/yujisyuku).
 - **Shippori Mincho B1** ExtraBold (FONTDASU): títulos dos menus em mincho; subconjunto com os caracteres usados. [Fonte](https://github.com/google/fonts/tree/main/ofl/shipporiminchob1).
+- **M PLUS 1p** ExtraBold (The M+ Project Authors): a gótica japonesa pesada dos menus no estilo de rodovia (R309), nos cabeçalhos, rótulos e cartões; subconjunto com os caracteres usados. [Fonte](https://github.com/google/fonts/tree/main/ofl/mplus1p).
 
-Os textos da OFL estão em `dist/assets/licenses/` (Saira-OFL.txt, DelaGothicOne-OFL.txt, DSEG-OFL.txt, YujiSyuku-OFL.txt e ShipporiMinchoB1-OFL.txt). O subconjunto é uma modificação permitida pela OFL e mantém o nome original da fonte apenas como referência de origem.
+Os textos da OFL estão em `dist/assets/licenses/` (Saira-OFL.txt, DelaGothicOne-OFL.txt, DSEG-OFL.txt, YujiSyuku-OFL.txt, ShipporiMinchoB1-OFL.txt e MPLUS1p-OFL.txt). O subconjunto é uma modificação permitida pela OFL e mantém o nome original da fonte apenas como referência de origem.
 
 ## Identidade e autoria do jogo
 
 As mecânicas, a integração, os circuitos, a interface e o logotipo desta versão foram criados para MIDNIGHT MIAMI DRIFT (antes ROSSO COAST). O logotipo (selo 深夜, letras cromadas e a faixa DRIFT) e a cena da tela de título são originais. Os nomes e os logotipos identificam as fabricantes e os modelos representados; Ferrari, Lamborghini, McLaren, Toyota e Nissan são marcas de seus titulares. All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners. Não há vínculo ou endosso dos fabricantes, dos artistas dos assets ou das empresas dos jogos de arcade citados como referência de estilo (Sega, Namco, Capcom). Os componentes de terceiros não são cobertos automaticamente por uma licença do código próprio; consulte [LICENSES.md](../LICENSES.md).
+
+## Retratos dos rivais
+
+Os rostos e as expressões dos rivais dos duelos (`dist/assets/faces/<id>/*.webp`) vêm das folhas de sprites fornecidas pelo dono do projeto (`source-assets/rivals`). O script `development/assets/crop-rival-sheets.py` recorta um retrato por expressão: tira o fundo, enquadra e redimensiona. Numa das folhas, o letreiro de uma loja foi apagado da porta do carro e do boné do piloto. O segundo lote (R340) trouxe mais 22 folhas do dono; na do SLOW BURN, o nome de uma preparadora real e o de uma montadora (em katakana) foram apagados do boné.
+
+## Logotipo do jogo
+
+O logotipo **MIDNIGHT MIAMI DRIFT** (ミッドナイト) da tela de título é arte própria do projeto, enviada pelo autor do jogo (`source-assets/ui/midnight-miami-drift-logo.png`, convertido para `dist/assets/ui/midnight-miami-drift-logo.webp`). O capacete branco com faixas rosa do retrato no cartão da licença também é arte própria do projeto, enviada pelo autor do jogo (`source-assets/ui/license-helmet.png`; o fundo solto foi limpo, recortado e convertido para `dist/assets/ui/license-helmet.webp`, 320×320, R280). Os demais menus de gabinete (`src/styles/cabinet.css`) são desenhados em CSS e SVG, sem imagens de terceiros; o estilo segue o gênero das máquinas japonesas de corrida, sem arte, logotipos, textos ou sons de nenhum jogo.
+
+As imagens dos cartões da CIRCUIT SELECT (`dist/assets/ui/circuits/<id>.webp`, R310) são **capturas do próprio jogo**, no trecho principal de cada circuito, à noite e sem HUD, feitas pelo cenário `development/headless/scenarios/circuit-shots.mjs`. O fundo da tela de título (`dist/assets/ui/title-drift.webp`, 1920 × 1080, R341) também é uma **captura do próprio jogo**: dois carros fazendo drift numa curva do túnel da Infinita Underground Expressway, à noite, vistos de frente e sem HUD, feita pelo cenário `development/headless/scenarios/title-shot.mjs`. Desde o R342 o fundo é um **vídeo do próprio jogo** (`dist/assets/ui/title-drift.mp4` em H.264 e `title-drift.webm` em AV1, 10 s em loop): os mesmos dois carros segurando um drift lado a lado pelo túnel, vistos de frente e sem HUD, capturados com relógio virtual pelo cenário `development/headless/scenarios/title-video.mjs`. A print passou a ser o primeiro quadro do loop. O selo ROSSO COAST e a marca SERIES #1 da faixa de baixo são desenhados em CSS; a composição da tela segue o gênero, sem logotipo, nome ou marca de outro jogo ou fabricante. O estúdio da garagem giratória da seleção de carro (R311) é desenhado pelo jogo (`src/render/turntableStudio.ts`), sem imagens de terceiros.

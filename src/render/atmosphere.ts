@@ -105,7 +105,7 @@ const NIGHT: Atmosphere = {
   key: hex('#a3b6ff'), keyIntensity: 1.0, environment: 0.18,
   seaDeep: rgb(0.006, 0.018, 0.045), seaShallow: rgb(0.012, 0.035, 0.075), seaFar: rgb(0.06, 0.03, 0.11),
   glitter: 1, glitterColor: rgb(0.75, 0.82, 1),
-  cloud: hex('#3b3563'), cloudOpacity: 0.5, smoke: hex('#8e94bd'),
+  cloud: hex('#3b3563'), cloudOpacity: 0.5, smoke: hex('#c3c8e2'),
   bloomStrength: 0.55, bloomThreshold: 1.05, glare: 0.3, glareColor: hex('#c2d2ff'), lamps: 1,
 };
 
@@ -140,5 +140,4 @@ export function createAtmosphere(): { get(phase: DayPhase): Atmosphere } {
   };
 }
 
-/** Direction of the moon disc (in front of the start, like the sun). */
-export const MOON_DIRECTION = new THREE.Vector3(-0.42, 0.27, -0.87).normalize();
+// The moon stands where each circuit's sky puts it (R283, render/skies.ts).

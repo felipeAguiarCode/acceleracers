@@ -6,7 +6,7 @@ import { STAGES } from '../src/stages';
 import { RAIL_OFFSET } from '../src/track';
 import { isCleared, keepClear, getMatrix, setClearZones } from '../src/world/common';
 import { nearTunnel, tunnelClearZones } from '../src/world/tunnels';
-import { createLightTrails, LIGHT_TRAILS } from '../src/render/lightTrails';
+import { createLightTrails, LIGHT_TRAILS, trailGoal } from '../src/render/lightTrails';
 import { createChaseRig, SHIFT_KICK, type ChaseInput } from '../src/render/camera';
 import { POST } from '../src/render/post';
 import { bassRumbleAmount, dopplerRatios, RAIL_RING, SPEED_OF_SOUND } from '../src/audio/sfx';
@@ -16,6 +16,14 @@ import { tunnelImpulse, TUNNEL_REVERB } from '../src/audio/mixer';
 test('every circuit has its tunnels on the course, clear of the gates and the stage starts', () => {
   for (const circuit of CIRCUITS) {
     selectCircuit(circuit.id);
+    if (circuit.tunnelRush) {
+      // R305: the underground is one tube from just past the start line to just before the goal; its stage gates hang
+      // under the ceiling (world roofAt), tested in underground.test.ts.
+      assert.equal(circuit.tunnels.length, 1, `${circuit.id}: one tube`);
+      const [tube] = circuit.tunnels;
+      assert.ok(tube.start >= 150 && tube.end <= circuit.profile.length - 150 && tube.end - tube.start >= 0.95 * (circuit.profile.length - 400), `${circuit.id}: the tube runs the whole course`);
+      continue;
+    }
     assert.ok(circuit.tunnels.length >= 2, `${circuit.id}: tunnels`);
     for (const tunnel of circuit.tunnels) {
       assert.ok(tunnel.end - tunnel.start >= 300, `${circuit.id} ${tunnel.name}: long enough to feel`);
@@ -89,6 +97,53 @@ test('tail light trails: only at very high speed under hard throttle, gone when 
   trails.dispose();
 });
 
+test('tail light trails follow acceleration and the nitro: longer and brighter with nitro, bent along the path (R176)', () => {
+  const trails = createLightTrails();
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(0, 2, -6);
+  const lamps: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(-0.6, 0.8, 0), new THREE.Vector3(0.6, 0.8, 0)];
+  let heading = 0;
+  const drive = (speedKmh: number, accel: number, nitro: number, seconds: number, turn = 0) => {
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      heading += turn / 60;
+      const step = speedKmh / 3.6 / 60;
+      for (const lamp of lamps) { lamp.x += Math.sin(heading) * step; lamp.z += Math.cos(heading) * step; }
+      camera.position.set(lamps[0].x - Math.sin(heading) * 6, 2, lamps[0].z - Math.cos(heading) * 6);
+      trails.update(1 / 60, { lamps, camera, speedKmh, throttle: 1, pulling: true, accel, nitro });
+    }
+  };
+  // Cruising at 150 km/h: nothing; pulling hard at the same speed: the streaks come out.
+  drive(150, 0, 0, 1.5);
+  assert.ok(trails.strength < 0.02, `cruise ${trails.strength}`);
+  assert.equal(trailGoal({ speedKmh: 150, throttle: 1, pulling: true, accel: 5 }) > 0.7, true);
+  drive(150, 5, 0, 1.5);
+  assert.ok(trails.strength > 0.6, `accelerating ${trails.strength}`);
+  const plain = trails.length;
+  assert.ok(plain > 3 && plain <= LIGHT_TRAILS.length, `length ${plain}`);
+  // The nitro: longer than the plain streak, up to length + nitroLength.
+  drive(150, 5, 1, 1);
+  assert.ok(trails.nitro > 0.9, `nitro ${trails.nitro}`);
+  assert.ok(trails.length > plain + 3 && trails.length <= LIGHT_TRAILS.length + LIGHT_TRAILS.nitroLength + 1e-6, `nitro length ${trails.length}`);
+  // Through a turn the ribbon bends with the lamp's path (its tail is off the line through the lamp's heading).
+  drive(150, 5, 1, 0.8, 1.6);
+  const positions = trails.object.geometry.attributes.position.array as Float32Array;
+  const vertsPerStrip = LIGHT_TRAILS.samples * 2;
+  const tail = (LIGHT_TRAILS.samples - 1) * 2;
+  const hx = positions[0], hz = positions[2];
+  let farthest = 0;
+  for (let i = 0; i < vertsPerStrip; i += 2) {
+    const dx = positions[i * 3] - hx, dz = positions[i * 3 + 2] - hz;
+    farthest = Math.max(farthest, Math.abs(dx * Math.cos(heading) - dz * Math.sin(heading)));
+  }
+  assert.ok(farthest > 0.4, `bend ${farthest.toFixed(2)} m (tail vertex ${tail})`);
+  // Off the throttle and nitro, the ribbons fade out smoothly (not in one frame).
+  trails.update(1 / 60, { lamps, camera, speedKmh: 150, throttle: 0, pulling: true, accel: 0, nitro: 0 });
+  assert.ok(trails.strength > 0.5 && trails.object.visible, 'no pop');
+  drive(150, 0, 0, 2.5);
+  assert.ok(trails.strength < 0.02 && trails.nitro < 0.05, `faded ${trails.strength} ${trails.nitro}`);
+  trails.dispose();
+});
+
 test('gear shift kick: a short pitch kick on upshifts (bigger on a perfect shift), the other way on downshifts', () => {
   const peak = (up: boolean, perfect: boolean) => {
     const rig = createChaseRig();
@@ -151,4 +206,41 @@ test('tunnel reverb impulse: early slaps, then a tail that decays', () => {
   assert.ok(rms(0, tenth) > rms(data.length - tenth, data.length) * 20, 'the tail dies away');
   assert.ok(Math.abs(data[Math.round(TUNNEL_REVERB.early[0] * 22050)]) > 0.3, 'a first slap off the wall');
   assert.notDeepEqual(channels[0].slice(0, 2000), channels[1].slice(0, 2000), 'stereo');
+});
+
+test('R190: tail light trails stay on through a drift, dimmer, and are soft lines (gaussian across, long-exposure length)', () => {
+  const trails = createLightTrails();
+  const camera = new THREE.PerspectiveCamera();
+  const lamps: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(-0.6, 0.8, 0), new THREE.Vector3(0.6, 0.8, 0)];
+  let heading = 0;
+  const drive = (speedKmh: number, accel: number, drifting: boolean, seconds: number, turn = 0) => {
+    for (let t = 0; t < seconds; t += 1 / 60) {
+      heading += turn / 60;
+      const step = speedKmh / 3.6 / 60;
+      for (const lamp of lamps) { lamp.x += Math.sin(heading) * step; lamp.z += Math.cos(heading) * step; }
+      camera.position.set(lamps[0].x - Math.sin(heading) * 6, 2, lamps[0].z - Math.cos(heading) * 6);
+      trails.update(1 / 60, { lamps, camera, speedKmh, throttle: 1, pulling: true, accel, drifting });
+    }
+  };
+  // Pulling hard, then a drift scrubs speed (negative acceleration): the streaks stay, at the drift share.
+  drive(160, 5, false, 1.5);
+  const pulling = trails.strength;
+  assert.ok(pulling > 0.6, `pulling ${pulling}`);
+  drive(150, -4, true, 2, 0.9);
+  assert.ok(trails.object.visible, 'still on in the drift');
+  assert.ok(Math.abs(trails.strength - LIGHT_TRAILS.driftShare) < 0.05, `drift strength ${trails.strength}`);
+  assert.ok(trails.strength < pulling, 'dimmer than when pulling');
+  assert.equal(trailGoal({ speedKmh: 150, throttle: 1, pulling: true, accel: -4, drifting: false }), 0, 'without the drift it would go out');
+  assert.equal(trailGoal({ speedKmh: 40, throttle: 1, pulling: true, accel: -4, drifting: true }), 0, 'not at a crawl');
+  // Long exposure: at low speed the plain ribbon is short.
+  drive(70, 5, false, 2);
+  assert.ok(trails.length <= 70 / 3.6 * LIGHT_TRAILS.exposure + 1e-6, `length ${trails.length}`);
+  // Soft line: a shader with a gaussian across the strip (+1 / -1 on the two edges), no flat band.
+  const material = trails.object.material as THREE.ShaderMaterial;
+  assert.equal(material.type, 'ShaderMaterial');
+  assert.match(material.fragmentShader, /exp\(/);
+  const across = trails.object.geometry.attributes.across.array as Float32Array;
+  assert.equal(across[0], 1);
+  assert.equal(across[1], -1);
+  trails.dispose();
 });

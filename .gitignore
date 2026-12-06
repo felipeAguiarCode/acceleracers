@@ -12,3 +12,6 @@ dist/styles/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# development/ tools: generated previews and scratch output (development/README.md)
+development/output/

@@ -8,3 +8,11 @@ Fetched: 2026-12-02 via the public "Continue without donating" download on the a
 Original license file from the archive: License-original.txt
 
 Files kept: building-type-p, building-type-l. Top-level .glb files reference Textures/colormap.png EXTERNALLY; embedded/ holds self-contained copies; embedded/*-darkroof.glb have Kenney's Textures/variation-c.png palette (dark grey roofs) baked in.
+
+
+R281 (2026-12-04), converted by gltf-tools/r281-opt.mjs (colormap cells repainted, geometry and UVs unchanged):
+- coast_villa_a.glb <- building-type-l: terracotta roof, ochre upper storey, cream walls, warm grey trims.
+- coast_villa_b.glb <- building-type-p: terracotta roof, salmon upper storey, cream walls, warm grey trims.
+- building_house.glb (Kenney building-type-a, already in the game) repainted in place: terracotta roof, pale
+  yellow walls.
+At night the window cell of the colormap glows on most houses (also on touge_house_a/b, the darkroof l/p).

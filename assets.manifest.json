@@ -1157,6 +1157,161 @@
     "extractedWith": "[\"Audio/*.ogg\",\"License.txt\",\"**/License.txt\"]"
   },
   {
+    "id": "kenney-voiceover-pack",
+    "kind": "audio",
+    "url": "https://kenney.nl/assets/voiceover-pack",
+    "page": "https://kenney.nl/assets/voiceover-pack",
+    "author": "Kenney (www.kenney.nl)",
+    "title": "Voiceover Pack",
+    "license": "CC0-1.0",
+    "resolver": "kenney",
+    "output": null,
+    "role": "archive",
+    "notes": "Announcer voice for the start's GO! (R227). kenney.nl serves a signed, expiring zip link; fetch-assets resolves it from the page (resolver: kenney).",
+    "archive": "zip",
+    "extract": [
+      "**/*.ogg",
+      "License.txt",
+      "**/License.txt"
+    ],
+    "licenseCheck": {
+      "checked": "2026-12-03",
+      "ok": true,
+      "found": [
+        "CC0-1.0"
+      ],
+      "evidence": "Kenney page links CC0 1.0"
+    },
+    "sha256": "a5194df2f05f7ec439a8d4c1a7c20ba12ffe700d363a0733ae6fa826846af458",
+    "bytes": 1851632,
+    "files": [
+      "License.txt",
+      "Preview (Female).ogg",
+      "Preview (Male).ogg",
+      "Preview.ogg",
+      "Female/1.ogg",
+      "Female/10.ogg",
+      "Female/2.ogg",
+      "Female/3.ogg",
+      "Female/4.ogg",
+      "Female/5.ogg",
+      "Female/6.ogg",
+      "Female/7.ogg",
+      "Female/8.ogg",
+      "Female/9.ogg",
+      "Female/congratulations.ogg",
+      "Female/correct.ogg",
+      "Female/final_round.ogg",
+      "Female/game_over.ogg",
+      "Female/go.ogg",
+      "Female/hurry_up.ogg",
+      "Female/its_a_tie.ogg",
+      "Female/level.ogg",
+      "Female/level_up.ogg",
+      "Female/mission_completed.ogg",
+      "Female/mission_failed.ogg",
+      "Female/new_highscore.ogg",
+      "Female/objective_achieved.ogg",
+      "Female/power_up.ogg",
+      "Female/ready.ogg",
+      "Female/round.ogg",
+      "Female/set.ogg",
+      "Female/time_over.ogg",
+      "Female/war_call_for_backup.ogg",
+      "Female/war_cover_me.ogg",
+      "Female/war_fire_in_the_hole.ogg",
+      "Female/war_get_down.ogg",
+      "Female/war_go_go_go.ogg",
+      "Female/war_hold.ogg",
+      "Female/war_look_out.ogg",
+      "Female/war_medic.ogg",
+      "Female/war_reloading.ogg",
+      "Female/war_rpg.ogg",
+      "Female/war_sniper.ogg",
+      "Female/war_supressing_fire.ogg",
+      "Female/war_target_destroyed.ogg",
+      "Female/war_target_engaged.ogg",
+      "Female/war_watch_my_back.ogg",
+      "Female/wrong.ogg",
+      "Female/you_lose.ogg",
+      "Female/you_win.ogg",
+      "Male/1.ogg",
+      "Male/10.ogg",
+      "Male/2.ogg",
+      "Male/3.ogg",
+      "Male/4.ogg",
+      "Male/5.ogg",
+      "Male/6.ogg",
+      "Male/7.ogg",
+      "Male/8.ogg",
+      "Male/9.ogg",
+      "Male/congratulations.ogg",
+      "Male/correct.ogg",
+      "Male/final_round.ogg",
+      "Male/game_over.ogg",
+      "Male/go.ogg",
+      "Male/hold.ogg",
+      "Male/hurry_up.ogg",
+      "Male/its_a_tie.ogg",
+      "Male/level.ogg",
+      "Male/level_up.ogg",
+      "Male/mission_completed.ogg",
+      "Male/mission_failed.ogg",
+      "Male/new_highscore.ogg",
+      "Male/objective_achieved.ogg",
+      "Male/power_up.ogg",
+      "Male/ready.ogg",
+      "Male/round.ogg",
+      "Male/set.ogg",
+      "Male/time_over.ogg",
+      "Male/war_call_for_backup.ogg",
+      "Male/war_cover_me.ogg",
+      "Male/war_fire_in_the_hole.ogg",
+      "Male/war_get_down.ogg",
+      "Male/war_go_go_go.ogg",
+      "Male/war_look_out.ogg",
+      "Male/war_medic.ogg",
+      "Male/war_reloading.ogg",
+      "Male/war_rpg.ogg",
+      "Male/war_sniper.ogg",
+      "Male/war_suppressing_fire.ogg",
+      "Male/war_target_destroyed.ogg",
+      "Male/war_target_engaged.ogg",
+      "Male/war_watch_my_back.ogg",
+      "Male/wrong.ogg",
+      "Male/you_lose.ogg",
+      "Male/you_win.ogg"
+    ],
+    "extractedWith": "[\"**/*.ogg\",\"License.txt\",\"**/License.txt\"]"
+  },
+  {
+    "id": "voice-go",
+    "kind": "audio",
+    "url": "https://kenney.nl/assets/voiceover-pack",
+    "page": "https://kenney.nl/assets/voiceover-pack",
+    "author": "Kenney (www.kenney.nl)",
+    "title": "Voiceover Pack: Male/go.ogg",
+    "license": "CC0-1.0",
+    "output": "dist/assets/audio/sfx/voice-go.mp3",
+    "role": "voice-go",
+    "notes": "The announcer's GO! at the green of the start lights (R227), layered with the cabinet's synth stab and a short slap echo in Web Audio.",
+    "process": {
+      "type": "oneshot",
+      "lufs": -15,
+      "peak": -2,
+      "tp": -1.5,
+      "startThreshold": -55,
+      "endThreshold": -55,
+      "fadeOut": 0.04,
+      "fadeIn": 0.002
+    },
+    "from": {
+      "archive": "kenney-voiceover-pack",
+      "member": "Male/go.ogg"
+    },
+    "sha256": "35c7b85d74935a2718e067ba26cdddbb114ccea23fa7253ad2586a9065f1bec1"
+  },
+  {
     "id": "font-saira-italic",
     "kind": "font",
     "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/saira/Saira-Italic%5Bwdth%2Cwght%5D.ttf",
@@ -1269,6 +1424,62 @@
       ],
       "evidence": "google/fonts METADATA.pb license: \"OFL\""
     }
+  },
+  {
+    "id": "font-mplus1p-extrabold",
+    "kind": "font",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/mplus1p/MPLUS1p-ExtraBold.ttf",
+    "page": "https://github.com/google/fonts/tree/main/ofl/mplus1p",
+    "author": "The M+ Project Authors",
+    "title": "M PLUS 1p ExtraBold",
+    "license": "OFL-1.1",
+    "sha256": "d17f745712668b0dcd95e42b3634a90a76195228d4abf88a0be8e98ddbc441b2",
+    "output": "dist/assets/fonts/MPLUS1p-ExtraBold-subset.woff2",
+    "role": "font",
+    "notes": "Heavy Japanese gothic of the menus (R309); subset to Basic Latin + UI Japanese characters, WOFF2.",
+    "process": {
+      "type": "font-subset",
+      "subset": "latin+ui-ja"
+    },
+    "css": {
+      "family": "M PLUS 1p",
+      "style": "normal",
+      "weight": "800"
+    },
+    "licenseCheck": {
+      "checked": "2026-12-05",
+      "ok": true,
+      "found": [
+        "OFL-1.1"
+      ],
+      "evidence": "google/fonts METADATA.pb license: \"OFL\""
+    },
+    "bytes": 1773944
+  },
+  {
+    "id": "font-mplus1p-ofl",
+    "kind": "font",
+    "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/mplus1p/OFL.txt",
+    "page": "https://github.com/google/fonts/tree/main/ofl/mplus1p",
+    "author": "The M+ Project Authors",
+    "title": "M PLUS 1p OFL.txt",
+    "license": "OFL-1.1",
+    "sha256": "da15da6b1496d4de18f97e2ad1b722ef8a1c121149c2c93b2cf7eac6ac27b35c",
+    "output": "dist/assets/licenses/MPLUS1p-OFL.txt",
+    "role": "license-text",
+    "notes": "License text shipped with the font.",
+    "process": {
+      "type": "copy"
+    },
+    "licenseCheck": {
+      "checked": "2026-12-05",
+      "ok": true,
+      "found": [
+        "OFL-1.1"
+      ],
+      "evidence": "google/fonts METADATA.pb license: \"OFL\""
+    },
+    "bytes": 4389
   },
   {
     "id": "dseg-release",
@@ -1472,6 +1683,40 @@
       "archive": "kenney-interface-sounds",
       "member": "Audio/error_006.ogg"
     }
+  },
+  {
+    "id": "ui-coin-drop",
+    "kind": "audio",
+    "url": "https://cdn.freesound.org/previews/696/696745_13579627-hq.mp3",
+    "page": "https://freesound.org/people/Krokulator/sounds/696745/",
+    "author": "Krokulator",
+    "title": "vending_machine_coin_insert.wav",
+    "license": "CC0-1.0",
+    "sha256": "3fd636fe3763b95a09bc8f6be470361ddf0a49e7772464d1a5292fa7c7674e8a",
+    "output": "dist/assets/audio/ui/coin-drop.mp3",
+    "role": "ui-coin",
+    "notes": "Freesound #696745 HQ preview (MP3): a coin pushed into a machine slot, rattling down and landing. The title screen coin drop (R177).",
+    "process": {
+      "type": "oneshot",
+      "start": 0.06,
+      "end": 1.62,
+      "startThreshold": -45,
+      "endThreshold": -48,
+      "lufs": -17,
+      "peak": -2,
+      "tp": -1.5,
+      "fadeIn": 0.002,
+      "fadeOut": 0.06
+    },
+    "licenseCheck": {
+      "checked": "2026-12-03",
+      "ok": true,
+      "found": [
+        "CC0-1.0"
+      ],
+      "evidence": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)"
+    },
+    "bytes": 47136
   },
   {
     "id": "jingle-course-intro",

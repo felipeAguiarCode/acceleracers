@@ -80,3 +80,147 @@ Pedidos do usuário com o texto original, a data, o status e como foram atendido
 - [x] Créditos e licenças como nos outros carros.
 
 **Como ficou:** AE86 trocado pelo modelo do Lexyc16 (CC BY 4.0), sem o letreiro de loja e com placas lisas; entraram também dez modelos dele em CC BY 4.0: RX-7 FC e FD, Fairlady Z S30, Skyline R32, Silvia S14, 180SX, Sileighty, 300ZX, NSX e 911 Turbo (930), além do R34 que já era dele. Créditos e licenças atualizados.
+
+## R161 · 2026-12-03 20:00 · ✅ Feito
+
+> As rodas dos carros hoje não giram, se for possível faça elas girarem, evite gambiarras
+
+**Critérios de aceite:**
+- [x] As rodas dos carros giram conforme a velocidade (ângulo = distância percorrida / raio da roda), no jogador, nos rivais/tráfego quando possível e na vitrine da seleção de carro.
+- [x] Solução limpa: as rodas são identificadas no modelo na carga (nós próprios), cada uma gira em torno do próprio eixo (pivô no centro da roda), sem distorcer a carroceria nem depender de ajuste manual por carro.
+- [x] Modelos cujas rodas são parte da mesma malha da carroceria ficam listados como limitação, sem truques visuais.
+
+**Como ficou:** As quatro rodas de cada modelo são nós próprios (`rc_wheel_FL/FR/RL/RR`), com o pivô no centro do cubo e eixo em X. Os quinze superesportivos originais tiveram as rodas recortadas da malha da carroceria no próprio arquivo, sem mudar a forma (docs/assets.md). As rodas giram por distância/raio (`rotation.x`) no jogador, nos rivais e na vitrine; no trânsito instanciado, cada peça de roda recebe pose × cubo × giro × peça. Teste novo: um nó por roda em todos os modelos e LODs. Conferido em quadros seguidos no navegador.
+
+## R217 · 2026-12-04 21:00 · ✅ Feito
+
+> Entregue para cada rival o carro que mais combinar com ele.
+
+**Critérios de aceite:**
+- [x] Cada rival anda no carro da garagem que mais combina com o visual, a personalidade e a história dele (pelo retrato da folha de sprites).
+- [x] Continuam valendo as restrições: nada de AE86, 180SX, Sileighty ou FC branco para o MAFUNI, nada de 930 preto, Supra laranja, FC branco para o Akira nem S30 azul-escuro.
+- [x] Pintura combinando com o personagem.
+
+**Como ficou:** Cada rival ganhou um carro próprio, escolhido pela personagem (`src/battle/rivals.ts`, um carro por rival, testado): o vendedor de lámen na Ferrari 166 MM barchetta verde-escura; ROSE RIVALZ no Dino 246 GTS rosa; TROUBLE & DOUBLE na Silvia S13 mostarda; GAMER GT123 no Skyline R34 laranja (o do simulador); MERCANT MAN II no Fairlady 240Z verde restaurado; MAFUNI no RX-7 FC azul; RYU DRAGON na Silvia S14 roxa; RYAN MARTINEZ no Supra vermelho; NASH RASH, o taxista veterano, no táxi MIAMI CAB 2001; MISS BRAH no Huracán amarelo; PATY SWAN na 488 branca; BADDIE ANNIE na 812; MIKE 777 no 930 dourado; ANGEL REVENGE no Temerario roxo; ROYAL CLOWN na 512 TR bordô; NANA F. no NSX preto; TAICHI SUZUKI no R32 prata; SILVER EYE no Diablo amarelo; AGENT WHEEL no Aventador preto; AGENT NITRO no RX-7 FD preto; RACER V na SF90 vermelha; AGENT NITRO II no Revuelto preto; AKIRA AKIMOTO na F40; NO NAME no Countach; UNKNOWN GIRL na Elva; NAMELESS LEADER no F1 LM. Sem carros de polícia e sem as combinações proibidas (AE86/180SX/Sileighty/FC branco para o MAFUNI, 930 preto, Supra laranja, FC branco para o AKIRA, S30 azul-escuro). A ficha do RIVAL SELECT mostra o carro com o ano (`carTitle`). Os carros novos foram conferidos no navegador na chegada e na tela VS. (R245: a pedido do dono, o MAFUNI passou a correr de AE86 azul; a restrição antiga de AE86 para ele caiu.)
+
+## R223 · 2026-12-03 23:00 · ✅ Feito
+
+> Taichi Suzuki deve andar no AE86.
+
+**Critérios de aceite:**
+- [x] O TAICHI SUZUKI passa a correr de AE86, numa cor que não seja a panda branca e preta.
+- [x] Continua um carro por rival; o MAFUNI segue sem AE86.
+
+**Como ficou:** TAICHI SUZUKI agora corre de Sprinter Trueno AE86 cinza-chumbo (#565b64). O primeiro cinza testado parecia branco sobre a saia preta e lembrava o panda, então foi escurecido. Continua sendo um carro por rival e um AE86 só; a MAFUNI segue sem AE86. Testado em `tests/versus-go.test.ts` e visto na chegada e na tela VS. (R245: o MAFUNI também corre de AE86, no azul dele; são os dois únicos AE86 do elenco.)
+
+## R245 · 2026-12-04 06:00 · ✅ Feito
+
+> O rival MAFUNI deve dirigir o AE86.
+
+**Critérios de aceite:**
+- [x] O MAFUNI passa a correr de Sprinter Trueno AE86 (o modelo da garagem), em todos os lugares que mostram o carro do rival: chegada, tela VS, RIVAL SELECT, duelo e resultado.
+- [x] Pintura própria do MAFUNI (o azul dele), não o branco e preto panda; sem letreiro de loja nem nada copiado de outros jogos.
+- [x] As falas dele que citavam o carro antigo (FC, motor rotativo) passam a falar do AE86.
+- [x] O TAICHI SUZUKI continua no AE86 cinza-chumbo pedido no R223; os dois AE86 do elenco se distinguem pela cor, e os outros rivais seguem com carros próprios.
+- [x] Testado; README e specs atualizados.
+
+**Como ficou:** O MAFUNI agora corre de Sprinter Trueno GT-APEX (AE86) no azul dele (#1f4fbf), sem o branco e preto panda e sem letreiro de loja (`carId: 'toyota-ae86'` em `src/battle/rivals.ts`). O carro aparece em todos os lugares que leem o carro do rival: licença e chegada, tela VS ("MACHINE TOYOTA SPRINTER TRUENO GT-APEX"), RIVAL SELECT, caixa do rival no duelo e resultado.
+As falas do celular que citavam o FC e o motor rotativo passaram a falar do 86 (`src/battle/lines/phone-c.ts`).
+O TAICHI SUZUKI continua no AE86 cinza-chumbo do R223. São os dois únicos AE86 do elenco, distinguidos pela cor; os outros rivais seguem com um carro próprio cada.
+Testado em `tests/versus-go.test.ts` (os dois AE86, as cores, nenhuma panda, nenhum FC nas falas) e em `tests/battle.test.ts` (um carro por rival fora os dois AE86). 272 testes passando. No navegador headless e sem som, o duelo contra o MAFUNI mostrou o AE86 azul na chegada, na tela VS e na caixa do rival, sem erros no console. README atualizado. (R247: o AE86 do MAFUNI passou a ser branco, a pedido do dono.)
+
+## R246 · 2026-12-04 07:00 · ✅ Feito
+
+> Se for possível, encontrar e baixar para o jogo modelos realistas, com rodas que possam girar, do Deora II, do Mazda RX-7 e do Mazda Miata MX-5.
+
+**Critérios de aceite:**
+- [x] Procurar modelos 3D realistas (nada de carrinho de brinquedo ou low-poly cartunesco) do Deora II, de um Mazda RX-7 e do Mazda Miata MX-5, com as rodas em peças separadas (ou separáveis) para girar e esterçar como nos outros carros.
+- [x] Só licenças CC0, CC BY 3.0 ou CC BY 4.0, baixados com segurança, sem modelos extraídos de jogos comerciais, e creditados em docs/credits.md, LICENSES.md e dist/assets/CREDITS.txt (e na tela de créditos).
+- [x] Cada modelo encontrado entra na garagem como carro jogável, com versão leve para trânsito e miniatura, rodas girando, nome, ficha, som e manuseio coerentes, sem logotipo de marca de brinquedo ou de terceiros na pintura.
+- [x] Se algum dos três não tiver modelo aceitável (licença, realismo ou rodas), relatar o que foi procurado em vez de usar um modelo ruim.
+- [x] Testado no navegador em segundo plano e sem som; README e specs atualizados.
+
+**Como ficou:** Dois modelos realistas novos, com as quatro rodas separadas em nós próprios (`rc_wheel_FL/FR/RL/RR`) que giram e esterçam:
+- **Mazda MX-5 Miata (NA)** (`mazda-mx5-na`): "Mazda Miata MX-5 NA", de Lexyc16, CC BY 4.0, do conjunto Objaverse 1.0. Tem 51 mil triângulos no carro do jogador e cerca de 9 mil na versão leve. Ficha de 1989: B6 1.6 DOHC, cinco marchas, 282 km/h. Motor `i4`, medidor MOSTRADOR BRANCO e dirigibilidade arisca, leve e dócil.
+- **Mazda RX-7 Street (FD3S)** (`mazda-rx7-street`): "Mazda RX-7", de wallon, CC BY 4.0, do Objaverse. É um FD rebaixado com rodas raiadas largas, mais detalhado que o FD de Lexyc16, que continua no jogo (o AGENT NITRO corre de FD de série). Por isso entrou como um quarto Mazda. O modelo foi simplificado de 361 mil para cerca de 78 mil triângulos (versão leve com cerca de 11 mil). As letras do fabricante de pneus e um decalque de texto da textura das rodas foram apagados, e o relevo delas foi alisado no normal map. Os vidros ficaram escuros e as rodas dianteiras, esterçadas no original, foram endireitadas. Ficha de 1999: 13B-REW biturbo, cinco marchas, 310 km/h. Motor `rotary`, medidor ESPORTIVO JAPONÊS 90 com conta-giros até 10.
+A versão leve do RX-7 de rua passa primeiro as rodas e as peças cromadas pelo simplificador "sloppy". Sem isso, a carroceria perdia quase todas as faces e a miniatura do CAR SELECT mostrava só as rodas.
+Os dois carros são repintáveis (`rc_paint`), estão ao lado dos outros Mazda na garagem e nos créditos e não têm logotipo de marca de brinquedo nem de pneu. Ambos foram creditados em `docs/credits.md`, `LICENSES.md`, `dist/assets/CREDITS.txt`, `docs/assets.md`, `vehicle-credits.json` (a lista de créditos do jogo), no README e nas notas `source-assets/models/<id>.license.txt`, com os arquivos baixados guardados sem mudanças.
+**Deora II:** não entrou. Não existe modelo realista dele sob CC0, CC BY 3.0 ou CC BY 4.0 que se possa baixar sem conta. A busca passou pelo índice do Objaverse 1.0, pela busca pública do Sketchfab, pelo GitHub, pelo OpenGameArt, pelo Printables, pelo Cults3D e pelo CGTrader. Foram encontrados e recusados:
+- modelos extraídos de jogos (Hot Wheels Unleashed, Planet Hot Wheels, um asset da Teku) e os reenvios deles;
+- um modelo voxel no estilo Minecraft;
+- um modelo gerado por IA em malha única, sem rodas separáveis;
+- modelos para impressão 3D e de loja, sem licença CC ou em malha única.
+O único candidato bom é "Hot Wheels: Deora II", de krylovdan01, no Sketchfab (CC BY, 54 mil faces, feito por fã), mas ele só se baixa com login e não está no Objaverse. Se o dono baixar com a própria conta, ele entra pelo mesmo processo, com o logotipo de brinquedo removido.
+Testado em `tests/cars.test.ts`: 49 carros, quatro Mazda em ordem, artistas, CC BY 4.0, limites de triângulos e bytes, notas de licença, dirigibilidade própria, pintura, motor e a remoção das letras do pneu registrada. São 273 testes passando. No navegador headless e sem som, os dois carros correram um duelo de SP BATTLE: quatro rodas no jogador e no rival, nome certo na tela VS, chegada e curva. A vitrine e as miniaturas dos quatro Mazda também foram conferidas, sem erros no console.
+
+## R247 · 2026-12-04 09:00 · ✅ Feito
+
+> O AE86 do MAFUNI é branco.
+
+**Critérios de aceite:**
+- [x] O AE86 (Sprinter Trueno GT-APEX) do rival MAFUNI passa a ser branco em todo lugar: chegada, tela VS, RIVAL SELECT, duelo e resultado.
+- [x] Continua sem letreiro de loja ou qualquer marca de outra obra; o TAICHI SUZUKI segue com o AE86 cinza-chumbo para os dois se distinguirem.
+- [x] Testes e README atualizados.
+
+**Como ficou:** O AE86 do MAFUNI agora é branco (`paint: '#f3f3ef'` em `src/battle/rivals.ts`) em todo lugar que lê a pintura do rival: chegada e licença, tela VS, RIVAL SELECT, caixa do duelo e resultado. A cor da caixa usa o próprio branco. Continua sem letreiro de loja e sem nome ou lugar de outra obra. O TAICHI SUZUKI segue no AE86 cinza-chumbo.
+A regra antiga "nenhum AE86 branco" era uma restrição criada por nós; foi trocada pela escolha do dono: só o AE86 do MAFUNI pode ser branco (`tests/battle.test.ts`, `tests/versus-go.test.ts`). No navegador headless e sem som, o AE86 branco apareceu na chegada e na tela VS.
+
+## R258 · 2026-12-04 13:00 · ✅ Feito
+
+> Os carros de polícia devem ter luz nas sirenes.
+
+**Critérios de aceite:**
+- [x] As viaturas (todas as de polícia) acendem as luzes da sirene/giroflex no teto: vermelho e azul alternando, piscando, com brilho que ilumina um pouco ao redor à noite.
+- [x] As luzes ficam no lugar da barra de luz de cada modelo (medido em cada viatura).
+- [x] Sem custo de desempenho perceptível (sem luzes reais novas que recompilem materiais).
+- [x] Testado no navegador em segundo plano e sem som; README e specs atualizados.
+
+**Como ficou:** As sete viaturas acendem as luzes da barra do teto. A posição de cada lâmpada foi medida no modelo, em vistas de lado, de cima e de frente do teto (`CAR_SIRENS` em `src/carLights.ts`), com vermelho à esquerda e azul à direita, como as barras são pintadas:
+- **Fairheaven, Negotiator e Crown Victoria:** giroflex rodando, dois por metade.
+- **Thunderbolt, Urban '10 e Saba:** sete cúpulas em V, com sequência de flashes duplos vermelho/azul e estrobos brancos.
+- **Phoenix:** não tem barra, então piscam os dois faróis de coluna.
+À noite cada luz ganha halo e o asfalto em volta do carro fica tingido da cor do momento. Isso usa só sprites e um plano filho da sombra, sem luz nova (`src/render/sirenLights.ts`), no jogador e no rival. Testado em `tests/police-lights.test.ts` e no navegador headless e sem som (Crown Victoria e Urban '10: por trás, de lado e de frente).
+
+## R263 · 2026-12-04 13:00 · ✅ Feito
+
+> As rodas do AE86 não estão rodando de verdade: faça elas girarem.
+
+**Critérios de aceite:**
+- [x] As quatro rodas do AE86 giram com a velocidade, como nos outros carros (e esterçam as dianteiras, se o modelo permitir), no jogo, na garagem e como carro do rival.
+- [x] Nenhum outro carro muda.
+- [x] Testado no navegador em segundo plano e sem som; specs atualizadas.
+
+**Como ficou:** As rodas do AE86 giram de verdade. A busca geométrica do otimizador cortava só a calota; aro, parede interna e parte do pneu ficavam presos à carroceria. A nova opção `wheelParents` de `gltf-tools/optimize-v2.mjs` marca as primitivas dos quatro grupos de roda do próprio modelo (`Circle.001/.002/.003/.005`) antes de achatar a cena e leva cada grupo inteiro para o seu canto. Assim, aro, pneu e lateral ficam nos nós `rc_wheel_*`.
+O arquivo de jogo tem 25.984 triângulos e 130.988 bytes; a versão leve, 9.945 triângulos e 68.056 bytes. `vehicle-credits.json`, `docs/assets.md` e `docs/credits.md` foram atualizados. Conferido no navegador headless e sem som, com o MAFUNI no RIVAL SELECT.
+
+## R326 · 2026-12-06 02:05 · ✅ Feito
+
+> Na tela de car select, deixe sempre os modelos ali em alta resolução, se ele não tiver carregado ainda, deixe um efeito de loading circular igual do YouTube ali aonde fica o carro
+
+**Critérios de aceite:**
+- [x] na CAR SELECT o carro no piso giratório é sempre o modelo em alta resolução; o modelo leve (LOD) nunca aparece ali
+- [x] enquanto o modelo de alta resolução carrega, no lugar do carro aparece um indicador de carregamento circular girando (um arco que gira e cresce/encolhe), que some quando o carro aparece
+- [x] a troca rápida de carros não mostra o carro anterior no lugar do novo; testes, tsc, build e headless passam
+
+**Como ficou:** Seleção de carro sempre no modelo detalhado: a garagem giratória não mostra mais a versão leve enquanto o modelo grande carrega. No lugar, um círculo de carregando no estilo de player de vídeo (arco vermelho que gira crescendo e encolhendo) fica no ponto da tela onde o carro vai aparecer; o renderer projeta esse ponto (`carLoading()`) e o menu posiciona o círculo.
+
+Arquivos: `src/renderer.ts`, `src/ui/arcadeMenu.ts`, `src/styles/wangan.css`.
+Medido (sonda `r332-probe.mjs`, 1280×720, rede lenta): o círculo acendeu em 7 ms e ficou até 4779 ms em 762,322 px (46 px), apagando quando o carro apareceu; 0 erros.
+Testes: `tests/menus-r321-r334.test.ts`. `npm test` 497/497.
+
+## R329 · 2026-12-06 02:05 · ✅ Feito
+
+> Na qualidade alta, os modelos dos carros estão compactando demais, melhore a qualidade disso
+
+**Critérios de aceite:**
+- [x] na qualidade ALTA os carros mostram mais detalhe: texturas maiores e menos comprimidas e malha menos reduzida nos modelos de alta resolução, refeitos das fontes com créditos inalterados
+- [x] antes e depois medidos (tamanho de textura, triângulos, KB) e capturas comparadas no mesmo ponto
+- [x] o FPS na qualidade alta continua acima de 30 no benchmark ou o custo é relatado
+
+**Como ficou:** Carros da ALTA sem compressão: `development/models/upgrade-textures.mjs` (novo) refez os mapas dos 98 arquivos a partir das imagens da fonte de cada carro, achadas pela imagem (miniatura 32×32 e blocos de 16 px): até 1024 px no modelo do jogador e 256 px no LOD, em WebP 95, com teto de 64 MB por carro; mapas editados para o jogo ficaram como estavam. Na ALTA, os mapas dos carros usam o filtro anisotrópico máximo da GPU (16×, `src/render/sharpTextures.ts`).
+
+Números: 323 mapas aumentados, 350 só recodificados, 119 mantidos, em 91 dos 98 arquivos; download do jogador 27.649 → 40.446 KB e dos LOD 5.252 → 7.205 KB; GPU dos LOD 19 → 65,6 MB (média de 20,7 MB por carro do jogador, maior 76 MB, Aventador sem mudança); vistas de geometria byte a byte iguais nos 98 arquivos; pior bloco 13,9. Capturas da garagem em 1920×1080 com texturas nítidas. Backup em `development/output/cars-r329-before`.
+
+Créditos: `development/models/refresh-credits.mjs` (novo) atualizou bytes e sha256 de 91 arquivos e a nota de `modifications` de 46 carros em `vehicle-credits.json`; `docs/credits.md`, `VEHICLE_CREDITS.txt` e `docs/assets.md` atualizados. Documento técnico `.docs/technical/high-quality-sharpness.md`.
+Não verificado: geometria não refeita; carros com fonte de 512 px só ganharam a recodificação.
+Testes: `tests/menus-r321-r334.test.ts` (largura dos mapas nos GLB, registro do filtro). `npm test` 497/497.

@@ -1,5 +1,5 @@
 /**
- * Audio asset index (dist/assets/audio/audio-index.json, produced by scripts/prepare-assets.mjs).
+ * Audio asset index (dist/assets/audio/audio-index.json, produced by development/assets/prepare-assets.mjs).
  * Files are already loudness-normalized (gainDb records the correction that was applied, ~-18 LUFS).
  * Buffers decode lazily and are cached; a missing file resolves to null and the caller falls back to synthesis.
  */
@@ -37,12 +37,19 @@ export interface AudioLibrary {
   peek(id: string): AudioBuffer | null;
   load(id: string): Promise<AudioBuffer | null>;
   preload(ids: string[]): Promise<void>;
-  /** Forget decoded buffers (their memory is freed once nothing plays them); pinned ids are kept. */
+  /** Forget decoded buffers (their memory is freed once nothing plays them); pinned and claimed ids are kept. */
   release(ids: string[]): void;
   /** Never release these (small clips that must play instantly). */
   pin(ids: string[]): void;
-  /** Decoded buffer count / failed count, for diagnostics. */
-  stats(): { loaded: number; failed: number };
+  /**
+   * The ids a user (an engine voice) plays from, replacing its earlier claim; an empty list drops it. R294: in a duel
+   * the rival's engine released every recording but its own, the player's too, while the player's grain bank still
+   * played from them; the library then forgot buffers that were still in memory (its byte count fell short) and a
+   * later load of one decoded a second copy. A claimed id is never released.
+   */
+  claim(owner: object, ids: string[]): void;
+  /** Decoded buffer count / failed count and the decoded bytes (R294), for diagnostics. */
+  stats(): { loaded: number; failed: number; bytes: number };
 }
 
 export function createAudioLibrary(context: BaseAudioContext, indexUrl = 'assets/audio/audio-index.json'): AudioLibrary {
@@ -50,6 +57,8 @@ export function createAudioLibrary(context: BaseAudioContext, indexUrl = 'assets
   const buffers = new Map<string, AudioBuffer | null>();
   const pending = new Map<string, Promise<AudioBuffer | null>>();
   const pinned = new Set<string>();
+  const claims = new Map<object, Set<string>>();
+  const claimed = (id: string) => { for (const ids of claims.values()) if (ids.has(id)) return true; return false; };
   let baseUrl = 'assets/audio/';
 
   const ready = (typeof fetch === 'function' ? fetch(indexUrl) : Promise.reject(new Error('no fetch')))
@@ -86,13 +95,17 @@ export function createAudioLibrary(context: BaseAudioContext, indexUrl = 'assets
     },
     load,
     preload: ids => Promise.all(ids.map(load)).then(() => undefined),
-    release(ids) { for (const id of ids) if (!pinned.has(id) && buffers.get(id)) buffers.delete(id); },
+    release(ids) { for (const id of ids) if (!pinned.has(id) && !claimed(id) && buffers.get(id)) buffers.delete(id); },
     pin(ids) { for (const id of ids) pinned.add(id); },
+    claim(owner, ids) { if (ids.length) claims.set(owner, new Set(ids)); else claims.delete(owner); },
     stats() {
       let loaded = 0;
       let failed = 0;
-      for (const buffer of buffers.values()) { if (buffer) loaded += 1; else failed += 1; }
-      return { loaded, failed };
+      let bytes = 0;
+      for (const buffer of buffers.values()) {
+        if (buffer) { loaded += 1; bytes += buffer.length * buffer.numberOfChannels * 4; } else failed += 1;
+      }
+      return { loaded, failed, bytes };
     },
   };
 }

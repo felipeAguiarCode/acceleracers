@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "generated": "development/audio-studio/eurobeat/render-music.mjs (development/audio-studio/eurobeat/compose.ts + synth.ts from development/audio-studio/eurobeat/playlist.ts, original compositions synthesized by the project)",
+  "notes": [
+    "Play a song from 0; when it ends, play it again from loopStart (the first riff bar) for a seamless loop; passes = plays before the next song.",
+    "samples/sampleRate is the exact rendered length; the MP3 carries a LAME gapless header.",
+    "chunks (R294): the same song in pieces of `length` s overlapping `overlap` s each side (piece k = samples k·step − pad to (k+1)·step + pad); the radio streams them, crossfading `fade` s around each boundary."
+  ],
+  "tracks": [
+    {
+      "id": "midnight-dragon",
+      "file": "midnight-dragon.mp3",
+      "title": "MIDNIGHT DRAGON",
+      "jp": "ミッドナイト・ドラゴン",
+      "bpm": 151,
+      "sampleRate": 44100,
+      "samples": 8691497,
+      "duration": 197.0861,
+      "loopStart": 6.357616,
+      "passes": 1,
+      "bytes": 4731550,
+      "chunks": {
+        "length": 12,
+        "overlap": 0.5,
+        "fade": 0.1,
+        "step": 529200,
+        "pad": 22050,
+        "count": 17,
+        "pattern": "chunks/midnight-dragon-{n}.mp3",
+        "bytes": 5139741
+      }
+    },
+    {
+      "id": "blazing-corner",
+      "file": "blazing-corner.mp3",
+      "title": "BLAZING CORNER",
+      "jp": "ブレイジング・コーナー",
+      "bpm": 158,
+      "sampleRate": 44100,
+      "samples": 8306431,
+      "duration": 188.354444,
+      "loopStart": 6.075949,
+      "passes": 1,
+      "bytes": 4522152,
+      "chunks": {
+        "length": 12,
+        "overlap": 0.5,
+        "fade": 0.1,
+        "step": 529200,
+        "pad": 22050,
+        "count": 16,
+        "pattern": "chunks/blazing-corner-{n}.mp3",
+        "bytes": 4904597
+      }
+    },
+    {
+      "id": "rolling-voltage",
+      "file": "rolling-voltage.mp3",
+      "title": "ROLLING VOLTAGE",
+      "jp": "ローリング・ボルテージ",
+      "bpm": 164,
+      "sampleRate": 44100,
+      "samples": 8002537,
+      "duration": 181.463424,
+      "loopStart": 5.853659,
+      "passes": 1,
+      "bytes": 4356640,
+      "chunks": {
+        "length": 12,
+        "overlap": 0.5,
+        "fade": 0.1,
+        "step": 529200,
+        "pad": 22050,
+        "count": 16,
+        "pattern": "chunks/rolling-voltage-{n}.mp3",
+        "bytes": 4739712
+      }
+    },
+    {
+      "id": "twilight-city",
+      "file": "twilight-city.mp3",
+      "title": "TWILIGHT CITY",
+      "jp": "トワイライト・シティ",
+      "bpm": 154,
+      "sampleRate": 44100,
+      "samples": 8522182,
+      "duration": 193.246757,
+      "loopStart": 6.233766,
+      "passes": 1,
+      "bytes": 4639390,
+      "chunks": {
+        "length": 12,
+        "overlap": 0.5,
+        "fade": 0.1,
+        "step": 529200,
+        "pad": 22050,
+        "count": 17,
+        "pattern": "chunks/twilight-city-{n}.mp3",
+        "bytes": 5047581
+      }
+    }
+  ]
+}

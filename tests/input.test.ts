@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DEFAULT_BINDINGS, PAD, createInput, digitalSteerLimit, rampDigital, shapeAnalog } from '../src/input.ts';
+import { DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, PAD, assignPadButton, createInput, digitalSteerLimit, mergePadBindings, padButtonLabel, padGears, rampDigital, shapeAnalog } from '../src/input.ts';
 
 const CONTEXT = { speedKmh: 0, drifting: false };
 
@@ -49,7 +49,7 @@ test('both keyboard columns accelerate and brake at the same time (arrows/X/Z an
   assert.ok(DEFAULT_BINDINGS.shiftUp.includes('ShiftRight') && DEFAULT_BINDINGS.shiftDown.includes('ControlRight'));
 });
 
-test('gamepad: OutRun 2 Xbox layout (RT/LT pedals, X up, B down, Y view); shoulders shift too', () => {
+test('gamepad: OutRun 2 Xbox layout (RT/LT pedals, X up, B down, Y view); by default only X and B shift', () => {
   const triggers = createInput({ getGamepads: () => [fakePad({ values: { [PAD.RT]: 0.6, [PAD.LT]: 0.3 } })] });
   const sample = triggers.sample(1 / 60, CONTEXT);
   assert.equal(sample.throttle, 0.6);
@@ -65,9 +65,42 @@ test('gamepad: OutRun 2 Xbox layout (RT/LT pedals, X up, B down, Y view); should
   step([PAD.RB]);
   step([PAD.Y]);
   const edges = buttons.poll();
-  assert.deepEqual(edges.filter(edge => edge.startsWith('shift')), ['shiftUp', 'shiftDown', 'shiftDown', 'shiftUp']);
+  assert.deepEqual(edges.filter(edge => edge.startsWith('shift')), ['shiftUp', 'shiftDown'], 'LB/RB are menu tabs, not gears, by default');
+  assert.ok(edges.includes('prevTab') && edges.includes('nextTab'));
   assert.ok(edges.includes('camera'));
   assert.ok(edges.includes('back'), 'B also goes back in menus');
+  assert.deepEqual(padGears(DEFAULT_PAD_BINDINGS), { shiftUp: [PAD.X], shiftDown: [PAD.B] });
+});
+
+test('gamepad gear buttons can be rebound (PRESS A BUTTON); START cancels; bad saved values fall back to X/B', async () => {
+  let pressed: number[] = [];
+  const controller = createInput({ getGamepads: () => [fakePad({ pressed })] });
+  const press = (button: number) => { pressed = [button]; controller.sample(1 / 60, CONTEXT); pressed = []; controller.sample(1 / 60, CONTEXT); };
+  controller.sample(1 / 60, CONTEXT);
+  const pending = controller.rebindPad('shiftUp');
+  press(PAD.A);   // not bindable (accelerator fallback / confirm): ignored, still waiting
+  press(PAD.RB);
+  assert.equal(await pending, PAD.RB);
+  assert.deepEqual(padGears(controller.padBindings), { shiftUp: [PAD.RB], shiftDown: [PAD.B] });
+  assert.ok(!controller.poll().includes('confirm'), 'the presses while waiting reach no menu');
+  // Taking the other gear's button swaps the two: neither gear is ever left without one.
+  const second = controller.rebindPad('shiftDown');
+  press(PAD.RB);
+  assert.equal(await second, PAD.RB);
+  assert.deepEqual(padGears(controller.padBindings), { shiftUp: [PAD.B], shiftDown: [PAD.RB] });
+  press(PAD.RB);
+  press(PAD.B);
+  assert.deepEqual(controller.poll().filter(edge => edge.startsWith('shift')), ['shiftDown', 'shiftUp']);
+  assert.deepEqual(assignPadButton(DEFAULT_PAD_BINDINGS, 'shiftUp', PAD.B), { ...DEFAULT_PAD_BINDINGS, shiftUp: [PAD.B], shiftDown: [PAD.X] });
+  const cancelled = controller.rebindPad('shiftUp');
+  press(PAD.START);
+  assert.equal(await cancelled, null);
+  // START (pause) and the D-pad (steering) are never a gear; a gear with no button falls back (R336: RT now can be one).
+  assert.deepEqual(mergePadBindings({ shiftUp: [PAD.START], shiftDown: [] }), DEFAULT_PAD_BINDINGS);
+  assert.deepEqual(mergePadBindings({ shiftUp: [PAD.UP] }), DEFAULT_PAD_BINDINGS);
+  assert.deepEqual(mergePadBindings({ shiftUp: [PAD.Y], shiftDown: [PAD.Y] }), DEFAULT_PAD_BINDINGS, 'the gears never share a button');
+  assert.equal(padButtonLabel(PAD.X, 'playstation'), '□');
+  assert.equal(padButtonLabel(PAD.B, 'xbox'), 'B');
 });
 
 test('gamepad: a DualSense without the standard mapping is remapped (□ ✕ ○ △, triggers on axes, D-pad hat)', () => {

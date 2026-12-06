@@ -26,3 +26,148 @@ palm-tree-curved_DsrrAYmucG.glb
   GLB:     https://static.poly.pizza/21d44b5b-efef-4abd-96ad-fc59e4ad373b.glb
   Used for: miami
 
+
+--- Added 2026-12-04 (R244, Tsukimi Touge downhill refinement). Saved under the game's names, bytes unchanged. ---
+
+touge_birch.glb
+  Title:   Birch Tree
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/k6cozoNfLH
+  GLB:     https://static.poly.pizza/f51ba6c2-51e9-43ce-b2a9-ccb0230b55e6.glb
+  Used for: touge (white birch forest, stage 3)
+
+touge_maple.glb
+  Title:   Autumn Tree
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/2lRubrT6Na
+  GLB:     https://static.poly.pizza/653f3101-2c31-4d15-9e54-3d81aeca345a.glb
+  Used for: touge (maples by the shrines and the lake)
+
+touge_dock.glb
+  Title:   Dock Long
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/bN9Oz3niNm
+  GLB:     https://static.poly.pizza/4c55ba08-c218-4526-bfdc-3f6a0a2b7e7f.glb
+  Used for: touge (lake jetty)
+
+touge_boat.glb
+  Title:   Boat
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/5UEl54KsuC
+  GLB:     https://static.poly.pizza/c5fe6584-9f6e-46cf-bcf6-95979c7494e4.glb
+  Used for: touge (rowboats at the jetty)
+
+touge_reeds.glb
+  Title:   Tall Grass
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/JSIYtscPmP
+  GLB:     https://static.poly.pizza/83f8e6d6-fa7e-4cd8-a0ef-8c51d0ff4e88.glb
+  Used for: touge (verge grass, lakeshore reeds)
+
+touge_susuki.glb
+  Title:   Grass Wispy
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/Msr9zx66VU
+  GLB:     https://static.poly.pizza/12298e95-47ef-4af3-bfde-1241dd5ecbb9.glb
+  Used for: touge (susuki pampas at the summit verges)
+
+
+--- Added 2026-12-04 (R268/R269, Hanafubuki Touge cherry-blossom downhill). Converted for the game by
+    gltf-tools/sakura-opt.mjs: leaf cards recoloured to pink blossom (alpha kept, alpha MASK, double-sided, faint
+    emissive), bark normal map dropped, bark tinted and simplified (~7k -> ~2.4k triangles), textures 256/512 px. ---
+
+sakura_tree_a.glb  (from 8oraKn9m0x.glb)
+  Title:   Twisted Tree
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/8oraKn9m0x
+  GLB:     https://static.poly.pizza/24873d46-c90a-4c3e-8981-a98d3bd816c5.glb
+  Used for: sakura (cherry trees)
+
+sakura_tree_b.glb  (from 9aWlx82xUf.glb)
+  Title:   Twisted Tree
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/9aWlx82xUf
+  GLB:     https://static.poly.pizza/c6b8d04d-8ca3-4898-a180-e2ca2b936863.glb
+  Used for: sakura (cherry trees)
+
+sakura_tree_c.glb  (from 7PDBpElkQr.glb)
+  Title:   Twisted Tree
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/7PDBpElkQr
+  GLB:     https://static.poly.pizza/229336e6-4632-4bc7-af2e-ec1f3c8245f7.glb
+  Used for: sakura (cherry trees)
+
+sakura_tree_d.glb  (from GVTsMmuzv7.glb)
+  Title:   Twisted Tree
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/GVTsMmuzv7
+  GLB:     https://static.poly.pizza/0e8292f8-f8ac-4483-987f-93386f07ea58.glb
+  Used for: sakura (cherry trees)
+
+sakura_tree_e.glb  (from qZtx0AHhcy.glb)
+  Title:   Tree
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/qZtx0AHhcy
+  GLB:     https://static.poly.pizza/24cf9df9-435f-408e-971b-640d670ce973.glb
+  Used for: sakura (round cherry tree, R273)
+
+sakura_tree_f.glb  (from aVOxaHRPWe.glb)
+  Title:   Tree
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/aVOxaHRPWe
+  GLB:     https://static.poly.pizza/7bf2aa94-cc44-40d9-a93c-9489eb09e008.glb
+  Used for: sakura (tall cherry tree, R273)
+
+sakura_weeping.glb  (from mBrUbIp9Zd.glb)
+  Title:   Willow
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/mBrUbIp9Zd
+  GLB:     https://static.poly.pizza/fb9965b3-0b81-4bec-9798-9a55d57e6daa.glb
+  Used for: sakura (weeping cherry, R273): its trunk and boughs kept, the crown shrunk into a pink core, with
+             hanging strands and clusters of blossom added (cards and flower texture drawn for the game)
+
+sakura_maple_a.glb  (from iGFtQd0PJO.glb)
+  Title:   Maple Trees (tree 1 of 5)
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/iGFtQd0PJO
+  GLB:     https://static.poly.pizza/cdfcf39f-f8c7-44a6-bb3f-82afe42fc141.glb
+  Used for: sakura (red Japanese maple, R273)
+
+sakura_maple_b.glb  (from iGFtQd0PJO.glb)
+  Title:   Maple Trees (tree 4 of 5)
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/iGFtQd0PJO
+  GLB:     https://static.poly.pizza/cdfcf39f-f8c7-44a6-bb3f-82afe42fc141.glb
+  Used for: sakura (red Japanese maple, R273)
+
+sakura_cedar.glb  (from 79gmlLnweB.glb)
+  Title:   Pine
+  Author:  Quaternius
+  License: CC0 1.0
+  Page:    https://poly.pizza/m/79gmlLnweB
+  GLB:     https://static.poly.pizza/082c2026-56af-4e3f-bea7-9ae5de71101f.glb
+  Used for: sakura (mountain cedar, R273)
+
+
+--- Added 2026-12-04 (R281). Converted by gltf-tools/r281-opt.mjs. ---
+
+coast_bougainvillea.glb  (from the Quaternius "Bush" above, the file shipped as touge_bush.glb)
+  Author:  Quaternius
+  License: CC0 1.0
+  Used for: coast (flowering shrubs on the inland verge)
+  Changes: the leaf material coloured a deep bougainvillea magenta.

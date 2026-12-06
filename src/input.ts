@@ -2,29 +2,37 @@
  * Unified race and menu input in the spirit of OutRun 2 Coast 2 Coast: accelerator, brake, wheel and
  * gearbox, no handbrake. Every keyboard column (arcade arrows + X/Z, WASD) works at the same time.
  * Gamepads (XInput / Xbox and PlayStation 5 DualSense) use OutRun 2's Xbox layout: RT accelerates, LT brakes,
- * X shifts up, B shifts down, Y changes the view, START pauses (✕ ○ □ △ on a DualSense). In menus A/✕
- * confirms and B/○ goes back. Steering is right-positive.
+ * X shifts up, B shifts down, Y changes the view, START pauses (✕ ○ □ △ on a DualSense). The gear buttons are
+ * the player's to change (GEAR_ACTIONS, "PRESS A BUTTON"); by default only X and B shift (R179). Since R336 the
+ * CONTROLS screen maps every keyboard action and every pad action but steering and pause (PAD_ACTIONS), with a
+ * draft: captureKey / capturePad report the key or button and the screen applies it (assignKeySlot / assignPadSlot).
+ * In menus A/✕ confirms and B/○ goes back. Steering is right-positive.
  */
 import type { GameInput } from './game';
 
-export type Action = 'steerLeft' | 'steerRight' | 'throttle' | 'brake' | 'shiftUp' | 'shiftDown' | 'camera' | 'pause' | 'driftTap';
+export type Action = 'steerLeft' | 'steerRight' | 'throttle' | 'brake' | 'shiftUp' | 'shiftDown' | 'camera' | 'pause' | 'driftTap' | 'twoWheel';
 export type Bindings = Record<Action, string[]>;
 export type EdgeAction = 'shiftUp' | 'shiftDown' | 'camera' | 'pause' | 'start' | 'confirm' | 'back' | 'up' | 'down' | 'left' | 'right'
   /** Menu tabs (car select makers): LB / RB, Q / E, Page Up / Page Down. */
-  | 'prevTab' | 'nextTab';
+  | 'prevTab' | 'nextTab'
+  /** Any key or pad button pressed (title screen: "press any button" drops the coin, R177). */
+  | 'anyButton';
 export type Device = 'keyboard' | 'gamepad' | 'touch';
 export type TouchControl = 'left' | 'right' | 'throttle' | 'brake' | 'handbrake';
 
-export const ACTIONS: Action[] = ['steerLeft', 'steerRight', 'throttle', 'brake', 'shiftUp', 'shiftDown', 'camera', 'pause', 'driftTap'];
+export const ACTIONS: Action[] = ['steerLeft', 'steerRight', 'throttle', 'brake', 'shiftUp', 'shiftDown', 'camera', 'pause', 'driftTap', 'twoWheel'];
 
 export const KEYBOARD_PRESETS: Record<'arcade' | 'wasd', Bindings> = {
   arcade: {
     steerLeft: ['ArrowLeft'], steerRight: ['ArrowRight'], throttle: ['ArrowUp', 'KeyX'], brake: ['ArrowDown', 'KeyZ'],
     shiftUp: ['ShiftRight', 'KeyE'], shiftDown: ['ControlRight', 'KeyQ'], camera: ['KeyC'], pause: ['Escape', 'KeyP'], driftTap: ['Space'],
+    // Two-wheel driving: hold Left Shift and give a direction (Right Shift already shifts up).
+    twoWheel: ['ShiftLeft'],
   },
   wasd: {
     steerLeft: ['KeyA'], steerRight: ['KeyD'], throttle: ['KeyW'], brake: ['KeyS'],
     shiftUp: ['KeyE'], shiftDown: ['KeyQ'], camera: ['KeyC'], pause: ['Escape'], driftTap: ['Space'],
+    twoWheel: ['ShiftLeft'],
   },
 };
 
@@ -32,15 +40,194 @@ export const KEYBOARD_PRESETS: Record<'arcade' | 'wasd', Bindings> = {
 export const DEFAULT_BINDINGS: Bindings = mergeBindings(KEYBOARD_PRESETS.arcade, KEYBOARD_PRESETS.wasd);
 
 /** Standard Gamepad API button indices (Xbox names; DualSense: A = ✕, B = ○, X = □, Y = △, SELECT = Create, START = Options). */
-export const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, SELECT: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 } as const;
+export const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, SELECT: 8, START: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 } as const;
 
 /** Which button glyphs to show in hints. */
 export type PadStyle = 'keyboard' | 'xbox' | 'playstation';
 
-const SONY = /054c|dualsense|dualshock|playstation|wireless controller|ps5|ps4/i;
+/**
+ * Gamepad actions the player can map: the gears since R179, every race action but steering and pause since R336
+ * (CONTROLS). Steering stays on the left stick and the D-pad, pause on START, and the right stick always leans.
+ */
+export type PadAction = 'throttle' | 'brake' | 'shiftUp' | 'shiftDown' | 'camera' | 'driftTap' | 'twoWheel';
+export type PadBindings = Record<PadAction, number[]>;
+export const PAD_ACTIONS: PadAction[] = ['throttle', 'brake', 'shiftUp', 'shiftDown', 'camera', 'driftTap', 'twoWheel'];
+/** The gearbox: the two pad actions the OPTIONS / pause CONTROLLER rows set (R179). */
+export type GearAction = 'shiftUp' | 'shiftDown';
+export const GEAR_ACTIONS: GearAction[] = ['shiftUp', 'shiftDown'];
+/**
+ * Pad actions that may have no button: the handbrake (the pad never had one; OutRun 2's layout has none) and the
+ * two-wheel button (the right stick leans anyway). Every other action always keeps at least one.
+ */
+export const PAD_OPTIONAL: readonly PadAction[] = ['driftTap', 'twoWheel'];
+/** Buttons per pad action and keys per keyboard action on the CONTROLS screen (R336). */
+export const PAD_SLOTS = 2;
+export const KEY_SLOTS = 3;
 
-/** A pad read into the standard layout (buttons pressed/value, left stick), whatever the browser mapping. */
-export interface PadReading { pressed: boolean[]; value: number[]; axisX: number; axisY: number; sony: boolean }
+/**
+ * OutRun 2's Xbox layout, as the game always played: RT accelerates (A as a digital fallback), LT brakes, X shifts up,
+ * B shifts down (□ and ○ on a DualSense), Y and BACK change the view, R3 holds two wheels, no handbrake.
+ */
+export const DEFAULT_PAD_BINDINGS: PadBindings = {
+  throttle: [PAD.RT, PAD.A], brake: [PAD.LT], shiftUp: [PAD.X], shiftDown: [PAD.B], camera: [PAD.Y, PAD.SELECT], driftTap: [], twoWheel: [PAD.R3],
+};
+/**
+ * Buttons a gear can be bound to from OPTIONS and the pause: the face buttons other than A/✕ (accelerator fallback and
+ * confirm) and the shoulders. The triggers are the pedals, the D-pad steers, START pauses (and cancels a rebind).
+ */
+export const PAD_BINDABLE: readonly number[] = [PAD.B, PAD.X, PAD.Y, PAD.LB, PAD.RB];
+/** Buttons the CONTROLS screen maps (R336): all but START (pause, cancels a capture), the D-pad (steers) and GUIDE. */
+export const PAD_MAPPABLE: readonly number[] = [PAD.A, PAD.B, PAD.X, PAD.Y, PAD.LB, PAD.RB, PAD.LT, PAD.RT, PAD.SELECT, PAD.L3, PAD.R3];
+
+const PAD_NAMES: Record<'xbox' | 'playstation', string[]> = {
+  xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'BACK', 'START', 'L3', 'R3', '↑', '↓', '←', '→', 'GUIDE'],
+  playstation: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'CREATE', 'OPTIONS', 'L3', 'R3', '↑', '↓', '←', '→', 'PS'],
+};
+
+/** Name of a standard-layout button for hints (Xbox names unless the pad is a PlayStation one). */
+export function padButtonLabel(index: number, style: PadStyle = 'xbox'): string {
+  return PAD_NAMES[style === 'playstation' ? 'playstation' : 'xbox'][index] ?? `#${index}`;
+}
+
+/** Both families at once, for screens that don't know the pad yet: "X / □". */
+export function padButtonPair(index: number): string {
+  const xbox = padButtonLabel(index, 'xbox');
+  const sony = padButtonLabel(index, 'playstation');
+  return xbox === sony ? xbox : `${xbox} / ${sony}`;
+}
+
+const clonePad = (bindings: Partial<PadBindings>): PadBindings =>
+  Object.fromEntries(PAD_ACTIONS.map(action => [action, [...(bindings[action] ?? [])]])) as PadBindings;
+
+/**
+ * Valid pad bindings, or the defaults. Each action keeps one or two mappable buttons (the optional ones may have
+ * none) and no button belongs to two actions. Saves from before R336 hold the gears only: the other actions take
+ * their defaults minus any button a saved gear took (a gear on Y leaves the view on BACK, as it always did).
+ */
+export function mergePadBindings(source?: Partial<PadBindings> | null): PadBindings {
+  const result = clonePad(DEFAULT_PAD_BINDINGS);
+  const given = new Set<PadAction>();
+  for (const action of PAD_ACTIONS) {
+    const buttons = source?.[action];
+    if (!Array.isArray(buttons) || !buttons.every(button => PAD_MAPPABLE.includes(button))) continue;
+    if (!buttons.length && !PAD_OPTIONAL.includes(action)) continue;
+    result[action] = [...new Set(buttons)].slice(0, PAD_SLOTS);
+    given.add(action);
+  }
+  const owner = new Map<number, PadAction>();
+  for (const action of given) for (const button of result[action]) {
+    if (owner.has(button)) return clonePad(DEFAULT_PAD_BINDINGS);
+    owner.set(button, action);
+  }
+  for (const action of PAD_ACTIONS) {
+    if (given.has(action)) continue;
+    result[action] = result[action].filter(button => !owner.has(button));
+    if (!result[action].length && !PAD_OPTIONAL.includes(action)) return clonePad(DEFAULT_PAD_BINDINGS);
+  }
+  return result;
+}
+
+/** The gears alone (what the OPTIONS rows and the R179 tests look at). */
+export const padGears = (bindings: PadBindings): Record<GearAction, number[]> => ({ shiftUp: [...bindings.shiftUp], shiftDown: [...bindings.shiftDown] });
+
+/**
+ * `button` becomes the only one of `action` (OPTIONS / pause, R179). If the other gear had it, the two gears swap
+ * buttons; any other action just lets it go, or, if it was its only button, takes the one `action` gave up. No
+ * action is ever left without a button.
+ */
+export function assignPadButton(bindings: PadBindings, action: PadAction, button: number): PadBindings {
+  const before = mergePadBindings(bindings);
+  const next = clonePad(before);
+  const freed = before[action].filter(index => index !== button);
+  next[action] = [button];
+  for (const other of PAD_ACTIONS) {
+    if (other === action || !before[other].includes(button)) continue;
+    const left = before[other].filter(index => index !== button);
+    if (GEAR_ACTIONS.includes(other as GearAction) && GEAR_ACTIONS.includes(action as GearAction)) {
+      next[other] = freed.length ? freed : DEFAULT_PAD_BINDINGS[other].includes(button) ? [...DEFAULT_PAD_BINDINGS[action]] : [...DEFAULT_PAD_BINDINGS[other]];
+    } else next[other] = left.length || PAD_OPTIONAL.includes(other) ? left : freed.slice(0, 1);
+  }
+  return mergePadBindings(next);
+}
+
+/**
+ * The CONTROLS rule (R336), for keys and buttons alike: `value` goes into `slot` of `action`. If another action had
+ * it, the two trade places: that action gets what the slot held. Taking another action's only key into an empty
+ * slot would leave it with none: refused (null), unless that action may have none (`optional`).
+ */
+function assignSlot<A extends string, V>(bindings: Record<A, V[]>, actions: readonly A[], action: A, slot: number, value: V, optional: readonly A[] = []): Record<A, V[]> | null {
+  const next = Object.fromEntries(actions.map(each => [each, [...bindings[each]]])) as Record<A, V[]>;
+  const list = next[action];
+  const at = list.indexOf(value);
+  const old = list[slot] as V | undefined;
+  if (at >= 0) {
+    // Already this action's: it only changes place inside the action.
+    if (old !== undefined && at !== slot) { list[at] = old; list[slot] = value; }
+    return next;
+  }
+  const owner = actions.find(each => each !== action && next[each].includes(value));
+  if (owner !== undefined) {
+    const theirs = next[owner];
+    const index = theirs.indexOf(value);
+    if (old !== undefined) theirs[index] = old;
+    else {
+      theirs.splice(index, 1);
+      if (!theirs.length && !optional.includes(owner)) return null;
+    }
+  }
+  if (old !== undefined) list[slot] = value; else list.push(value);
+  return next;
+}
+
+/** Empties `slot` of `action`; null if that would leave a required action without any key or button. */
+function clearSlot<A extends string, V>(bindings: Record<A, V[]>, actions: readonly A[], action: A, slot: number, optional: readonly A[] = []): Record<A, V[]> | null {
+  if (slot >= bindings[action].length) return null;
+  if (bindings[action].length === 1 && !optional.includes(action)) return null;
+  const next = Object.fromEntries(actions.map(each => [each, [...bindings[each]]])) as Record<A, V[]>;
+  next[action].splice(slot, 1);
+  return next;
+}
+
+/** R336: a key into a slot of a keyboard action, trading places with the action that had it (see assignSlot). */
+export function assignKeySlot(bindings: Bindings, action: Action, slot: number, code: string): Bindings | null {
+  return slot < 0 || slot >= KEY_SLOTS ? null : assignSlot(bindings, ACTIONS, action, slot, code);
+}
+/** R336: a button into a slot of a pad action, trading places with the action that had it. */
+export function assignPadSlot(bindings: PadBindings, action: PadAction, slot: number, button: number): PadBindings | null {
+  return slot < 0 || slot >= PAD_SLOTS || !PAD_MAPPABLE.includes(button) ? null : assignSlot(bindings, PAD_ACTIONS, action, slot, button, PAD_OPTIONAL);
+}
+export const clearKeySlot = (bindings: Bindings, action: Action, slot: number): Bindings | null => clearSlot(bindings, ACTIONS, action, slot);
+export const clearPadSlot = (bindings: PadBindings, action: PadAction, slot: number): PadBindings | null => clearSlot(bindings, PAD_ACTIONS, action, slot, PAD_OPTIONAL);
+
+/**
+ * R346: the cabinet's coin slot: 1 on the top row or the numpad drops a coin in anywhere (src/ui/coinSlot.ts). No
+ * action can have it: a remap in the pause ignores it, CONTROLS refuses it and a saved binding with it loses it.
+ */
+export const COIN_KEY = /^(Digit1|Numpad1)$/;
+
+/** Keys the browser or the system keep (function keys, Tab, the OS and Alt keys, the menu key, Print Screen). */
+export const RESERVED_KEY = /^(F\d{1,2}|Tab|Meta(Left|Right)|OS(Left|Right)|Alt(Left|Right)|ContextMenu|PrintScreen)$/;
+
+const SONY = /054c|dualsense|dualshock|playstation|wireless controller|ps5|ps4/i;
+const MICROSOFT = /xbox|xinput|045e/i;
+
+/**
+ * A PlayStation pad, by the id the browser reports. A DualShock 4 calls itself just "Wireless Controller", but so
+ * does the Xbox one over Bluetooth ("Xbox Wireless Controller … Vendor: 045e"): Microsoft ids are never Sony.
+ */
+export function isSonyPadId(id: string): boolean {
+  return SONY.test(id) && !MICROSOFT.test(id);
+}
+
+/** R336: the family of a pad by its id: PlayStation, Xbox (any XInput pad) or a generic standard pad. */
+export type PadKind = 'xbox' | 'playstation' | 'generic';
+export function padKind(id: string): PadKind {
+  return isSonyPadId(id) ? 'playstation' : MICROSOFT.test(id) ? 'xbox' : 'generic';
+}
+export interface ConnectedPad { id: string; kind: PadKind }
+
+/** A pad read into the standard layout (buttons pressed/value, both sticks), whatever the browser mapping. */
+export interface PadReading { pressed: boolean[]; value: number[]; axisX: number; axisY: number; rightX: number; rightY: number; sony: boolean }
 
 /**
  * Standard mapping (Chrome, Edge, Firefox with XInput) is used as is. A DualSense/DualShock that the browser
@@ -48,11 +235,11 @@ export interface PadReading { pressed: boolean[]; value: number[]; axisX: number
  * □ ✕ ○ △, the triggers as axes 3/4 and the D-pad as a hat on axis 9.
  */
 export function readPadLayout(pad: Gamepad): PadReading {
-  const sony = SONY.test(pad.id);
+  const sony = isSonyPadId(pad.id);
   const rawPressed = pad.buttons.map(button => !!button?.pressed);
   const rawValue = pad.buttons.map(button => button?.value ?? 0);
   if (pad.mapping === 'standard' || !sony) {
-    return { pressed: rawPressed, value: rawValue, axisX: pad.axes[0] ?? 0, axisY: pad.axes[1] ?? 0, sony };
+    return { pressed: rawPressed, value: rawValue, axisX: pad.axes[0] ?? 0, axisY: pad.axes[1] ?? 0, rightX: pad.axes[2] ?? 0, rightY: pad.axes[3] ?? 0, sony };
   }
   const pressed: boolean[] = Array(17).fill(false);
   const value: number[] = Array(17).fill(0);
@@ -74,7 +261,21 @@ export function readPadLayout(pad: Gamepad): PadReading {
     set(PAD.DOWN, step >= 3 && step <= 5);
     set(PAD.LEFT, step >= 5 && step <= 7);
   }
-  return { pressed, value, axisX: pad.axes[0] ?? 0, axisY: pad.axes[1] ?? 0, sony };
+  // DirectInput DualSense: right stick on axes 2 and 5 (3 and 4 are the triggers).
+  return { pressed, value, axisX: pad.axes[0] ?? 0, axisY: pad.axes[1] ?? 0, rightX: pad.axes[2] ?? 0, rightY: pad.axes[5] ?? 0, sony };
+}
+
+/** Two-wheel driving on a pad: the right stick pushed past this is the modifier (its side gives the direction). */
+export const LEAN_STICK = 0.55;
+
+/**
+ * Deliberate direction for the two-wheel lean: −1, +1, or 0 when none or both. Analog values count only past the
+ * threshold, so a resting or slightly brushed stick never leans the car.
+ */
+export function leanDirection(left: boolean, right: boolean, analog = 0, threshold = LEAN_STICK): number {
+  if (left !== right) return right ? 1 : -1;
+  if (left && right) return 0;
+  return Math.abs(analog) >= threshold ? Math.sign(analog) : 0;
 }
 
 export const STEER_DEADZONE = 0.12;
@@ -123,6 +324,8 @@ export interface KeyLikeEvent { code: string; repeat?: boolean; preventDefault?:
 
 export interface InputController {
   readonly bindings: Bindings;
+  /** Gamepad gear buttons (R179). */
+  readonly padBindings: PadBindings;
   readonly device: Device;
   /** Glyphs for hints: the last device used (keyboard, or the pad family). */
   readonly padStyle: PadStyle;
@@ -133,6 +336,27 @@ export interface InputController {
   setBindings(bindings: Bindings): void;
   /** Next key pressed becomes the only binding for `action` ("PRESS A KEY"); Escape cancels. */
   rebind(action: Action): Promise<string | null>;
+  setPadBindings(bindings: PadBindings): void;
+  /**
+   * Next bindable pad button pressed becomes the only one for `action` ("PRESS A BUTTON"), and leaves the other
+   * gear; START (or Escape on the keyboard) cancels. Resolves to the button index, or null.
+   */
+  rebindPad(action: PadAction): Promise<number | null>;
+  /**
+   * R336 (CONTROLS): the next key pressed, without binding it (the screen keeps a draft). Escape cancels (null).
+   * Nothing reaches the menus or the race meanwhile.
+   */
+  captureKey(): Promise<string | null>;
+  /** R336: the next mappable pad button pressed (a fresh press), without binding it; START or Escape cancels. */
+  capturePad(): Promise<number | null>;
+  /** Ends a capture or a rebind in progress (null to whoever waits). */
+  cancelCapture(): void;
+  /** True while a capture or a rebind waits for its key or button. */
+  readonly capturing: boolean;
+  /** R336: the first pad plugged in (the browser shows a pad once one of its buttons was pressed), or null. */
+  connectedPad(): ConnectedPad | null;
+  /** R336: the device chosen on CONTROLS gives the hint glyphs until another device is used. */
+  preferDevice(device: 'keyboard' | 'gamepad'): void;
   setTouch(control: TouchControl, down: boolean): void;
   /** Should the browser default be suppressed for this key while racing? */
   isGameKey(code: string): boolean;
@@ -144,6 +368,7 @@ export interface InputController {
 
 export interface InputOptions {
   bindings?: Bindings;
+  padBindings?: Partial<PadBindings>;
   getGamepads?: () => ReadonlyArray<Gamepad | null>;
 }
 
@@ -167,8 +392,11 @@ export function createInput(options: InputOptions = {}): InputController {
   let digitalSteer = 0;
   let device: Device = 'keyboard';
   let sonyPad = false;
-  let pendingRebind: { action: Action; resolve: (code: string | null) => void } | null = null;
-  const output: GameInput = { throttle: 0, brake: 0, steer: 0, handbrake: false };
+  /** A key rebind (pause: `action` set, binds it) or a capture (CONTROLS: no action, only reports the key). */
+  let pendingRebind: { action?: Action; resolve: (code: string | null) => void } | null = null;
+  let padBindings = mergePadBindings(options.padBindings);
+  let pendingPadRebind: { action?: PadAction; resolve: (button: number | null) => void } | null = null;
+  const output: GameInput = { throttle: 0, brake: 0, steer: 0, handbrake: false, lean: false, leanDirection: 0 };
 
   const held = (action: Action) => bindings[action].some(code => keys.has(code));
   const pushEdge = (edge: EdgeAction) => { if (edges.length < 32) edges.push(edge); };
@@ -178,17 +406,32 @@ export function createInput(options: InputOptions = {}): InputController {
     return null;
   }
 
-  function readPad(): { throttle: number; brake: number; analogSteer: number; digitalLeft: boolean; digitalRight: boolean } {
+  function readPad(): { throttle: number; brake: number; analogSteer: number; digitalLeft: boolean; digitalRight: boolean; lean: boolean; leanDirection: number; handbrake: boolean } {
     const pad = firstPad();
-    if (!pad) { padButtons = []; return { throttle: 0, brake: 0, analogSteer: 0, digitalLeft: false, digitalRight: false }; }
+    if (!pad) { padButtons = []; return { throttle: 0, brake: 0, analogSteer: 0, digitalLeft: false, digitalRight: false, lean: false, leanDirection: 0, handbrake: false }; }
     const reading = readPadLayout(pad);
     const pressed = reading.pressed;
     const value = (index: number) => reading.value[index] ?? 0;
     const edge = (index: number) => pressed[index] && !padButtons[index];
-    // OutRun 2 (Xbox): X up, B down; the shoulders shift too. Y and BACK change the view.
-    if (edge(PAD.X) || edge(PAD.RB)) pushEdge('shiftUp');
-    if (edge(PAD.B) || edge(PAD.LB)) pushEdge('shiftDown');
-    if (edge(PAD.Y) || edge(PAD.SELECT)) pushEdge('camera');
+    if (pendingPadRebind) {
+      // "PRESS A BUTTON": the first bindable button becomes the gear's only one; START cancels. Nothing else
+      // reaches the menus meanwhile (the button pressed must not also confirm or go back).
+      // A capture (CONTROLS, R336) takes any mappable button and binds nothing itself.
+      const { action, resolve } = pendingPadRebind;
+      const chosen = (action ? PAD_BINDABLE : PAD_MAPPABLE).find(index => edge(index));
+      if (edge(PAD.START)) { pendingPadRebind = null; resolve(null); }
+      else if (chosen !== undefined) {
+        pendingPadRebind = null;
+        if (action) padBindings = assignPadButton(padBindings, action, chosen);
+        resolve(chosen);
+      }
+      padButtons = pressed;
+      return { throttle: 0, brake: 0, analogSteer: 0, digitalLeft: false, digitalRight: false, lean: false, leanDirection: 0, handbrake: false };
+    }
+    // OutRun 2 (Xbox) by default: X up, B down, Y and BACK change the view; R336: every one of them is the player's.
+    if (padBindings.shiftUp.some(edge)) pushEdge('shiftUp');
+    if (padBindings.shiftDown.some(edge)) pushEdge('shiftDown');
+    if (padBindings.camera.some(edge)) pushEdge('camera');
     if (edge(PAD.START)) { pushEdge('start'); pushEdge('pause'); }
     // Menus: A/✕ confirms, B/○ (or BACK/Create) goes back. Race code ignores these edges.
     if (edge(PAD.A)) pushEdge('confirm');
@@ -206,11 +449,24 @@ export function createInput(options: InputOptions = {}): InputController {
     if (direction !== padStickDirection && direction) pushEdge((['up', 'down', 'left', 'right'] as const)[direction - 1]);
     padStickDirection = direction;
     if (pressed.some(Boolean) || Math.abs(axisX) > 0.3) { device = 'gamepad'; sonyPad = reading.sony; }
+    if (pressed.some((down, index) => down && !padButtons[index])) pushEdge('anyButton');
     padButtons = pressed;
+    // Two-wheel driving: the face buttons and shoulders are taken (gears, view, menu tabs), so the free right
+    // stick is the modifier: push it to a side to lean that way and hold it (any direction) to stay up; R3 (or the
+    // button the player chose) holds it too. The left stick keeps steering.
+    const rightPush = Math.hypot(reading.rightX, reading.rightY);
+    const lean = rightPush >= LEAN_STICK || padBindings.twoWheel.some(index => pressed[index]);
+    const stickSide = Math.abs(reading.rightX) >= LEAN_STICK ? Math.sign(reading.rightX) : 0;
+    // A trigger gives how far it is pressed; any other button is all or nothing.
+    const amount = (index: number) => index === PAD.LT || index === PAD.RT ? value(index) : pressed[index] ? 1 : 0;
+    const strongest = (indices: number[]) => indices.reduce((most, index) => Math.max(most, amount(index)), 0);
     return {
-      // RT accelerates (A as a digital fallback for pads without analog triggers); LT brakes.
-      throttle: Math.max(value(PAD.RT), pressed[PAD.A] ? 1 : 0),
-      brake: value(PAD.LT),
+      lean,
+      leanDirection: stickSide || leanDirection(!!pressed[PAD.LEFT], !!pressed[PAD.RIGHT], axisX),
+      // RT accelerates (A as a digital fallback for pads without analog triggers); LT brakes (R336: or what was mapped).
+      throttle: strongest(padBindings.throttle),
+      brake: strongest(padBindings.brake),
+      handbrake: padBindings.driftTap.some(index => pressed[index]),
       analogSteer: shapeAnalog(axisX),
       digitalLeft: !!pressed[PAD.LEFT],
       digitalRight: !!pressed[PAD.RIGHT],
@@ -219,6 +475,7 @@ export function createInput(options: InputOptions = {}): InputController {
 
   const controller: InputController = {
     get bindings() { return bindings; },
+    get padBindings() { return padBindings; },
     get device() { return device; },
     get padStyle(): PadStyle { return device === 'gamepad' ? (sonyPad ? 'playstation' : 'xbox') : 'keyboard'; },
     sample(dt, context) {
@@ -230,7 +487,12 @@ export function createInput(options: InputOptions = {}): InputController {
       output.steer = left || right || digitalSteer !== 0 ? digitalSteer : pad.analogSteer * (0.82 + 0.18 * limit);
       output.throttle = Math.max(pad.throttle, held('throttle') || touch.has('throttle') ? 1 : 0);
       output.brake = Math.max(pad.brake, held('brake') || touch.has('brake') ? 1 : 0);
-      output.handbrake = held('driftTap') || touch.has('handbrake');
+      output.handbrake = held('driftTap') || touch.has('handbrake') || pad.handbrake;
+      // Two-wheel lean: modifier held, and the direction keys (immediate, no ramp) or the pad's deliberate side.
+      const keyLean = held('twoWheel');
+      output.lean = keyLean || pad.lean;
+      const keyDirection = leanDirection(held('steerLeft'), held('steerRight'));
+      output.leanDirection = keyLean && keyDirection ? keyDirection : pad.lean ? pad.leanDirection : keyDirection;
       return output;
     },
     poll() {
@@ -238,9 +500,41 @@ export function createInput(options: InputOptions = {}): InputController {
       return edges.splice(0, edges.length);
     },
     setBindings(next) { bindings = mergeBindings(next); },
+    setPadBindings(next) { padBindings = mergePadBindings(next); },
+    rebindPad(action) {
+      pendingPadRebind?.resolve(null);
+      // Buttons already held don't count: only a fresh press binds.
+      return new Promise(resolve => { pendingPadRebind = { action, resolve }; });
+    },
     rebind(action) {
       pendingRebind?.resolve(null);
       return new Promise(resolve => { pendingRebind = { action, resolve }; });
+    },
+    captureKey() {
+      controller.cancelCapture();
+      return new Promise(resolve => { pendingRebind = { resolve }; });
+    },
+    capturePad() {
+      controller.cancelCapture();
+      return new Promise(resolve => { pendingPadRebind = { resolve }; });
+    },
+    cancelCapture() {
+      const key = pendingRebind, button = pendingPadRebind;
+      pendingRebind = null;
+      pendingPadRebind = null;
+      key?.resolve(null);
+      button?.resolve(null);
+    },
+    get capturing() { return !!(pendingRebind || pendingPadRebind); },
+    connectedPad() {
+      const pad = firstPad();
+      return pad ? { id: pad.id, kind: padKind(pad.id) } : null;
+    },
+    preferDevice(next) {
+      if (next === 'keyboard') { device = 'keyboard'; return; }
+      device = 'gamepad';
+      const pad = firstPad();
+      if (pad) sonyPad = isSonyPadId(pad.id);
     },
     setTouch(control, down) {
       device = 'touch';
@@ -254,15 +548,28 @@ export function createInput(options: InputOptions = {}): InputController {
       digitalSteer = 0;
       output.throttle = output.brake = output.steer = 0;
       output.handbrake = false;
+      output.lean = false;
+      output.leanDirection = 0;
     },
     handleKeyDown(event) {
       device = 'keyboard';
+      if (pendingPadRebind && event.code === 'Escape') {
+        event.preventDefault?.();
+        const { resolve } = pendingPadRebind;
+        pendingPadRebind = null;
+        resolve(null);
+        return;
+      }
       if (pendingRebind) {
         event.preventDefault?.();
         if (event.repeat) return;
         const { action, resolve } = pendingRebind;
         pendingRebind = null;
         if (event.code === 'Escape') { resolve(null); return; }
+        // A capture (CONTROLS, R336) only reports the key: the screen applies it to its draft (and refuses the coin key).
+        if (!action) { resolve(event.code); return; }
+        // The pause's direct rebind keeps waiting past the coin key (R346): it is the coin slot's, never an action's.
+        if (COIN_KEY.test(event.code)) { pendingRebind = { action, resolve }; return; }
         // A key belongs to one action: remove it elsewhere, then make it this action's only key.
         const next = mergeBindings(bindings);
         for (const other of ACTIONS) next[other] = next[other].filter(code => code !== event.code);
@@ -273,6 +580,8 @@ export function createInput(options: InputOptions = {}): InputController {
       }
       keys.add(event.code);
       if (event.repeat) return;
+      // Any key but the browser's own (function keys, Tab, the OS and Alt keys) counts as "any button".
+      if (!RESERVED_KEY.test(event.code)) pushEdge('anyButton');
       if (bindings.shiftUp.includes(event.code)) pushEdge('shiftUp');
       if (bindings.shiftDown.includes(event.code)) pushEdge('shiftDown');
       if (bindings.camera.includes(event.code)) pushEdge('camera');
@@ -303,7 +612,9 @@ export function loadBindings(): Bindings {
     const result = mergeBindings(DEFAULT_BINDINGS);
     for (const action of ACTIONS) {
       const codes = parsed[action];
-      if (Array.isArray(codes) && codes.every(code => typeof code === 'string') && codes.length) result[action] = codes.slice(0, 4);
+      // The coin key (R346) never stays on an action: a binding left with nothing else falls back to the default.
+      const kept = Array.isArray(codes) && codes.every(code => typeof code === 'string') ? codes.filter(code => !COIN_KEY.test(code)) : [];
+      if (kept.length) result[action] = [...new Set(kept)].slice(0, KEY_SLOTS);
     }
     return result;
   } catch { return mergeBindings(DEFAULT_BINDINGS); }
@@ -311,6 +622,28 @@ export function loadBindings(): Bindings {
 
 export function saveBindings(bindings: Bindings): void {
   try { localStorage.setItem(BINDINGS_KEY, JSON.stringify(bindings)); } catch { /* storage may be unavailable */ }
+}
+
+const PAD_BINDINGS_KEY = 'rosso-pad-bindings';
+
+export function loadPadBindings(): PadBindings {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(PAD_BINDINGS_KEY) : null;
+    return mergePadBindings(raw ? JSON.parse(raw) as Partial<PadBindings> : null);
+  } catch { return mergePadBindings(null); }
+}
+
+export function savePadBindings(bindings: PadBindings): void {
+  try { localStorage.setItem(PAD_BINDINGS_KEY, JSON.stringify(bindings)); } catch { /* storage may be unavailable */ }
+}
+
+/** R336: the device the player chose on CONTROLS (keyboard unless a pad was chosen and saved). */
+const INPUT_DEVICE_KEY = 'rosso-input-device';
+export function loadInputDevice(): 'keyboard' | 'gamepad' {
+  try { return typeof localStorage !== 'undefined' && localStorage.getItem(INPUT_DEVICE_KEY) === 'gamepad' ? 'gamepad' : 'keyboard'; } catch { return 'keyboard'; }
+}
+export function saveInputDevice(device: 'keyboard' | 'gamepad'): void {
+  try { localStorage.setItem(INPUT_DEVICE_KEY, device); } catch { /* storage may be unavailable */ }
 }
 
 /** Human label for a KeyboardEvent.code, for HUD hints and the options screen. */

@@ -58,7 +58,7 @@ export function nearTunnel(circuit: CircuitConfig, distance: number, margin = 0)
 }
 
 /** A surface swept along the road through the cross-section `points` (scenery lateral, height over the road). */
-function sweep(start: number, end: number, points: readonly (readonly [number, number])[], step = 4, uvScale = 0.5): THREE.BufferGeometry {
+export function sweep(start: number, end: number, points: readonly (readonly [number, number])[], step = 4, uvScale = 0.5): THREE.BufferGeometry {
   const steps = Math.max(1, Math.ceil((end - start) / step));
   const arc = [0];
   for (let j = 1; j < points.length; j++) arc.push(arc[j - 1] + Math.hypot(points[j][0] - points[j - 1][0], points[j][1] - points[j - 1][1]));

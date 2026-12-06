@@ -7,7 +7,7 @@ import { stepGame, type GameEvent, type GameInput, type GameState } from './game
 import { ROAD_HALF_WIDTH, ROSSO_TRACK, type Track } from './track';
 import { stepTraffic, type TrafficState } from './traffic';
 import { initPhysics } from './physics/rapier';
-import { createRapierModel, type PhysicsDebug } from './physics/vehicle';
+import { createDuelModel, createRapierModel, type DuelModel, type PhysicsDebug, type TrafficPoolReport } from './physics/vehicle';
 
 export type PhysicsModelName = 'rapier' | 'legacy';
 
@@ -19,6 +19,16 @@ export interface Simulation {
   debug(): PhysicsDebug | null;
   /** Rebuild for the selected circuit (rails follow the new centreline and road width). */
   setTrack(track: Track): void;
+  /**
+   * The two-car world of the OUTRUN (R204), built on first use for the current circuit and kept until the
+   * circuit changes; null on the legacy model (the battle needs the physics engine).
+   */
+  duel(): DuelModel | null;
+  /**
+   * R295: the traffic pool of the world in use (the duel's in an OUTRUN): counters and each car's zone; null on
+   * the legacy model or with the pool off.
+   */
+  trafficPool(logical: number, battle: boolean): TrafficPoolReport | null;
 }
 
 export function createLegacySimulation(): Simulation {
@@ -32,6 +42,8 @@ export function createLegacySimulation(): Simulation {
     },
     debug: () => null,
     setTrack() { /* reads the live centreline every step */ },
+    duel: () => null,
+    trafficPool: () => null,
   };
 }
 
@@ -40,6 +52,7 @@ export async function createSimulation(model: PhysicsModelName): Promise<Simulat
   const R = await initPhysics();
   let physics = createRapierModel(R, ROSSO_TRACK);
   let built = ROSSO_TRACK;
+  let duel: DuelModel | null = null;
   return {
     model: 'rapier',
     reset: (state, traffic) => physics.reset(state, traffic),
@@ -49,8 +62,12 @@ export async function createSimulation(model: PhysicsModelName): Promise<Simulat
       if (track === built) return;
       physics.dispose();
       physics = createRapierModel(R, track);
+      duel?.dispose();
+      duel = null;
       built = track;
     },
+    duel: () => (duel ??= createDuelModel(R, built)),
+    trafficPool: (logical, battle) => (battle ? duel?.trafficPool(logical) ?? null : physics.trafficPool(logical)),
   };
 }
 

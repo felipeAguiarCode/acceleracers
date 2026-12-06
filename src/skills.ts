@@ -14,6 +14,7 @@
 import type { GameEvent, GameState } from './game';
 import type { TrafficState } from './traffic';
 import { ROSSO_TRACK } from './track';
+import { createDraftRun, stepDraftRun, type DraftRun } from './draftRun';
 
 export type SkillCategory = 'drift' | 'traffic' | 'speed';
 
@@ -50,7 +51,8 @@ export const SKILLS = {
   threadNeedle: { name: 'THREAD THE NEEDLE', points: 1000, category: 'traffic' },
   slalom: { name: 'TRAFFIC SLALOM', points: 800, category: 'traffic' },
   carver: { name: 'TRAFFIC CARVER', points: 500, category: 'traffic' },
-  slipstream: { name: 'SLIPSTREAM', points: 300, category: 'traffic' },
+  /** R292: paid by the DRAFTING counter (src/draftRun.ts), its points the run's; 300 is only the default. */
+  slipstream: { name: 'DRAFTING', points: 300, category: 'traffic' },
   headOn: { name: 'HEAD-ON DODGE', points: 600, category: 'traffic' },
   wrongWay: { name: 'WRONG WAY', points: 350, category: 'traffic' },
   topSpeed: { name: 'TOP SPEED', points: 600, category: 'speed' },
@@ -110,8 +112,6 @@ export const CHAIN = {
   needleWindow: 0.45,
   slalomWindow: 6,
   carverEvery: 6,
-  slipstreamTime: 1.5,
-  slipstreamSpeed: 150,
   /** Two-way courses: seconds in the oncoming lanes (above wrongWaySpeed) per WRONG WAY. */
   wrongWayTime: 3,
   wrongWaySpeed: 150,
@@ -146,7 +146,11 @@ export type SkillEvent =
   | { type: 'hype'; text: string; level: number }
   | { type: 'rank'; rank: number; previous: number }
   | { type: 'chain-banked'; total: number; credit: number; skills: number }
-  | { type: 'chain-lost'; total: number };
+  | { type: 'chain-lost'; total: number }
+  /** The DRAFTING counter (R292): a run starts, banks its points (also paid as the DRAFTING skill) or is lost. */
+  | { type: 'draft-start' }
+  | { type: 'draft-bank'; points: number; time: number }
+  | { type: 'draft-lost' };
 
 export interface RecentSkill { id: SkillId; name: string; points: number; category: SkillCategory; age: number }
 
@@ -175,7 +179,9 @@ export interface SkillChain {
   bestChain: number;
   /** Per-drift trackers. */
   drift: DriftTrack;
-  traffic: { passed: boolean[]; closePasses: { time: number; side: number }[]; passStreak: number; slipstream: number; slipstreamCooldown: number; wrongWay: number };
+  traffic: { passed: boolean[]; closePasses: { time: number; side: number }[]; passStreak: number; wrongWay: number };
+  /** The DRAFTING counter's run (R292). */
+  draft: DraftRun;
   speed: { top: number; topCooldown: number };
 }
 
@@ -194,7 +200,8 @@ export function createSkillChain(): SkillChain {
     active: false, skills: 0, skillPoints: 0, driftPoints: 0, multiplier: 1, idle: 0, chainTime: 0, driftTier: 0,
     recent: [], counts: {}, hype: { cooldown: 0, since: 0, count: 0, last: '' }, categories: new Set(), history: [], style: 0, rank: -1, bestRank: -1, styleIdle: 0, bestChain: 0,
     drift: newDrift(false),
-    traffic: { passed: [], closePasses: [], passStreak: 0, slipstream: 0, slipstreamCooldown: 0, wrongWay: 0 },
+    traffic: { passed: [], closePasses: [], passStreak: 0, wrongWay: 0 },
+    draft: createDraftRun(),
     speed: { top: 0, topCooldown: 0 },
   };
 }
@@ -262,8 +269,8 @@ function hype(chain: SkillChain, out: SkillEvent[], force = false): void {
   out.push({ type: 'hype', text, level });
 }
 
-function award(chain: SkillChain, id: SkillId, out: SkillEvent[]): void {
-  const skill = SKILLS[id];
+function award(chain: SkillChain, id: SkillId, out: SkillEvent[], points: number = SKILLS[id].points): void {
+  const skill = { ...SKILLS[id], points };
   chain.active = true;
   chain.skills += 1;
   chain.skillPoints += skill.points;
@@ -380,8 +387,15 @@ export function stepSkills(chain: SkillChain, state: GameState, traffic: Traffic
     chain.styleIdle = 0;
   }
 
-  // Traffic: passes, threading, slalom, carving, slipstream.
+  // Traffic: passes, threading, slalom, carving.
   if (traffic) stepTrafficSkills(chain, state, traffic, dt, out);
+
+  // DRAFTING (R292): the real slipstream charge (R208), behind traffic or the duel rival, counted while it lasts
+  // and paid when the car pulls out. A crash stops it.
+  for (const event of stepDraftRun(chain.draft, state.draft ?? 0, state.speed, dt, state.collisionCooldown > 0)) {
+    if (event.type === 'draft-bank') award(chain, 'slipstream', out, event.points);
+    out.push(event);
+  }
 
   // Speed.
   chain.speed.topCooldown = Math.max(0, chain.speed.topCooldown - dt);
@@ -424,15 +438,11 @@ function stepTrafficSkills(chain: SkillChain, state: GameState, traffic: Traffic
   const driftWidth = Math.sin(Math.abs(state.slip)) * 1.05;
   const eligible = state.speed >= 85 && state.collisionCooldown <= 0;
   t.closePasses = t.closePasses.filter(pass => now - pass.time <= CHAIN.slalomWindow);
-  t.slipstreamCooldown = Math.max(0, t.slipstreamCooldown - dt);
-  let drafting = false;
   traffic.cars.forEach((car, index) => {
     const wasPassed = t.passed[index] ?? car.passed;
     t.passed[index] = car.passed;
-    const delta = car.distance - state.distance;
     const lateralGap = Math.abs(car.lateral - state.lateral);
     const oncoming = car.direction < 0;
-    if (!oncoming && delta > 4 && delta < 28 && lateralGap < 1.3) drafting = true;
     if (!car.passed || wasPassed || car.respawned) return;
     // Passed this step.
     if (!eligible) return;
@@ -459,14 +469,12 @@ function stepTrafficSkills(chain: SkillChain, state: GameState, traffic: Traffic
     }
   });
   if (traffic.cars.length < t.passed.length) t.passed.length = traffic.cars.length;
-  // Two-way roads: driving in the oncoming lanes at speed pays (and is the fastest way to crash).
+  // Two-way roads: driving in the oncoming lanes at speed pays (and is the fastest way to crash). On a wrong-way
+  // course the whole road is the oncoming side.
   const twoWay = (traffic.config?.oncomingLanes.length ?? 0) > 0;
-  if (twoWay && eligible && state.lateral < -0.6 && state.speed >= CHAIN.wrongWaySpeed) {
+  const againstFlow = !!traffic.config?.wrongWay || (twoWay && state.lateral < -0.6);
+  if (againstFlow && eligible && state.speed >= CHAIN.wrongWaySpeed) {
     t.wrongWay += dt;
     if (t.wrongWay >= CHAIN.wrongWayTime) { award(chain, 'wrongWay', out); t.wrongWay = 0; }
   } else t.wrongWay = Math.max(0, t.wrongWay - dt);
-  if (drafting && state.speed >= CHAIN.slipstreamSpeed && t.slipstreamCooldown <= 0) {
-    t.slipstream += dt;
-    if (t.slipstream >= CHAIN.slipstreamTime) { award(chain, 'slipstream', out); t.slipstream = 0; t.slipstreamCooldown = 4; }
-  } else t.slipstream = Math.max(0, t.slipstream - dt * 2);
 }

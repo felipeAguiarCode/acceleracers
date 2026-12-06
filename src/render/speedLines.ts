@@ -1,21 +1,39 @@
 /**
- * Auto Modellista-style manga speed lines, drawn on a 2D canvas over the WebGL view.
+ * Anime-style high-speed lines (concentration lines), drawn over the finished frame in WebGL (R293: they were a
+ * full-screen 2D canvas redrawn every frame on top of the game's canvas, which cost ~4 FPS in rasterising and
+ * compositing it; now they are a few hundred triangles in the game's own frame, the same look).
  *
- * White, slightly transparent tapered streaks (a soft glow under a crisp core) that shoot outward from the
- * vanishing point and flicker in and out in a fraction of a second — the cel/manga look, not motion blur.
- * Their number, length and speed grow with the car's speed, during drifts and on boosts, and they keep
- * clear of the middle-bottom of the screen, where the car is.
+ * Long, thin white streaks that come in from the edges of the screen and taper to a fine point toward the
+ * vanishing point, leaving the middle clear. They are densest at the sides and in the sky, sparse low down
+ * (the road and the car stay clean), often in bundles of two or three nearly parallel lines, and they flicker
+ * — each one lives a fraction of a second, its point sliding back out toward the edge — so the frame "streams"
+ * outward without any motion blur. Their number, length and brightness grow with the car's speed, in drifts,
+ * on two wheels and on boosts.
  */
+import * as THREE from 'three';
+
 export interface SpeedLinesInput {
   speedKmh: number;
   drifting: boolean;
   /** Focus offset in screen fractions (e.g. the drift camera looking into the corner). */
   focusX?: number;
+  /** Two-wheel driving lean (0..1): the lines grow a little stronger. */
+  twoWheel?: number;
+  /** Slipstream charge (0..1): a few more lines (R254). Since R292 the slipstream's look is the wind tunnel and its streaks, not these lines. */
+  draft?: number;
+  /** Deep in a tunnel built for speed (R305, circuits.tunnelRushAt): more lines, longer. */
+  tunnel?: number;
   active: boolean;
 }
 
 export interface SpeedLines {
+  /** Advance the streaks and build this frame's triangles (call before the frame is drawn). */
   render(dt: number, input: SpeedLinesInput): void;
+  /**
+   * What the renderer draws on top of its finished frame: an orthographic overlay in CSS pixels (y down), shown
+   * only while there are streaks.
+   */
+  readonly overlay: { scene: THREE.Scene; camera: THREE.OrthographicCamera; readonly visible: boolean };
   /** Short burst (perfect shift, drift entry, transfer, skill chain tier). */
   pulse(amount: number): void;
   setQuality(quality: 'high' | 'low'): void;
@@ -23,7 +41,7 @@ export interface SpeedLines {
   dispose(): void;
 }
 
-interface Streak { active: boolean; angle: number; radius: number; speed: number; length: number; width: number; alpha: number; age: number; life: number }
+interface Streak { active: boolean; angle: number; tip: number; speed: number; width: number; alpha: number; age: number; life: number }
 
 const smoothstep = (edge0: number, edge1: number, value: number) => {
   const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
@@ -31,27 +49,78 @@ const smoothstep = (edge0: number, edge1: number, value: number) => {
 };
 
 export const SPEED_LINES = {
-  /** White streaks: speed range over which they ramp in. */
-  startKmh: 80,
+  /** Speed range over which the lines ramp in. */
+  startKmh: 90,
   fullKmh: 300,
-  /** Streaks spawned per second at full level (more lines at higher speed). */
-  spawnRate: { high: 260, low: 130 },
-  slots: { high: 150, low: 70 },
-  /** Inner edge of the field as a fraction of the half-diagonal; larger straight below the focus (the car). */
-  innerRadius: 0.34,
-  carClearance: 0.42,
-  maxAlpha: 0.4,
-  driftBoost: 0.35,
+  /** Streaks spawned per second at full level, and the pool size. */
+  spawnRate: { high: 420, low: 190 },
+  slots: { high: 240, low: 110 },
+  /** Clear middle: the closest a point may come to the focus, as a fraction of the half-diagonal. */
+  clearRadius: 0.36,
+  /** Extra clearance straight below the focus, where the road and the car are. */
+  carClearance: 0.4,
+  /** How far in the points reach: at low level they stay near the edges, at full speed they get long. */
+  tipNear: 0.4,
+  tipFar: 0.82,
+  maxAlpha: 0.62,
+  /** Outer (thick) end width in px at 1280 wide. */
+  width: [0.7, 2.4] as const,
+  /** Chance a streak comes with a near-parallel sibling (anime bundles). */
+  bundle: 0.4,
+  driftBoost: 0.3,
+  twoWheelBoost: 0.15,
+  /** In a full slipstream: this much more (R254; toned down and no longer tinted in R292, the tunnel does the work). */
+  draftBoost: 0.12,
+  /** Deep in a tunnel built for speed (R305, circuits.tunnelRushAt). */
+  tunnelBoost: 0.25,
   focusY: 0.42,
 };
 
+/**
+ * How likely a streak is at this angle (canvas angle: 0 = right, π/2 = down): dense at the sides and in the sky,
+ * sparse low down over the road and the car.
+ */
+export function streakWeight(angle: number): number {
+  const side = Math.abs(Math.cos(angle));
+  const up = Math.max(0, -Math.sin(angle));
+  const down = Math.max(0, Math.sin(angle));
+  return Math.max(0.04, 0.35 + 0.65 * Math.max(side, up) - 0.55 * down ** 2);
+}
+
+/** Minimum radius of a streak's point at this angle: the middle and the car stay clear. */
+export function clearAt(angle: number): number {
+  return SPEED_LINES.clearRadius + SPEED_LINES.carClearance * Math.max(0, Math.sin(angle)) ** 4;
+}
+
+/** Two triangles a streak (the faint halo, then the crisp needle), three vertices each. */
+const VERTICES_PER_STREAK = 6;
+
 export function createSpeedLines(container: HTMLElement): SpeedLines {
-  const canvas = document.createElement('canvas');
-  canvas.className = 'speed-lines';
-  canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2';
-  container.append(canvas);
-  const context = canvas.getContext('2d')!;
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(0, 1, 0, 1, -1, 1);
+  const capacity = Math.max(SPEED_LINES.slots.high, SPEED_LINES.slots.low) * VERTICES_PER_STREAK;
+  const positions = new Float32Array(capacity * 3);
+  const alphas = new Float32Array(capacity);
+  const geometry = new THREE.BufferGeometry();
+  const positionAttribute = new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage);
+  const alphaAttribute = new THREE.BufferAttribute(alphas, 1).setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('position', positionAttribute);
+  geometry.setAttribute('alpha', alphaAttribute);
+  geometry.setDrawRange(0, 0);
+  const material = new THREE.ShaderMaterial({
+    vertexShader: /* glsl */`
+      attribute float alpha;
+      varying float vAlpha;
+      void main() { vAlpha = alpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */`
+      varying float vAlpha;
+      void main() { gl_FragColor = vec4(1.0, 1.0, 1.0, vAlpha); }`,
+    transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  let vertexCount = 0;
   let quality: 'high' | 'low' = 'high';
   let streaks: Streak[] = [];
   let intensity = 0;
@@ -59,108 +128,134 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
   let focusX = 0.5;
   let width = 0;
   let height = 0;
-  let cleared = true;
   let spawnCarry = 0;
   let seed = 0x6d2b79f5;
   const random = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
 
-  /** Minimum radius at this angle: streaks never cross the car (straight below the focus point). */
-  const innerAt = (angle: number) => SPEED_LINES.innerRadius + SPEED_LINES.carClearance * Math.max(0, Math.sin(angle)) ** 4;
-
   const allocate = () => {
-    streaks = Array.from({ length: SPEED_LINES.slots[quality] }, () => ({ active: false, angle: 0, radius: 0, speed: 0, length: 0, width: 0, alpha: 0, age: 0, life: 1 }));
+    streaks = Array.from({ length: SPEED_LINES.slots[quality] }, () => ({ active: false, angle: 0, tip: 0, speed: 0, width: 0, alpha: 0, age: 0, life: 1 }));
   };
-  const spawn = (level: number) => {
+  /** Angle drawn by rejection against the weight: sides and sky dense, the bottom sparse. */
+  const pickAngle = () => {
+    for (let tries = 0; tries < 8; tries++) {
+      const angle = random() * Math.PI * 2;
+      if (random() < streakWeight(angle)) return angle;
+    }
+    return random() < 0.5 ? Math.PI : 0;
+  };
+  const spawnAt = (angle: number, level: number, sibling: boolean) => {
     const streak = streaks.find(candidate => !candidate.active);
     if (!streak) return;
     streak.active = true;
-    streak.angle = random() * Math.PI * 2;
-    streak.radius = innerAt(streak.angle) + random() * 0.32;
-    streak.speed = 1.6 + random() * 2.2 + level * 1.6;
-    streak.length = 0.08 + random() * 0.16 + level * 0.14;
-    streak.width = 1.2 + random() * 2.8;
-    streak.alpha = 0.45 + random() * 0.55;
+    streak.angle = angle;
+    // The point reaches further in at speed: long lines at full level, short edge flicks at the start.
+    const reach = SPEED_LINES.tipNear + (SPEED_LINES.tipFar - SPEED_LINES.tipNear) * level;
+    streak.tip = Math.max(clearAt(angle), 1.02 - reach * (0.45 + random() * 0.55) * (sibling ? 0.8 : 1));
+    streak.speed = 0.25 + random() * 0.5 + level * 0.5;
+    streak.width = (SPEED_LINES.width[0] + random() * (SPEED_LINES.width[1] - SPEED_LINES.width[0])) * (sibling ? 0.7 : 1);
+    streak.alpha = 0.5 + random() * 0.5;
     streak.age = 0;
-    streak.life = 0.09 + random() * 0.2;
+    streak.life = 0.1 + random() * 0.24;
+  };
+  const spawn = (level: number) => {
+    const angle = pickAngle();
+    spawnAt(angle, level, false);
+    if (random() < SPEED_LINES.bundle) {
+      const gap = (0.006 + random() * 0.012) * (random() < 0.5 ? -1 : 1);
+      spawnAt(angle + gap, level, true);
+      if (random() < 0.3) spawnAt(angle - gap * 1.7, level, true);
+    }
   };
   function resize(): void {
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-    width = Math.max(1, Math.round(canvas.clientWidth * ratio));
-    height = Math.max(1, Math.round(canvas.clientHeight * ratio));
-    canvas.width = width;
-    canvas.height = height;
-    cleared = true;
+    // CSS pixels of the view: the overlay's camera spans them (the drawing buffer's resolution does not matter).
+    width = Math.max(1, container.clientWidth || window.innerWidth);
+    height = Math.max(1, container.clientHeight || window.innerHeight);
+    camera.left = 0;
+    camera.right = width;
+    camera.top = 0;
+    camera.bottom = height;
+    camera.updateProjectionMatrix();
   }
   allocate();
   resize();
 
-  /** A tapered wedge from radius r0 (width w0) to r1 (width w1) along `angle`, in screen pixels. */
-  function wedge(cx: number, cy: number, reach: number, angle: number, r0: number, r1: number, w0: number, w1: number): void {
+  /** A needle from the screen edge (radius `outer`, half-width `w`) to a fine point at radius `tip`: one triangle. */
+  function needle(cx: number, cy: number, reach: number, angle: number, tip: number, outer: number, w: number, alpha: number): void {
+    if (vertexCount + 3 > capacity) return;
     const c = Math.cos(angle);
     const s = Math.sin(angle) * 0.86;
     const length = Math.hypot(c, s) || 1;
     const px = -s / length;
     const py = c / length;
-    const x0 = cx + c * r0 * reach, y0 = cy + s * r0 * reach;
-    const x1 = cx + c * r1 * reach, y1 = cy + s * r1 * reach;
-    context.moveTo(x0 + px * w0, y0 + py * w0);
-    context.lineTo(x1 + px * w1, y1 + py * w1);
-    context.lineTo(x1 - px * w1, y1 - py * w1);
-    context.lineTo(x0 - px * w0, y0 - py * w0);
-    context.closePath();
+    const x1 = cx + c * outer * reach, y1 = cy + s * outer * reach;
+    const at = vertexCount * 3;
+    positions[at] = cx + c * tip * reach; positions[at + 1] = cy + s * tip * reach; positions[at + 2] = 0;
+    positions[at + 3] = x1 + px * w; positions[at + 4] = y1 + py * w; positions[at + 5] = 0;
+    positions[at + 6] = x1 - px * w; positions[at + 7] = y1 - py * w; positions[at + 8] = 0;
+    alphas[vertexCount] = alphas[vertexCount + 1] = alphas[vertexCount + 2] = alpha;
+    vertexCount += 3;
+  }
+  function finish(): void {
+    geometry.setDrawRange(0, vertexCount);
+    if (!vertexCount) return;
+    positionAttribute.clearUpdateRanges();
+    positionAttribute.addUpdateRange(0, vertexCount * 3);
+    positionAttribute.needsUpdate = true;
+    alphaAttribute.clearUpdateRanges();
+    alphaAttribute.addUpdateRange(0, vertexCount);
+    alphaAttribute.needsUpdate = true;
   }
 
   return {
+    overlay: { scene, camera, get visible() { return vertexCount > 0; } },
     render(dt, input) {
       const step = Math.min(Math.max(dt, 0), 0.05);
       const target = input.active
-        ? smoothstep(SPEED_LINES.startKmh, SPEED_LINES.fullKmh, input.speedKmh) * (input.drifting ? 1 + SPEED_LINES.driftBoost : 1)
+        ? smoothstep(SPEED_LINES.startKmh, SPEED_LINES.fullKmh, input.speedKmh)
+          * (1 + (input.drifting ? SPEED_LINES.driftBoost : 0) + SPEED_LINES.twoWheelBoost * Math.min(1, Math.abs(input.twoWheel ?? 0))
+            + SPEED_LINES.draftBoost * Math.min(1, Math.max(0, input.draft ?? 0))
+            + SPEED_LINES.tunnelBoost * Math.min(1, Math.max(0, input.tunnel ?? 0)))
         : 0;
       intensity += (target - intensity) * (1 - Math.exp(-5 * step));
       boost = Math.max(0, boost - step * 1.6);
       focusX += ((0.5 + (input.focusX ?? 0)) - focusX) * (1 - Math.exp(-3 * step));
       const level = Math.min(1.5, intensity + boost);
       const anyActive = streaks.some(streak => streak.active);
-      if (level < 0.02 && !anyActive) {
-        if (!cleared) { context.clearRect(0, 0, width, height); cleared = true; }
-        return;
-      }
-      context.clearRect(0, 0, width, height);
-      cleared = false;
+      vertexCount = 0;
+      if (level < 0.02 && !anyActive) { finish(); return; }
       const cx = focusX * width;
       const cy = SPEED_LINES.focusY * height;
       const reach = Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy));
       const scale = width / 1280;
 
-      // White streaks: spawn rate grows with the level squared, so lines multiply near top speed.
+      // More lines the faster you go (rate grows faster than the level).
       if (step > 0) {
-        spawnCarry += SPEED_LINES.spawnRate[quality] * Math.min(1, level) ** 1.6 * step * (1 + boost);
+        spawnCarry += SPEED_LINES.spawnRate[quality] * Math.min(1, level) ** 1.5 * step * (1 + boost);
         while (spawnCarry >= 1) { spawn(Math.min(1, level)); spawnCarry -= 1; }
       }
+      const alphaScale = SPEED_LINES.maxAlpha * Math.min(1, 0.3 + level);
+      // One batch per opacity bucket keeps it to a handful of fills a frame.
+      const buckets: Streak[][] = [[], [], [], []];
       for (const streak of streaks) {
         if (!streak.active) continue;
         streak.age += step;
         const t = streak.age / streak.life;
-        if (t >= 1) { streak.active = false; continue; }
-        streak.radius += streak.speed * step * (0.5 + streak.radius);
-        const outer = streak.radius;
-        const inner = Math.max(innerAt(streak.angle) * 0.92, outer - streak.length * (0.6 + outer));
-        // Snap in, hold, snap out: a flicker rather than a fade.
-        const envelope = Math.min(1, t * 6) * Math.min(1, (1 - t) * 4);
-        const alpha = SPEED_LINES.maxAlpha * Math.min(1, level + 0.25) * streak.alpha * envelope;
-        if (alpha < 0.02 || outer <= inner) continue;
-        // Soft glow pass, then the crisp core.
-        const w1 = streak.width * (0.6 + outer) * scale;
-        context.beginPath();
-        wedge(cx, cy, reach, streak.angle, inner, outer, 0.6 * scale, w1 * 2.6);
-        context.fillStyle = `rgba(255,255,255,${(alpha * 0.18).toFixed(3)})`;
-        context.fill();
-        context.beginPath();
-        wedge(cx, cy, reach, streak.angle, inner, outer, 0.2 * scale, w1);
-        context.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
-        context.fill();
+        if (t >= 1 || streak.tip >= 1) { streak.active = false; continue; }
+        // The point slides back out toward the edge: the lines stream outward.
+        streak.tip += streak.speed * step * (0.4 + streak.tip);
+        const envelope = Math.min(1, t * 7) * Math.min(1, (1 - t) * 5);
+        const alpha = alphaScale * streak.alpha * envelope;
+        if (alpha < 0.03) continue;
+        buckets[Math.min(3, Math.floor((alpha / SPEED_LINES.maxAlpha) * 4))].push(streak);
       }
-
+      buckets.forEach((bucket, index) => {
+        if (!bucket.length) return;
+        const alpha = ((index + 0.75) / 4) * SPEED_LINES.maxAlpha;
+        // A faint halo so the thin lines read over bright sky, then the crisp white needle.
+        for (const streak of bucket) needle(cx, cy, reach, streak.angle, streak.tip + 0.02, 1.05, streak.width * 2.2 * scale, alpha * 0.14);
+        for (const streak of bucket) needle(cx, cy, reach, streak.angle, streak.tip, 1.05, streak.width * 0.5 * scale, alpha);
+      });
+      finish();
     },
     pulse(amount) { boost = Math.min(0.9, boost + amount); },
     setQuality(next) {
@@ -169,6 +264,6 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
       allocate();
     },
     resize,
-    dispose() { canvas.remove(); },
+    dispose() { geometry.dispose(); material.dispose(); },
   };
 }

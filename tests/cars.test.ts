@@ -9,14 +9,14 @@ import { STYLE_RANKS, createSkillChain, stepSkills } from '../src/skills';
 
 const DIST = path.resolve(import.meta.dirname, '..', 'dist');
 
-test('the garage has 47 cars from ten makers, with unique ids and Ferrari first', () => {
-  assert.equal(CARS.length, 47);
+test('the garage has 49 cars from ten makers, with unique ids and Ferrari first', () => {
+  assert.equal(CARS.length, 49);
   assert.equal(new Set(CARS.map(car => car.id)).size, CARS.length);
   assert.equal(CARS[0].id, 'f40');
   assert.deepEqual([...new Set(CARS.map(car => car.brand))], ['Ferrari', 'Lamborghini', 'McLaren', 'Toyota', 'Mazda', 'Nissan', 'Honda', 'Porsche', 'Miami Cab', 'Police']);
   assert.equal(CARS.filter(car => car.brand === 'Ferrari').length, 14);
   assert.equal(CARS.filter(car => car.brand === 'Nissan').length, 8);
-  assert.equal(CARS.filter(car => car.brand === 'Mazda').length, 2);
+  assert.equal(CARS.filter(car => car.brand === 'Mazda').length, 4);
   assert.equal(CARS.filter(car => car.brand === 'Lamborghini').length, 7);
   assert.equal(CARS.filter(car => car.brand === 'Police').length, 7);
   for (const id of ['ferrari-testarossa', 'ferrari-512tr', 'ferrari-288gto', 'ferrari-dino', 'ferrari-dino-gts', 'ferrari-166mm', 'lamborghini-countach', 'lamborghini-countach-qv', 'lamborghini-diablo', 'nissan-silvia-s13', 'nissan-180sx', 'mazda-rx7-fd', 'honda-nsx', 'porsche-930']) assert.ok(CARS.some(car => car.id === id), id);
@@ -33,7 +33,7 @@ function glbNodeNames(file: string): string[] {
 
 test('the Japanese cars, the classics and the Objaverse batch ship four separate wheel nodes (they spin in game) and a repaintable body', () => {
   for (const id of ['toyota-ae86', 'toyota-supra', 'nissan-skyline-r34', 'nissan-silvia-s13', 'ferrari-testarossa', 'ferrari-512tr', 'ferrari-288gto', 'ferrari-dino', 'ferrari-dino-gts', 'ferrari-166mm', 'lamborghini-countach', 'lamborghini-countach-qv',
-    'mazda-rx7-fc', 'mazda-rx7-fd', 'nissan-fairlady-240z', 'nissan-skyline-r32', 'nissan-silvia-s14', 'nissan-180sx', 'nissan-sileighty', 'nissan-300zx', 'honda-nsx', 'porsche-930']) {
+    'mazda-rx7-fc', 'mazda-rx7-fd', 'mazda-rx7-street', 'mazda-mx5-na', 'nissan-fairlady-240z', 'nissan-skyline-r32', 'nissan-silvia-s14', 'nissan-180sx', 'nissan-sileighty', 'nissan-300zx', 'honda-nsx', 'porsche-930']) {
     const car = CARS.find(candidate => candidate.id === id)!;
     for (const file of [car.modelPath, car.modelPath.replace('.glb', '-lod.glb')]) {
       const names = glbNodeNames(path.join(DIST, file));
@@ -52,6 +52,15 @@ test('the 911 (race livery), the Diablo SV, the yellow cab and the police cars s
     for (const file of [car.modelPath, car.modelPath.replace('.glb', '-lod.glb')]) {
       const names = glbNodeNames(path.join(DIST, file));
       for (const wheel of ['FL', 'FR', 'RL', 'RR']) assert.ok(names.includes(`rc_wheel_${wheel}`), `${file}: rc_wheel_${wheel}`);
+    }
+  }
+});
+
+test('every car model (player and LOD) has exactly one node per wheel, so every car, rival and traffic car spins its wheels', () => {
+  for (const car of CARS) {
+    for (const file of [car.modelPath, car.modelPath.replace('.glb', '-lod.glb')]) {
+      const names = glbNodeNames(path.join(DIST, file));
+      for (const wheel of ['FL', 'FR', 'RL', 'RR']) assert.equal(names.filter(name => name === `rc_wheel_${wheel}`).length, 1, `${file}: rc_wheel_${wheel}`);
     }
   }
 });
@@ -124,4 +133,35 @@ test('the Lexyc16 AE86 ships without the fictional shop lettering and with blank
   assert.equal(gts.artist, 'Pajac14');
   assert.equal(gts.license, 'CC BY 4.0');
   assert.equal(credits.vehicles.length, CARS.length);
+});
+
+test('R246: the MX-5 NA (Lexyc16) and the street RX-7 FD (wallon) are realistic, credited, light enough and free of tyre-brand lettering', () => {
+  const credits = JSON.parse(fs.readFileSync(path.join(DIST, 'assets/vehicle-credits.json'), 'utf8')) as { vehicles: { id: string; artist: string; license: string; sourceUrl: string; files: { role: string; triangles: number; bytes: number }[] }[] };
+  const ids = credits.vehicles.map(vehicle => vehicle.id);
+  // Listed next to the other rotary Mazdas, like the garage.
+  assert.deepEqual(ids.slice(ids.indexOf('mazda-rx7-fc'), ids.indexOf('mazda-rx7-fc') + 4), ['mazda-rx7-fc', 'mazda-rx7-fd', 'mazda-rx7-street', 'mazda-mx5-na']);
+  assert.deepEqual(CARS.filter(car => car.brand === 'Mazda').map(car => car.id), ['mazda-rx7-fc', 'mazda-rx7-fd', 'mazda-rx7-street', 'mazda-mx5-na']);
+  for (const [id, artist] of [['mazda-mx5-na', 'Lexyc16'], ['mazda-rx7-street', 'wallon']] as const) {
+    const entry = credits.vehicles.find(vehicle => vehicle.id === id)!;
+    assert.equal(entry.artist, artist);
+    assert.equal(entry.license, 'CC BY 4.0');
+    assert.match(entry.sourceUrl, /^https:\/\/sketchfab\.com\/3d-models\//);
+    const player = entry.files.find(file => file.role === 'player')!;
+    const lod = entry.files.find(file => file.role === 'lod')!;
+    // Detailed (no toy car), yet no heavier than the other player models; a light LOD for traffic and previews.
+    assert.ok(player.triangles > 40000 && player.triangles < 90000, `${id}: ${player.triangles} triangles`);
+    assert.ok(lod.triangles < 12000 && lod.bytes < 120000, `${id}: LOD ${lod.triangles} triangles`);
+    assert.ok(fs.existsSync(path.join(DIST, '..', 'source-assets', 'models', `${id}.license.txt`)), `${id}: licence note`);
+    const car = CARS.find(candidate => candidate.id === id)!;
+    assert.ok(HANDLING[id], `${id}: own handling`);
+    assert.ok(!car.fixedPaint, `${id}: repaintable`);
+  }
+  assert.equal(engineSoundOf('mazda-rx7-street'), 'rotary');
+  assert.equal(engineSoundOf('mazda-mx5-na'), 'i4');
+  // The roadster is the lightest, slowest Mazda; the street FD a little quicker than the stock one.
+  const stat = (id: string) => CARS.find(car => car.id === id)!;
+  assert.ok(stat('mazda-mx5-na').maxSpeed < stat('mazda-rx7-fc').maxSpeed && stat('mazda-mx5-na').length < 4);
+  assert.ok(stat('mazda-rx7-street').maxSpeed > stat('mazda-rx7-fd').maxSpeed);
+  const note = fs.readFileSync(path.join(DIST, '..', 'source-assets', 'models', 'mazda-rx7-street.license.txt'), 'utf8');
+  assert.match(note, /tyre-maker lettering/);
 });

@@ -7,9 +7,53 @@
 import { clamp, setSmooth } from './core';
 
 export interface Volumes { master: number; engine: number; sfx: number; music: number; ui: number }
-export const DEFAULT_VOLUMES: Volumes = { master: 0.8, engine: 0.85, sfx: 0.85, music: 0.6, ui: 0.8 };
+/**
+ * Default volumes (R266): the music a little louder than the cars. Measured in a duel at speed (headless), the old
+ * mix had the music about 8 dB under the engine and the tyres; the trims below put it about 1.5 dB over them, with
+ * the whole mix as loud as before.
+ */
+export const DEFAULT_VOLUMES: Volumes = { master: 0.8, engine: 0.8, sfx: 0.8, music: 0.9, ui: 0.8 };
+/** The defaults before R266, for moving a saved mix over (see `migrateVolumes`). */
+export const LEGACY_VOLUMES: Volumes = { master: 0.8, engine: 0.85, sfx: 0.85, music: 0.6, ui: 0.8 };
+/** Version of the saved volumes (`rosso-volumes`): 2 since the R266 mix. */
+export const VOLUMES_VERSION = 2;
 
-const BUS_TRIM = { engine: 0.62, sfx: 0.8, music: 0.42, ui: 0.55 } as const;
+const BUS_TRIM = { engine: 0.45, sfx: 0.58, music: 0.59, ui: 0.55 } as const;
+/**
+ * The on-screen effects (fanfares, the GO! voice, calls and stings) go into the effects channel with the ui sounds
+ * (R265), lifted to the level they had on the car effects bus before.
+ */
+export const JINGLE_TRIM = 1.55;
+
+/**
+ * The channels of the SONS menu (R265): music, the cars (engine, tyres, wind, crashes, the rival's engine) and the
+ * effects (what shows on screen: drift and duel calls, the rival's phone, fanfares, voices, menus).
+ */
+export const SOUND_GROUPS = { music: ['music'], cars: ['engine', 'sfx'], effects: ['ui'] } as const satisfies Record<string, readonly (keyof Volumes)[]>;
+export type SoundGroup = keyof typeof SOUND_GROUPS;
+/** A channel's level as the menu shows it (the mean of its buses). */
+export function groupLevel(volumes: Volumes, group: SoundGroup): number {
+  const keys = SOUND_GROUPS[group];
+  return keys.reduce((sum, key) => sum + volumes[key], 0) / keys.length;
+}
+/** The volumes that set a channel to `value` (all of its buses). */
+export function groupVolumes(group: SoundGroup, value: number): Partial<Volumes> {
+  return Object.fromEntries(SOUND_GROUPS[group].map(key => [key, clamp(value, 0, 1)])) as Partial<Volumes>;
+}
+/**
+ * A saved mix (`rosso-volumes`) as volumes now: one saved before R266 keeps its choices relative to the old
+ * defaults (its music at the old default becomes the new default, half of it half of the new one, and so on).
+ */
+export function migrateVolumes(saved: Partial<Volumes> & { v?: number }): Volumes {
+  const result = { ...DEFAULT_VOLUMES };
+  const legacy = saved.v !== VOLUMES_VERSION;
+  for (const key of Object.keys(result) as (keyof Volumes)[]) {
+    const value = saved[key];
+    if (typeof value !== 'number' || !Number.isFinite(value)) continue;
+    result[key] = clamp(legacy ? Math.round(value * DEFAULT_VOLUMES[key] / LEGACY_VOLUMES[key] * 1000) / 1000 : value, 0, 1);
+  }
+  return result;
+}
 /** Tunnel reverb: tail length (s), early reflections (s), send levels per bus and the return at full depth. */
 export const TUNNEL_REVERB = { seconds: 2.3, decay: 2.1, early: [0.011, 0.019, 0.027, 0.041, 0.058], engineSend: 0.75, sfxSend: 0.6, wet: 0.62, tone: 5200 };
 export type BusName = keyof typeof BUS_TRIM;
@@ -18,6 +62,8 @@ export interface Mixer {
   readonly context: AudioContext;
   readonly master: GainNode;
   readonly buses: Record<BusName, GainNode>;
+  /** Into the ui bus: the arcade's fanfares, voices and calls (R265). */
+  readonly jingles: GainNode;
   /** Engine-only tone stage: camera EQ (bumper view is muffled with more intake). */
   readonly engineEq: { low: BiquadFilterNode; high: BiquadFilterNode };
   setOn(on: boolean): void;
@@ -28,9 +74,13 @@ export interface Mixer {
   setCameraMode(mode: string): void;
   /** 0..1 depth inside a tunnel: reverb on the engine and effects. */
   setTunnel(amount: number): void;
+  /** Crash slow motion (R199) 0..1: the whole mix muffled (lowpass on the master) and the music lowered. */
+  setSlowMotion(amount: number): void;
   readonly tunnel: number;
   /** RMS level of the final mix (0..1), for diagnostics. */
   level(): number;
+  /** RMS level of each bus after its gain (0..1), for diagnostics and the balance checks (R266). */
+  busLevels(): Record<BusName, number>;
   dispose(): void;
 }
 
@@ -71,7 +121,13 @@ export function createMixer(context: AudioContext, initial: Volumes = DEFAULT_VO
   compressor.ratio.value = 3.2;
   compressor.attack.value = 0.012;
   compressor.release.value = 0.22;
-  master.connect(compressor).connect(context.destination);
+  // Crash slow motion (R199): a lowpass on the whole mix, open (no effect) the rest of the time.
+  const slowFilter = context.createBiquadFilter();
+  slowFilter.type = 'lowpass';
+  slowFilter.frequency.value = 20000;
+  slowFilter.Q.value = 0.9;
+  let slowMotion = 0;
+  master.connect(slowFilter).connect(compressor).connect(context.destination);
   const analyser = context.createAnalyser();
   analyser.fftSize = 2048;
   compressor.connect(analyser);
@@ -92,6 +148,9 @@ export function createMixer(context: AudioContext, initial: Volumes = DEFAULT_VO
   buses.sfx.connect(master);
   buses.music.connect(master);
   buses.ui.connect(master);
+  const jingles = context.createGain();
+  jingles.gain.value = JINGLE_TRIM;
+  jingles.connect(buses.ui);
   // Tunnel reverb (sends from the engine and effects, return into the master).
   const convolver = context.createConvolver();
   convolver.buffer = tunnelImpulse(context);
@@ -111,9 +170,10 @@ export function createMixer(context: AudioContext, initial: Volumes = DEFAULT_VO
   const busLevel = (name: BusName) => BUS_TRIM[name] * clamp(volumes[name], 0, 1);
   const applyMaster = () => setSmooth(master.gain, on ? clamp(volumes.master, 0, 1) : 0, context, 0.04);
   let duckUntil = 0;
+  let busAnalysers: Record<BusName, AnalyserNode> | null = null;
 
   return {
-    context, master, buses, engineEq: { low, high },
+    context, master, buses, jingles, engineEq: { low, high },
     get volumes() { return { ...volumes }; },
     get tunnel() { return tunnel; },
     setOn(value) { on = value; applyMaster(); },
@@ -144,14 +204,41 @@ export function createMixer(context: AudioContext, initial: Volumes = DEFAULT_VO
       tunnel = value;
       setSmooth(reverbReturn.gain, TUNNEL_REVERB.wet * value, context, 0.12);
     },
+    setSlowMotion(amount) {
+      const value = clamp(amount, 0, 1);
+      if (Math.abs(value - slowMotion) < 0.002) return;
+      slowMotion = value;
+      setSmooth(slowFilter.frequency, 20000 * Math.pow(650 / 20000, value), context, 0.08);
+      setSmooth(buses.music.gain, busLevel('music') * (1 - 0.55 * value), context, 0.1);
+    },
     level() {
       analyser.getFloatTimeDomainData(samples);
       let sum = 0;
       for (const value of samples) sum += value * value;
       return Math.sqrt(sum / samples.length);
     },
+    busLevels() {
+      // Made on the first call only (diagnostics): one analyser listening to each bus.
+      if (!busAnalysers) {
+        busAnalysers = {} as Record<BusName, AnalyserNode>;
+        for (const name of Object.keys(buses) as BusName[]) {
+          const node = context.createAnalyser();
+          node.fftSize = 2048;
+          buses[name].connect(node);
+          busAnalysers[name] = node;
+        }
+      }
+      const out = {} as Record<BusName, number>;
+      for (const name of Object.keys(buses) as BusName[]) {
+        busAnalysers[name].getFloatTimeDomainData(samples);
+        let sum = 0;
+        for (const value of samples) sum += value * value;
+        out[name] = Math.sqrt(sum / samples.length);
+      }
+      return out;
+    },
     dispose() {
-      [master, compressor, analyser, low, high, convolver, reverbTone, reverbReturn, engineSend, sfxSend, ...Object.values(buses)].forEach(node => node.disconnect());
+      [master, slowFilter, compressor, analyser, low, high, convolver, reverbTone, reverbReturn, engineSend, sfxSend, jingles, ...Object.values(buses), ...Object.values(busAnalysers ?? {})].forEach(node => node.disconnect());
     },
   };
 }

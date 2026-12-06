@@ -46,16 +46,18 @@ Pedidos do usuário com o texto original, a data, o status e como foram atendido
 
 **Como ficou:** XInput e PS5 com o esquema do OutRun 2 de Xbox.
 
-## R139 · 2026-12-03 06:57 · ⏳ Pendente
+## R139 · 2026-12-03 06:57 · ✅ Feito
 
 > Nos controles, ofereça vibração de diferentes níveis dependendo da ação como bater, derrapar ou até para efeitos de alta velocidade
 
 **Critérios de aceite:**
-- [ ] Vibração no gamepad (Gamepad API: vibrationActuator dual-rumble, ou hapticActuators) em níveis diferentes por ação: batida (forte e curta, pela severidade), raspar no guardrail (contínua média), drift (leve contínua pelo ângulo), alta velocidade (zumbido fino acima de ~250 km/h), troca de marcha (pulso curto), two-wheel (raspado/pouso).
-- [ ] Opção nas Opções/pausa: vibração Desligada / Fraca / Média / Forte, salva no cartão.
-- [ ] Sem erro em navegadores ou controles sem vibração.
+- [x] Vibração no gamepad (Gamepad API: vibrationActuator dual-rumble, ou hapticActuators) em níveis diferentes por ação: batida (forte e curta, pela severidade), raspar no guardrail (contínua média), drift (leve contínua pelo ângulo), alta velocidade (zumbido fino acima de ~250 km/h), troca de marcha (pulso curto), two-wheel (raspado/pouso).
+- [x] Opção nas Opções/pausa: vibração Desligada / Fraca / Média / Forte, salva no cartão.
+- [x] Sem erro em navegadores ou controles sem vibração.
 
-## R146 · 2026-12-03 06:57 · ⏳ Pendente
+**Como ficou:** Vibração por ação via `vibrationActuator` dual-rumble (`src/rumble.ts`): batida forte e curta pela severidade, troca de marcha (pulso curto, mais forte na perfeita), entrada de drift, near miss, contínua ao raspar no guard-rail, leve no drift pelo ângulo, zumbido fino acima de 250 km/h, e no duas rodas (equilíbrio, raspado, pouso e queda). Opção VIBRAÇÃO (Desligada/Fraca/Média/Forte) nas Opções e na pausa, salva em `rosso-rumble`; sem erro em controles sem vibração.
+
+## R146 · 2026-12-03 06:57 · ✅ Feito
 
 > Crie um repo do jogo e versione antes, na sequência implemente essa spec abaixo (mas não versione)
 >
@@ -1047,11 +1049,120 @@ Pedidos do usuário com o texto original, a data, o status e como foram atendido
 > A filosofia que eu adotaria para seu jogo é Arcade Handling, Cinematic Physics: controles simples e responsivos, acompanhados de comportamentos visuais exagerados que transmitem peso, perigo e velocidade sem exigir do jogador a complexidade de um simulador.
 
 **Critérios de aceite:**
-- [ ] Criar um repositório git do jogo e versionar o estado atual antes da feature (sem versionar depois).
-- [ ] Two-Wheel Driving conforme a spec do usuário: Shift (teclado) ou LB/L1 + direção para inclinar; o lado trava; soltar encerra; sem barra, sem limite de tempo, sem nitro.
-- [ ] Estados NORMAL/ENTERING/ACTIVE/UNSTABLE/EXITING/FAILED; entrada 250 ms, saída 200 ms, ângulo 35–45°; mínimo 60 km/h, desliga abaixo de 40 km/h.
-- [ ] Largura de colisão 70% (progressiva), aceleração 95%, frenagem 90%, esterço 85%, aderência lateral 85%, velocidade máxima 100%.
-- [ ] Impacto leve oscila, moderado desestabiliza, severo derruba (FAILED → 400 ms) com as consequências existentes.
-- [ ] VFX: body roll com rodas certas no chão, faíscas e rastros, fumaça só nas rodas apoiadas, pouso com tranco; câmera com roll ≤ 4°, shake mínimo e kick no pouso.
-- [ ] SFX: transferência de peso, raspado metálico, faíscas, pouso, impacto; aviso "TWO-WHEEL DRIVING" no padrão das mensagens existentes.
-- [ ] Pausa, reinício e respawn restauram o estado normal; drift tem prioridade (sai rápido do two-wheel); sem exploits de velocidade.
+- [x] Criar um repositório git do jogo e versionar o estado atual antes da feature (sem versionar depois).
+- [x] Two-Wheel Driving conforme a spec do usuário: modificador + direção para inclinar (sugestão Shift / LB, adaptada aos controles livres: Shift esquerdo no teclado, analógico direito no controle, porque LB/RB já trocam marcha); o lado trava; soltar encerra; sem barra, sem limite de tempo, sem nitro.
+- [x] Estados NORMAL/ENTERING/ACTIVE/UNSTABLE/EXITING/FAILED; entrada 250 ms, saída 200 ms, ângulo 35–45°; mínimo 60 km/h, desliga abaixo de 40 km/h.
+- [x] Largura de colisão 70% (progressiva), aceleração 95%, frenagem 90%, esterço 85%, aderência lateral 85%, velocidade máxima 100%.
+- [x] Impacto leve oscila, moderado desestabiliza, severo derruba (FAILED → 400 ms) com as consequências existentes.
+- [x] VFX: body roll com rodas certas no chão, faíscas e rastros, fumaça só nas rodas apoiadas, pouso com tranco; câmera com roll ≤ 4°, shake mínimo e kick no pouso.
+- [x] SFX: transferência de peso, raspado metálico, faíscas, pouso, impacto; aviso "TWO-WHEEL DRIVING" no padrão das mensagens existentes.
+- [x] Pausa, reinício e respawn restauram o estado normal; drift tem prioridade (sai rápido do two-wheel); sem exploits de velocidade.
+
+**Como ficou:** Repositório git criado e versionado antes (commit fd354d6 em main); a feature não foi versionada. Two-Wheel Driving como extensão da direção atual (`src/twoWheel.ts`): Shift esquerdo + direção (teclado; Shift direito já sobe marcha) e, no controle, o analógico direito (LB/RB/X/B já trocam marcha e LB→RB é o shift flick); o primeiro lado trava, a direção pode ser solta, soltar o modificador encerra. Fases NORMAL/ENTERING/ACTIVE/UNSTABLE/EXITING/FAILED; 250 ms para subir, 200 ms para descer, 35–45°; só a partir de 60 km/h e desce abaixo de 40 km/h. Colisor 30% mais estreito, progressivo (`setHalfExtents` no Rapier), aceleração 95% (some perto da máxima, que fica 100%), freio 90%, esterço 85%, aderência lateral 85%. Equilíbrio assistido sem barra nem limite de tempo; impacto leve balança, moderado desestabiliza, severo derruba (400 ms) com as regras de colisão existentes. Carroceria gira sobre as rodas apoiadas (sem flutuar nem afundar), lanternas e rastros acompanham, faíscas e rastros do assoalho, fumaça só nas rodas no chão, pouso com tranco e puff; câmera com roll de 1–4° respeitando a opção de inclinação, shake mínimo e kick no pouso; sons de transferência de peso, raspado, faíscas, vento, pouso e impacto; aviso TWO-WHEEL DRIVING no feed de manobras (sem pontos); vibração própria. Drift tem prioridade (sai em 120 ms); reinício, troca de carro e respawn voltam ao normal. Testes em `tests/twoWheel.test.ts` e `tests/twoWheel-physics.test.ts` (fresta que só passa inclinado, velocidade máxima igual em seis carros, freio, drift, batida, reinício).
+
+## R179 · 2026-12-04 00:30 · ✅ Feito
+
+> Eu também quero que por default os botões que troquem as marchas no controle sejam "X" e "B". Podendo ser alterados depois em menu
+
+**Critérios de aceite:**
+- [x] No controle, por padrão, só X e B trocam as marchas (X sobe, B reduz; ✕/○ não, pois são outros botões no DualSense: □ sobe e ○ reduz, na mesma posição).
+- [x] Os botões de troca de marcha do controle podem ser redefinidos no menu de controles ("PRESS A BUTTON"), e a escolha fica salva.
+
+**Como ficou:** No controle, por padrão só X sobe e B reduz a marcha (□ e ○ no DualSense); LB/RB e Y não trocam mais marcha (`DEFAULT_PAD_BINDINGS` em `src/input.ts`). Dá para trocar em dois lugares: na pausa, em CONTROLES (linhas CONTROLE · SUBIR/REDUZIR MARCHA: aperte e depois o novo botão, B, X, Y, LB ou RB; START ou Esc cancela), e nas OPÇÕES do menu (← → escolhem). Escolher o botão da outra marcha troca as duas de lugar. A escolha fica salva em `rosso-pad-bindings`, e RESTAURAR PADRÃO volta a X e B. As dicas (como jogar, aviso de controle conectado, guia da pausa) seguem a escolha. Há testes novos em `tests/input.test.ts`. No navegador, as linhas mostram X / □ e B / ○.
+
+## R180 · 2026-12-04 00:30 · ✅ Feito
+
+> Antes de dar a largada, ao invés de uma contagem, eu quero ali um farol, que vai do vermelho para o amarelo para o verde; já posso ir acelerando sem sair do lugar; largada melhor ou pior como no Need for Speed Pro Street
+
+**Critérios de aceite:**
+- [x] No lugar da contagem 3-2-1, um semáforo de largada (vermelho, amarelo, verde) no estilo de jogo de corrida arcade.
+- [x] Durante o semáforo o carro fica parado, mas o acelerador funciona: o giro sobe e desce com o pedal (som e conta-giros), sem o carro andar.
+- [x] Ao acender o verde, a largada depende do giro, como no NFS ProStreet: giro na faixa ideal dá uma largada PERFEITA (impulso extra), perto dela uma boa, fora dela (baixo demais ou no limitador, patinando) uma largada fraca. Um aviso mostra o resultado.
+- [x] O HUD mostra a faixa ideal no conta-giros ou um indicador de largada durante o semáforo.
+
+**Como ficou:** A contagem 3-2-1 deu lugar a um farol de largada (`src/ui/startLights.ts`, estilos `.rh-start` em `src/styles/hud.css`): apagado, vermelho, amarelo e verde, com um bip em cada luz. Durante o farol, o acelerador gira o motor solto e o carro fica parado (`revInPlace`): o giro sobe com o pedal, cai ao soltar e bate no limitador. O medidor LAUNCH mostra as faixas do carro (GIRO BAIXO, BOM, PERFEITO, BOM, PATINANDO) e a agulha. No verde, `applyLaunch` em `src/game.ts` avalia o giro, no estilo NFS ProStreet:
+- PERFECT START: tração 1,55× por 1,6 s, com o nitro;
+- GOOD START: 1,22×;
+- SLOW START: o motor afoga (0,62×);
+- WHEELSPIN, no limitador: 0,55× e fumaça nos pneus traseiros (`wheelspin` em `EffectsFrame`).
+O giro cai suave após o verde, e o resultado aparece por 1,5 s. A pausa no farol funciona. Há testes novos em `tests/game.test.ts`. No navegador, saíram WHEELSPIN no fundo, PERFECT START com pedal 0,6 e SLOW START com giro baixo.
+
+## R193 · 2026-12-04 05:00 · ✅ Feito
+
+> Na largada no farol, uma janela bem pequena no meio: quem acertar o perfect start ali sai acelerando, com uma leve levantada das rodas dianteiras, fumaça e um impulso inicial focado nas rodas traseiras
+
+**Critérios de aceite:**
+- [x] A faixa PERFEITO do medidor de largada é um trechinho bem estreito no meio da escala (mais difícil de acertar que hoje).
+- [x] Acertar o perfect start faz o carro sair com a frente levantando de leve (as rodas dianteiras sobem um pouco e assentam), fumaça saindo das rodas traseiras e um impulso inicial (boost) que empurra pela traseira.
+- [x] Fora da janela perfeita a largada segue as outras faixas (boa, giro baixo, patinando) como antes.
+
+**Como ficou:** A faixa PERFEITO do medidor de largada virou um trechinho estreito no meio: 63% a 68% do giro máximo (`LAUNCH.perfect` em `src/game.ts`; o medidor de `src/ui/startLights.ts` desenha a faixa a partir dele). A largada perfeita tem arrancada mais forte (escala 1,72 por 1,8 s), nitro por 1,4 s, fumaça nas rodas traseiras (`launchSpin` 0,65, `LAUNCH.perfectSmoke`) e uma leve levantada da frente. `state.launchLift` dura 1,15 s; `launchLiftAngle` sobe a 4,1° em 0,18 s e assenta com um pequeno quique. O renderer gira a carroceria sobre o eixo traseiro (`src/renderer.ts`). Fora da janela, as outras faixas seguem como antes. Teste novo em `tests/game.test.ts`. No navegador: PERFECT START com `launchSpin` 0,56 e fumaça traseira; arfagem da carroceria de −5,4° (frente para cima) que volta em 1,3 s, contra −0,9° numa largada boa.
+
+## R206 · 2026-12-04 15:00 · ✅ Feito
+
+> Implementar também um algoritmo completo de rubber banding baseado em jogos modernos para manter a competição acirrada (no grilling: dificuldade FÁCIL com desempenho ajustado e rubber band nos dois carros, NORMAL ajustado com rubber band só no rival, DIFÍCIL com desempenho real e rubber band só no rival)
+
+**Critérios de aceite:**
+- [x] Rubber band invisível e limitado: só por desempenho (velocidade máxima, aceleração, aderência), nunca por posição ou teleporte.
+- [x] Zona morta, integral com vazamento, taxa limitada, limites por dificuldade e nível do rival, e fade nos últimos ~15% da distância.
+- [x] FÁCIL: o jogador também recebe uma ajuda limitada quando fica atrás. NORMAL e DIFÍCIL: só o rival.
+- [x] Desempenho do rival ajustado ao carro do jogador em FÁCIL e NORMAL (mais ou menos pelo nível); real no DIFÍCIL.
+
+**Como ficou:** O rubber band (`src/battle/rubberBand.ts`) mede o gap em segundos, com zona morta de 0,35 s, integral com vazamento e anti-windup, taxa de 0,02/s, limites por dificuldade e nível, e fade nos últimos 15%. Age só no desempenho (velocidade máxima, aceleração e aderência, com limites absolutos), nunca na posição. No FÁCIL o jogador recebe uma ajuda limitada quando fica atrás. `src/battle/match.ts` ajusta o carro do rival ao do jogador no FÁCIL e no NORMAL; no DIFÍCIL os carros são os reais. Testes cobrem zona morta, limites, taxa, fade e ajuda só no FÁCIL.
+
+## R208 · 2026-12-04 15:00 · ✅ Feito
+
+> Quero também um efeito de conseguir pegar o vácuo e aumentar um pouco mais a velocidade máxima
+
+**Critérios de aceite:**
+- [x] Vácuo atrás do rival e do trânsito no mesmo sentido, para os dois carros e também no CHALLENGE.
+- [x] Até ~30 m e alinhado; carrega em ~0,5 s; até +6% de velocidade máxima e mais aceleração, mais forte quanto mais perto.
+- [x] Linhas de vento, som de ar e aviso SLIPSTREAM; o skill SLIPSTREAM usa o mesmo detector.
+
+**Como ficou:** Vácuo (`src/slipstream.ts`) atrás do rival e do trânsito no mesmo sentido, para os dois carros e também no CHALLENGE: até 30 m, cone alinhado, carga em 0,5 s e queda em 0,8 s, até +6% de velocidade máxima e +30% de aceleração, mais forte quanto mais perto. Mostra linhas de vento, som de ar e aviso SLIPSTREAM, e o skill SLIPSTREAM usa o mesmo detector. No navegador o rival chegou a 0,75 de vácuo e o jogador a 0,49 durante o duelo. (R254: rastro de ar em volta do carro, linhas de velocidade azuladas, sopro de túnel e aviso de carga.)
+
+## R209 · 2026-12-04 15:00 · ✅ Feito
+
+> O rival deve ter uma boa IA de pilotagem, tanto para evitar os carros quanto para usar tudo que tem disponível para sair das situações mais complicadas. Ele também pode andar em 2 rodas, deve evitar o máximo bater, tem que ser habilidoso mas não impossível; deve ter uma chance, não alta, de bater em algum carro, e pode cometer falhas, um pouco mais raras que o normal
+
+**Critérios de aceite:**
+- [x] IA com linha de corrida, planejamento de velocidade, escolha de faixa pelo trânsito previsto, ultrapassagem e defesa.
+- [x] Usa drift (pelas mesmas regras do jogador), duas rodas para passar em vãos estreitos e o vácuo.
+- [x] Manobras de emergência: frear, desviar, duas rodas, transferir o drift.
+- [x] Erros raros por nível (C erra mais, S quase nunca): frenagem atrasada, curva aberta, raspada, reação lenta e, raramente, batida.
+
+**Como ficou:** A IA (`src/ai/*`) tem linha de corrida, planejamento de velocidade, escolha de faixa pelo trânsito previsto com percepção atrasada, ultrapassagem pelo vácuo e defesa. Faz drift pelas regras do jogador, uma vez por curva conforme a personalidade e com o corredor livre (na Costa em hora do rush, cerca de 0,4 a 0,65 drift por km; no touge, quase toda curva). Passa de duas rodas nos vãos estreitos, freia, desvia ou transfere o drift em emergência, e erra raramente por nível (`src/ai/mistakes.ts`). Testes no Rapier: desvia de carro lento e da contramão, passa de duas rodas, pega vácuo, poucas batidas por km, determinismo. (R236/R237: provocação ao volante quando tem vantagem grande, com distância e número próprios de cada rival.)
+
+## R236 · 2026-12-04 03:10 · ✅ Feito
+
+> Comportamento de provocação: se o rival está vencendo muito na frente, com uma vantagem grande sobre o jogador, ele começa a fazer drifts mais ousados para caçoar do jogador, ou fica andando em duas rodas para tirar onda.
+
+**Critérios de aceite:**
+- [x] Com vantagem grande, a IA entra num modo de exibição: drifts mais longos e de ângulo maior nas curvas e em retas, troca de lado (transfer) e trechos em duas rodas nas retas livres.
+- [x] O exibicionismo só acontece com pista livre (sem trânsito perto) e para quando o jogador se aproxima, na reta final ou depois de uma batida.
+- [x] A caixa do rival mostra a cara de deboche e um movimento próprio enquanto ele se exibe.
+- [x] Testado na IA (puro e no Rapier).
+
+**Como ficou:** Provocação ao volante (`src/ai/showOff.ts`, pilotagem em `src/ai/driver.ts`). Com vantagem grande, o rival entra no modo de exibição:
+- **drifts ousados:** entra de lado em toda curva que der, aceitando 14% a mais de perda, e segura o drift até 12 s;
+- **serpente de drift:** nas retas (curvatura abaixo de 0,0016 rad/m por 2,2 s), desliza para um lado e vira para o outro de 3 a 6 vezes, balançando 2 m para cada lado, com fumaça e marcas;
+- **duas rodas:** de 2,6 a 4,4 s numa reta.
+Cada número só começa com espaço livre na faixa dele (sem trânsito por perto à frente nem logo atrás) e para quando o espaço acaba. Há pausa de 1,4 a 3,2 s entre os números. Nunca abaixo de 100 km/h, nos últimos 450 m, logo depois de bater, errar ou desviar. O modo continua até a vantagem cair a 70% da que o começou, nunca com o jogador a menos de 45 m. A caixa mostra TAUNTING com aura roxa e faíscas, cara de deboche e um tranco quando o jogador o alcança. Testado puro e no Rapier, e no navegador num duelo real contra o ROYAL CLOWN: uma serpente e duas vezes duas rodas, sem bater.
+
+## R237 · 2026-12-04 03:10 · ✅ Feito
+
+> O comportamento provocativo de movimentos ousados varia de personagem para personagem: alguns começam a pilotagem provocativa com pouca vantagem, outros só com mais.
+
+**Critérios de aceite:**
+- [x] Cada rival tem a sua distância para começar a provocar (por exemplo, de uns 60 m nos mais convencidos a uns 300 m nos mais frios) e o seu jeito (mais drift ou mais duas rodas).
+- [x] Alguns frios praticamente não provocam.
+- [x] O RIVAL SELECT ou a documentação mostram isso, e um teste confere os limites de cada rival.
+
+**Como ficou:** Cada rival tem a sua vantagem para começar a provocar e o seu número (`SHOW_OFF`):
+- de 60 a 75 m: BADDIE ANNIE, ROYAL CLOWN, SILVER EYE, TROUBLE & DOUBLE, UNKNOWN GIRL, MISS BRAH;
+- de 80 a 120 m: RYU DRAGON, ROSE RIVALZ, MIKE 777, RACER V, RYAN MARTINEZ;
+- de 150 a 200 m: GAMER GT123, NASH RASH, ANGEL REVENGE, MERCANT MAN, AGENT NITRO II;
+- de 220 a 300 m: PATY SWAN, AGENT NITRO, MERCANT MAN II, TAICHI SUZUKI, MAFUNI;
+- de 340 a 400 m: AKIRA AKIMOTO, NANA F., NAMELESS LEADER;
+- nunca: AGENT WHEEL e NO NAME.
+O número é drift, duas rodas ou os dois alternados. Um rival sem entrada usa um perfil tirado do temperamento. A tabela está no README. `tests/rival-show.test.ts` confere que cada rival tem o seu perfil, que os convencidos começam antes dos frios e que ninguém provoca abaixo da própria vantagem.

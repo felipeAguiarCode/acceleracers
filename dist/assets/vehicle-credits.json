@@ -1,5 +1,5 @@
 {
-  "retrievedAt": "2026-12-03",
+  "retrievedAt": "2026-12-04",
   "vehicles": [
     {
       "id": "f40",
@@ -22,19 +22,19 @@
         {
           "url": "/assets/models/ferrari-f40.glb",
           "role": "player",
-          "bytes": 283228,
-          "sha256": "7c7ae6307a86c95c8b02a9caf614957cdd5a6d04c0093f485349de6577239485",
+          "bytes": 296684,
+          "sha256": "dd96bfb948af029ae42b0f3711d9c602b85035f566d9495fba8de6504275fce5",
           "triangles": 50871,
           "bounds": {
             "min": [
               -1.0547109842300415,
-              0.005985387762224147,
-              -2.1542896643686213
+              0.0059853834100067616,
+              -2.154289722442627
             ],
             "max": [
-              1.0552324056625366,
-              1.1766928348088783,
-              2.3693996596014166
+              1.0552321672439575,
+              1.1766924858093262,
+              2.3693995475769043
             ]
           },
           "embeddedTextures": 0
@@ -42,25 +42,25 @@
         {
           "url": "/assets/models/ferrari-f40-lod.glb",
           "role": "traffic",
-          "bytes": 63976,
-          "sha256": "36951edeb9fc23845088426003e58fbc36342976349d52ce69ff79dd3e9a5ccf",
+          "bytes": 72676,
+          "sha256": "c61d8ac0f845544c03a778b67dc262fdd3102c87425e209a754090b26304945b",
           "triangles": 5783,
           "bounds": {
             "min": [
               -1.0320181846618652,
-              0.010854653139210003,
-              -2.1401946575581476
+              0.010854657273739576,
+              -2.1401946544647217
             ],
             "max": [
               1.040452003479004,
-              1.1557211335118982,
-              2.3119675649193523
+              1.1557209491729736,
+              2.311967611312866
             ]
           },
           "embeddedTextures": 0
         }
       ],
-      "modifications": "Game-ready mesh simplification, Draco recompression, and a separately simplified traffic LOD. Traffic LOD uses reduced materials; Aventador traffic LOD omits textures. Scene code may normalize scale, adjust orientation and recolor paint.",
+      "modifications": "Game-ready mesh simplification, Draco recompression, and a separately simplified traffic LOD. Traffic LOD uses reduced materials; Aventador traffic LOD omits textures. Scene code may normalize scale, adjust orientation and recolor paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z.",
       "original": {
         "bytes": 975468,
         "sha256": "10bfdf3d1bb99ca0c58e0f42d798eaacc204b83538fbb8caa4875b1ad5aa34e0",
@@ -81,7 +81,7 @@
       "paintMaterial": "material (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 302,
-      "modifications": "Turned 180°; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Turned 180°; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/ferrari-testarossa-f7b89f61ad934fa68f29e834bf355e44",
       "name": "ferrari-testarossa",
       "license": "CC BY 4.0",
@@ -96,8 +96,8 @@
         {
           "url": "/assets/models/ferrari-testarossa.glb",
           "role": "player",
-          "bytes": 291148,
-          "sha256": "84e6b5be4985b2f1a78601963815c4881169c3510f742aae921bea3c878c06af",
+          "bytes": 430904,
+          "sha256": "63bae16ceeb6031a2e02046b8febcc74804bbd56f356bb8925fa6294ea6eef64",
           "triangles": 70137,
           "bounds": {
             "min": [
@@ -116,8 +116,28 @@
         {
           "url": "/assets/models/ferrari-testarossa-lod.glb",
           "role": "lod",
-          "bytes": 98992,
-          "sha256": "7cea7e95074bc18ec6d7d8e7da3fa107887c55a8e384700081cd056619e9705a",
+          "bytes": 109780,
+          "sha256": "e0d98079069cc5297af84c30c561a11ed972dda5e914d3422d9d900a05e8084f",
+          "triangles": 18481,
+          "bounds": {
+            "min": [
+              0.6673919558525085,
+              -0.5959175326861441,
+              -2.199615478515625
+            ],
+            "max": [
+              2.5303902626037598,
+              0.47317972779273987,
+              2.215334415435791
+            ]
+          },
+          "embeddedTextures": 2
+        },
+        {
+          "url": "/assets/models/ferrari-testarossa-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 136312,
+          "sha256": "f1facc14a8813dc477ead98fa25dcd3fb60009e8e40cbe0137a607a216c701be",
           "triangles": 18481,
           "bounds": {
             "min": [
@@ -149,7 +169,7 @@
       "paintMaterial": "fFerrari_512TR_1991Paint_Material1 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 308,
-      "modifications": "Skinned parts baked to static meshes; simplified from 227k triangles; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Skinned parts baked to static meshes; simplified from 227k triangles; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/1991-ferrari-512-tr-c8214cd7ee4f493aa2d2ab7345849db5",
       "name": "ferrari-512tr",
       "license": "CC BY 4.0",
@@ -164,8 +184,8 @@
         {
           "url": "/assets/models/ferrari-512tr.glb",
           "role": "player",
-          "bytes": 1127296,
-          "sha256": "6a1dc67f2430c63656e5c217a65ffc2d7170ad570786cff8a6d4103e40e64225",
+          "bytes": 1259532,
+          "sha256": "3deccd9c0a2b8f17fb170df485ffd303c0e0c21774c9d8defb2894e7af0a03e0",
           "triangles": 70702,
           "bounds": {
             "min": [
@@ -184,8 +204,28 @@
         {
           "url": "/assets/models/ferrari-512tr-lod.glb",
           "role": "lod",
-          "bytes": 158164,
-          "sha256": "a38491ec6f9c923460d0cb658e6fa5c40165e3d1cd51054205b9a2e09c364b7d",
+          "bytes": 204264,
+          "sha256": "e4bc4811e422fec2f0b0a04356e7b36e7e6e24a61f1bb53d7193a97bbeb3d57c",
+          "triangles": 15363,
+          "bounds": {
+            "min": [
+              -0.009849251247942448,
+              0.00023536143999081105,
+              -0.021791210398077965
+            ],
+            "max": [
+              0.009848452173173428,
+              0.010882969945669174,
+              0.022389238700270653
+            ]
+          },
+          "embeddedTextures": 9
+        },
+        {
+          "url": "/assets/models/ferrari-512tr-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 295628,
+          "sha256": "499382b6cd30781d2c986d9c662b7510eac5a8f740e904239774f261ba3873af",
           "triangles": 15363,
           "bounds": {
             "min": [
@@ -217,7 +257,7 @@
       "paintMaterial": "Gto84headlightframer0031Mtl (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 306,
-      "modifications": "Turned 180°; emissive glow removed outside the lights; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Turned 180°; emissive glow removed outside the lights; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/ferrari-288-gto-e83da098149746b5a3ba6f1661645b09",
       "name": "ferrari-288gto",
       "license": "CC BY 4.0",
@@ -232,8 +272,8 @@
         {
           "url": "/assets/models/ferrari-288gto.glb",
           "role": "player",
-          "bytes": 520664,
-          "sha256": "84279b07f13934a85be6c17bbcc840d9c94fbdc05483f46ae593fb751aa63e82",
+          "bytes": 572648,
+          "sha256": "7b687ff6710cf434941686cabcc4e4515027c05b4fb174895b49e12ac725d4e3",
           "triangles": 74030,
           "bounds": {
             "min": [
@@ -252,8 +292,28 @@
         {
           "url": "/assets/models/ferrari-288gto-lod.glb",
           "role": "lod",
-          "bytes": 205252,
-          "sha256": "b1990735b55511f21e15c9814315712f4fdf03709934acfbabe1438741769b72",
+          "bytes": 330568,
+          "sha256": "070c57c86b524753b9d8409c28fb3137a2f37719fe954ffea8f62d7903cb3d05",
+          "triangles": 26157,
+          "bounds": {
+            "min": [
+              -22.9143009185791,
+              0.0711743738502264,
+              16.872499465942383
+            ],
+            "max": [
+              -16.07330322265625,
+              3.8738279342651367,
+              32.18410110473633
+            ]
+          },
+          "embeddedTextures": 6
+        },
+        {
+          "url": "/assets/models/ferrari-288gto-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 344604,
+          "sha256": "838c8d5510cca0d0e22a993e7f8d412862d75573d47b44343335b3b01b25a1f4",
           "triangles": 26157,
           "bounds": {
             "min": [
@@ -286,7 +346,7 @@
       "paintMaterial": "carpaint (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 290,
-      "modifications": "Simplified from 264k triangles; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Simplified from 264k triangles; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/ferrari-dino-246-cb9dc5bd573340adb5317a15b498badd",
       "name": "ferrari-dino",
       "license": "CC BY 4.0",
@@ -301,8 +361,8 @@
         {
           "url": "/assets/models/ferrari-dino.glb",
           "role": "player",
-          "bytes": 575476,
-          "sha256": "a2eeff46cc9c7508854fe20c3f22be1566ade3b347e07e7949d1c367affaf5d5",
+          "bytes": 1009044,
+          "sha256": "4552e1f6fcca2737bc77ee4e6828bf9cbf54315a982f63d642e106d8cc0c49f5",
           "triangles": 76070,
           "bounds": {
             "min": [
@@ -321,8 +381,28 @@
         {
           "url": "/assets/models/ferrari-dino-lod.glb",
           "role": "lod",
-          "bytes": 77576,
-          "sha256": "aae31e03f933103e1516da6b9b6b6eaf020df0a75900c71ff78a791905cb400e",
+          "bytes": 119576,
+          "sha256": "4f8ab68e5a3466bc616ebed24105baaadd2b2ecdf918973b540755abee10d324",
+          "triangles": 12534,
+          "bounds": {
+            "min": [
+              -64.35709381103516,
+              0.027833716943860054,
+              -158.46665954589844
+            ],
+            "max": [
+              63.58896827697754,
+              82.56021881103516,
+              156.1248779296875
+            ]
+          },
+          "embeddedTextures": 5
+        },
+        {
+          "url": "/assets/models/ferrari-dino-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 208688,
+          "sha256": "3337a487f80084dc2f55ee9477eb82e3554daea907d7843fcfc7bdd51516acba",
           "triangles": 12534,
           "bounds": {
             "min": [
@@ -355,7 +435,7 @@
       "paintMaterial": "carpaint (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 287,
-      "modifications": "Targa conversion of the Dino 246 coupe made for this game: roof panel removed between the windscreen header and the rear hoop, door glass removed (windows down) and the rear quarter windows turned into body-colour panels, as on the 1972 Dino 246 GTS; windscreen, hoop, rear window, interior and wheels unchanged. Then: simplified from 262k triangles; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Targa conversion of the Dino 246 coupe made for this game: roof panel removed between the windscreen header and the rear hoop, door glass removed (windows down) and the rear quarter windows turned into body-colour panels, as on the 1972 Dino 246 GTS; windscreen, hoop, rear window, interior and wheels unchanged. Then: simplified from 262k triangles; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/ferrari-dino-246-cb9dc5bd573340adb5317a15b498badd",
       "name": "ferrari-dino-gts",
       "license": "CC BY 4.0",
@@ -370,8 +450,8 @@
         {
           "url": "/assets/models/ferrari-dino-gts.glb",
           "role": "player",
-          "bytes": 578132,
-          "sha256": "3a8e02996f49a941cd10605992fac97b4c981b11ab7faae63ffeb253ffdb27c8",
+          "bytes": 1011704,
+          "sha256": "7b5faa9669cc34f91b8689a3a357c8c7f37fadf7efbe3f9763d3bdc850cb48d4",
           "triangles": 74318,
           "bounds": {
             "min": [
@@ -390,8 +470,28 @@
         {
           "url": "/assets/models/ferrari-dino-gts-lod.glb",
           "role": "lod",
-          "bytes": 94360,
-          "sha256": "415f759984acc6b694681ecbc32f46077485a7340cbd1faea96b491f8d726ae6",
+          "bytes": 145212,
+          "sha256": "671b0d25e108860f0754fcf1c6860520c4b4a50f7ff493c1df26d59c87e31f8c",
+          "triangles": 9643,
+          "bounds": {
+            "min": [
+              -64.54853057861328,
+              -21.91889762878418,
+              -161.34921264648438
+            ],
+            "max": [
+              64.51921081542969,
+              79.14178466796875,
+              155.02236938476562
+            ]
+          },
+          "embeddedTextures": 7
+        },
+        {
+          "url": "/assets/models/ferrari-dino-gts-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 260504,
+          "sha256": "72030ca48806062e4146d3699b818cc9f2bbc8b2102e2b4cb8faec0c5bf81e67",
           "triangles": 9643,
           "bounds": {
             "min": [
@@ -499,19 +599,19 @@
         {
           "url": "/assets/models/ferrari-458.glb",
           "role": "player",
-          "bytes": 503440,
-          "sha256": "572ecceeef17ea1c5db71c2cbfe4a11bfd2b42c1d8cc35fde611358b705ad306",
+          "bytes": 498172,
+          "sha256": "e6b4eca9875f3a65f0aebbba03894d9ebca282dfaea74772b96e21b498ba600d",
           "triangles": 78579,
           "bounds": {
             "min": [
-              -1.1282686609030315,
-              -4.6458305780205933e-07,
-              -2.26624056724836
+              -1.1285805702209473,
+              -4.707101055601015e-07,
+              -2.266798257827759
             ],
             "max": [
-              1.1285806280373982,
-              1.2359355567023163,
-              2.2667982831596873
+              1.1282687187194824,
+              1.2359355688095093,
+              2.2662405967712402
             ]
           },
           "embeddedTextures": 0
@@ -519,25 +619,25 @@
         {
           "url": "/assets/models/ferrari-458-lod.glb",
           "role": "traffic",
-          "bytes": 83032,
-          "sha256": "04132aac82d9e1670ebbbc50e7e9ab969c7eeb2c5294f34661cb38f2716016a6",
+          "bytes": 87384,
+          "sha256": "c1afd3c44e6c12e411ffb3f8c87df0a44a181ab0f01a6d57d116812f706971dc",
           "triangles": 8373,
           "bounds": {
             "min": [
-              -1.1246798652411052,
-              0.0026316754519942753,
-              -2.26624056724836
+              -1.127618670463562,
+              0.0026316698640584946,
+              -2.2665255069732666
             ],
             "max": [
-              1.127618728280013,
-              1.226893868297339,
-              2.266525532305195
+              1.1246799230575562,
+              1.2268939018249512,
+              2.2662405967712402
             ]
           },
           "embeddedTextures": 0
         }
       ],
-      "modifications": "Game-ready mesh simplification, Draco recompression, and a separately simplified traffic LOD. Traffic LOD uses reduced materials; Aventador traffic LOD omits textures. Scene code may normalize scale, adjust orientation and recolor paint.",
+      "modifications": "Game-ready mesh simplification, Draco recompression, and a separately simplified traffic LOD. Traffic LOD uses reduced materials; Aventador traffic LOD omits textures. Scene code may normalize scale, adjust orientation and recolor paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z.",
       "original": {
         "bytes": 1681572,
         "sha256": "cafe3f48da6797aa9bde75ca768bc5b57db366575fd233e90df186ae988a876e",
@@ -561,7 +661,7 @@
       "gameTopSpeed": 315,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 1944816,
         "sha256": "673886905d2e1f1117681ee1ddf809738fba942c1f71ab1d3d090f9a202aef16",
@@ -572,19 +672,19 @@
         {
           "url": "/assets/models/ferrari-f430.glb",
           "role": "player",
-          "bytes": 600532,
-          "sha256": "94899121f8b97adba5c2df63fe3c5873634886eff2af1be9fe220549026db1b0",
-          "triangles": 54936,
+          "bytes": 900612,
+          "sha256": "1e7541b4f5c6edf8bfe76173395bcfdbf558fbdc5761d131b620bab4e6d7cb1b",
+          "triangles": 54930,
           "bounds": {
             "min": [
-              -0.010220999489255256,
-              -0.0003383443784073354,
-              -0.022507000021776614
+              -0.010220999829471111,
+              -0.00033834436908364296,
+              -0.02250700071454048
             ],
             "max": [
-              0.010220396290263611,
-              0.011823473004155979,
-              0.02252949719895291
+              0.01022039633244276,
+              0.011823473498225212,
+              0.022529497742652893
             ]
           },
           "embeddedTextures": 16
@@ -592,19 +692,39 @@
         {
           "url": "/assets/models/ferrari-f430-lod.glb",
           "role": "lod",
-          "bytes": 134432,
-          "sha256": "60527e1eb58c240b5358e56c12404f5daf59e6ac40741737229c6aec34f818b1",
+          "bytes": 252684,
+          "sha256": "27228a9673347509dd17f0b42c2b09c46f24d7608a71f9bee952fca3ab6ece24",
           "triangles": 8362,
           "bounds": {
             "min": [
-              -0.010151008140645734,
-              -0.00018683784286477323,
-              -0.02241166596851556
+              -0.010151008144021034,
+              -0.00018683779489947483,
+              -0.022411666810512543
             ],
             "max": [
-              0.010151763927524593,
-              0.011541367125505023,
-              0.022385687880076294
+              0.010151766240596771,
+              0.011541366577148438,
+              0.02238568663597107
+            ]
+          },
+          "embeddedTextures": 15
+        },
+        {
+          "url": "/assets/models/ferrari-f430-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 391544,
+          "sha256": "4dabaf8d06b519d79aafbadc722547131c746b28679edb504572fd56351c7f9c",
+          "triangles": 8362,
+          "bounds": {
+            "min": [
+              -0.010151008144021034,
+              -0.00018683779489947483,
+              -0.022411666810512543
+            ],
+            "max": [
+              0.010151766240596771,
+              0.011541366577148438,
+              0.02238568663597107
             ]
           },
           "embeddedTextures": 15
@@ -628,7 +748,7 @@
       "gameTopSpeed": 335,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 1890236,
         "sha256": "3601818ecd871edeccfb51f69c2d36f8398a45370cee292e8e3ceae0bbb0054c",
@@ -639,19 +759,19 @@
         {
           "url": "/assets/models/ferrari-488.glb",
           "role": "player",
-          "bytes": 670620,
-          "sha256": "5156fa5bf5678e53db03f283a610f15656ed9d2417c6ea1f70248af38d221446",
+          "bytes": 809216,
+          "sha256": "5ed084955c1f32dfe3782c486be85f0807016af84381c110b142c2414fc22663",
           "triangles": 71607,
           "bounds": {
             "min": [
-              -0.011301955328092972,
-              5.497038049535451e-06,
-              -0.02122905848017189
+              -0.011301955208182335,
+              5.497084885064396e-06,
+              -0.021229058504104614
             ],
             "max": [
-              0.011300592765943862,
-              0.01220216025552121,
-              0.024822120436756336
+              0.011300591751933098,
+              0.012202160432934761,
+              0.024822119623422623
             ]
           },
           "embeddedTextures": 16
@@ -659,19 +779,39 @@
         {
           "url": "/assets/models/ferrari-488-lod.glb",
           "role": "lod",
-          "bytes": 229532,
-          "sha256": "a5e3f878a26e777398a32246ef7ccd4402d70e4e34c5e6bcc93cc61aec34ce14",
+          "bytes": 316208,
+          "sha256": "e2f6889f519cd61989637b0e4330212fafaf11ce86ee7330fcd1cf1906c87077",
           "triangles": 18699,
           "bounds": {
             "min": [
-              -0.009785695453307874,
-              0.0002620389907464762,
-              -0.021181578018909998
+              -0.009785695001482964,
+              0.00026203888410236686,
+              -0.021181577816605568
             ],
             "max": [
-              0.009786239047656076,
-              0.012064057493580216,
-              0.02412782173232493
+              0.009786384413018823,
+              0.012064056470990181,
+              0.024127822369337082
+            ]
+          },
+          "embeddedTextures": 13
+        },
+        {
+          "url": "/assets/models/ferrari-488-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 440944,
+          "sha256": "84e9d3bb22b269239134980e4cd0f943eb6281f236891a4adb49ffe129aaf2ed",
+          "triangles": 18699,
+          "bounds": {
+            "min": [
+              -0.009785695001482964,
+              0.00026203888410236686,
+              -0.021181577816605568
+            ],
+            "max": [
+              0.009786384413018823,
+              0.012064056470990181,
+              0.024127822369337082
             ]
           },
           "embeddedTextures": 13
@@ -695,7 +835,7 @@
       "gameTopSpeed": 340,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 1810412,
         "sha256": "7a42a9f4fb2603534dc2fd0ef7471e7cdb656d1e8cbf5447d255a92862dbc31a",
@@ -706,19 +846,19 @@
         {
           "url": "/assets/models/ferrari-812.glb",
           "role": "player",
-          "bytes": 575648,
-          "sha256": "3ab1ffd97081ff18ba23df83ea7184d54db1dce04c9c7a77cb2f2ff6073c4b6f",
+          "bytes": 978612,
+          "sha256": "646bf6e65bb702de4715c70be7bb380aaf31824c0591bcd1b47cdedb6435d484",
           "triangles": 53604,
           "bounds": {
             "min": [
-              -1.0643999576568604,
-              0.00457493684031951,
-              -2.3264000415802
+              -1.064314603805542,
+              0.004574945662170649,
+              -2.3312747478485107
             ],
             "max": [
-              1.064314603805542,
+              1.0643999576568604,
               1.2639259099960327,
-              2.3312747478485107
+              2.3264000415802
             ]
           },
           "embeddedTextures": 13
@@ -726,19 +866,39 @@
         {
           "url": "/assets/models/ferrari-812-lod.glb",
           "role": "lod",
-          "bytes": 104224,
-          "sha256": "e9dc4e3764603585c4831fd3e246e204058ccf2ccf737fde6c54f76774b82f30",
+          "bytes": 159656,
+          "sha256": "353c15da8ea833cad21442a283922acc6a428d682224df349c5cf42af7dd63a3",
           "triangles": 8709,
           "bounds": {
             "min": [
-              -1.061608910560608,
-              0.019976040692123553,
-              -2.3264000415802
+              -1.0615216493606567,
+              0.019976030103862286,
+              -2.3261139392852783
             ],
             "max": [
-              1.0615216493606567,
+              1.061608910560608,
               1.252717137336731,
-              2.3261139392852783
+              2.3264000415802
+            ]
+          },
+          "embeddedTextures": 8
+        },
+        {
+          "url": "/assets/models/ferrari-812-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 251628,
+          "sha256": "cae6bb73c289649781ba70c085fff7028089f3d132ff0850cc798cff1c7d7202",
+          "triangles": 8709,
+          "bounds": {
+            "min": [
+              -1.0615216493606567,
+              0.019976030103862286,
+              -2.3261139392852783
+            ],
+            "max": [
+              1.061608910560608,
+              1.252717137336731,
+              2.3264000415802
             ]
           },
           "embeddedTextures": 8
@@ -762,7 +922,7 @@
       "gameTopSpeed": 330,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 2566272,
         "sha256": "412e4b787778bd2d4ea3e463a2c4b2c651c86c511674ec48011e610f92d30308",
@@ -773,19 +933,19 @@
         {
           "url": "/assets/models/ferrari-sf90.glb",
           "role": "player",
-          "bytes": 763056,
-          "sha256": "eb95d3026d5334b202ab0b3e3c5592c790930693e77124e7642f59ad4bdbed2f",
+          "bytes": 895664,
+          "sha256": "01c9290372c185831ab3e2c22c112f3b7cd899715e4962128f133b174bc2cf08",
           "triangles": 72602,
           "bounds": {
             "min": [
-              -0.011521029214835998,
-              -5.73843718908347e-07,
-              -0.024215705451009182
+              -0.01152102928608656,
+              -5.737691992635519e-07,
+              -0.024215705692768097
             ],
             "max": [
-              0.011522097330046499,
-              0.012130498616269945,
-              0.024184286650582178
+              0.011522098444402218,
+              0.012130497954785824,
+              0.02418428659439087
             ]
           },
           "embeddedTextures": 28
@@ -793,19 +953,39 @@
         {
           "url": "/assets/models/ferrari-sf90-lod.glb",
           "role": "lod",
-          "bytes": 139036,
-          "sha256": "17a0af28aa241809d169ad01b10ca8442b8cbcec6625c12c08ae7bcf5ecc4a72",
+          "bytes": 183364,
+          "sha256": "be2806550d7e83aa09fa2f29830cf07cb7df03f1355110c66dac5618f390ec5e",
           "triangles": 8726,
           "bounds": {
             "min": [
-              -0.011308462367017658,
-              0.00014612127129411638,
-              -0.02409070258969579
+              -0.011308462359011173,
+              0.00014612125960411504,
+              -0.024090701714158058
             ],
             "max": [
-              0.011300928340086447,
-              0.01127753111360146,
-              0.024149100836596615
+              0.011300927959382534,
+              0.01127753034234047,
+              0.024149103090167046
+            ]
+          },
+          "embeddedTextures": 12
+        },
+        {
+          "url": "/assets/models/ferrari-sf90-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 245184,
+          "sha256": "b842d744157a33f924da8dd48071752595c69b71419cfbf1e5dd5c5ac722e581",
+          "triangles": 8726,
+          "bounds": {
+            "min": [
+              -0.011308462359011173,
+              0.00014612125960411504,
+              -0.024090701714158058
+            ],
+            "max": [
+              0.011300927959382534,
+              0.01127753034234047,
+              0.024149103090167046
             ]
           },
           "embeddedTextures": 12
@@ -829,7 +1009,7 @@
       "gameTopSpeed": 340,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 2901212,
         "sha256": "a206b0b7807ed7c6c8400e5ed4a1820ac4d913b92bce7c27804fcccbfba6f1f5",
@@ -840,19 +1020,19 @@
         {
           "url": "/assets/models/ferrari-12cilindri.glb",
           "role": "player",
-          "bytes": 862316,
-          "sha256": "a5582e7dde5f754004d5a18dd724b0ab677c185c0478080967e76752eff436c6",
+          "bytes": 996012,
+          "sha256": "f22f34ca3d7ca28b352f3d421aad5868c8871a7e7ec4b244ad11051c288392b8",
           "triangles": 72873,
           "bounds": {
             "min": [
-              -0.010850312467284962,
-              -0.0005606420723709183,
-              -0.023604650552281066
+              -0.010850312188267708,
+              -0.0005606421327684075,
+              -0.023604650050401688
             ],
             "max": [
-              0.010851621385254973,
-              0.012217633752599872,
-              0.023704133088828128
+              0.010851621627807617,
+              0.012217632494866848,
+              0.023704132065176964
             ]
           },
           "embeddedTextures": 32
@@ -860,19 +1040,39 @@
         {
           "url": "/assets/models/ferrari-12cilindri-lod.glb",
           "role": "lod",
-          "bytes": 121780,
-          "sha256": "1acbdb081730e5774270711e76d86fcc0d2221240ffb9f016c54d7b14b018e03",
+          "bytes": 207844,
+          "sha256": "ad0617100002686ffe17a542991f6efb7bd0adaaa26e8121f8cf815bcf53a5c4",
           "triangles": 8409,
           "bounds": {
             "min": [
-              -0.010671316146746657,
-              -0.0003272599361990095,
-              -0.02335413222970803
+              -0.010671315714716911,
+              -0.0003272598551120609,
+              -0.02335413172841072
             ],
             "max": [
-              0.010829033609575767,
-              0.01218525770157555,
-              0.023098952823902726
+              0.010829033330082893,
+              0.012185255996882915,
+              0.023098953068256378
+            ]
+          },
+          "embeddedTextures": 16
+        },
+        {
+          "url": "/assets/models/ferrari-12cilindri-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 347252,
+          "sha256": "010c7b3ab8f31b13ffc9285391a7307ba0273e6539612a48af14d9c2ff650ec4",
+          "triangles": 8409,
+          "bounds": {
+            "min": [
+              -0.010671315714716911,
+              -0.0003272598551120609,
+              -0.02335413172841072
+            ],
+            "max": [
+              0.010829033330082893,
+              0.012185255996882915,
+              0.023098953068256378
             ]
           },
           "embeddedTextures": 16
@@ -896,7 +1096,7 @@
       "gameTopSpeed": 320,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 2685348,
         "sha256": "ef07485782a96c1a2e3e20fd5117dc6aba35a23e691f791fd361c540581851e2",
@@ -907,19 +1107,19 @@
         {
           "url": "/assets/models/ferrari-roma.glb",
           "role": "player",
-          "bytes": 688404,
-          "sha256": "2e40b8a18ec8421b3f2a44e9e22456ecff6b34e2ff238654e41006205870f0e3",
+          "bytes": 795504,
+          "sha256": "1daa12e6286b148a5d867383cd05c6d295186c2d1764e329e691965e27b20cb6",
           "triangles": 70154,
           "bounds": {
             "min": [
-              -0.010530353549189408,
-              1.583081108820321e-05,
-              -0.0232671547476639
+              -0.010530353523790836,
+              1.5830715710762888e-05,
+              -0.02326715551316738
             ],
             "max": [
-              0.010529542926038582,
-              0.012758168011744578,
-              0.023282260948870873
+              0.010529543273150921,
+              0.012758169323205948,
+              0.023282261565327644
             ]
           },
           "embeddedTextures": 27
@@ -927,19 +1127,39 @@
         {
           "url": "/assets/models/ferrari-roma-lod.glb",
           "role": "lod",
-          "bytes": 113900,
-          "sha256": "6ae3eef6463cccdb86f5532e851a381fea571a9b606f1cbcbfdbc799b7f4dd2b",
+          "bytes": 163036,
+          "sha256": "ee865cc1b71bdd99453e3d23edc3313a07c5746adc2a18d613a3a04342b19611",
           "triangles": 8046,
           "bounds": {
             "min": [
-              -0.010530353549189408,
-              9.87862850578235e-05,
-              -0.023162184172003115
+              -0.010530353523790836,
+              9.87863022601232e-05,
+              -0.02316218428313732
             ],
             "max": [
-              0.010391586786696605,
-              0.012752262383526511,
-              0.02309185510278638
+              0.01039158646017313,
+              0.012752262875437737,
+              0.02309185452759266
+            ]
+          },
+          "embeddedTextures": 11
+        },
+        {
+          "url": "/assets/models/ferrari-roma-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 238436,
+          "sha256": "f49628d95086348d4951c5caa298b0df8d2156cdb546c6c2a3df3d2dc19f78c2",
+          "triangles": 8046,
+          "bounds": {
+            "min": [
+              -0.010530353523790836,
+              9.87863022601232e-05,
+              -0.02316218428313732
+            ],
+            "max": [
+              0.01039158646017313,
+              0.012752262875437737,
+              0.02309185452759266
             ]
           },
           "embeddedTextures": 11
@@ -967,19 +1187,19 @@
         {
           "url": "/assets/models/lamborghini-aventador.glb",
           "role": "player",
-          "bytes": 4649716,
-          "sha256": "160ed8cdd9756154cc38b9cdd9b1f40d36c1c50071531b53bebaa01c5b038662",
+          "bytes": 5172856,
+          "sha256": "5772d3d9d7f9bce05cd72d50852799419835a7d10d86494f0255ed9d02d63018",
           "triangles": 85160,
           "bounds": {
             "min": [
-              -0.9429940019279165,
-              0.005191157754816968,
-              -2.1261291793679007
+              -0.9429939985275269,
+              0.005191152449697256,
+              -2.126129150390625
             ],
             "max": [
-              0.9464458464501017,
-              0.9502263846351444,
-              2.0580681725964953
+              0.9464459419250488,
+              0.9502267837524414,
+              2.05806827545166
             ]
           },
           "embeddedTextures": 16
@@ -987,25 +1207,25 @@
         {
           "url": "/assets/models/lamborghini-aventador-lod.glb",
           "role": "traffic",
-          "bytes": 102940,
-          "sha256": "98c5dd6766fe707601ab8cb09144e462669a97588c50dcf776d3d766e2615242",
+          "bytes": 120640,
+          "sha256": "2f4dfbdd4e9f2a57bd85cd0f439337bbb571fb90da3d0c216a88d84f96599dba",
           "triangles": 10120,
           "bounds": {
             "min": [
-              -0.9369120265748629,
-              0.0053627744314753666,
-              -2.125873809149679
+              -0.9369120001792908,
+              0.005362761672586203,
+              -2.1258738040924072
             ],
             "max": [
-              0.942913124596094,
-              0.9393201242042939,
-              2.052703779581464
+              0.9429131150245667,
+              0.939320981502533,
+              2.052703619003296
             ]
           },
           "embeddedTextures": 0
         }
       ],
-      "modifications": "Game-ready mesh simplification, Draco recompression, and a separately simplified traffic LOD. Traffic LOD uses reduced materials; Aventador traffic LOD omits textures. Scene code may normalize scale, adjust orientation and recolor paint.",
+      "modifications": "Game-ready mesh simplification, Draco recompression, and a separately simplified traffic LOD. Traffic LOD uses reduced materials; Aventador traffic LOD omits textures. Scene code may normalize scale, adjust orientation and recolor paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps re-encoded as WebP at quality 95 (the source maps are no larger than before).",
       "original": {
         "bytes": 7423384,
         "sha256": "78bb593ae50bf4b26dcf1e6524a84f62f18d7be86e4243de25e36d2930d59760",
@@ -1026,7 +1246,7 @@
       "paintMaterial": "BodyMetal (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 304,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/1989-lamborghini-countach-525b7214f99247758f6532e4e8f79605",
       "name": "lamborghini-countach",
       "license": "CC BY 4.0",
@@ -1041,8 +1261,8 @@
         {
           "url": "/assets/models/lamborghini-countach.glb",
           "role": "player",
-          "bytes": 236244,
-          "sha256": "a58e5f8a3379aac6ec2e5689ff13f67832be4f60df59fc55d7ab9afcb3b2b3b7",
+          "bytes": 388280,
+          "sha256": "b611ad201fdb582a1887e8b2090f19e2b2795418e03ed084764eb65e75e5e7f9",
           "triangles": 48643,
           "bounds": {
             "min": [
@@ -1061,8 +1281,28 @@
         {
           "url": "/assets/models/lamborghini-countach-lod.glb",
           "role": "lod",
-          "bytes": 73924,
-          "sha256": "c12343ea0b434a3965946faa387a582876cf92aad224735eb0aa123e8192162b",
+          "bytes": 76584,
+          "sha256": "cebef7e676377c09ce57bd3e17b4fa760c2276942452dac239db582efdacffc3",
+          "triangles": 9883,
+          "bounds": {
+            "min": [
+              -1.3283133506774902,
+              -0.5244809910655022,
+              -2.8028624057769775
+            ],
+            "max": [
+              1.3162908554077148,
+              1.369261622428894,
+              2.46942138671875
+            ]
+          },
+          "embeddedTextures": 2
+        },
+        {
+          "url": "/assets/models/lamborghini-countach-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 85124,
+          "sha256": "b8ffb6e5aa74096d6c721991339472b8aa03adac05e66b0acbdd44852c7fc319",
           "triangles": 9883,
           "bounds": {
             "min": [
@@ -1094,7 +1334,7 @@
       "paintMaterial": "CAR_Paint (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 300,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/1988-lamborghini-countach-5000-qv-884741220ecc44a886f9232f7888a7f1",
       "name": "lamborghini-countach-qv",
       "license": "CC BY 4.0",
@@ -1109,8 +1349,8 @@
         {
           "url": "/assets/models/lamborghini-countach-qv.glb",
           "role": "player",
-          "bytes": 326512,
-          "sha256": "273f7cb3360e37f0a76194cb48f67a6edae5592d5752390b7dd2aaf8e6738ccc",
+          "bytes": 719640,
+          "sha256": "2c271f3a815e481d2395c8039272f1ae0e2012e64e712daedb201b8a4b49d3e2",
           "triangles": 31169,
           "bounds": {
             "min": [
@@ -1129,8 +1369,28 @@
         {
           "url": "/assets/models/lamborghini-countach-qv-lod.glb",
           "role": "lod",
-          "bytes": 134468,
-          "sha256": "8ecaa420833e360b5b8dc72a72a8973575c8e905a58b589ee5e0c31f467e179c",
+          "bytes": 209136,
+          "sha256": "c6113701b77793e7c3efdf3b90a40754f99d784ccb2d4988540575fa67f369d8",
+          "triangles": 9717,
+          "bounds": {
+            "min": [
+              -0.010608229786157608,
+              -8.160073048202321e-05,
+              -0.02056027762591839
+            ],
+            "max": [
+              0.010607900097966194,
+              0.011793563142418861,
+              0.020757323130965233
+            ]
+          },
+          "embeddedTextures": 13
+        },
+        {
+          "url": "/assets/models/lamborghini-countach-qv-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 280724,
+          "sha256": "31e2b731beb8a433c2779dcab21eec1ce1abb686c9a9b346595f2d60f50d02cc",
           "triangles": 9717,
           "bounds": {
             "min": [
@@ -1162,7 +1422,7 @@
       "paintMaterial": "none (yellow and SV graphics in the texture atlas; fixed paint)",
       "gears": 5,
       "gameTopSpeed": 318,
-      "modifications": "Paint kept as in the texture atlas; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Paint kept as in the texture atlas; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/1998-lamborghini-diablo-sv-low-poly-cf2efc656451443882d72418c1aa6d96",
       "name": "lamborghini-diablo",
       "license": "CC BY 4.0",
@@ -1177,8 +1437,8 @@
         {
           "url": "/assets/models/lamborghini-diablo.glb",
           "role": "player",
-          "bytes": 66268,
-          "sha256": "8995ca4d90315a5cd9ccc0855c42a32a43bb98a95306c90be0d87f30b6271791",
+          "bytes": 79024,
+          "sha256": "6d0ba19fba42f168cdfde79acbac6895e3868e7c573394cd0f888b17cb441b93",
           "triangles": 4943,
           "bounds": {
             "min": [
@@ -1197,8 +1457,28 @@
         {
           "url": "/assets/models/lamborghini-diablo-lod.glb",
           "role": "lod",
-          "bytes": 54176,
-          "sha256": "0f09068f9b546fc8055508e8dcffc29932e8e1f4d874ec469e81229aa89700dd",
+          "bytes": 79024,
+          "sha256": "6d0ba19fba42f168cdfde79acbac6895e3868e7c573394cd0f888b17cb441b93",
+          "triangles": 4943,
+          "bounds": {
+            "min": [
+              -109.65614318847656,
+              -54.37463569641113,
+              -231.11813354492188
+            ],
+            "max": [
+              112.66090393066406,
+              58.003265380859375,
+              230.2728271484375
+            ]
+          },
+          "embeddedTextures": 2
+        },
+        {
+          "url": "/assets/models/lamborghini-diablo-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 79024,
+          "sha256": "6d0ba19fba42f168cdfde79acbac6895e3868e7c573394cd0f888b17cb441b93",
           "triangles": 4943,
           "bounds": {
             "min": [
@@ -1233,7 +1513,7 @@
       "gameTopSpeed": 325,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 4173984,
         "sha256": "7414ca134f854086f91d829f1b96bdf01d16f6d5b06d8ad0382989b862871f68",
@@ -1244,19 +1524,19 @@
         {
           "url": "/assets/models/lamborghini-huracan.glb",
           "role": "player",
-          "bytes": 848940,
-          "sha256": "72d9f2ba878a7ccaafab29e798d4a754ed9a335185b7b19054d804179b06a380",
+          "bytes": 1307520,
+          "sha256": "e231be47b1c853bfd98beec0f8489bdb97ad47f5539f3069eaea3cc634faea7f",
           "triangles": 77181,
           "bounds": {
             "min": [
-              -4.36955956168169,
-              -2.5227608971713966,
-              -8.907549858093262
+              -4.375168323516846,
+              -2.522760882973671,
+              -8.907509803771973
             ],
             "max": [
-              4.3751685266968146,
-              1.965285013684884,
-              8.907509803771973
+              4.3695597648620605,
+              1.9652838706970215,
+              8.907549858093262
             ]
           },
           "embeddedTextures": 30
@@ -1264,19 +1544,39 @@
         {
           "url": "/assets/models/lamborghini-huracan-lod.glb",
           "role": "lod",
-          "bytes": 308004,
-          "sha256": "0ba8ec23babfd79e5c821d7a1a39b0444fc7f0d4ecfbd07aaca25ecd8c256bf6",
+          "bytes": 460308,
+          "sha256": "cfb95b6da39c7688d48b4042998bacaf9803204598a49860b30c43935bfacf99",
           "triangles": 35344,
           "bounds": {
             "min": [
-              -4.342628269580797,
-              -2.4564585081639425,
-              -8.907549858093262
+              -4.3539934158325195,
+              -2.456458628177643,
+              -8.907509803771973
             ],
             "max": [
-              4.353993614891664,
-              1.8901120116094006,
-              8.907509803771973
+              4.342628479003906,
+              1.8901118040084839,
+              8.907549858093262
+            ]
+          },
+          "embeddedTextures": 16
+        },
+        {
+          "url": "/assets/models/lamborghini-huracan-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 635636,
+          "sha256": "0089901eeb030167ed15c214431870ff942c76adcdc66d7190b93768f360ab66",
+          "triangles": 35344,
+          "bounds": {
+            "min": [
+              -4.3539934158325195,
+              -2.456458628177643,
+              -8.907509803771973
+            ],
+            "max": [
+              4.342628479003906,
+              1.8901118040084839,
+              8.907549858093262
             ]
           },
           "embeddedTextures": 16
@@ -1300,7 +1600,7 @@
       "gameTopSpeed": 350,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 4325940,
         "sha256": "c0152265e117c79c526f40eb982fafda4c7da141a5c30096fd254d406bbd352d",
@@ -1311,19 +1611,19 @@
         {
           "url": "/assets/models/lamborghini-revuelto.glb",
           "role": "player",
-          "bytes": 917740,
-          "sha256": "d5ebf229e880794ff045ee467748868aac95a9d231b75ea3cdf1b49001920fe0",
+          "bytes": 1119472,
+          "sha256": "df2167834ca888ab70e80466d897a4f6c748179dca0de0d20d644301e315221b",
           "triangles": 73299,
           "bounds": {
             "min": [
-              -0.011336378592929717,
-              3.0784325039156027e-06,
-              -0.024711611746598798
+              -0.011336378753185272,
+              3.0784595992372488e-06,
+              -0.02471161261200905
             ],
             "max": [
-              0.011333880376058505,
-              0.01168504240843639,
-              0.024727181411735
+              0.011332498863339424,
+              0.011685043573379517,
+              0.02472718060016632
             ]
           },
           "embeddedTextures": 32
@@ -1331,19 +1631,39 @@
         {
           "url": "/assets/models/lamborghini-revuelto-lod.glb",
           "role": "lod",
-          "bytes": 155688,
-          "sha256": "6d1470d135612feae352f81eb18581f284c766e74e31e677289f95a8e4980d27",
+          "bytes": 202072,
+          "sha256": "0d5b4418e9cad3598f30cead0b9aa71a60577448c9a8e5ccc0f8bd9c060deb66",
           "triangles": 13926,
           "bounds": {
             "min": [
-              -0.011336378592929717,
-              0.0002407598302467213,
-              -0.024589969910160967
+              -0.011336378753185272,
+              0.00024075988039840013,
+              -0.02458997070789337
             ],
             "max": [
-              0.011336126279023442,
-              0.011272304165762217,
-              0.02472718472610473
+              0.011335315182805061,
+              0.011273483745753765,
+              0.02472718432545662
+            ]
+          },
+          "embeddedTextures": 9
+        },
+        {
+          "url": "/assets/models/lamborghini-revuelto-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 277548,
+          "sha256": "3c72d5fbfbc326131ca7d372320e4b5c1881ccf6b54a631cf4fff8bd29541ad0",
+          "triangles": 13926,
+          "bounds": {
+            "min": [
+              -0.011336378753185272,
+              0.00024075988039840013,
+              -0.02458997070789337
+            ],
+            "max": [
+              0.011335315182805061,
+              0.011273483745753765,
+              0.02472718432545662
             ]
           },
           "embeddedTextures": 9
@@ -1367,7 +1687,7 @@
       "gameTopSpeed": 343,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 8003300,
         "sha256": "ad20b8267ad79d65dec6729fecb8704a163d1ac575b9646ecb3cd3fb8a20568c",
@@ -1378,19 +1698,19 @@
         {
           "url": "/assets/models/lamborghini-temerario.glb",
           "role": "player",
-          "bytes": 1085024,
-          "sha256": "30b29855143421f52f8cb4eca717a3cacd28fb3771e12951e148a4a842d6fb31",
+          "bytes": 2425228,
+          "sha256": "4f12d2064b5dacda1f3c62d9472ced2b3a48194e552fe3da08a085e86625a360",
           "triangles": 70868,
           "bounds": {
             "min": [
-              -1.2159693241119385,
-              -0.014207281096493607,
-              -1.1197217994167419
+              -1.11972177028656,
+              -0.014207292348146439,
+              -3.490034341812134
             ],
             "max": [
-              3.490034341812134,
-              1.2000135899582873,
-              1.1254661984012513
+              1.125466227531433,
+              1.2000136375427246,
+              1.2159693241119385
             ]
           },
           "embeddedTextures": 24
@@ -1398,19 +1718,39 @@
         {
           "url": "/assets/models/lamborghini-temerario-lod.glb",
           "role": "lod",
-          "bytes": 188900,
-          "sha256": "586132c5faf0f2f983941934f03a05e110f269d5e5713671c07df0a1f0d227be",
+          "bytes": 234524,
+          "sha256": "55728126ad5101a0d9c39c1c3ac268312840ee1b5bfd6660dbb255383ebe5c49",
           "triangles": 27593,
           "bounds": {
             "min": [
-              -1.2159693241119385,
-              -0.014207281096493607,
-              -1.1197217994167419
+              -1.11972177028656,
+              -0.014207292348146439,
+              -3.488023519515991
             ],
             "max": [
-              3.488023519515991,
-              1.1733056366714685,
-              1.1255484528110413
+              1.1255484819412231,
+              1.173305630683899,
+              1.2159693241119385
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/lamborghini-temerario-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 304992,
+          "sha256": "70dbac8ddd1b80467d428e6c6df1848daf0c82719b834e717973932d084620c9",
+          "triangles": 27593,
+          "bounds": {
+            "min": [
+              -1.11972177028656,
+              -0.014207292348146439,
+              -3.488023519515991
+            ],
+            "max": [
+              1.1255484819412231,
+              1.173305630683899,
+              1.2159693241119385
             ]
           },
           "embeddedTextures": 4
@@ -1434,7 +1774,7 @@
       "gameTopSpeed": 355,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 12203316,
         "sha256": "074254ab0e6e5ee8d65b4852d712cf7f98cc6039dcf0723649931562f32ef3a2",
@@ -1445,19 +1785,19 @@
         {
           "url": "/assets/models/mclaren-f1lm.glb",
           "role": "player",
-          "bytes": 165544,
-          "sha256": "983e2f8efd2dd494b1b4b80db61bc3756603e9a35f58769cfa75a562284589b1",
+          "bytes": 1017100,
+          "sha256": "c79d77cf9b5a3e4c502f9fc51c84bb15c8dfb0f22adaf472f5331979e8ac05e8",
           "triangles": 12758,
           "bounds": {
             "min": [
-              -1.0976505662438285,
-              -0.008501391310624934,
-              -2.112863580157375
+              -1.0976505279541016,
+              -0.008501400705426931,
+              -2.112863540649414
             ],
             "max": [
-              1.0976759876123765,
-              1.248537073098955,
-              2.631257399633359
+              1.0976762771606445,
+              1.2485368251800537,
+              2.6312575340270996
             ]
           },
           "embeddedTextures": 12
@@ -1465,19 +1805,39 @@
         {
           "url": "/assets/models/mclaren-f1lm-lod.glb",
           "role": "lod",
-          "bytes": 82108,
-          "sha256": "6591c92f401c4d1e5779a3eadb4e1a8675978591bcf9e936ce6b8c76c1888021",
+          "bytes": 116748,
+          "sha256": "c0bf8ebb0a730fca1ae4caabfb9b08c5af3eba656efd5d71986818c51f026c6e",
           "triangles": 8950,
           "bounds": {
             "min": [
-              -1.0921499576681981,
-              -0.008501391310624934,
-              -2.111725311608143
+              -1.0921499729156494,
+              -0.008501400705426931,
+              -2.111725330352783
             ],
             "max": [
-              1.092175379036746,
-              1.2458213080001288,
-              2.631257399633359
+              1.0921754837036133,
+              1.2458209991455078,
+              2.6312575340270996
+            ]
+          },
+          "embeddedTextures": 6
+        },
+        {
+          "url": "/assets/models/mclaren-f1lm-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 178032,
+          "sha256": "d28a153acf23986a53b75d68c085f0e9b2bfd2c2d02f3c61265e9ff2d8e9043a",
+          "triangles": 8950,
+          "bounds": {
+            "min": [
+              -1.0921499729156494,
+              -0.008501400705426931,
+              -2.111725330352783
+            ],
+            "max": [
+              1.0921754837036133,
+              1.2458209991455078,
+              2.6312575340270996
             ]
           },
           "embeddedTextures": 6
@@ -1501,7 +1861,7 @@
       "gameTopSpeed": 328,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 1519012,
         "sha256": "abe0311a1c9653d1259d5fa8568407424d5da2ebca21194709e55f6877589c23",
@@ -1512,19 +1872,19 @@
         {
           "url": "/assets/models/mclaren-570s.glb",
           "role": "player",
-          "bytes": 445776,
-          "sha256": "31d7c39053d30f89fdc7c7ccee40302e758ee637be9c0413672e415050598d95",
+          "bytes": 612604,
+          "sha256": "3bd7bec5546bf2f4da085e3345727dee1a47a4dda9dd58aa4861270bc15607b6",
           "triangles": 57933,
           "bounds": {
             "min": [
-              -0.010477900270866591,
-              -6.596997395584537e-05,
-              -0.021852490952720485
+              -0.010477900505065918,
+              -6.596987077500671e-05,
+              -0.021852491423487663
             ],
             "max": [
-              0.010478641752631024,
-              0.011830255416700727,
-              0.02341838603692519
+              0.010478641837835312,
+              0.011830255389213562,
+              0.023418385535478592
             ]
           },
           "embeddedTextures": 15
@@ -1532,19 +1892,39 @@
         {
           "url": "/assets/models/mclaren-570s-lod.glb",
           "role": "lod",
-          "bytes": 101224,
-          "sha256": "724eec886fa93fb75828654c44816398d6e26f5c5b11223582508fdf0f89ce0c",
+          "bytes": 160952,
+          "sha256": "53c9a0d6df28577cb6e87234f638094b8493ded354daaa35233e25ba24cccfd9",
           "triangles": 7938,
           "bounds": {
             "min": [
-              -0.0103823909823062,
-              -4.9617141600497884e-05,
-              -0.021799817135917193
+              -0.010382390581071377,
+              -4.9617141485214233e-05,
+              -0.02179981768131256
             ],
             "max": [
-              0.010354038245513175,
-              0.011830274490187101,
-              0.02340330606176198
+              0.010354037396609783,
+              0.011830274015665054,
+              0.023403307422995567
+            ]
+          },
+          "embeddedTextures": 5
+        },
+        {
+          "url": "/assets/models/mclaren-570s-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 228096,
+          "sha256": "3ecd2e100ba2ccc2c37329b2d56eb6615c3451b78a004e611dc1bfd602e35547",
+          "triangles": 7938,
+          "bounds": {
+            "min": [
+              -0.010382390581071377,
+              -4.9617141485214233e-05,
+              -0.02179981768131256
+            ],
+            "max": [
+              0.010354037396609783,
+              0.011830274015665054,
+              0.023403307422995567
             ]
           },
           "embeddedTextures": 5
@@ -1568,7 +1948,7 @@
       "gameTopSpeed": 326,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "Glass from transmission materials made alpha-blended; PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); hierarchy flattened and joined per material; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco recompression; separately simplified traffic/thumbnail LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 2073188,
         "sha256": "744a249a61ffa0c2bd4f8a36213614eade53704f48e5108b9b8c4b4060512765",
@@ -1579,19 +1959,19 @@
         {
           "url": "/assets/models/mclaren-elva.glb",
           "role": "player",
-          "bytes": 746852,
-          "sha256": "c4e88ca39010dacae416b0b64a3c84ccd7e65acfb425e32e4d1ac98a0bb64456",
+          "bytes": 814228,
+          "sha256": "7376dac51cec40221aeca3aee04b8d0cf08298d818b5446d31427e530b56ce0f",
           "triangles": 69983,
           "bounds": {
             "min": [
-              -0.01051838374469316,
-              -1.207803440172561e-05,
-              -0.02287049333008132
+              -0.010518384166061878,
+              -1.2077945484634256e-05,
+              -0.022870494052767754
             ],
             "max": [
-              0.010538272622117262,
-              0.010915268684952902,
-              0.022820953854231985
+              0.010537845082581043,
+              0.010915269143879414,
+              0.022820953279733658
             ]
           },
           "embeddedTextures": 21
@@ -1599,19 +1979,39 @@
         {
           "url": "/assets/models/mclaren-elva-lod.glb",
           "role": "lod",
-          "bytes": 129512,
-          "sha256": "bfe79da334abe7b7b018bdc8e51949b5e1398ba274a1e0167203839d960b5e09",
+          "bytes": 169388,
+          "sha256": "0d092d018ad0f3af194c61e97ebe2f12d43b0913352ce8117666d07fdab963b7",
           "triangles": 11035,
           "bounds": {
             "min": [
-              -0.010477505688126998,
-              0.00017040589112802087,
-              -0.022850026302099653
+              -0.010477505624294281,
+              0.00017040592501871288,
+              -0.022850025445222855
             ],
             "max": [
-              0.01047760820811372,
-              0.010623543287165105,
-              0.022170012048734113
+              0.010478062555193901,
+              0.01062354352325201,
+              0.022170012816786766
+            ]
+          },
+          "embeddedTextures": 11
+        },
+        {
+          "url": "/assets/models/mclaren-elva-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 225180,
+          "sha256": "bd5626de6ba55ff7a960468828eddb30ff5bdafd99c5db13047aadbea4a15110",
+          "triangles": 11035,
+          "bounds": {
+            "min": [
+              -0.010477505624294281,
+              0.00017040592501871288,
+              -0.022850025445222855
+            ],
+            "max": [
+              0.010478062555193901,
+              0.01062354352325201,
+              0.022170012816786766
             ]
           },
           "embeddedTextures": 11
@@ -1633,7 +2033,7 @@
       "paintMaterial": "Material.001 (white upper body; the black lower body and hood stay as modelled) (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 292,
-      "modifications": "The door decal of a fictional shop (material tofu_shop.002) was removed and the number plates were blanked (texture removed, plain off-white), so the car is a plain two-tone Trueno; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "The door decal of a fictional shop (material tofu_shop.002) was removed and the number plates were blanked (texture removed, plain off-white), so the car is a plain two-tone Trueno; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin (taken whole from the model's own four wheel groups: rim, tyre and sidewall spin together); textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea",
       "name": "toyota-ae86",
       "license": "CC BY 4.0",
@@ -1648,8 +2048,8 @@
         {
           "url": "/assets/models/toyota-ae86.glb",
           "role": "player",
-          "bytes": 125932,
-          "sha256": "ff7dc718411f917b5fa7cef51a28055c12a34d2208b0f9a73f6d82a35e5a8d3a",
+          "bytes": 163040,
+          "sha256": "2616c052ad1b9a063f98e63004b2b891bdec10b26e5296014e6a17bff48fb8ae",
           "triangles": 25984,
           "bounds": {
             "min": [
@@ -1658,9 +2058,9 @@
               -5.192097187042236
             ],
             "max": [
-              2.1538162231445312,
-              1.9478741884231567,
-              4.463662624359131
+              2.1540870666503906,
+              1.9479315280914307,
+              4.463662147521973
             ]
           },
           "embeddedTextures": 1
@@ -1668,9 +2068,9 @@
         {
           "url": "/assets/models/toyota-ae86-lod.glb",
           "role": "lod",
-          "bytes": 66508,
-          "sha256": "2cbf8c27fccb51185d6d12819c056bb8b4f854112f5ccd1a918e098e758f5e19",
-          "triangles": 9480,
+          "bytes": 72608,
+          "sha256": "595b1683a6c7819ac31cb282da12b4ebe43fa963100394c5b27774b5db3f900d",
+          "triangles": 9945,
           "bounds": {
             "min": [
               -2.07883620262146,
@@ -1678,9 +2078,29 @@
               -5.145193099975586
             ],
             "max": [
-              2.154337167739868,
-              1.9347689151763916,
-              4.455434799194336
+              2.1540870666503906,
+              1.9057422876358032,
+              4.455434322357178
+            ]
+          },
+          "embeddedTextures": 1
+        },
+        {
+          "url": "/assets/models/toyota-ae86-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 82268,
+          "sha256": "26b18a1a23ac92ef1b610a6eed2781d4f0d73057b3bdd083ca98ba3d405327a3",
+          "triangles": 9945,
+          "bounds": {
+            "min": [
+              -2.07883620262146,
+              -0.9428409337997437,
+              -5.145193099975586
+            ],
+            "max": [
+              2.1540870666503906,
+              1.9057422876358032,
+              4.455434322357178
             ]
           },
           "embeddedTextures": 1
@@ -1706,7 +2126,7 @@
       "gameTopSpeed": 318,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); meshopt/quantization decoded; hierarchy flattened and joined per material except the four wheels, which were re-centred on their hubs as separate nodes rc_wheel_FL/FR/RL/RR so the game can spin and steer them; paint material renamed rc_paint; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco compression; separately simplified LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint.",
+      "modifications": "PBR-only extensions, metal/roughness and occlusion maps removed (the game is cel-shaded); meshopt/quantization decoded; hierarchy flattened and joined per material except the four wheels, which were re-centred on their hubs as separate nodes rc_wheel_FL/FR/RL/RR so the game can spin and steer them; paint material renamed rc_paint; simplified with meshoptimizer; textures resized to 512 px (normal maps 256 px, LOD 128 px) and re-encoded as WebP; Draco compression; separately simplified LOD without interior parts. Scene code normalizes scale and orientation and may recolor the paint. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 1694360,
         "sha256": "464fe556ee4c895920f7fd1c27f31e54c5f0a780488d90063c2e44732a7224fd",
@@ -1717,8 +2137,8 @@
         {
           "url": "/assets/models/toyota-supra.glb",
           "role": "player",
-          "bytes": 552656,
-          "sha256": "f21e112c0d0ba7abd6bfd78dd1f9b46ba071268ba99dcfcbfa792ff35a6ecb98",
+          "bytes": 957684,
+          "sha256": "c06c074a167b1bb3bd8b3a4e0db297003115b9d16a9eb7ad356815a9ee8c3586",
           "triangles": 70021,
           "bounds": {
             "min": [
@@ -1737,8 +2157,28 @@
         {
           "url": "/assets/models/toyota-supra-lod.glb",
           "role": "lod",
-          "bytes": 92832,
-          "sha256": "58c0823ae8b75d641a3824b51e054b527a437f5fefdaa3402ded542759d0d199",
+          "bytes": 149392,
+          "sha256": "51f67befb8a8925e8889237473184e7d95566fdab73039415f93683aebe40163",
+          "triangles": 9215,
+          "bounds": {
+            "min": [
+              -0.9737079366606949,
+              -0.011041400792514644,
+              -2.2705233407638303
+            ],
+            "max": [
+              0.9725454866537007,
+              1.2585792456766267,
+              2.230531124909831
+            ]
+          },
+          "embeddedTextures": 10
+        },
+        {
+          "url": "/assets/models/toyota-supra-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 260332,
+          "sha256": "abe6e7fb9da4bb7dfed7e60d31972c5a59817a38c0b3b48ddad78fbb516fb674",
           "triangles": 9215,
           "bounds": {
             "min": [
@@ -1771,7 +2211,7 @@
       "paintMaterial": "Material (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 296,
-      "modifications": "The flat fake-shadow plane under the car (Material.010) was removed (the game draws its own shadow); Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "The flat fake-shadow plane under the car (Material.010) was removed (the game draws its own shadow); Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/mazda-rx-7-fc-8ac0df459f514950ab83ac37109a06ab",
       "name": "mazda-rx7-fc",
       "license": "CC BY 4.0",
@@ -1786,8 +2226,8 @@
         {
           "url": "/assets/models/mazda-rx7-fc.glb",
           "role": "player",
-          "bytes": 258444,
-          "sha256": "256ba66251c7c2c02e448604b637a8b20651e4a52f7c16f813be0e75c1f5b00e",
+          "bytes": 430696,
+          "sha256": "f7ee0f1429b6f0c880ad799d0634316a164b176f2f21b787ef30f5a19f63a572",
           "triangles": 40926,
           "bounds": {
             "min": [
@@ -1806,8 +2246,28 @@
         {
           "url": "/assets/models/mazda-rx7-fc-lod.glb",
           "role": "lod",
-          "bytes": 72896,
-          "sha256": "bf41f33d85cdda00037b0b05fc67c212302798b05014b93ba9f68404c4849e64",
+          "bytes": 114584,
+          "sha256": "e325a8a991aa318d6a56d793c6931b63e32882596c2ebea0fa7e57c0468f7a5b",
+          "triangles": 9128,
+          "bounds": {
+            "min": [
+              -0.9633525609970093,
+              1.145488977432251,
+              -2.1707334518432617
+            ],
+            "max": [
+              0.9633293151855469,
+              2.42794132232666,
+              2.151905059814453
+            ]
+          },
+          "embeddedTextures": 2
+        },
+        {
+          "url": "/assets/models/mazda-rx7-fc-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 173868,
+          "sha256": "6137e314325e975b3baade6a37f933399cd6d792a375dbce4c6addbd20dca92e",
           "triangles": 9128,
           "bounds": {
             "min": [
@@ -1840,7 +2300,7 @@
       "paintMaterial": "Material.007 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 306,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e",
       "name": "mazda-rx7-fd",
       "license": "CC BY 4.0",
@@ -1855,8 +2315,8 @@
         {
           "url": "/assets/models/mazda-rx7-fd.glb",
           "role": "player",
-          "bytes": 304708,
-          "sha256": "2af640ea383a0264092673454113af5291908b8dcb372838a9e12ded347cd2eb",
+          "bytes": 831492,
+          "sha256": "20b103034c7a70bf6ae7de725015ed1d358fc3b578a9ca39128c60005be025da",
           "triangles": 37112,
           "bounds": {
             "min": [
@@ -1875,8 +2335,28 @@
         {
           "url": "/assets/models/mazda-rx7-fd-lod.glb",
           "role": "lod",
-          "bytes": 84292,
-          "sha256": "29f127de1beb9054ca7d3da4b331ac531a5bcd75c863a6a97851a9ef5434caa9",
+          "bytes": 138408,
+          "sha256": "a7a26d82d3be170335d64a32ed692045b4f3b3ae8a091d6fe41a250498309ed8",
+          "triangles": 9057,
+          "bounds": {
+            "min": [
+              0.9991273283958435,
+              -1.1596556901931763,
+              -0.6005917191505432
+            ],
+            "max": [
+              2.2462158203125,
+              -0.3072628974914551,
+              2.2775981426239014
+            ]
+          },
+          "embeddedTextures": 3
+        },
+        {
+          "url": "/assets/models/mazda-rx7-fd-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 229884,
+          "sha256": "3afb292268c48c77438b933fc15165b8d0bd363043f70d1483155a20f9f0a853",
           "triangles": 9057,
           "bounds": {
             "min": [
@@ -1895,6 +2375,184 @@
       ]
     },
     {
+      "id": "mazda-rx7-street",
+      "title": "Mazda RX-7 Street (FD3S)",
+      "originalTitle": "Mazda RX-7",
+      "artist": "wallon",
+      "authorUrl": "https://sketchfab.com/realwallon",
+      "sourceUrl": "https://sketchfab.com/3d-models/mazda-rx-7-45cb02e634ed477a9a04bb19813443f2",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-122/45cb02e634ed477a9a04bb19813443f2.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.295,
+      "paintMaterial": "Car_body (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 310,
+      "modifications": "The tyre-maker lettering on the sidewalls and a small decal text in the wheel texture were painted over (third-party brand marks) and flattened in its normal map; the glass was darkened (no cabin behind the windows); the steered front wheels (about 30 degrees) were straightened; simplified from 361k triangles; body material renamed rc_paint (repaintable); 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~80k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "attributionSource": "https://sketchfab.com/3d-models/mazda-rx-7-45cb02e634ed477a9a04bb19813443f2",
+      "name": "mazda-rx7-street",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 15263132,
+        "sha256": "aef4c06fbd6b8442aa1745f890d635cbed92c3b453ae130b202f44a4db95ae00",
+        "path": "source-assets/models/mazda-rx7-street.glb",
+        "license": "source-assets/models/mazda-rx7-street.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/mazda-rx7-street.glb",
+          "role": "player",
+          "bytes": 707340,
+          "sha256": "94aa4646acd8389e62a5d9075860a2b71921a25ca05cbf3fd800992cfa6e074b",
+          "triangles": 77723,
+          "bounds": {
+            "min": [
+              -2.604301691055298,
+              1.7698428630828857,
+              -2.361229181289673
+            ],
+            "max": [
+              2.6032416820526123,
+              5.020186424255371,
+              8.647181510925293
+            ]
+          },
+          "embeddedTextures": 5
+        },
+        {
+          "url": "/assets/models/mazda-rx7-street-lod.glb",
+          "role": "lod",
+          "bytes": 78576,
+          "sha256": "b4d18f74ce44ac2a5ac8f52f9a40506ff746ad9ace8c61f4deaca0f0bc6f0cc3",
+          "triangles": 11029,
+          "bounds": {
+            "min": [
+              -2.5838422775268555,
+              1.7729023694992065,
+              -2.3543448448181152
+            ],
+            "max": [
+              2.583925247192383,
+              5.0201215744018555,
+              8.640918731689453
+            ]
+          },
+          "embeddedTextures": 2
+        },
+        {
+          "url": "/assets/models/mazda-rx7-street-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 85900,
+          "sha256": "c77c99533f08b763c3073fba2d348627a676342e6a999287380f6e898927d289",
+          "triangles": 11029,
+          "bounds": {
+            "min": [
+              -2.5838422775268555,
+              1.7729023694992065,
+              -2.3543448448181152
+            ],
+            "max": [
+              2.583925247192383,
+              5.0201215744018555,
+              8.640918731689453
+            ]
+          },
+          "embeddedTextures": 2
+        }
+      ]
+    },
+    {
+      "id": "mazda-mx5-na",
+      "title": "Mazda MX-5 Miata (NA)",
+      "originalTitle": "Mazda Miata MX-5 NA",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/mazda-miata-mx-5-na-d51fcd44b74f4daf8012c41e0400c041",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-108/d51fcd44b74f4daf8012c41e0400c041.glb",
+      "sourceNote": "Downloaded from the Objaverse 1.0 dataset (allenai/objaverse on Hugging Face), a snapshot of Sketchfab models published under Creative Commons licences; the file's own glTF asset.extras name the author, the licence (CC-BY-4.0) and the source page. CC BY 4.0 cannot be revoked for copies released under it.",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 3.97,
+      "paintMaterial": "Material.002 (renamed rc_paint)",
+      "gears": 5,
+      "gameTopSpeed": 282,
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~80k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "attributionSource": "https://sketchfab.com/3d-models/mazda-miata-mx-5-na-d51fcd44b74f4daf8012c41e0400c041",
+      "name": "mazda-mx5-na",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "bytes": 1925024,
+        "sha256": "56e6c972b7236fff190d8bee36d32bbe3f3f17a89a00be7b9b6ce5681e569cf6",
+        "path": "source-assets/models/mazda-mx5-na.glb",
+        "license": "source-assets/models/mazda-mx5-na.license.txt"
+      },
+      "files": [
+        {
+          "url": "/assets/models/mazda-mx5-na.glb",
+          "role": "player",
+          "bytes": 214520,
+          "sha256": "82f18eff24ac30c684cf32de27c8f92b82a2db705c9752a4106b9371c31e255a",
+          "triangles": 51316,
+          "bounds": {
+            "min": [
+              98.66162109375,
+              44.83089065551758,
+              -40.04450225830078
+            ],
+            "max": [
+              222.99627685546875,
+              125.07493591308594,
+              226.15713500976562
+            ]
+          },
+          "embeddedTextures": 1
+        },
+        {
+          "url": "/assets/models/mazda-mx5-na-lod.glb",
+          "role": "lod",
+          "bytes": 71420,
+          "sha256": "92cc2e59c848978bfcca893489e664dd8a76c28fca29c30afcb703afea3759ee",
+          "triangles": 9087,
+          "bounds": {
+            "min": [
+              99.55856323242188,
+              44.83089065551758,
+              -38.77828598022461
+            ],
+            "max": [
+              222.49130249023438,
+              124.99163055419922,
+              226.11807250976562
+            ]
+          },
+          "embeddedTextures": 1
+        },
+        {
+          "url": "/assets/models/mazda-mx5-na-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 79104,
+          "sha256": "2bee2ac89b86354efe10313ed188a1c4d6096c77f2be6ae5c723487637bf5748",
+          "triangles": 9087,
+          "bounds": {
+            "min": [
+              99.55856323242188,
+              44.83089065551758,
+              -38.77828598022461
+            ],
+            "max": [
+              222.49130249023438,
+              124.99163055419922,
+              226.11807250976562
+            ]
+          },
+          "embeddedTextures": 1
+        }
+      ]
+    },
+    {
       "id": "nissan-fairlady-240z",
       "title": "Nissan Fairlady Z (S30)",
       "originalTitle": "Nissan Fairlady Z S30(240Z) 1978",
@@ -1909,7 +2567,7 @@
       "paintMaterial": "Material.001 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 286,
-      "modifications": "Simplified from 197k triangles (wheels reduced hardest in the LOD); Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Simplified from 197k triangles (wheels reduced hardest in the LOD); Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/nissan-fairlady-z-s30240z-1978-0d9286ebb8cc426e993e1d398b874a34",
       "name": "nissan-fairlady-240z",
       "license": "CC BY 4.0",
@@ -1924,8 +2582,8 @@
         {
           "url": "/assets/models/nissan-fairlady-240z.glb",
           "role": "player",
-          "bytes": 566284,
-          "sha256": "a683827a20dd1e611550f5eb8421e2b7b06ccc67ce7404ebd1459ec593ad0d99",
+          "bytes": 1238052,
+          "sha256": "2c71cdfba569ae7cfc1c537d9af0d3240d07661d6454581f6e54023a993976c3",
           "triangles": 70959,
           "bounds": {
             "min": [
@@ -1944,8 +2602,28 @@
         {
           "url": "/assets/models/nissan-fairlady-240z-lod.glb",
           "role": "lod",
-          "bytes": 95172,
-          "sha256": "a72bf93ba2439e9211a2adbab903c6048d03e59d00ae94968200dd66ac425049",
+          "bytes": 128232,
+          "sha256": "dce9f8b7b34afe26f118291728f0497c39e63997a7bc1cf696a50188e4ea2528",
+          "triangles": 9899,
+          "bounds": {
+            "min": [
+              0.9016510248184204,
+              0.5055000185966492,
+              -0.6621969938278198
+            ],
+            "max": [
+              2.0619557201862335,
+              1.2748417854309082,
+              2.088898181915283
+            ]
+          },
+          "embeddedTextures": 3
+        },
+        {
+          "url": "/assets/models/nissan-fairlady-240z-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 205380,
+          "sha256": "4d9f45430619006ad5fb8cb6a854550e370d440c9e3a07ce2ced57a1d80d2d56",
           "triangles": 9899,
           "bounds": {
             "min": [
@@ -1978,7 +2656,7 @@
       "paintMaterial": "car_paint (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 308,
-      "modifications": "Simplified from 98k triangles; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Simplified from 98k triangles; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/nissan-skyline-r32-gt-r-8810e677eca543a6b840cf67dd064aa4",
       "name": "nissan-skyline-r32",
       "license": "CC BY 4.0",
@@ -1993,8 +2671,8 @@
         {
           "url": "/assets/models/nissan-skyline-r32.glb",
           "role": "player",
-          "bytes": 642728,
-          "sha256": "61a65e0f4ac5b30e273d3a89585c961438dea0b55155cdeecb02d4b7bb1bcfad",
+          "bytes": 707720,
+          "sha256": "247605235db7c0bcb5b8f1ec27e817011da98c2e7e003e68a3c2c28f85a8ab69",
           "triangles": 71181,
           "bounds": {
             "min": [
@@ -2013,8 +2691,28 @@
         {
           "url": "/assets/models/nissan-skyline-r32-lod.glb",
           "role": "lod",
-          "bytes": 140300,
-          "sha256": "0458139e4b80e2f5566a5fba1aed54037a378972a0a1b798833a9521fdcd91a5",
+          "bytes": 159548,
+          "sha256": "f27dab726e5fb32767abda30d6665123be0ff58a6d591fcbb4590a50db11218d",
+          "triangles": 15006,
+          "bounds": {
+            "min": [
+              -2.1741909980773926,
+              -0.022969985380768776,
+              -5.058594226837158
+            ],
+            "max": [
+              2.174044132232666,
+              2.837676525115967,
+              5.321288585662842
+            ]
+          },
+          "embeddedTextures": 2
+        },
+        {
+          "url": "/assets/models/nissan-skyline-r32-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 176044,
+          "sha256": "cb123edbb90e343ef7866a4b9662617af700fdbd3862e7d0e9af297b8570e088",
           "triangles": 15006,
           "bounds": {
             "min": [
@@ -2046,7 +2744,7 @@
       "paintMaterial": "Material.001 (renamed rc_paint)",
       "gears": 6,
       "gameTopSpeed": 312,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/nissan-skyline-r34-gt-r-ff8fb2251dfa4bb9979e7022c5a6666c",
       "name": "nissan-skyline-r34",
       "license": "CC BY 4.0",
@@ -2061,8 +2759,8 @@
         {
           "url": "/assets/models/nissan-skyline-r34.glb",
           "role": "player",
-          "bytes": 384912,
-          "sha256": "72a7f8a7cb1e53403f52fd48e745ef21a72f6d273294d2eaea03cda0bbdc31f2",
+          "bytes": 707908,
+          "sha256": "6f83872e2cb0452d1611c96e99047df66b9d61c95177185813859bc00de7bcee",
           "triangles": 62468,
           "bounds": {
             "min": [
@@ -2081,8 +2779,28 @@
         {
           "url": "/assets/models/nissan-skyline-r34-lod.glb",
           "role": "lod",
-          "bytes": 89828,
-          "sha256": "4f8599bf4b3d8f01b839cebdb88c796bc7ac0cadcd36f255e3c3e2dfaff6c0ab",
+          "bytes": 131760,
+          "sha256": "515d54b2b68fe2ad9bab950ab7ec9b7dd6dd26cd614ec50436529aea43c2d691",
+          "triangles": 9014,
+          "bounds": {
+            "min": [
+              1.0982929468154907,
+              0.26558399200439453,
+              -0.9189730286598206
+            ],
+            "max": [
+              2.4435338973999023,
+              1.2326812744140625,
+              2.412709951400757
+            ]
+          },
+          "embeddedTextures": 5
+        },
+        {
+          "url": "/assets/models/nissan-skyline-r34-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 239528,
+          "sha256": "de684ae3a39c9393a99354f7e01d4d6a64ba524ea8e6c4804fde188f5d20a666",
           "triangles": 9014,
           "bounds": {
             "min": [
@@ -2114,7 +2832,7 @@
       "paintMaterial": "solid (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 298,
-      "modifications": "From the mklgame project's modified copy (badges, lettering and plates removed there); steered front wheels straightened; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "From the mklgame project's modified copy (badges, lettering and plates removed there); steered front wheels straightened; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/1992-nissan-silvia-s13-6fa8f1948f954e3b980b5e96f203815a",
       "name": "nissan-silvia-s13",
       "license": "CC BY 4.0",
@@ -2129,8 +2847,8 @@
         {
           "url": "/assets/models/nissan-silvia-s13.glb",
           "role": "player",
-          "bytes": 236000,
-          "sha256": "142c115f533c379c1f0b00ed8ba176f52ff8765e286fb9e724f26f40011050ef",
+          "bytes": 367888,
+          "sha256": "34c6bea8ca5c1cc10df1be7896307068e3ea5d8865e1d19b91afe8d188bafe28",
           "triangles": 18859,
           "bounds": {
             "min": [
@@ -2149,8 +2867,28 @@
         {
           "url": "/assets/models/nissan-silvia-s13-lod.glb",
           "role": "lod",
-          "bytes": 91504,
-          "sha256": "be629de710557781a7aec40b3a96bfc4beb5e4cd195d572a76242daf8f4662ce",
+          "bytes": 167516,
+          "sha256": "cb8a05176f0ad439af3ce2d0a48dc0fb6206865e452f94ff832d306ae137d4eb",
+          "triangles": 9197,
+          "bounds": {
+            "min": [
+              -0.9349892735481262,
+              0.007992378436028957,
+              -2.231907367706299
+            ],
+            "max": [
+              0.9371311068534851,
+              1.2572362422943115,
+              2.2299704551696777
+            ]
+          },
+          "embeddedTextures": 5
+        },
+        {
+          "url": "/assets/models/nissan-silvia-s13-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 329984,
+          "sha256": "116e114efc0a1be057aacf8787962f5c1d5fb321f55ea017140529075b72e32a",
           "triangles": 9197,
           "bounds": {
             "min": [
@@ -2183,7 +2921,7 @@
       "paintMaterial": "Material.003 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 300,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/nissan-200sx-silvia-s14-f2a917a924734a89a020e7f970e55e7c",
       "name": "nissan-silvia-s14",
       "license": "CC BY 4.0",
@@ -2198,8 +2936,8 @@
         {
           "url": "/assets/models/nissan-silvia-s14.glb",
           "role": "player",
-          "bytes": 97384,
-          "sha256": "a04f53bde918ad7706e34848c7933247a20ea4bbc5ef6d678993e994a13fab4e",
+          "bytes": 111308,
+          "sha256": "f0d6d720bfe53b302c7a842b0e2b0af743643aca5b7620b8c4c0f77deec3f2c4",
           "triangles": 18227,
           "bounds": {
             "min": [
@@ -2218,8 +2956,28 @@
         {
           "url": "/assets/models/nissan-silvia-s14-lod.glb",
           "role": "lod",
-          "bytes": 65584,
-          "sha256": "d4c96c0d3e9ab7b2d37ea2e65ce0e5712d1017525c53569f7ceca4c46a2dbd94",
+          "bytes": 67568,
+          "sha256": "723dae4504df8c54054be67cfda59bb68f87541957e730d9637ffbdf45d72254",
+          "triangles": 9123,
+          "bounds": {
+            "min": [
+              0.9800494313240051,
+              0.4677791893482208,
+              -0.6438885927200317
+            ],
+            "max": [
+              2.2774996757507324,
+              1.3455568552017212,
+              2.4325833320617676
+            ]
+          },
+          "embeddedTextures": 1
+        },
+        {
+          "url": "/assets/models/nissan-silvia-s14-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 71104,
+          "sha256": "488edc0a9fec9ac5063541b12d6f4477b13ec103da02b0dd06197eb0fbd68626",
           "triangles": 9123,
           "bounds": {
             "min": [
@@ -2252,7 +3010,7 @@
       "paintMaterial": "Material.001 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 296,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/nissan-180sx-562b13e0e8ff40ecb39202b57811b5ef",
       "name": "nissan-180sx",
       "license": "CC BY 4.0",
@@ -2267,8 +3025,8 @@
         {
           "url": "/assets/models/nissan-180sx.glb",
           "role": "player",
-          "bytes": 122632,
-          "sha256": "f1c9a4ef514ac37cf7e5c801f8439244c31e1f87f9905eab96a902e5c4a1021c",
+          "bytes": 311744,
+          "sha256": "bcced4515caa30dab71ddbf04daee730f2cd3c253fa80e48746c5186e3f5a76c",
           "triangles": 11870,
           "bounds": {
             "min": [
@@ -2287,8 +3045,28 @@
         {
           "url": "/assets/models/nissan-180sx-lod.glb",
           "role": "lod",
-          "bytes": 72116,
-          "sha256": "8b825ee7027c53a937e328d621eb0a457cbfd646f84cf53a6a458276f0984750",
+          "bytes": 98472,
+          "sha256": "a0fa6e1003f766224948177172ee1b92bdaba4b93212672893314e97a1b8f7db",
+          "triangles": 9825,
+          "bounds": {
+            "min": [
+              2.029728412628174,
+              0.9329649209976196,
+              -1.4846270084381104
+            ],
+            "max": [
+              4.460126876831055,
+              2.6361775398254395,
+              4.593470573425293
+            ]
+          },
+          "embeddedTextures": 3
+        },
+        {
+          "url": "/assets/models/nissan-180sx-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 169856,
+          "sha256": "6c99efdf691073c7a827e46f7e8217035e1d10edc70a2c3de7ee84733c7a77c3",
           "triangles": 9825,
           "bounds": {
             "min": [
@@ -2321,7 +3099,7 @@
       "paintMaterial": "Material.001 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 298,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/nissan-sileighty-4d0987132bcc4aa9b5609dc3f979b8e7",
       "name": "nissan-sileighty",
       "license": "CC BY 4.0",
@@ -2336,8 +3114,8 @@
         {
           "url": "/assets/models/nissan-sileighty.glb",
           "role": "player",
-          "bytes": 146620,
-          "sha256": "ba9e9aa17a4d22e28a01abf0462ebb740c9c2876ffc1792de0e0a7c11c8d307e",
+          "bytes": 380924,
+          "sha256": "2d208471a34b454978fdf98ba655853156606dcb8a2fc6467eed072cb992a8f5",
           "triangles": 14856,
           "bounds": {
             "min": [
@@ -2356,8 +3134,28 @@
         {
           "url": "/assets/models/nissan-sileighty-lod.glb",
           "role": "lod",
-          "bytes": 78804,
-          "sha256": "78c45895d648f18bb449562a80f512d033c2aa10db103c62303d4b6adb638587",
+          "bytes": 108672,
+          "sha256": "6e35f0a06a394b9264c0f671e82e9015408b1a849a84c85b392fa62b4ac287ec",
+          "triangles": 9554,
+          "bounds": {
+            "min": [
+              2.029728412628174,
+              0.9329649209976196,
+              -1.4846270084381104
+            ],
+            "max": [
+              4.460157871246338,
+              2.6359755992889404,
+              4.5936279296875
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/nissan-sileighty-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 190436,
+          "sha256": "25e0f5a48337ad08d946977053f96c3a744e19599c07d888bcb86962d03034b0",
           "triangles": 9554,
           "bounds": {
             "min": [
@@ -2390,7 +3188,7 @@
       "paintMaterial": "Material.001 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 310,
-      "modifications": "Simplified from 103k triangles (wheels reduced hardest in the LOD); Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Simplified from 103k triangles (wheels reduced hardest in the LOD); Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/nissan-fairlady-300zx-z32-1989-8c04336a4ed84f6f836760db8256f9f0",
       "name": "nissan-300zx",
       "license": "CC BY 4.0",
@@ -2405,8 +3203,8 @@
         {
           "url": "/assets/models/nissan-300zx.glb",
           "role": "player",
-          "bytes": 673136,
-          "sha256": "6374fc6411d0453541c308fd35c9c0fa871a2ed73c0e0c385ff873772bd563d1",
+          "bytes": 819996,
+          "sha256": "dc5e28bfc73614b4beb5ce47518da70a70dcd40124247a9d19434d92cd28f712",
           "triangles": 71956,
           "bounds": {
             "min": [
@@ -2425,8 +3223,28 @@
         {
           "url": "/assets/models/nissan-300zx-lod.glb",
           "role": "lod",
-          "bytes": 84072,
-          "sha256": "e4549184b292210fa64e71f0e74822301930081af2eb74d7e30b6c75efb2e86b",
+          "bytes": 101424,
+          "sha256": "33192a667e58d432a0369a96ffaeb71579c5b19d02459803f59df49dc895f418",
+          "triangles": 9186,
+          "bounds": {
+            "min": [
+              -0.7032049894332886,
+              0.007360997376963496,
+              -1.3906919956207275
+            ],
+            "max": [
+              0.7006212472915649,
+              0.8315171003341675,
+              1.549003005027771
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/nissan-300zx-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 139988,
+          "sha256": "cd5903318bc082a1aea09a5b435c19ddddc94593a9f0c112d024bbf98b74833c",
           "triangles": 9186,
           "bounds": {
             "min": [
@@ -2459,7 +3277,7 @@
       "paintMaterial": "Material.003 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 310,
-      "modifications": "Simplified from 100k triangles; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Simplified from 100k triangles; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d",
       "name": "honda-nsx",
       "license": "CC BY 4.0",
@@ -2474,8 +3292,8 @@
         {
           "url": "/assets/models/honda-nsx.glb",
           "role": "player",
-          "bytes": 373120,
-          "sha256": "2486b16f9ce886ad6b414775546dd0e7f0dc11031b87681cafe27af881d764af",
+          "bytes": 1212772,
+          "sha256": "d2fb21e42a1b7898d5db8d764816504b84eb01be4200d36d33cd9cddb681ca5b",
           "triangles": 75627,
           "bounds": {
             "min": [
@@ -2494,8 +3312,28 @@
         {
           "url": "/assets/models/honda-nsx-lod.glb",
           "role": "lod",
-          "bytes": 93248,
-          "sha256": "94010bf342ef690bdded9214c661f29964d8609edcac32ba71def9f36e6cc9c0",
+          "bytes": 124728,
+          "sha256": "79301d549d72a50de61d683f0df1d520226e5cc9f3b0dd1b14e5ab979494c73e",
+          "triangles": 9881,
+          "bounds": {
+            "min": [
+              -0.6608924269676208,
+              0.5193433165550232,
+              -0.6206173896789551
+            ],
+            "max": [
+              0.6597750782966614,
+              1.293685793876648,
+              2.3640172481536865
+            ]
+          },
+          "embeddedTextures": 3
+        },
+        {
+          "url": "/assets/models/honda-nsx-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 228252,
+          "sha256": "7fa65a264ccf64ed22a56b268d57571c6775b616b13edee96b64753aebd54d28",
           "triangles": 9881,
           "bounds": {
             "min": [
@@ -2531,7 +3369,7 @@
       "gameTopSpeed": 300,
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "modifications": "Body paint in the texture atlas repainted with an original white/green/red race livery (by 3D position, original shading kept; no logos or lettering added); PBR metal/roughness and occlusion maps removed (cel shading); hierarchy flattened and joined per material except the four wheels, re-centred on their hubs as rc_wheel_FL/FR/RL/RR; textures resized to 1024 px (normal 256 px, LOD 128 px) WebP; Draco compression; simplified LOD without interior parts. Scene code normalizes scale and orientation.",
+      "modifications": "Body paint in the texture atlas repainted with an original white/green/red race livery (by 3D position, original shading kept; no logos or lettering added); PBR metal/roughness and occlusion maps removed (cel shading); hierarchy flattened and joined per material except the four wheels, re-centred on their hubs as rc_wheel_FL/FR/RL/RR; textures resized to 1024 px (normal 256 px, LOD 128 px) WebP; Draco compression; simplified LOD without interior parts. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "original": {
         "bytes": 42500728,
         "sha256": "9bd279b3e0ac77059238696991e0fd04e6ec94152512c639a5f3543cc21fa433",
@@ -2542,8 +3380,8 @@
         {
           "url": "/assets/models/porsche-911.glb",
           "role": "player",
-          "bytes": 304840,
-          "sha256": "41cb738e4bfc67616a8494cdaa11eeae8c5473cb08ff6204cdb77be6e6ef26fb",
+          "bytes": 536716,
+          "sha256": "3e81f6f9dead21f6a4d641b7c97c3ff417cefc829009e964b52b6581aebe6ea4",
           "triangles": 22223,
           "bounds": {
             "min": [
@@ -2562,8 +3400,28 @@
         {
           "url": "/assets/models/porsche-911-lod.glb",
           "role": "lod",
-          "bytes": 67072,
-          "sha256": "cabf257cff8442927872140fd936b092923df1c16edcdc3af1d258027c0d4db8",
+          "bytes": 81880,
+          "sha256": "535d3824e5d6956384db75631ff99a53147edda4a6ddb47736bff5b62adb0eef",
+          "triangles": 9679,
+          "bounds": {
+            "min": [
+              -89.44864273071289,
+              -3.2485129833221436,
+              -218.52007585801317
+            ],
+            "max": [
+              89.96480703353882,
+              133.77995338075104,
+              222.0930987995412
+            ]
+          },
+          "embeddedTextures": 0
+        },
+        {
+          "url": "/assets/models/porsche-911-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 114372,
+          "sha256": "e0a596b6ca0c48af01d6d9082df86d6fb68b1c7d256d5472ce7d66eb9b533ba6",
           "triangles": 9679,
           "bounds": {
             "min": [
@@ -2596,7 +3454,7 @@
       "paintMaterial": "Material.001 (renamed rc_paint)",
       "gears": 4,
       "gameTopSpeed": 296,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136",
       "name": "porsche-930",
       "license": "CC BY 4.0",
@@ -2611,8 +3469,8 @@
         {
           "url": "/assets/models/porsche-930.glb",
           "role": "player",
-          "bytes": 317640,
-          "sha256": "73c4d50fd2a3de115b8ee567f9aa4e88a71b9ce8b6aa25c690861067ed061ed4",
+          "bytes": 558044,
+          "sha256": "804567af884b0d6d3a391138597ff10c29537688b0a1febf78be673555be6cd3",
           "triangles": 61186,
           "bounds": {
             "min": [
@@ -2631,8 +3489,28 @@
         {
           "url": "/assets/models/porsche-930-lod.glb",
           "role": "lod",
-          "bytes": 76600,
-          "sha256": "a1ca5062a36755d16d107ea1a823ca270b5388f2b6664b4792930a4cf3f29455",
+          "bytes": 113668,
+          "sha256": "8365c9b74de927c9b647db06f9bc3d6e7e615dcf8478251ae14139d6783193d8",
+          "triangles": 9757,
+          "bounds": {
+            "min": [
+              -1.7850435972213745,
+              -1.5656330585479736,
+              -1.5814698934555054
+            ],
+            "max": [
+              -0.395548939704895,
+              -0.5524073243141174,
+              1.7969437837600708
+            ]
+          },
+          "embeddedTextures": 3
+        },
+        {
+          "url": "/assets/models/porsche-930-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 209032,
+          "sha256": "e007db9b1545a3684a73aa45be7ff77d7c55bbcee7029b3a86c8f1bb82ab3998",
           "triangles": 9757,
           "bounds": {
             "min": [
@@ -2664,7 +3542,7 @@
       "paintMaterial": "none (livery texture; fixed paint)",
       "gears": 4,
       "gameTopSpeed": 290,
-      "modifications": "Door ovals of a real taxi company covered with an original \"MIAMI CAB\" emblem; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Door ovals of a real taxi company covered with an original \"MIAMI CAB\" emblem; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/2001-crown-victoria-taxi-game-prop-2429a825ff1646568e8e6e1453f9c501",
       "name": "miami-cab",
       "license": "CC BY 4.0",
@@ -2679,8 +3557,8 @@
         {
           "url": "/assets/models/miami-cab.glb",
           "role": "player",
-          "bytes": 550220,
-          "sha256": "897832d23e3ff47ff9fa1988eb39a17b1907eaad437071f5b5e7a419c2b8bcce",
+          "bytes": 995540,
+          "sha256": "69360d10b983e94ceaba93927249d15e62e5b5bd50b06e0b130e519ed298cf48",
           "triangles": 33866,
           "bounds": {
             "min": [
@@ -2699,8 +3577,28 @@
         {
           "url": "/assets/models/miami-cab-lod.glb",
           "role": "lod",
-          "bytes": 78052,
-          "sha256": "84e6848515425256e0a4d8c4a709e779824da7a5f67714232a0cd0e5c3ee9b2c",
+          "bytes": 109020,
+          "sha256": "3742f3293b97295f271f7142becfc8c9494be6808ab53f850fef185bc6e409f0",
+          "triangles": 9773,
+          "bounds": {
+            "min": [
+              -1.3187386989593506,
+              -0.9041342735290527,
+              -3.003448963165283
+            ],
+            "max": [
+              1.318648338317871,
+              1.1053054332733154,
+              3.507781505584717
+            ]
+          },
+          "embeddedTextures": 5
+        },
+        {
+          "url": "/assets/models/miami-cab-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 184672,
+          "sha256": "9b0f58be8cd2ddbcebee3c6264b96eb2687bf5584eee7b64e7dea5387e956fcb",
           "triangles": 9773,
           "bounds": {
             "min": [
@@ -2732,7 +3630,7 @@
       "paintMaterial": "none (generic police livery; fixed paint)",
       "gears": 4,
       "gameTopSpeed": 290,
-      "modifications": "Turned 90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Turned 90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/fairheaven-lt-80-cop-cruiser-low-poly-model-61766c1e6e1e4b2b803c174f33433a74",
       "name": "police-fairheaven",
       "license": "CC BY 4.0",
@@ -2747,8 +3645,8 @@
         {
           "url": "/assets/models/police-fairheaven.glb",
           "role": "player",
-          "bytes": 684500,
-          "sha256": "301c9fd4ea3ba8a164be89a1d1d15131112e6b3f7ba690b1f25d6dea50136dd0",
+          "bytes": 1075124,
+          "sha256": "ede5756d188707da551fd8f2f1371f9d9be52e12e79b130e91c859c75939e49a",
           "triangles": 23813,
           "bounds": {
             "min": [
@@ -2767,8 +3665,28 @@
         {
           "url": "/assets/models/police-fairheaven-lod.glb",
           "role": "lod",
-          "bytes": 98240,
-          "sha256": "0a923e57aaccd54e19d2410a9cb630fe39be67595311d92f11b12c17b9f85fd2",
+          "bytes": 148752,
+          "sha256": "eebbd8448c1d7e372530f8ad1d6a023f0fc9f0e8f75f3aae259406e66b73d897",
+          "triangles": 9475,
+          "bounds": {
+            "min": [
+              -0.9116975665092468,
+              -1.498001217842102,
+              -2.474606990814209
+            ],
+            "max": [
+              0.9171742796897888,
+              -0.008461415767669678,
+              2.564479351043701
+            ]
+          },
+          "embeddedTextures": 7
+        },
+        {
+          "url": "/assets/models/police-fairheaven-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 274072,
+          "sha256": "3be8a7fdbdbcf2b0f7a0d6cb87df992d7b795c2b487d1071aa8d87ab8adb284c",
           "triangles": 9475,
           "bounds": {
             "min": [
@@ -2800,7 +3718,7 @@
       "paintMaterial": "none (generic police livery; fixed paint)",
       "gears": 4,
       "gameTopSpeed": 292,
-      "modifications": "Turned -90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Turned -90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/80-american-police-sedan-low-poly-model-945fd09f513f4d1ab19b6388a7ea7323",
       "name": "police-negotiator",
       "license": "CC BY 4.0",
@@ -2815,8 +3733,8 @@
         {
           "url": "/assets/models/police-negotiator.glb",
           "role": "player",
-          "bytes": 459908,
-          "sha256": "a78894f418092399a3a7cecebf594e800f6e01fb61d9b538f2eef820565959a5",
+          "bytes": 943452,
+          "sha256": "621f804bb38709d9ea6b287cc41ae10d956c4915b5cd548514cbaae84dc5875c",
           "triangles": 20884,
           "bounds": {
             "min": [
@@ -2835,8 +3753,28 @@
         {
           "url": "/assets/models/police-negotiator-lod.glb",
           "role": "lod",
-          "bytes": 91288,
-          "sha256": "698d01708d39b35278159913219dc7b4698ab05440300590945ac9411c125917",
+          "bytes": 145868,
+          "sha256": "8ff999d88ad61dc9288419fe45d38883b7f7fdc6045d1a6a6fbc003eed51df59",
+          "triangles": 9501,
+          "bounds": {
+            "min": [
+              -0.9312067627906799,
+              -1.7088153470012912e-07,
+              -2.6513941287994385
+            ],
+            "max": [
+              0.9375789761543274,
+              1.527100682258606,
+              2.326059579849243
+            ]
+          },
+          "embeddedTextures": 6
+        },
+        {
+          "url": "/assets/models/police-negotiator-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 288220,
+          "sha256": "fc0f834faffc7f0403cd53c135d7eb20378db59228159df967271af71ffca9e2",
           "triangles": 9501,
           "bounds": {
             "min": [
@@ -2868,7 +3806,7 @@
       "paintMaterial": "none (generic police livery; fixed paint)",
       "gears": 4,
       "gameTopSpeed": 300,
-      "modifications": "1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/american-police-muscle-71-low-poly-model-fbd5b96599944932a71fc8c81291253c",
       "name": "police-phoenix",
       "license": "CC BY 4.0",
@@ -2883,8 +3821,8 @@
         {
           "url": "/assets/models/police-phoenix.glb",
           "role": "player",
-          "bytes": 500544,
-          "sha256": "183423cc6cb95bb4345c7694c3c462a8283041fcc12730ef6030ed9718e411d1",
+          "bytes": 966396,
+          "sha256": "405dad20d54a3c064dfb4f77fe786a90a89c3bd61b006dabf502420524d99af3",
           "triangles": 26337,
           "bounds": {
             "min": [
@@ -2903,8 +3841,28 @@
         {
           "url": "/assets/models/police-phoenix-lod.glb",
           "role": "lod",
-          "bytes": 91532,
-          "sha256": "f144ecacf4aeaf2473f1ecc0c3f92c2c4a9a70a21e2a65b99a2e6c18ab611af2",
+          "bytes": 147132,
+          "sha256": "fec3e945d1b51859047f47b10864c7a226192b807b85e7fbf91083aec3261118",
+          "triangles": 9686,
+          "bounds": {
+            "min": [
+              -1.0375444889068604,
+              -1.1758980278386844e-07,
+              -2.4954779148101807
+            ],
+            "max": [
+              1.0376770496368408,
+              1.331587791442871,
+              2.4743154048919678
+            ]
+          },
+          "embeddedTextures": 6
+        },
+        {
+          "url": "/assets/models/police-phoenix-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 292148,
+          "sha256": "19d233f30ad4618762bfac0d6974e0a3d6012d9b2e3c2fc24c6ac3ccfd547241",
           "triangles": 9686,
           "bounds": {
             "min": [
@@ -2936,7 +3894,7 @@
       "paintMaterial": "none (generic police livery; fixed paint)",
       "gears": 4,
       "gameTopSpeed": 294,
-      "modifications": "Skinned wheels baked to static meshes (bones and animation removed); simplified from 256k triangles; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Skinned wheels baked to static meshes (bones and animation removed); simplified from 256k triangles; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/police-car-9166b13b6ae341f4bfc093edb71d74f4",
       "name": "police-crownvic",
       "license": "CC BY 4.0",
@@ -2951,8 +3909,8 @@
         {
           "url": "/assets/models/police-crownvic.glb",
           "role": "player",
-          "bytes": 483536,
-          "sha256": "dfe8331be7eb4c4f8394df6e261b755ad180273c5f110ba8eaadb164df3fb428",
+          "bytes": 570264,
+          "sha256": "cf21c771ccb888d870b69fb8773bce6b93e3317c51d2988c1c952310726ffd08",
           "triangles": 71211,
           "bounds": {
             "min": [
@@ -2971,8 +3929,28 @@
         {
           "url": "/assets/models/police-crownvic-lod.glb",
           "role": "lod",
-          "bytes": 73248,
-          "sha256": "de3cf578be957c3c5ec91a5c5e1cbc18c8241287b3ecf6268cae2bd2b7bd1ec1",
+          "bytes": 94388,
+          "sha256": "4091a216e5bd1d22c35d98a1d5f96ed2d325ea2e10cdf80c55520bba2a22b8ea",
+          "triangles": 9339,
+          "bounds": {
+            "min": [
+              -1.6707500219345093,
+              0.023669973015785217,
+              -3.426964282989502
+            ],
+            "max": [
+              0.7893069982528687,
+              2.004868984222412,
+              3.265681743621826
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/police-crownvic-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 133720,
+          "sha256": "7419186a347fa82ec87a1af5cfbf55d9559047dbec535c2f5b67d2c08fed1cac",
           "triangles": 9339,
           "bounds": {
             "min": [
@@ -3004,7 +3982,7 @@
       "paintMaterial": "none (generic police livery; fixed paint)",
       "gears": 4,
       "gameTopSpeed": 298,
-      "modifications": "Turned -90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Turned -90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/thunderbolt-96-interceptor-low-poly-model-caf7ea9fdf90462cbdc2b0edf872ead8",
       "name": "police-thunderbolt",
       "license": "CC BY 4.0",
@@ -3019,8 +3997,8 @@
         {
           "url": "/assets/models/police-thunderbolt.glb",
           "role": "player",
-          "bytes": 765328,
-          "sha256": "38688f30aa8618f34ad7e303e595e1752112777ade0644d48fd3a4920d183052",
+          "bytes": 1007348,
+          "sha256": "afbfed17469d0d6a5ce49ecb0df9074d32c742bb52425bf3ec841b0e2df15ed2",
           "triangles": 18943,
           "bounds": {
             "min": [
@@ -3039,8 +4017,28 @@
         {
           "url": "/assets/models/police-thunderbolt-lod.glb",
           "role": "lod",
-          "bytes": 112760,
-          "sha256": "2ff9b5689500c37e7af77ecf1b38ac1c03b7ecd4b7b994312356957c219f620a",
+          "bytes": 209920,
+          "sha256": "4b3f8118d9eccd6369d704262ef3e48402b273c1d92d2320b54c431aab90c7c4",
+          "triangles": 9711,
+          "bounds": {
+            "min": [
+              -0.9731942415237427,
+              -0.006067341426387429,
+              -2.1998400688171387
+            ],
+            "max": [
+              0.9732067584991455,
+              1.516798496246338,
+              2.1952908039093018
+            ]
+          },
+          "embeddedTextures": 6
+        },
+        {
+          "url": "/assets/models/police-thunderbolt-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 444956,
+          "sha256": "61af5753851aa4bafe1b27c4cd288f151749643a2ac722e734dec2eb62d20157",
           "triangles": 9711,
           "bounds": {
             "min": [
@@ -3072,7 +4070,7 @@
       "paintMaterial": "none (generic police livery; fixed paint)",
       "gears": 5,
       "gameTopSpeed": 302,
-      "modifications": "Turned -90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Turned -90°; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/urban-10-cop-enforcer-low-poly-model-745830362bb342128ef6509345606ffe",
       "name": "police-urban10",
       "license": "CC BY 4.0",
@@ -3087,8 +4085,8 @@
         {
           "url": "/assets/models/police-urban10.glb",
           "role": "player",
-          "bytes": 760328,
-          "sha256": "6d16d65ac3db11d117cd6ead622ea4d9f6f42a591523125a57774ab1198e7ad7",
+          "bytes": 976656,
+          "sha256": "9dfb26922429d6751e92ef90ea5f0a145c428369877407c7c916720763178d8a",
           "triangles": 19470,
           "bounds": {
             "min": [
@@ -3107,8 +4105,28 @@
         {
           "url": "/assets/models/police-urban10-lod.glb",
           "role": "lod",
-          "bytes": 111320,
-          "sha256": "e4d816e77304781745c901237910c91dea1da6c38baed274d7774689b6d96367",
+          "bytes": 208728,
+          "sha256": "e9439ed88069193b7785d775d7e0eaa70fa11ab8c63f044750d1c17ca28db13d",
+          "triangles": 10009,
+          "bounds": {
+            "min": [
+              -0.9414181113243103,
+              -0.021565130911767483,
+              -2.178842306137085
+            ],
+            "max": [
+              0.9415090680122375,
+              1.67733895778656,
+              2.1807780265808105
+            ]
+          },
+          "embeddedTextures": 6
+        },
+        {
+          "url": "/assets/models/police-urban10-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 436508,
+          "sha256": "1f1b389143eb354303af881d19af6358e9834f9d6a0f7b7bd2db561154d79849",
           "triangles": 10009,
           "bounds": {
             "min": [
@@ -3140,7 +4158,7 @@
       "paintMaterial": "none (generic police livery; fixed paint)",
       "gears": 6,
       "gameTopSpeed": 305,
-      "modifications": "From the easygames project's simplified copy; 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "From the easygames project's simplified copy; 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
       "attributionSource": "https://sketchfab.com/3d-models/saba-v12-95-interceptor-low-poly-model-63aa215521334cef9c4d8c4c391252ad",
       "name": "police-saba",
       "license": "CC BY 4.0",
@@ -3155,8 +4173,8 @@
         {
           "url": "/assets/models/police-saba.glb",
           "role": "player",
-          "bytes": 164956,
-          "sha256": "d4d62e7810d2103fe690e3c6faec04a62714ea7e15261528ed097175d1fd7f37",
+          "bytes": 203460,
+          "sha256": "fbb8ad2ad1d0653871b069d1d1ca749e3de6172e44a0607ee6d4d536cf7a2e69",
           "triangles": 11997,
           "bounds": {
             "min": [
@@ -3175,8 +4193,28 @@
         {
           "url": "/assets/models/police-saba-lod.glb",
           "role": "lod",
-          "bytes": 88244,
-          "sha256": "5a7c465c9b938be3343e2457f1d3a9565efde02df0cf71a91e6e25f7a3381223",
+          "bytes": 129340,
+          "sha256": "1ab8b25943e5155ef78b50d263d36a5f4c951158963a6176d6bb3e0f4e9890cd",
+          "triangles": 9020,
+          "bounds": {
+            "min": [
+              -1.096648097038269,
+              0,
+              -2.1795623302459717
+            ],
+            "max": [
+              1.0965443849563599,
+              1.5050209760665894,
+              2.408221483230591
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/police-saba-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 188940,
+          "sha256": "bc3a8c450a66edac98ef2d82916e416a20b34754d02f5dfdfd62a5f8a8d36de6",
           "triangles": 9020,
           "bounds": {
             "min": [
