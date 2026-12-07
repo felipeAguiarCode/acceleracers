@@ -8,6 +8,7 @@
 import { TRAFFIC_CARS, collide, registerNearMiss, type GameEvent, type GameState } from './game';
 import { DEFAULT_COURSE, type TrafficConfig } from './courses';
 import { chainWrecks, contactsOn, cruiseVelocity, kickFromImpact, outOfControl, stepWreck, trafficVelocity, type Wreck, type WreckEvent } from './wreck';
+import { ROAD_OBSTACLES, insideObstacle, obstacleBetween, type RoadObstacle } from './obstacles';
 
 /** Right-positive lane centres in metres: four lanes on the coast road; live binding (see `setLanes`). */
 export const COAST_LANES: readonly number[] = [-6.15, -2.05, 2.05, 6.15];
@@ -53,6 +54,26 @@ export interface TrafficCar {
 
 /** R338: lane change speed (m/s) of a car steering around a wreck. */
 export const LANE_CHANGE_RATE = 3.2;
+
+/**
+ * R357: wagons on the road. A traffic car sees one in its lane this far ahead (m, plus 1.7 s at its speed), keeps
+ * this much room from it (m), and is never put on the road within `spawn` m of one in its lane.
+ */
+export const WAGON_AVOID = { ahead: 18, room: 0.7, spawn: 30, halfWidth: 1 } as const;
+
+/** R357: a lane of its own way with no wagon near `distance` (else the nearest lane past it is moved beyond it). */
+function placeClearOfWagons(traffic: TrafficState, vehicle: TrafficCar): void {
+  if (!ROAD_OBSTACLES.length || !insideObstacle(vehicle.distance, LANES[vehicle.lane], WAGON_AVOID.halfWidth, WAGON_AVOID.spawn)) return;
+  const lanes = lanesFor(traffic.config, vehicle.direction);
+  const free = lanes.find(lane => !insideObstacle(vehicle.distance, LANES[lane], WAGON_AVOID.halfWidth, WAGON_AVOID.spawn));
+  if (free !== undefined) vehicle.lane = free;
+  else {
+    const wagon = obstacleBetween(vehicle.distance - WAGON_AVOID.spawn, vehicle.distance + WAGON_AVOID.spawn, LANES[vehicle.lane], WAGON_AVOID.halfWidth, WAGON_AVOID.spawn);
+    if (wagon) vehicle.distance = wagon.end + WAGON_AVOID.spawn + vehicle.length;
+    vehicle.previousDistance = vehicle.distance;
+  }
+  vehicle.lateral = vehicle.previousLateral = LANES[vehicle.lane];
+}
 
 export interface TrafficState {
   cars: TrafficCar[];
@@ -139,6 +160,8 @@ export function resetTraffic(traffic: TrafficState, seed = DEFAULT_SEED, startDi
     vehicle.wreck = null;
     vehicle.cruise = undefined;
     vehicle.swerving = false;
+    placeClearOfWagons(traffic, vehicle);
+    vehicle.previousDelta = vehicle.distance;
   });
 }
 
@@ -192,6 +215,8 @@ export function stepTraffic(traffic: TrafficState, state: GameState, dt: number,
       const position = Math.max(0, lanes.indexOf(vehicle.lane));
       vehicle.lane = lanes[(position + 1 + vehicle.index % 2) % lanes.length];
       vehicle.lateral = vehicle.previousLateral = LANES[vehicle.lane];
+      placeClearOfWagons(traffic, vehicle);
+      furthest = Math.max(furthest, vehicle.distance);
       vehicle.passed = false;
       vehicle.previousDelta = vehicle.distance - state.distance;
       vehicle.respawned = true;
@@ -239,6 +264,17 @@ export function stepTraffic(traffic: TrafficState, state: GameState, dt: number,
   return events;
 }
 
+/** R357: the wagon standing in this car's way ahead (its lane, or the lane it is moving into), and the gap to it (m). */
+function wagonAhead(car: TrafficCar): { wagon: RoadObstacle; gap: number } | null {
+  if (!ROAD_OBSTACLES.length) return null;
+  const reach = WAGON_AVOID.ahead + car.speed / 3.6 * 1.7 + car.length / 2;
+  const wagon = obstacleBetween(car.distance, car.distance + car.direction * reach, car.lateral, WAGON_AVOID.halfWidth, WAGON_AVOID.room)
+    ?? (car.swerving ? obstacleBetween(car.distance, car.distance + car.direction * reach, LANES[car.lane], WAGON_AVOID.halfWidth, WAGON_AVOID.room) : null);
+  if (!wagon) return null;
+  const gap = (car.direction > 0 ? wagon.start - car.distance : car.distance - wagon.end) - car.length / 2;
+  return { wagon, gap };
+}
+
 /**
  * R338: a car closing on a wreck in its lane changes to a free lane of its own way if there is one, otherwise brakes
  * to the wreck's pace (and stops behind a stopped one); with the road clear again it gets back to its cruise speed.
@@ -258,7 +294,17 @@ function avoidWrecks(traffic: TrafficState, dt: number, any: boolean): void {
         if (gap < nearest) { nearest = gap; blocker = other; }
       }
     }
-    if (blocker) {
+    // R357: a wagon standing in its lane: over to a free lane of its own way, else it stops short of it.
+    const wagon = blocker ? null : wagonAhead(car);
+    if (wagon) {
+      const lanes = lanesFor(traffic.config, car.direction);
+      const free = car.swerving ? undefined : [car.lane - 1, car.lane + 1, car.lane - 2, car.lane + 2].find(lane => lanes.includes(lane) && laneClear(traffic, car, lane));
+      if (free !== undefined) { car.lane = free; car.swerving = true; }
+      else if (!car.swerving || Math.abs(wagon.wagon.lateral - LANES[car.lane]) < wagon.wagon.halfWidth + WAGON_AVOID.halfWidth) {
+        car.cruise ??= car.speed;
+        car.speed = wagon.gap < 3 ? 0 : Math.max(0, Math.min(car.speed, car.speed - 29 * dt, Math.sqrt(2 * 7 * Math.max(0, wagon.gap - 3)) * 3.6));
+      }
+    } else if (blocker) {
       // Only when not already changing lanes, to a neighbouring lane of its own way.
       const lanes = lanesFor(traffic.config, car.direction);
       const free = car.swerving ? undefined : [car.lane - 1, car.lane + 1].find(lane => lanes.includes(lane) && laneClear(traffic, car, lane));
@@ -275,9 +321,10 @@ function avoidWrecks(traffic: TrafficState, dt: number, any: boolean): void {
   }
 }
 
-/** No wreck near that lane ahead, and no other car alongside in it. */
+/** No wreck near that lane ahead, no other car alongside in it, and (R357) no wagon in it near ahead. */
 function laneClear(traffic: TrafficState, car: TrafficCar, lane: number): boolean {
   const centre = LANES[lane];
+  if (ROAD_OBSTACLES.length && obstacleBetween(car.distance - car.direction * 6, car.distance + car.direction * (WAGON_AVOID.ahead + car.speed / 3.6 * 2.4), centre, WAGON_AVOID.halfWidth, WAGON_AVOID.room)) return false;
   for (const other of traffic.cars) {
     if (other === car) continue;
     const gap = (other.distance - car.distance) * car.direction;

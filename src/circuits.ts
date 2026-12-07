@@ -3,7 +3,8 @@
  * downhill on a rugged mountain road (sakura, R268), a skyway of high bridges and circular loops over the sea
  * (shiosai, R287), a night run
  * through Miami, a dead-straight six-lane highway through a city at night (an acceleration run) and an underground
- * expressway, one tube almost from end to end (underground, R305). Each one has
+ * expressway, one tube almost from end to end (underground, R305), and an avenue under an elevated train line with
+ * an abandoned station and wagons on the road (ghostline, R357). Each one has
  * its own centreline, road width, lanes, stages and clock scale; the courses (difficulty levels, courses.ts)
  * apply on top of any circuit, and a circuit may give each course its own take (`courses`: the highway's wrong-way
  * runs).
@@ -19,8 +20,9 @@ import { COAST_LANES, setLanes } from './traffic';
 import { COMMON } from './physics/handling';
 import { COURSES, getCourse, variantCourse, type CourseConfig, type CourseVariant } from './courses';
 import type { TimeOfDay } from './render/atmosphere';
+import { setRoadObstacles, wagonCut, type RoadObstacle } from './obstacles';
 
-export type CircuitId = 'coast' | 'touge' | 'sakura' | 'shiosai' | 'miami' | 'highway' | 'underground';
+export type CircuitId = 'coast' | 'touge' | 'sakura' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline';
 
 export interface CircuitConfig {
   id: CircuitId;
@@ -71,6 +73,8 @@ export interface CircuitConfig {
   streetLevel?: number;
   /** The HUD note when the car hits the side (R305: the tube has a wall, not a guardrail); default NO GUARD-RAIL. */
   wallNote?: string;
+  /** Wagons standing on the road (R357): solid, the cars hit them and the rivals and the traffic go around them. */
+  obstacles?: readonly RoadObstacle[];
 }
 
 /** One tunnel: course distances of its portals, and the names on the portal sign. */
@@ -530,6 +534,110 @@ const UNDERGROUND_COURSES: Partial<Record<CourseConfig['id'], CourseVariant | nu
   expert: null,
 };
 
+// ------------------------------------------------------------------ ghostline: Ghost Line (R357)
+
+/**
+ * Laid out by the base-track generator (`npm run track -- --style=elevated --seed=1 --name=ghostline`, R357): an
+ * avenue of an American city at night (Brickport, made up), 13.1 km in four stages of 3.2-3.3 km under and beside
+ * an elevated steel train line. Very straight and flat: long runs of 1.1-1.4 km, one gentle sweeper a stage to drift
+ * (R 323-469 m) and nothing tight. The avenue under the El, the freight yard with its grade crossings, the abandoned
+ * Vesper Street station (a train shed the road runs through, R357), and the last stretch to the El's last stop.
+ * Four lanes, the coast's traffic.
+ */
+const GHOSTLINE_STAGES: Stage[] = stagesByLength([
+  ['rivet', 'Rivet Avenue', 'リベット・アベニュー', 3300],
+  ['yard', 'Boxcar Yard', '貨車ヤード', 3300],
+  ['vesper', 'Vesper St. Station', 'ヴェスパー駅跡', 3200],
+  ['laststop', 'Last Stop', '終点', 3300],
+]);
+const GHOSTLINE_LENGTH = GHOSTLINE_STAGES[GHOSTLINE_STAGES.length - 1].end;
+export const GHOSTLINE_PROFILE: RoadProfile = { roadHalfWidth: 8.2, shoulderHalfWidth: 9.1, edgeLineOffset: 7.91, railOffset: 9.6, length: GHOSTLINE_LENGTH };
+export const GHOSTLINE_LANES: readonly number[] = [-6.15, -2.05, 2.05, 6.15];
+
+/** The road, as built (the first straight runs 300 m before the start line). */
+const GHOSTLINE_PIECES: readonly Piece[] = [
+  // Stage 1 (0–3300): lead, a long run, an S, a long run.
+  [490, 411, -18], [1185, 2398, 5], [175, 469, -36], [1315, 3165, 4],
+  // Stage 2 (3300–6600): a long run past the yard, the sweeper, a long run.
+  [1340, 2557, 6], [110, 394, 50], [1260, 3221, -4],
+  // Stage 3 (6600–9800): the station's long straight, a sweeper, a long run.
+  [1355, 3216, 5], [170, 461, -36], [1120, 3006, 3],
+  // Stage 4 (9800–13100): two short runs, a tight-ish S, a long run, the finish.
+  [270, 942, 5], [290, 1181, 10], [90, 323, -27], [960, 3091, -4], [395, 644, 18],
+];
+
+/** Elevation of the road: flat (an avenue at street level), with a faint swell in the asphalt. */
+export function ghostlineElevation(distance: number): number {
+  return 4 + 0.3 * Math.sin(distance / 210) * smooth(500, 900, distance);
+}
+
+/** The abandoned Vesper Street station: the train shed over the road (course distances). */
+export const GHOSTLINE_STATION = { start: 7350, end: 8050 } as const;
+
+/**
+ * The tracks of the road (course distances and the lateral of each track's middle). R357 set street tracks in the
+ * asphalt in a few stretches; R358 ("o chão dessa nova pista deve ser trilhos de vagão e não de asfalto normal") made
+ * the whole road railway: one track in every lane, from the lead-in before the start to past the goal. The wagons on
+ * the road stand on them.
+ */
+export const GHOSTLINE_TRACKS: readonly { start: number; end: number; lateral: number }[] =
+  GHOSTLINE_LANES.map(lateral => ({ start: -300, end: GHOSTLINE_LENGTH + 900, lateral }));
+
+/** Grade crossings of the freight yard: tracks across the road (course distance, skew in degrees, how many tracks). */
+export const GHOSTLINE_CROSSINGS: readonly { at: number; skew: number; tracks: number }[] = [
+  { at: 3660, skew: 24, tracks: 3 },
+  { at: 5150, skew: -18, tracks: 2 },
+  { at: 6220, skew: 30, tracks: 4 },
+];
+
+/**
+ * The wagons standing on the road (R357): a cut of boxcars on the avenue, a few on the yard's street track, eleven
+ * through the station throat and shed (one lane taken at a time, three always free, 120-150 m apart) and two on the
+ * last stage. Middle, lane, kind, coupled cars.
+ */
+export const GHOSTLINE_WAGONS: readonly RoadObstacle[] = ([
+  [2700, 0, 'boxcar', 2],
+  [4150, 3, 'tank', 1], [4620, 3, 'boxcar', 3],
+  [6900, 3, 'boxcar', 1], [7020, 0, 'tank', 1], [7150, 2, 'subway', 1], [7290, 1, 'boxcar', 2], [7430, 3, 'subway', 2],
+  [7570, 0, 'subway', 1], [7700, 2, 'tank', 2], [7840, 1, 'subway', 2], [7980, 3, 'boxcar', 1], [8120, 0, 'subway', 1],
+  [8260, 2, 'boxcar', 1],
+  [10250, 3, 'tank', 1], [12350, 0, 'subway', 2],
+] as const).map(([centre, lane, kind, cars]) => wagonCut(centre, GHOSTLINE_LANES[lane], kind, cars));
+
+/**
+ * The five runs: the coast's traffic (one way, then two way). Clocks from a whole AI run in Node
+ * (development/tracks/clock.ts: 183.4 s, 50.1 / 45.8 / 43.5 / 44.0 s a stage, no wagon touched) with the coast's
+ * margins: clock ÷ AI time 1.49 expert … 1.56 beginner and 1.85 free run (coast 1.50 … 1.60, 1.92), and in each
+ * course's traffic 0.83 expert, 1.09 advanced, 1.40 intermediate, 1.44 beginner (coast 0.82, 1.18, 1.44, 1.44).
+ */
+const GHOSTLINE_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
+  free: {
+    name: 'EMPTY LINE', jp: '無人の線路', tag: 'FREE RUN · 練習',
+    text: 'A avenida vazia sob a linha elevada: só os vagões parados no caminho. Para decorar onde ficam e cravar o pé nas retas.',
+    time: { start: 115, bonus: 75 },
+  },
+  easy: {
+    name: 'SUNDAY SERVICE', jp: '日曜ダイヤ', tag: 'BEGINNER · 初級',
+    text: 'Domingo à noite: pouco trânsito, todo no seu sentido, e tempo de sobra para desviar dos vagões da estação.',
+    time: { start: 98, bonus: 63 },
+  },
+  normal: {
+    name: 'RUSH HOUR LOCAL', jp: 'ラッシュの各停', tag: 'INTERMEDIATE · 中級',
+    text: 'Hora do rush: as quatro faixas cheias no seu sentido, e cada vagão parado fecha uma delas. Ache a brecha antes.',
+    time: { start: 96, bonus: 62 },
+  },
+  hard: {
+    name: 'CROSSTOWN', jp: 'クロスタウン', tag: 'ADVANCED · 上級',
+    text: 'Mão dupla: o trânsito vem de frente nas faixas da esquerda, e os vagões da estação ficam dos dois lados.',
+    time: { start: 96, bonus: 62 },
+  },
+  expert: {
+    name: 'LAST TRAIN EXPRESS', jp: '終電急行', tag: 'EXPERT · 超級',
+    text: 'O relógio no limite e a avenida lotada nos dois sentidos: só fecha quem passa a estação abandonada sem encostar em nada.',
+    time: { start: 94, bonus: 60 },
+  },
+};
+
 // ------------------------------------------------------------------ registry
 
 function lazyTrack(build: () => Track): () => Track {
@@ -676,6 +784,27 @@ export const CIRCUITS: readonly CircuitConfig[] = [
     wallNote: 'NA PAREDE',
     streetLevel: 0,
   },
+  {
+    id: 'ghostline', name: 'GHOST LINE', jp: 'ゴースト・ライン', tag: 'EL TRAIN · 高架鉄道', place: 'BRICKPORT · EUA', accent: '#9cff57',
+    text: 'Uma linha de trem elevada estilo Nova York, à noite: 13,1 km de avenida quase reta e plana entre prédios de tijolo, o pátio de cargas e a estação abandonada da Vesper Street, com vagões parados na pista e trilhos no asfalto.',
+    stages: GHOSTLINE_STAGES, profile: GHOSTLINE_PROFILE, lanes: GHOSTLINE_LANES,
+    track: lazyTrack(() => createTrack({
+      heading: pieceHeading(-300, GHOSTLINE_LENGTH + 900, GHOSTLINE_PIECES, 60),
+      elevation: ghostlineElevation,
+      start: -300, end: GHOSTLINE_LENGTH + 800, step: 2,
+    })),
+    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'night',
+    courses: GHOSTLINE_COURSES,
+    startBanner: ['GHOST LINE', 'BRICKPORT · 高架鉄道'], finishBanner: ['GOAL', 'LAST STOP · 終点'],
+    // The avenue under the El, the yard, the station shed, the station's last wagons, the last stop.
+    previewShare: [0.04, 0.31, 0.6, 0.66, 0.9],
+    tunnelHill: false,
+    // The train shed of the abandoned station (the theme draws it).
+    tunnels: [
+      { start: GHOSTLINE_STATION.start, end: GHOSTLINE_STATION.end, name: 'VESPER ST. STATION', jp: 'ヴェスパー駅跡' },
+    ],
+    obstacles: GHOSTLINE_WAGONS,
+  },
 ];
 
 export let CIRCUIT: CircuitConfig = CIRCUITS[0];
@@ -691,6 +820,7 @@ export function selectCircuit(id: string | null | undefined): CircuitConfig {
   setStages(circuit.stages);
   setActiveTrack(circuit.track(), circuit.profile);
   setLanes(circuit.lanes, circuit.profile.railOffset);
+  setRoadObstacles(circuit.obstacles);
   // The carve law starts steering away from the edge 2.4 m inside it; off-road begins 0.6 m inside.
   COMMON.edgeStart = circuit.profile.roadHalfWidth - 2.4;
   COMMON.offRoadLateral = circuit.profile.roadHalfWidth - 0.6;

@@ -17,7 +17,7 @@ import { circuitCourses, circuitTime, getCircuit, type CircuitId } from '../../s
 import { createFlatSample, createTrack, type RoadProfile, type Track } from '../../src/track.ts';
 import { DEG, gradeElevation, pieceHeading, piecesLength, smoothstep, type Piece } from '../../src/trackPieces.ts';
 
-export type TrackStyle = 'touge' | 'mountain' | 'coast' | 'city' | 'highway' | 'bridge' | 'underground';
+export type TrackStyle = 'touge' | 'mountain' | 'coast' | 'city' | 'highway' | 'bridge' | 'underground' | 'elevated';
 type Dir = 1 | -1;
 export type MotifName = 'straight' | 'sweeper' | 'sBend' | 'esses' | 'hairpin' | 'ladder' | 'doubleHairpin' | 'lobe' | 'chicane' | 'wavy' | 'expressway' | 'loop' | 'span' | 'snake' | 'island' | 'tube' | 'kink';
 
@@ -242,6 +242,21 @@ export const STYLES: Record<TrackStyle, StyleSpec> = {
     recipe: (stage, stages) => (stage === stages - 1 ? [['tube', 0], ['kink', 0.38]] : [['tube', 0], ['kink', 0.42], ['tube', 0.5]]),
     elevation: { kind: 'underground', depth: -14, riverDip: [8, 12], jolt: [2.2, 3.6], rough: [0.5, 0, 0], bumpsPerKm: 0 },
     trafficScale: 1, timeScale: { start: 1, bonus: 1 }, envelope: { ...ENVELOPE, top: 92 }, flowLabel: 'MÃO ÚNICA',
+  },
+  /**
+   * R357: a straight avenue of an American city under an elevated train line, at night. Four lanes, almost flat, long
+   * runs of 0.9-1.5 km (`tube`: a straight bearing off a few degrees) with one gentle sweeper per stage to drift
+   * (R 290-490 m) and now and then a shorter straight; nothing tight, no climbs.
+   */
+  elevated: {
+    id: 'elevated', label: 'Avenida reta de cidade americana sob a linha de trem elevada, quatro faixas, poucas curvas e quase plana (R357)',
+    profile: { roadHalfWidth: 8.2, shoulderHalfWidth: 9.1, edgeLineOffset: 7.91, railOffset: 9.6 },
+    lanes: [-6.15, -2.05, 2.05, 6.15], transition: 60, radiusScale: 1.3, minRadius: 280, clearance: 64, maxDrift: 70,
+    stageLength: [3200, 3400], stages: 4,
+    weights: { tube: 3, straight: 1.2, sweeper: 0.6 },
+    recipe: () => [['tube', 0], ['sweeper', 0.45], ['tube', 0.55]],
+    elevation: { kind: 'flat', rough: [0.3, 0, 0], bumpsPerKm: 0 },
+    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, envelope: { ...ENVELOPE, top: 88 }, flowLabel: 'MÃO DUPLA',
   },
 };
 
@@ -576,7 +591,8 @@ function planElevation(spec: StyleSpec, stages: StagePlan[], groups: PieceGroup[
     bumps.sort((a, b) => a[0] - b[0]);
   } else {
     base = 4;
-    bumps.push([Math.round(length * 0.45), 20, 500]);
+    // The highway's harbour bridge; R357: none on a style without bumps (the flat avenue under the elevated line).
+    if (style.bumpsPerKm > 0) bumps.push([Math.round(length * 0.45), 20, 500]);
   }
   return { kind: style.kind, top, fall, rough: style.rough, bumps, rises, base };
 }
@@ -739,7 +755,7 @@ export interface Clock { start: number; bonus: number }
 export interface SuggestedClock extends Clock { play: Clock }
 
 /** The circuit each style takes its clock margins from (the one it is modelled on). */
-export const CLOCK_REFERENCE: Record<TrackStyle, CircuitId> = { touge: 'sakura', mountain: 'sakura', coast: 'coast', city: 'miami', highway: 'highway', bridge: 'sakura', underground: 'highway' };
+export const CLOCK_REFERENCE: Record<TrackStyle, CircuitId> = { touge: 'sakura', mountain: 'sakura', coast: 'coast', city: 'miami', highway: 'highway', bridge: 'sakura', underground: 'highway', elevated: 'coast' };
 
 const marginCache = new Map<TrackStyle, Record<CourseLevel, { margin: number; startShare: number }>>();
 

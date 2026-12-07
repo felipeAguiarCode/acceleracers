@@ -397,3 +397,118 @@ São até 2.400 pétalas deitadas no asfalto numa janela de 30 m atrás a 150 m 
 - `tests/underground.test.ts` (8 testes);
 - `tests/circuits.test.ts` e `tests/speed-effects.test.ts` atualizados;
 - `npm test` 466/466, tsc ok, build ok.
+
+## R357 · 2026-12-06 22:12 · ✅ Feito
+
+> Vamos criar uma nova pista, essa pista deve ser uma linha de trem estilo Nova York, deve ter vagões de trem entre aqui e ali,. E deve ser reta, assim como em Need for speed underground 2
+>
+> A corrida deve ser passar numa estação de trens abandonada, com vagões para atrapalhar e trilhos no chão em certos trechos
+>
+> O circuito deve ser bem reto com poucas curvas e acidentações, quero algo com uma vibe bem cidade americana 
+>
+>
+> Baixe assets que precisar
+
+**Critérios de aceite:**
+- [x] Circuito novo e original com vibe de cidade americana estilo Nova York, à noite: uma linha de trem elevada de aço acompanha a pista, com prédios de tijolo, caixas d'água e escadas de incêndio; nomes de trechos, placas e estação originais (nenhuma marca, linha ou estação real)
+- [x] Traçado bem reto, com poucas curvas e pouco desnível (no espírito das retas do NFSU2, sem copiar pista), trechos de cerca de 3 km ou mais, sempre à noite, com céu próprio por trecho
+- [x] Vagões de trem aqui e ali: trens na linha elevada e vagões parados em pátios ao lado da pista
+- [x] A corrida passa por uma estação de trem abandonada (plataformas, colunas, luzes falhando); nela, vagões parados na pista atrapalham (obstáculos com colisão que o jogador e os rivais precisam desviar) e há trilhos no chão em certos trechos
+- [x] Assets baixados com licença livre (CC0, CC BY 3.0 ou 4.0), modelos realistas, creditados em todos os lugares
+- [x] Integrado ao jogo: seleção de circuito (print e mapa), cursos e relógios, duelos com rivais; testes de unidade (circuits, céu e um teste próprio do circuito) e headless (tour, céu, smoke e FPS comparado com a costa no mesmo momento)
+
+**Como ficou:** Feito. O oitavo circuito, GHOST LINE (ゴースト・ライン), gerado pelo estilo novo `elevated` do gerador de traçados.
+
+**Para o jogador:**
+- Uma avenida de uma cidade americana inventada (Brickport), à noite, sob uma linha de trem elevada estilo Nova York.
+- 13,1 km em quatro trechos de 3,2 a 3,3 km: Rivet Avenue, Boxcar Yard, Vesper St. Station e Last Stop. Quatro faixas, céu próprio por trecho.
+- **A cidade:** prédios de tijolo com escadas de incêndio, caixas d'água, lojas e néon. O elevado cruza a pista duas vezes, e nove trens (47 vagões) correm nos dois sentidos.
+- **O pátio de cargas:** vagões parados e três passagens de nível.
+- **A estação abandonada da Vesper Street:** um galpão com plataformas, colunas e lâmpadas piscando fora de compasso.
+- **Vagões na pista:** 24 vagões em 16 composições, sólidos (NO VAGÃO; no TIME ATTACK, VAGÃO · −1s).
+  - Cada composição ocupa uma faixa e fica a pelo menos 100 m da próxima.
+  - Rivais e trânsito desviam, e o respawn evita faixa com vagão logo à frente.
+- Trilhos no asfalto em cinco trechos.
+- Cartão do CIRCUIT SELECT com foto e mapa, cinco cursos com relógios próprios e os duelos.
+
+**Números:**
+- 87,9% da pista quase reta, cinco retas de 1,36 a 3,27 km, a curva mais fechada com raio de 323 m e 0,60 m de desnível.
+- **Volta da IA:** 183,4 s sem trânsito, sem encostar em vagão; com o trânsito de cada curso, 198,8, 201,2, 257,7 e 330,9 s.
+- **Relógios:** 115 + 75, 98 + 63, 96 + 62, 96 + 62 e 94 + 60 s, de 1,85 a 1,49 vezes a volta vazia (na costa, de 1,92 a 1,50).
+- **FPS no headless**, intercalado no mesmo build: a Ghost Line em média com 47 e a costa com 52.
+  - Volta final com o build final: 44,3 a 49,4 FPS, de 297 a 399 chamadas e 0 erros.
+  - Trens numa janela de instâncias: 5,1 vagões por quadro em média, no máximo 22, de 47.
+
+**Assets:**
+- três vagões CC BY 4.0 do Sketchfab, pelo Objaverse:
+  - "Subway Car (R62A)", de Subin;
+  - "Railroad Car", de Alana G;
+  - "Graffiti Railway Tank", de Yaroslav Dubovikov;
+- dois tijolos CC0 do ambientCG;
+- créditos em `docs/credits.md`, `LICENSES.md`, `dist/assets/CREDITS.txt`, nos créditos do jogo e em `source-assets/environment/ghostline.license.txt`.
+
+**Arquivos principais:**
+- **Código novo:** `src/world/ghostline.ts`, `src/obstacles.ts` e `src/world/sceneryLoader.ts`.
+- **Código alterado:**
+  - `src/circuits.ts`, `src/physics/vehicle.ts`, `src/ai/driver.ts` e `src/traffic.ts`;
+  - `src/render/skies.ts`, `src/render/skyDome.ts`, `src/world.ts` e `src/world/common.ts`;
+  - `src/game.ts` e `src/main.ts`.
+- **Ferramentas:** `development/tracks/generator.ts` (estilo `elevated`) e `development/models/optimize-props.mjs` + `props.config.mjs`.
+- **Documentação:** `.docs/technical/windowed-train-instances.md`.
+
+**Testes:**
+- `tests/ghostline.test.ts` (novo, 11 testes);
+- `tests/speed-effects.test.ts` e `tests/skies.test.ts` ajustados;
+- `npm test` 583/583, `tsc` limpo, `npm run build` ok.
+
+**Headless (com som):**
+- tour e volta final;
+- céu dos 4 trechos;
+- duelo com agent-nitro pela estação (o rival desviou dos vagões);
+- menus em 1280×720, 1920×1080 e 1024×768;
+- smoke na costa;
+- todos com 0 erros.
+
+**Já existente, não mexido:** em 1280×720 o pé do mapa do circuito fica cortado pela inclinação em CSS (a Shiosai mostra o mesmo).
+
+## R358 · 2026-12-06 23:30 · ✅ Feito
+
+> O chão dessa nova pista deve ser trilhos de vagão e não de asfalto normal
+
+**Critérios de aceite:**
+- [x] Ghost Line: o chão da pista inteira (as quatro faixas, do começo ao fim, inclusive a estação) é um leito de ferrovia, com brita, dormentes e um par de trilhos de aço por faixa; nada de asfalto
+- [x] Sem pintura de asfalto na Ghost Line: sem tracejado de faixa, linhas de borda e linhas amarelas do centro (os trilhos marcam as faixas)
+- [x] Visual realista e nítido na ALTA (textura de foto com licença livre, creditada em todo lugar), sem moiré forte nem custo de FPS notável contra a costa medida no mesmo momento
+- [x] A física e a direção do carro não mudam (o chão continua plano para o carro); os vagões parados ficam sobre os trilhos
+- [x] Os outros circuitos continuam com o asfalto deles
+- [x] Cartão do CIRCUIT SELECT e textos (README, créditos) atualizados; testes de unidade e headless (tour e FPS contra a costa)
+
+**Como ficou:** Feito. O chão da Ghost Line é ferrovia em toda a pista, não asfalto.
+
+**Para o jogador:**
+- **Uma via por faixa**, nas quatro faixas e do começo ao fim (inclusive a estação): dormentes de madeira escura sobre brita, placas de apoio, pregos, óleo e ferrugem.
+- **Os trilhos são 3D:** alma enferrujada e boleto de aço, a 5,5 cm do chão. Os vagões parados ficam sobre eles, e os trilhos da passagem de nível cruzam as vias.
+- **Sem pintura** (tracejado, bordas, linhas amarelas): as vias marcam as faixas.
+- **A física, a direção e os relógios não mudaram:** é o mesmo chão plano para o carro.
+- **O cartão do CIRCUIT SELECT** foi refeito com o chão novo.
+
+**Números:**
+- **Textura:** `ghost_railbed.webp`, 2048 × 1024 px, 922 KB, 4 mm por pixel, sem emenda; dormentes de 2,59 × 0,23 m a cada 0,51 m, bitola de 1,435 m.
+- **Trilhos 3D:** 480 instâncias por trecho de 300 m.
+- **FPS intercalado contra a costa** (mesmo build, mesmos pontos): 37,6 FPS na Ghost Line contra 38,4 na costa, sem custo perceptível.
+- **Headless:** voltas em 8 pontos e smoke (46,3 FPS), todos com 0 erros. No navegador, o material toon da pista tem a textura (anisotropia 16×).
+
+**Assets:** a brita Rocks006 e a madeira Wood035 do ambientCG (CC0, licença conferida nas páginas).
+- Cópias de origem em `source-assets/environment/` e nota em `ghostline.license.txt`, com sha256 e alterações.
+- Créditos em `docs/credits.md`, `LICENSES.md`, `dist/assets/CREDITS.txt` e nos créditos do jogo.
+
+**Arquivos principais:**
+- `src/world/ghostline.ts`: `RAILBED`, `railBedTexture`, os trilhos 3D, os vagões na altura do boleto e `roadPaint: false`;
+- `src/world/common.ts` e `src/world.ts`: a flag `roadPaint`;
+- `src/circuits.ts`: `GHOSTLINE_TRACKS` com todas as faixas, do começo ao fim;
+- `development/assets/make-railbed.mjs`: a ferramenta nova;
+- README e `development/README.md`.
+
+**Testes:**
+- `tests/ghostline.test.ts`, com o teste novo do leito e o teste dos vagões e dos créditos atualizados;
+- `npm test` 584/584, `tsc` limpo, `npm run build` ok.

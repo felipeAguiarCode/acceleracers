@@ -18,9 +18,9 @@ Para cada tipo de pedido há uma skill em `.claude/skills/` que diz qual ferrame
 | `audio-studio/eurobeat/` | Compositor, gerador em lote e renderizador do eurobeat (`npm run music`) | `rosso-music` |
 | `audio-studio/noir-jazz/` | Gerador de jazz neo noir calmo, para os menus no futuro (`npm run noir`) | `rosso-noir-jazz` |
 | `headless/` | Jogo no Chrome headless e mudo: cenários, capturas, FPS, texto cortado, folha de contato | `rosso-headless-test`, `rosso-ui-text-fit` |
-| `models/` | Pipeline dos carros 3D (gltf-transform, Draco, LOD, rodas) | `rosso-new-car` |
+| `models/` | Pipeline dos carros 3D (gltf-transform, Draco, LOD, rodas) e dos modelos de cenário baixados (`optimize-props.mjs`, R357) | `rosso-new-car`, `rosso-assets-licensing` |
 | `perf/` | Medições de desempenho no Node, sem navegador: o pool de trânsito (R295) com o Rapier de verdade | `rosso-finish-request` |
-| `assets/` | Download e preparo de áudio e fontes, aceleradas dos menus, retratos dos rivais | `rosso-assets-licensing` |
+| `assets/` | Download e preparo de áudio e fontes, aceleradas dos menus, retratos dos rivais, o leito da ferrovia da Ghost Line (`make-railbed.mjs`, R358) | `rosso-assets-licensing` |
 | `rivals/` | `check-voice.ts`: confere a folha de falas de um rival antes de registrá-la (R340) | `rosso-finish-request` |
 | `specs/` | Banco dos pedidos e gerador de `specs/` | `rosso-specs` |
 | `output/` | Saída das ferramentas (ignorada pelo git) | |
@@ -47,6 +47,7 @@ npm run track -- --style=mountain --seed=1 --batch=8          # 8 opções para 
 npm run track -- --style=touge --seed=4 --name=nova-serra --names="A,B,C,D"
 npm run track -- --style=bridge --seed=10 --name=shiosai     # a Shiosai Skyway (R287)
 npm run track -- --style=underground --seed=2 --name=underground   # a Infinita Underground Expressway (R305)
+npm run track -- --style=elevated --seed=1 --name=ghostline     # a Ghost Line (R357)
 node --import tsx development/tracks/clock.ts underground highway [--traffic]   # relógios contra uma volta da IA
 node --import tsx development/tracks/bends.ts --circuit=underground [--min=0.004 --len=60 --top=12]   # as curvas de um circuito (R341)
 ```
@@ -55,7 +56,7 @@ node --import tsx development/tracks/bends.ts --circuit=underground [--min=0.004
 
 | Opção | Efeito |
 | --- | --- |
-| `--style` | `touge`, `mountain`, `coast`, `city`, `highway`, `bridge` (pontes sobre o mar, R287) ou `underground` (túnel sem fim, R305) |
+| `--style` | `touge`, `mountain`, `coast`, `city`, `highway`, `bridge` (pontes sobre o mar, R287), `underground` (túnel sem fim, R305) ou `elevated` (avenida sob a linha de trem elevada, R357) |
 | `--seed` | Mesma seed, mesma pista |
 | `--name` | Id e pasta |
 | `--stages` | Número de trechos |
@@ -103,6 +104,10 @@ node --import tsx development/tracks/bends.ts --circuit=underground [--min=0.004
     - cada trecho do meio mergulha 8 a 12 m no meio da sua reta mais longa, a pelo menos 350 m das linhas de trecho (o rio e o canal).
   - **O túnel sugerido** é um só: vai de onde o teto passa sob a rua até onde volta à rua (a pista na metade da profundidade).
   - **Os relógios** usam as margens da Neon Highway.
+- **Estilo `elevated` (R357):** a avenida de cidade americana sob o elevado da Ghost Line. Quatro faixas, quase plana, com poucas curvas.
+  - **Receita:** em cada trecho, uma reta longa (`tube`, 0,9 a 1,5 km), uma curva longa e suave para o drift (raio de 290 a 490 m) e outra reta; nada fechado.
+  - **Relevo (`kind: 'flat'`, sem lombadas):** só uma ondulação de 0,3 m. A ponte do porto da Neon Highway (uma lombada de 20 m) só entra nos estilos com lombadas (`bumpsPerKm > 0`).
+  - **Os relógios** usam as margens da Costa Rossa.
 - **`clock.ts` (R305):** a volta inteira da IA no Node, com a física do jogo, para cada circuito pedido. Mostra o tempo por trecho e a razão relógio ÷ tempo da IA de cada percurso. Com `--traffic`, faz uma volta por percurso, com o trânsito dele. Compare a razão com a de um circuito parecido (lição do R287).
 - O **envelope de velocidade** (ponto material com orçamento de curva, freio e motor, gravidade na rampa) está calibrado na Hanafubuki: ~315 s, contra os 311 s usados no R276.
 - Os **relógios sugeridos** usam as margens do circuito de referência do estilo, lidas dos cursos do jogo.
@@ -231,6 +236,21 @@ A saída é `<id>.glb` (piloto e showroom) e `<id>-lod.glb` (trânsito e miniatu
 
 `stats.json` resume triângulos, tamanho e rodas.
 
+### Modelos de cenário (R357)
+
+```bash
+node development/models/optimize-props.mjs <pastaDownloads> development/output/props [id,…]
+```
+
+Para modelos de cenário baixados que não são carros (os vagões da Ghost Line). Cada modelo tem a sua entrada em `props.config.mjs`:
+- `src`: o arquivo dentro da pasta de downloads; `yaw`: graus para o comprimento ficar em +Z;
+- `length` (escala uniforme pelo comprimento real) ou `width` + `length` (escala pela largura e estica até o comprimento);
+- `dropMats`: materiais tirados (o interior e os cartazes do metrô); `sloppy`: materiais simplificados com mais erro (rodas e chassi);
+- `blur`: por material, retângulos do mapa de cor borrados, em frações da textura (marcas e nomes reais);
+- `hiTarget`, `lodTarget`: triângulos das duas versões; `texSize`: os mapas de cor da versão completa (a leve usa 256 px, sem mapa normal).
+
+A saída é `<id>.glb` e `<id>-lod.glb`, de pé em y = 0 e centrados, com texturas WebP e Draco, e `props-stats.json` com triângulos e tamanhos. Copie os GLB para `dist/assets/environment/` e carregue-os com `sceneryLoader()` (`src/world/sceneryLoader.ts`, o decodificador Draco). Os downloads ficam numa pasta nova e vazia, fora do projeto; o script só lê os arquivos.
+
 ## perf/: medições no Node
 
 ```bash
@@ -254,10 +274,17 @@ node development/assets/fetch-assets.mjs [--only=…] [--recheck-licenses] [--up
 node development/assets/prepare-assets.mjs [--force] [--only=…]
 node development/assets/make-menu-revs.mjs
 python development/assets/crop-rival-sheets.py [--only=<rival>] [--montage=<arquivo.jpg>]
+node development/assets/make-railbed.mjs [brita.jpg oclusão.jpg madeira.jpg saída.webp]
 ```
 
 - `fetch-assets.mjs` baixa o que está em `assets.manifest.json` e confere sha256 e licença. **Ele roda ao ser importado:** para checar a sintaxe, use `node --check`.
 - `prepare-assets.mjs` gera os arquivos de execução e regenera índice, `fonts.css`, `CREDITS.txt` e `docs/audio-assets.md`.
+- `make-railbed.mjs` (R358) monta o chão da Ghost Line, que é ferrovia e não asfalto: `dist/assets/environment/ghost_railbed.webp`, de 2048 × 1024 px.
+  - **Entradas:** sem argumentos, usa as fotos CC0 do ambientCG em `source-assets/environment/` (a brita Rocks006 com a oclusão e a madeira Wood035).
+  - **Formato:** duas faixas de 4,1 m de largura por uma de comprimento, 4 mm por pixel, sem emenda nas duas direções. O jogo põe a metade esquerda nas faixas 1 e 3 e a direita nas 2 e 4 (`RAILBED` em `src/world/ghostline.ts`).
+  - **Conteúdo:** a brita (2 m por foto, com a oclusão e uma variação larga para a repetição não aparecer); dormentes recortados da madeira, escurecidos como creosoto, com quinas gastas, rachaduras, sombra e brita por cima das pontas; placas de apoio, pregos e o pé dos trilhos; óleo entre os trilhos e ferrugem junto deles.
+  - **Sombra assada:** toda a sombra vai na cor, porque o mundo é desenhado com a rampa toon de três tons, que faria faixas num mapa normal.
+  - **Saída:** mostra o tamanho e o brilho médio.
 - `crop-rival-sheets.py` corta as folhas de expressões dos rivais (arte do dono do projeto) em retratos webp de 256 px, `dist/assets/faces/index.json` e PNGs numerados em `source-assets/rivals/<Nome>/`. Cada folha tem uma entrada em `SHEET_SPECS` (grade e expressões). Desde o R340, duas opções por folha: `scrub_cap` (uma área onde manchas claras e sem cor, presas no tecido escuro, são preenchidas pelo entorno) e `wisps` (o magenta fraco ligado ao fundo vira translúcido em vez de opaco, para fumaça e fiapos).
 
 ## rivals/: falas dos rivais

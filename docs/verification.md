@@ -3096,3 +3096,115 @@ Teste no navegador headless e sem som (`--mute-audio`, R215), com `?debug`, serv
 - **Não mexido:** as pastas temporárias de outros projetos e de outras sessões (FloatFrameCam, retro-champions, code-inbox, outras pastas do Claude), um dump de 30/11 de origem desconhecida, o cache do tsx, nada versionado e nenhum asset.
 - **Memória (processos):** nenhum processo desta sessão estava rodando. Os servidores e o Chrome dos testes headless fecham sozinhos no fim de cada rodada. O servidor `node scripts/serve.mjs` na porta 8080 continua: foi aberto às 08:40 por `cmd.exe /c` (o `npm start`), e nenhum comando desta sessão o abriu.
 - **Disco C:** 9,3 GB livres depois da limpeza, antes de apagar o scratchpad desta sessão.
+
+## R357 · Ghost Line, linha de trem elevada (2026-12-06)
+
+**Pedido:** "Vamos criar uma nova pista, essa pista deve ser uma linha de trem estilo Nova York, deve ter vagões de trem entre aqui e ali,. E deve ser reta, assim como em Need for speed underground 2 / A corrida deve ser passar numa estação de trens abandonada, com vagões para atrapalhar e trilhos no chão em certos trechos / O circuito deve ser bem reto com poucas curvas e acidentações, quero algo com uma vibe bem cidade americana / Baixe assets que precisar"
+
+- **Antes:** sete circuitos, nenhum de cidade americana, nenhum com obstáculos parados na pista.
+- **Depois:** o oitavo circuito, **GHOST LINE** (ゴースト・ライン), gerado pelo estilo novo `elevated` do gerador (`npm run track -- --style=elevated --seed=1 --name=ghostline`).
+  - **Pista:** 13,1 km, sempre à noite, em quatro trechos de 3,2 a 3,3 km: Rivet Avenue, Boxcar Yard, Vesper St. Station e Last Stop. Quatro faixas de 4,1 m. Brickport, Vesper Street, as lojas e os anúncios são inventados.
+  - **Cidade:**
+    - prédios de tijolo com janelas de guilhotina, cornija, escadas de incêndio e caixas d'água;
+    - lojas acesas ou fechadas com porta de enrolar, letreiros de néon e outdoors inventados;
+    - o elevado de aço com pórticos a cada 15 m, que cruza a pista duas vezes;
+    - nove trens com 47 vagões, correndo nos dois sentidos.
+  - **Pátio de cargas:** vagões parados em quatro linhas e três passagens de nível com luzes piscando.
+  - **Estação abandonada** (galpão de tijolo, km 7,35 a 8,05): plataformas, colunas, treliças, claraboia, vidros quebrados, pichações e lâmpadas que piscam fora de compasso.
+  - **Vagões na pista:** 24 vagões em 16 composições, sólidos na física (NO VAGÃO; no TIME ATTACK, VAGÃO · −1s).
+    - Cada composição ocupa uma faixa e fica a pelo menos 100 m da próxima.
+    - Os rivais e o trânsito desviam, e o respawn evita faixa com vagão logo à frente.
+  - **Trilhos no asfalto** em cinco trechos, inclusive as quatro faixas da estação.
+  - **Céu próprio** por trecho.
+  - **Integração:** cartão do CIRCUIT SELECT com a foto e o mapa, cinco cursos com relógios próprios e os duelos.
+- **Reta e plana** (medido no traçado construído):
+  - 87,9% da pista quase reta;
+  - retas de 1.545, 3.230, 3.265, 1.545 e 1.355 m;
+  - a curva mais fechada com raio de 323 m;
+  - 0,60 m de desnível.
+- **Relógios** (volta inteira da IA no Node, `development/tracks/clock.ts`):
+  - sem trânsito: 183,4 s (50,1, 45,8, 43,5 e 44,0 s por trecho), sem encostar em vagão;
+  - com o trânsito de cada curso: 198,8, 201,2, 257,7 e 330,9 s (na costa, 277,5, 268,1, 326,7 e 459,0 s);
+  - os relógios ficaram em EMPTY LINE 115 + 75, SUNDAY SERVICE 98 + 63, RUSH HOUR LOCAL 96 + 62, CROSSTOWN 96 + 62 e LAST TRAIN EXPRESS 94 + 60 s. Isso dá de 1,85 a 1,49 vezes a volta vazia (na costa, de 1,92 a 1,50).
+- **Assets**, todos creditados em `docs/credits.md`, `LICENSES.md`, `dist/assets/CREDITS.txt` e nos créditos do jogo; a nota de origem está em `source-assets/environment/ghostline.license.txt`:
+  - três vagões do Sketchfab sob CC BY 4.0, baixados pelo Objaverse e otimizados por `development/models/optimize-props.mjs`, com as marcas borradas:
+    - "Subway Car (R62A)", de Subin;
+    - "Railroad Car", de Alana G;
+    - "Graffiti Railway Tank", de Yaroslav Dubovikov;
+  - dois tijolos do ambientCG sob CC0 (Bricks101 e Bricks097).
+  - Tamanhos em `dist/assets/environment/`: GLB de 91 KB a 1,1 MB, versões leves de 32 a 123 KB, tijolos de 235 e 293 KB.
+- **Defeitos achados e corrigidos durante o trabalho:**
+  - `resetCar` não limpava o contato com vagão. Depois de um teleporte ou respawn, o carro ficava "raspando" e acusava NO VAGÃO falso.
+  - O cartão `ghostline.webp` faltava: um 404 no console, que o driver headless agora mostra com a URL.
+  - As malhas do galpão não tinham nome, e as faces das plataformas não viravam guard-rail.
+  - As escadas de incêndio e as lojas foram redesenhadas depois das primeiras capturas.
+- **Conferido no headless** (com som):
+  - **Volta na Ghost Line com o build final**, nos km 0,3, 2,65, 4,3, 7,5 e 10,65: 45,0, 44,7, 44,3, 49,4 e 45,8 FPS, de 297 a 399 chamadas e de 316 mil a 595 mil triângulos, 0 erros de console. A folha de contato mostra a avenida sob o elevado, o trem passando, o pátio com vagões e a estação com o vagão na pista.
+  - **FPS intercalado contra a costa**, no mesmo build e nos mesmos pontos:
+
+    | Rodada | Costa (FPS) | Ghost Line (FPS) |
+    | --- | --- | --- |
+    | 1 | 54,2 / 46,2 / 50,6 / 47,1 / 58 | 48,7 / 47,9 / 41,8 / 48,9 / 33 |
+    | 2 | 56,1 / 55,7 / 53,8 / 47,7 / 50,5 | 46,6 / 50,3 / 50,6 / 56,7 / 44,1 |
+
+    A média ficou em 52 FPS na costa e 47 na Ghost Line. O mínimo de 33 FPS (km 10,65, rodada 1) deu 44,1 e 45,8 nas outras duas medições.
+  - **Céu:** os quatro trechos com céu próprio.
+  - **Duelo:** com agent-nitro a partir do km 6,75 (a entrada da estação), o rival desviou dos vagões; 0 erros.
+  - **Menus** em 1280×720, 1920×1080 e 1024×768: o cartão novo no CIRCUIT SELECT, sem texto cortado e com 0 erros.
+  - **Smoke** na costa: 51,9 FPS, 0 erros.
+- **Já existente, não mexido:**
+  - Em 1280×720, a parte de baixo do mapa do circuito (a faixa de altitude e, na Ghost Line, o GOAL) fica cortada pela inclinação em CSS. A Shiosai mostra o mesmo.
+  - O minimapa da tela de curso é pequeno no canto em todos os circuitos.
+- **Testes:**
+  - `tests/ghostline.test.ts` (novo, 11 testes): traçado, cursos e relógios, reta e plana, vagões nos trilhos e numa faixa só, a batida na física, o trânsito nunca dentro de um vagão, dois rivais pela estação, o cenário, os trens, o bloom e o céu, créditos e licença.
+  - `tests/speed-effects.test.ts`: a exceção de um túnel só, o galpão.
+  - `tests/skies.test.ts`: a Ghost Line nas listas de comparação.
+  - Doc de otimização: `.docs/technical/windowed-train-instances.md`, os trens numa janela de instâncias (5,1 vagões por quadro em média, máximo 22, de 47).
+- **Checagens:** `npm test` 583/583, `tsc` limpo, `npm run build` ok.
+
+## R358 · Ghost Line: o chão é ferrovia, não asfalto (2026-12-06)
+
+**Pedido:** "O chão dessa nova pista deve ser trilhos de vagão e não de asfalto normal"
+
+- **Antes (R357):** asfalto com tracejado branco e linhas de borda, e trilhos embutidos só em cinco trechos (a estação e mais quatro).
+- **Depois:** a pista inteira é um leito de ferrovia, do começo ao fim e nas quatro faixas.
+  - **Uma via por faixa:** dormentes de madeira escura sobre brita, com placas de apoio, pregos, óleo entre os trilhos e ferrugem junto deles. Faixas vizinhas têm dormentes diferentes.
+  - **Os trilhos em 3D:** a alma enferrujada e o boleto de aço, 5,5 cm acima do chão, em segmentos de 10 m (480 instâncias por trecho de 300 m). Os trilhos da passagem de nível ficam na mesma altura.
+  - **Os vagões parados** apoiados na altura do boleto, sobre os trilhos.
+  - **Sem pintura:** sem tracejado, linhas de borda e linhas amarelas do mão dupla, pela flag nova `roadPaint: false` do tema (`src/world/common.ts`, `src/world.ts`). Os outros circuitos não mudam.
+  - **A física, a direção e os relógios não mudam:** o carro anda no mesmo chão plano.
+  - **O cartão do CIRCUIT SELECT** (`dist/assets/ui/circuits/ghostline.webp`) foi refeito com o chão novo.
+- **A textura:** `dist/assets/environment/ghost_railbed.webp`, com 2048 × 1024 px e 922 KB.
+  - **Escala:** duas faixas de 4,1 m por 4,1 m de comprimento, 4 mm por pixel, sem emenda.
+  - **Ferramenta:** montada pela nova `development/assets/make-railbed.mjs` a partir de duas fotos CC0 do ambientCG (a brita Rocks006 com a oclusão e a madeira Wood035).
+  - **Sombra:** assada na cor, porque a rampa toon faria faixas num mapa normal.
+  - **Medidas:** dormentes de 2,59 × 0,23 m a cada 0,51 m e bitola de 1,435 m.
+  - **Encaixe no jogo:** `RAILBED.repeat` liga o uv da pista (lateral e distância sobre 7 m) às metades da textura. As faixas 1 e 3 usam a metade esquerda; as 2 e 4, a direita.
+  - **Primeira tentativa, com dois defeitos:**
+    - os dormentes não apareciam, porque as pontas caíam em meio pixel (índices fracionários no buffer);
+    - no jogo, o leito ficou escuro demais com o tom de 0x8a8784 e os boletos claros pareciam linhas pintadas.
+    Ficaram o tom branco e o aço do boleto mais escuro (0x80858a), conferidos nas capturas.
+- **Licença:** CC0 conferida nas duas páginas. As cópias de origem ficam em `source-assets/environment/` (`ghost_ballast.jpg`, `ghost_ballast_ao.jpg`, `ghost_ties.jpg`), com sha256 dos zips e as alterações em `ghostline.license.txt`. Créditos em `docs/credits.md`, `LICENSES.md`, `dist/assets/CREDITS.txt` e nos créditos do jogo.
+- **Conferido no headless** (com som):
+  - **Voltas** nos km 0,3, 2,65, 4,3, 7,5 e 10,65 e depois nos km 3,59, 6,76, 7,4 e 10,65, todas com 0 erros. A avenida aparece com quatro vias de brita e dormentes, os trilhos com o contorno toon, a passagem de nível cruzando as vias na diagonal, a entrada da estação e o galpão.
+  - **De perto:** o vagão de carga do km 2,7 com os truques sobre os trilhos, e o leito visto de baixo.
+  - **No navegador:** o material toon da pista tem a textura (2048 × 1024, anisotropia 16×) nas 47 malhas de pista. As paredes do galpão têm o mapa de tijolos.
+  - **FPS intercalado contra a costa** (mesmo build, mesmos pontos, máquina mais carregada que no R357):
+
+    | Rodada | Costa (FPS) | Ghost Line (FPS) |
+    | --- | --- | --- |
+    | 1 | 30,3 / 41,4 / 44,9 / 30,5 / 39,8 | 34,2 / 37,3 / 37 / 37,1 / 42,6 |
+    | 2 | 34 / 36,6 / 41 / 43,8 / 41,3 | 32,6 / 38,6 / 35,9 / 40,8 / 39,8 |
+
+    A média ficou em 38,4 FPS na costa e 37,6 na Ghost Line: o leito não custa quadros perceptíveis.
+  - **Smoke** na costa com o build final: 46,3 FPS, 0 erros.
+- **Testes:**
+  - `tests/ghostline.test.ts`, 12 testes. O dos vagões agora pede uma via em cada faixa de −300 m até 600 m depois da chegada.
+  - **Teste novo do leito:**
+    - a textura, as fontes e a ferramenta;
+    - nenhum outro tema mexe na pista ou na pintura;
+    - as vias da textura sob as faixas e o pé dos trilhos sob os trilhos 3D (menos de 1,5 px);
+    - os trilhos de todas as faixas em todos os trechos, com o boleto a 5,5 cm;
+    - os vagões apoiados nos trilhos.
+  - Os créditos de Rocks006 e Wood035 no teste de licença.
+- **Checagens:** `npm test` 584/584, `tsc` limpo, `npm run build` ok.

@@ -416,6 +416,30 @@ Changes: the Moon's near side reprojected on a 512 px grey disc; the Milky Way r
 diffuse glow (stars removed by a median filter, blurred, levels stretched), 2048 x 1024 grey.
 Stars, clouds, haze, horizon glow and lightning are drawn by the game's sky shader.
 
+Ghost Line (R357), in environment/:
+Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), Sketchfab models
+fetched through Objaverse 1.0 (https://huggingface.co/datasets/allenai/objaverse):
+ghost_subway_car.glb, ghost_subway_car-lod.glb — “Subway Car (R62A)” by Subin.
+  https://sketchfab.com/3d-models/subway-car-r62a-eeccd33aab144e76937c1ebdbc1faa74
+ghost_boxcar.glb, ghost_boxcar-lod.glb — “Railroad Car” by Alana G.
+  https://sketchfab.com/3d-models/railroad-car-ad43e7cb927c4c2ab9951bae44f5d1f4
+ghost_tank_car.glb, ghost_tank_car-lod.glb — “Graffiti Railway Tank” by Yaroslav Dubovikov.
+  https://sketchfab.com/3d-models/graffiti-railway-tank-dda4e35b3d0444ce837f6db3819bd2a0
+Changes: simplified (about 18k, 10k and 14k triangles; lighter -lod versions), the subway
+car's interior removed, the boxcar scaled to 3.2 m wide and stretched to 10.5 m long, four
+company marks on the tank's texture blurred out, all turned to +Z and scaled to a real
+length, textures resized to WebP, Draco compression.
+CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/):
+ghost_bricks_a.webp, ghost_bricks_b.webp — Bricks101 and Bricks097 by ambientCG
+(https://ambientcg.com/view?id=Bricks101, https://ambientcg.com/view?id=Bricks097), colour
+maps only, 1024 px WebP.
+ghost_railbed.webp (R358, the track bed of the whole road) — Rocks006 (ballast: colour and
+ambient occlusion) and Wood035 (ties: colour) by ambientCG (https://ambientcg.com/view?id=Rocks006,
+https://ambientcg.com/view?id=Wood035), composed by development/assets/make-railbed.mjs into a
+2048 x 1024 px WebP (ties, tie plates, rail feet, oil and rust drawn over the ballast).
+The elevated line, its trains, the station, the buildings, the yard, the signs, the ads and
+the graffiti are drawn by the game; every name on them is made up.
+
 LIBRARIES
 
 Three.js 0.182.0, copyright Three.js authors, MIT.

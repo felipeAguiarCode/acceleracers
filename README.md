@@ -231,6 +231,7 @@ No **STRADA LIBERA** a pista fica vazia: serve para treinar o traçado e os drif
 | **MIDNIGHT MIAMI** · ミッドナイト・マイアミ | 15 km, 5 trechos | 4 faixas, 16 m | Ocean Drive com hotéis art déco e néon, a ponte MacArthur, os arranha-céus de Brickell, a ponte Rickenbacker e Key Biscayne. À noite. |
 | **NEON HIGHWAY** · ネオン・ハイウェイ | 11 km, 5 trechos, **só reta** | 6 faixas, 24 m | Arrancada numa highway de seis faixas na cidade de Akari à noite: arranha-céus acesos, outdoors, passarelas, a ponte estaiada do porto, o elevado de neon e a passagem subterrânea. |
 | **INFINITA UNDERGROUND EXPRESSWAY** · 無限地下高速 | 13,8 km, 4 trechos longos (3,4 a 3,5 km), **um túnel de 13,4 km** | 3 faixas de mão única, 12 m | Via expressa subterrânea sob Akari City, à noite (R305): retas longas sob as luzes de sódio, um S curto e acidentado por trecho, mergulhos sob o rio e o canal, quatro níveis de trânsito. |
+| **GHOST LINE** · ゴースト・ライン | 13,1 km, 4 trechos longos (3,2 a 3,3 km), **quase reta e plana** | 4 faixas, 16,4 m, **o chão é ferrovia** (uma via por faixa, R358) e **vagões parados na pista** | Avenida de uma cidade americana inventada (Brickport) à noite, sob uma **linha de trem elevada estilo Nova York** (R357): prédios de tijolo com escadas de incêndio, lojas e caixas d'água, trens passando no elevado, o pátio de cargas com vagões e passagens de nível e a **estação abandonada** da Vesper Street, com vagões no caminho. |
 
 Trechos da serra: Tsukimi Summit, Hairpin Alley, Shirakaba Forest e Mizuumi Finish. A serra não tem trânsito em nenhum percurso, então os cinco percursos são **descidas próprias**, cada uma com seu relógio: **MOONLIGHT PRACTICE** (月夜の練習走行, treino com tempo folgado), **FIRST DESCENT** (はじめての下り, iniciante), **TOUGE ATTACK** (峠アタック, intermediário), **NIGHT DOWNHILL** (夜のダウンヒル, avançado) e **GENKAI DOWNHILL** (限界ダウンヒル, no limite). O tempo inicial cai de 98 s para 69 s e o bônus por checkpoint de 86 s para 58 s. No menu, a linha SENTIDO mostra DESCIDA e o trânsito, ZERO.
 
@@ -288,7 +289,7 @@ Pista nova gerada pelo gerador de traçados (R287), com o estilo novo **bridge**
 
 Trechos de Miami: Ocean Drive, MacArthur Causeway, Brickell Skyline, Rickenbacker Bridge e Key Biscayne. Na descida, a gravidade acelera o carro; freie antes dos grampos e contorne de lado.
 
-Cada circuito tem **dois túneis** (`src/world/tunnels.ts`), menos a Infinita Underground, que é **um túnel só** do começo ao fim: na costa, a Galleria San Rocco (trecho 2) e a Galleria del Capo (trecho 4); na serra, o Shirakaba Tunnel e o Kohan Tunnel; na descida das cerejeiras, o Kasumi Tunnel e o Sakurazaka Tunnel; na Shiosai, os túneis das ilhas Hotaru-jima e Uomi; em Miami, o Bayfront Tunnel e o Brickell Underpass; na Neon Highway, o Canyon Cover (entre as torres de vidro) e o Akari Underpass; na Infinita Underground, o INFINITA TUNNEL (無限トンネル, 13,4 km, desenhado pelo tema `src/world/underground.ts`).
+Cada circuito tem **dois túneis** (`src/world/tunnels.ts`), menos a Infinita Underground, que é **um túnel só** do começo ao fim, e a Ghost Line, cuja única parte coberta é o galpão da estação abandonada da Vesper Street (desenhado pelo tema `src/world/ghostline.ts`): na costa, a Galleria San Rocco (trecho 2) e a Galleria del Capo (trecho 4); na serra, o Shirakaba Tunnel e o Kohan Tunnel; na descida das cerejeiras, o Kasumi Tunnel e o Sakurazaka Tunnel; na Shiosai, os túneis das ilhas Hotaru-jima e Uomi; em Miami, o Bayfront Tunnel e o Brickell Underpass; na Neon Highway, o Canyon Cover (entre as torres de vidro) e o Akari Underpass; na Infinita Underground, o INFINITA TUNNEL (無限トンネル, 13,4 km, desenhado pelo tema `src/world/underground.ts`).
 
 **Nada de árvore ou objeto na pista:** o cenário é posicionado com a distância exata até o eixo de toda a estrada (`src/world/clearance.ts`). Na serra, os pinheiros respeitam a largura da pista mais a copa e uma folga, e nenhum fica sobre outro trecho da estrada (nas curvas fechadas e nos grampos) nem perto das bocas e do interior dos túneis; em todos os circuitos, os modelos de cenário cuja base alcançaria o asfalto de qualquer trecho são descartados. Era o caso do trecho da Shirakaba Forest perto do Shirakaba Tunnel, onde uma árvore ficava no caminho e escondia a entrada.
 
@@ -355,6 +356,57 @@ Os relógios foram conferidos com uma volta inteira da IA no Node (`development/
 - **Sem trânsito:** 204,5 s (58, 50, 48,5 e 48 s por trecho), sem bater na parede.
 - **Com o trânsito de cada percurso:** 275, 314 e 313 s.
 - **Os relógios dão:** 1,63, 1,42, 1,44 e 1,47 vezes a volta vazia. Na Neon Highway, com seis faixas, a mesma conta dá 1,49 a 1,34.
+
+### Ghost Line (linha de trem elevada)
+
+Pista nova (R357), gerada com o estilo novo **elevated** do gerador de traçados: `npm run track -- --style=elevated --seed=1 --name=ghostline`. O traçado, os percursos, os trilhos e os vagões estão em `src/circuits.ts`, os vagões como obstáculos em `src/obstacles.ts` e o cenário em `src/world/ghostline.ts`. É uma avenida de uma cidade americana à noite sob um elevado de aço, no espírito das linhas elevadas de Nova York e das retas de cidade de corrida de rua. Brickport, Vesper Street, as lojas e os anúncios são **inventados**.
+
+- **Tamanho:** 13,1 km em quatro trechos longos, com checkpoint entre eles: Rivet Avenue (リベット・アベニュー, 3,3 km), Boxcar Yard (貨車ヤード, 3,3 km), Vesper St. Station (ヴェスパー駅跡, 3,2 km) e Last Stop (終点, 3,3 km). Quatro faixas de 4,1 m.
+- **Reta e plana:** 87,9% da pista quase reta, cinco retas de 1,36 a 3,27 km, uma curva longa e suave por trecho para o drift (a mais fechada com raio de 323 m) e só 0,6 m de desnível do começo ao fim.
+- **O elevado:**
+  - viga de aço sobre pórticos a cada 15 m, com contraventamento em X, ao lado da avenida a 14,5 m do eixo;
+  - cruza por cima da pista duas vezes (km 1,0–1,3 e km 10,5–10,8), com pórticos que passam por cima das faixas, e dá a volta por fora do galpão da estação;
+  - **nove trens** de 4 a 6 vagões correm nos dois sentidos, com as janelas acesas, faróis na frente e lanternas atrás;
+  - a última estação do elevado, LAST STOP, fica perto da chegada.
+- **A cidade:**
+  - prédios de tijolo de 3 a 7 andares (textura do ambientCG, tingida por prédio) com janelas de guilhotina, verga e peitoril de pedra, cornija e, no térreo, lojas acesas (luz quente, fria ou fluorescente) ou fechadas com porta de enrolar;
+  - escadas de incêndio com plataformas, gradis e escadas entre os andares; caixas d'água nos telhados mais altos;
+  - letreiros de néon (DELI, PIZZA, DINER, PAWN, HOTEL, BAR, LAUNDRY, BODEGA) e outdoors inventados nos telhados;
+  - postes de sódio dos dois lados, a luz das lojas derramada no asfalto, gradil verde na calçada (o guard-rail da avenida) e os arranha-céus do centro no fim da avenida.
+- **O pátio de cargas** (trecho 2, à esquerda): sete linhas sobre brita, filas de vagões de carga, tanques e metrô, torres de holofote, armazéns de tijolo e **três passagens de nível** que cruzam a avenida na diagonal, com a cruz RAILROAD CROSSING e as luzes vermelhas piscando alternadas.
+- **A estação abandonada** (km 7,35 a 8,05): um galpão de tijolo que a pista atravessa, com:
+  - plataformas dos dois lados, com a faixa amarela na borda (a face da plataforma é a parede que o carro raspa);
+  - colunas de ferro, treliças em arco e o telhado com claraboia;
+  - janelas em arco com vidros quebrados, placas VESPER ST., pichações, bancos e entulho;
+  - lâmpadas fluorescentes que **piscam fora de compasso**, algumas apagadas, e uma névoa verde-acinzentada;
+  - pórticos de sinal mortos na entrada e na saída, com uma luz vermelha ainda acesa.
+- **Vagões na pista:** 24 vagões em 16 composições (`GHOSTLINE_WAGONS`): dois de carga na avenida (km 2,7), quatro no trilho de rua do pátio, quinze na entrada e dentro da estação e três no último trecho.
+  - Cada composição ocupa **uma faixa**, nunca duas ao mesmo tempo (três sempre livres), com pelo menos 100 m entre uma e outra.
+  - **São sólidos:** cada composição é uma caixa fixa na física (Rapier). A batida custa velocidade como a parede, aparece como NO VAGÃO e, no TIME ATTACK, tira 1 s (VAGÃO · −1s). Na ponta, de frente, o carro ainda gira e é empurrado para o lado.
+  - **Os rivais desviam:** o planejador da IA vê os vagões como obstáculos parados.
+  - **O trânsito desvia:** troca de faixa ou para antes do vagão, e nunca aparece dentro de um.
+  - O respawn não devolve o carro numa faixa com vagão logo à frente.
+- **O chão é ferrovia, não asfalto (R358):** a pista inteira, do começo ao fim e nas quatro faixas, é um leito de trem.
+  - **Uma via por faixa:** dormentes de madeira escura sobre brita, com placas de apoio, pregos, manchas de óleo entre os trilhos e ferrugem junto deles. Faixas vizinhas têm dormentes diferentes.
+  - **Os trilhos em 3D:** a alma enferrujada e o boleto de aço polido, 5,5 cm acima do chão. Os vagões parados ficam sobre eles, e os trilhos da passagem de nível cruzam as vias.
+  - **Sem pintura:** nenhum tracejado, linha de borda ou linha amarela; são as vias que marcam as faixas.
+  - **A física não muda:** o carro anda no mesmo chão plano de antes (a direção, a aderência e os relógios são os mesmos).
+  - **A textura:** `dist/assets/environment/ghost_railbed.webp`, montada por `development/assets/make-railbed.mjs` a partir de duas fotos CC0 do ambientCG (a brita Rocks006 e a madeira Wood035), 4 mm por pixel.
+- **Céu próprio:** nuvens baixas acesas de laranja pelo sódio e lua baixa à frente; no pátio, mais limpo e estrelado; na estação, a névoa verde das lâmpadas de mercúrio; no Last Stop, o teto mais claro e relâmpagos ao longe.
+- **Assets:** três vagões do Sketchfab sob CC BY 4.0 (“Subway Car (R62A)”, de Subin; “Railroad Car”, de Alana G; “Graffiti Railway Tank”, de Yaroslav Dubovikov), baixados pelo Objaverse e otimizados por `development/models/optimize-props.mjs`, dois tijolos do ambientCG (CC0) e, no leito da ferrovia (R358), a brita Rocks006 e a madeira Wood035, também do ambientCG (CC0). Créditos e alterações em [docs/credits.md](docs/credits.md).
+
+| | Percurso | Trânsito | Tempo inicial · por checkpoint |
+| --- | --- | --- | --- |
+| F | EMPTY LINE (無人の線路) | **Zero**, só os vagões | 115 s · +75 s |
+| A | SUNDAY SERVICE (日曜ダイヤ) | Pouco (12 carros), mão única | 98 s · +63 s |
+| B | RUSH HOUR LOCAL (ラッシュの各停) | Intermediário (26), mão única | 96 s · +62 s |
+| C | CROSSTOWN (クロスタウン) | Muito (28), mão dupla | 96 s · +62 s |
+| D | LAST TRAIN EXPRESS (終電急行) | Expert (36), mão dupla | 94 s · +60 s |
+
+Os relógios foram conferidos com uma volta inteira da IA no Node (`development/tracks/clock.ts`):
+- **Sem trânsito:** 183,4 s (50,1, 45,8, 43,5 e 44 s por trecho), sem encostar em nenhum vagão.
+- **Os relógios dão:** 1,85, 1,57, 1,54, 1,54 e 1,49 vezes a volta vazia (na costa, 1,92 a 1,50).
+- **Com o trânsito de cada percurso:** 198,8, 201,2, 257,7 e 330,9 s, que os relógios cobrem 1,44, 1,40, 1,09 e 0,83 vezes (na costa, 1,44, 1,44, 1,18 e 0,82).
 
 ### Costa Rossa
 
@@ -1077,7 +1129,9 @@ npm run build
 | `npm run music -- --menu` | Renderiza de novo só a música dos menus (R347, `MENU_SONG` em `playlist.ts`, estilo `select`) em `dist/assets/audio/music/` com os blocos e o manifesto `menu.json`, e o WAV em `source-assets/audio/music/`. Não mexe na rádio da corrida. |
 | `npm run music -- --generate=N` | Gera N músicas eurobeat novas (R288) em `development/output/music/batch-<seed>/`, com catálogo e prévias do refrão. `--seed=` refaz um lote, `--seeds=a,b` escolhe músicas, `--style=` força um estilo (`--list-styles`), `--form=radio` faz cortes de 2 minutos, `--jobs=` define quantas renderizam ao mesmo tempo e `--dry` só planeja (títulos, BPMs, tons). Não mexe nos arquivos do jogo. |
 | `npm run noir` | Gerador de jazz neo noir (R290), para os menus no futuro. Sem opções, renderiza a vitrine (uma música de cada clima) em `development/output/noir-jazz/showcase/`. `--generate=N` faz um lote novo, `--seed=`/`--seeds=` refazem músicas, `--mood=` força um clima (`--list-moods`), `--form=short` faz a forma de 36 compassos e `--dry` só gera o catálogo. Precisa do ffmpeg e não mexe nos arquivos do jogo. Documentação em `development/audio-studio/noir-jazz/README.md`. |
-| `npm run track -- --style=mountain --seed=1` | Gera um **trajeto base** de pista para modelar depois (estilos `touge`, `mountain`, `coast`, `city`, `highway` e `bridge`, de pontes sobre o mar com laços circulares). Sai em `development/output/tracks/<nome>/`: mapa (`preview.png`/`.svg`) com trechos, km, grampos, túneis, altitude e velocidade estimada; `summary.md` com os números e os relógios sugeridos; `circuit.ts` com o código para `src/circuits.ts`. Segue as regras do projeto: sempre noite, trechos de 3 km ou mais, sem passagens perto demais. `--batch=8` gera várias opções; `--list` mostra os estilos. |
+| `npm run track -- --style=mountain --seed=1` | Gera um **trajeto base** de pista para modelar depois (estilos `touge`, `mountain`, `coast`, `city`, `highway`, `bridge`, de pontes sobre o mar com laços circulares, `underground` e `elevated`, a avenida reta e plana sob um elevado da Ghost Line). Sai em `development/output/tracks/<nome>/`: mapa (`preview.png`/`.svg`) com trechos, km, grampos, túneis, altitude e velocidade estimada; `summary.md` com os números e os relógios sugeridos; `circuit.ts` com o código para `src/circuits.ts`. Segue as regras do projeto: sempre noite, trechos de 3 km ou mais, sem passagens perto demais. `--batch=8` gera várias opções; `--list` mostra os estilos. |
+| `node development/assets/make-railbed.mjs` | Monta o leito da ferrovia da Ghost Line (R358), `dist/assets/environment/ghost_railbed.webp`, a partir das fotos CC0 em `source-assets/environment/` (`ghost_ballast.jpg`, `ghost_ballast_ao.jpg`, `ghost_ties.jpg`): duas faixas de 4,1 m por 4,1 m, com brita, dormentes, placas, pregos, o pé dos trilhos, óleo e ferrugem. Mostra o tamanho e o brilho médio. |
+| `node development/models/optimize-props.mjs <pastaDownloads> development/output/props [id,...]` | Otimiza modelos de cenário baixados (R357, os vagões da Ghost Line), com os ajustes de `development/models/props.config.mjs`: gira para +Z, escala pelo comprimento real (ou pela largura, esticando até o comprimento), tira materiais (o interior do metrô), simplifica mais rodas e chassi, borra marcas em retângulos da textura, grava `<id>.glb` e uma versão leve `<id>-lod.glb` com texturas WebP e Draco, e `props-stats.json` com triângulos e tamanhos. Copie os GLB para `dist/assets/environment/`. |
 | `node development/models/upgrade-textures.mjs dist/assets/models source-assets/models development/output/cars-hd` | Texturas dos carros mais nítidas a partir das fontes (R329/R334): acha cada textura pela imagem, sobe o jogador até 1024 px (`--hi`) e o LOD até 256 px (`--lod`), recodifica o resto da fonte em WebP 95 (`--quality`), respeita um teto de GPU por carro (`--budget=64` MB) e deixa como está o que foi editado antes. Não toca na geometria. `--survey` só mostra; `--only=id,id` limita. Copie os arquivos para `dist/assets/models` depois de olhar no jogo. |
 | `node development/headless/run.mjs pause --serve --where=pause` | A pausa (R331): os quatro botões lado a lado sobre a corrida com os dados, as cinco abas com E, Q e clique, cada cartão com ícone, título, descrição e valor, um cartão aberto (valor mudado com as setas e devolvido), a tecla esperando o novo valor (ESC cancela), ESC de volta aos botões e o clique em RESUME. Falha com texto cortado pela tela ou pelo próprio cartão. Sem `--where`, também as OPTIONS do menu principal. |
 | `node development/headless/run.mjs smoke --serve` | Roda o jogo no Chrome **headless** (sem janela), com capturas, FPS e erros de console. Desde o R350 o teste **toca o som do jogo** no PC; `--mute` o silencia. Cenários: `smoke`, `tour`, `sky`, `menus`, `cover`, `goal-cover` e `battle`. |
@@ -1191,7 +1245,8 @@ Com `?debug`, o painel mostra os carros lógicos, os corpos presos (com o pico),
 | --- | --- |
 | `src/main.ts` | Laço principal, integração das telas, entrada, áudio e renderização. |
 | `src/game.ts` | Regras: carros, câmbio, drift, desafios, checkpoints, cronômetro e classificação. |
-| `src/circuits.ts` | Os seis circuitos: trechos, pista, faixas, relevo, túneis, relógio e escala de trânsito. |
+| `src/circuits.ts` | Os oito circuitos: trechos, pista, faixas, relevo, túneis, relógio, escala de trânsito e os vagões na pista da Ghost Line. |
+| `src/obstacles.ts` | Os vagões parados na pista (R357): tamanhos, composições e as consultas que a física, a IA e o trânsito usam (sem DOM). |
 | `src/stages.ts`, `src/courses.ts` | Trechos do circuito ativo e os cinco percursos (trânsito e relógio). |
 | `src/paints.ts` | Paleta de cores da seleção de carro. |
 | `src/track.ts` | Geometria da pista (curva, elevação, projeção mundo → pista), sem DOM. |
@@ -1202,7 +1257,7 @@ Com `?debug`, o painel mostra os carros lógicos, os corpos presos (com o pico),
 | `src/draftRun.ts` | O contador DRAFTING do vácuo (R292): pontos enquanto o carro fica no vácuo, pagos ao sair. |
 | `src/twoWheel.ts` | Duas rodas: fases, equilíbrio, impactos, largura e penalidades de direção (sem DOM). |
 | `src/input.ts`, `src/rumble.ts` | Teclado, controles e toque; vibração por ação no controle. |
-| `src/world.ts`, `src/world/` | Estrada, portais, túneis (`tunnels.ts`) e um tema por circuito (costa, serra, cerejeiras, pontes da Shiosai, Miami, highway, o túnel da Infinita Underground): terreno, água e cenário. |
+| `src/world.ts`, `src/world/` | Estrada, portais, túneis (`tunnels.ts`) e um tema por circuito (costa, serra, cerejeiras, pontes da Shiosai, Miami, highway, o túnel da Infinita Underground, a avenida da Ghost Line): terreno, água e cenário. `sceneryLoader.ts` carrega os modelos de cenário com o decodificador Draco. |
 | `src/renderer.ts`, `src/render/` | Carros, trânsito, câmeras (com o tranco de troca), cel-shading, pós-processamento (desfoque radial, túnel de vento do vácuo e fisheye), rastro das lanternas, riscos de vento do vácuo (`draftStreaks.ts`), linhas de velocidade estilo anime, pétalas de cerejeira no ar (`petals.ts`), efeitos, sol, atmosfera o céu noturno de cada circuito (`skies.ts`, `skyDome.ts`) e o estúdio da garagem giratória da seleção de carro (`turntableStudio.ts`, R311), o estacionamento do RIVAL SELECT (`parkingStudio.ts`, R332) e o filtro anisotrópico por qualidade (`sharpTextures.ts`, R329/R330) e as três qualidades com a ULTRA (`quality.ts`, R335). A memória e o desempenho do quadro também moram aqui: o descarte do que sai de cena (`dispose.ts`), a sombra em proxy (`shadowProxy.ts`), o governador de quadros (`frameGovernor.ts`, R293) e o medidor da GPU com `?debug&meter` (`gpuMeter.ts`, R294). |
 | `src/audio.ts`, `src/audio/` | Motor híbrido (gravações + síntese, turbo, flutter, whine), efeitos (guard rail, Doppler, vento, grave, nitro), mixer com reverb de túnel, sons de menu (com as aceleradas curtas de motor), a música da contagem do CONTINUE? (`continueMusic.ts`, R337), a rádio eurobeat (músicas compostas no projeto e pré-renderizadas em MP3 por `npm run music`) e a música dos menus (`menuMusic.ts`, R347: um segundo rádio, só dela, cortado pelo LET'S RACE, R348). |
 | `src/ui/` | Menus arcade, HUD, pausa (`pauseMenu.ts`, R331), a tecla da ficha (`coinSlot.ts`, R346), o medidor de desempenho (`perfOverlay.ts`, R344), a tela CONTROLS (`controlsSetup.ts`, R336), a chamada LET'S RACE (`letsRace.ts`, R328), o CONTINUE? (`continueScreen.ts`, R337), resultado, capa de revista (`coverShot.ts`), onomatopeias (`onomatopoeia.ts`) e o contador DRAFTING com a vinheta do vácuo (`draftMeter.ts`). |

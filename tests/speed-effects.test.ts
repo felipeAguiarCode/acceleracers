@@ -24,7 +24,8 @@ test('every circuit has its tunnels on the course, clear of the gates and the st
       assert.ok(tube.start >= 150 && tube.end <= circuit.profile.length - 150 && tube.end - tube.start >= 0.95 * (circuit.profile.length - 400), `${circuit.id}: the tube runs the whole course`);
       continue;
     }
-    assert.ok(circuit.tunnels.length >= 2, `${circuit.id}: tunnels`);
+    // R357: the Ghost Line's only covered stretch is the shed of the abandoned station it runs through.
+    assert.ok(circuit.tunnels.length >= (circuit.id === 'ghostline' ? 1 : 2), `${circuit.id}: tunnels`);
     for (const tunnel of circuit.tunnels) {
       assert.ok(tunnel.end - tunnel.start >= 300, `${circuit.id} ${tunnel.name}: long enough to feel`);
       assert.ok(tunnel.start > 200 && tunnel.end < circuit.profile.length - 200, `${circuit.id} ${tunnel.name}: away from start and finish`);

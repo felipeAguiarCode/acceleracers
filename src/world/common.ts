@@ -68,6 +68,8 @@ export interface WorldTheme {
   modelAnchors?: Readonly<Record<string, 'trunk'>>;
   /** Models whose windows or signs light up at night (R281). */
   modelGlow?: Readonly<Record<string, ModelGlow>>;
+  /** Models placed on the road on purpose (R357: wagons the cars must avoid): exempt from the road clearance. */
+  onRoad?: readonly string[];
   /** Theme materials, merged over the shared ones. */
   materials(): Materials;
   /** Things outside the chunks (sea, far mountains, skyline); returns per-frame and time-of-day hooks. */
@@ -80,6 +82,11 @@ export interface WorldTheme {
   kerbs: boolean;
   /** The centre line is always the solid double yellow (no overtaking on a mountain pass). */
   solidCentre?: boolean;
+  /**
+   * Lane dashes, edge lines and the two-way centre lines on the road (default true). false: a road that is not asphalt
+   * (R358, the Ghost Line runs on a railway track bed: its tracks mark the lanes).
+   */
+  roadPaint?: boolean;
   /** Draw the shoulder ribbon (gravel/concrete) under the road. */
   shoulderMaterial?: string;
   /** Cat-eye reflectors on the guardrail posts (false: the theme draws its own). */
@@ -170,6 +177,8 @@ export interface CityLight {
 export interface BackgroundHooks {
   update?(elapsed: number, distance: number): void;
   setAtmosphere?(atmosphere: Atmosphere, glitterDirection: THREE.Vector3): void;
+  /** Settles when what the background loads itself is in place (R357: the trains); the world's `ready` waits for it. */
+  ready?: Promise<unknown>;
 }
 
 export function getRibbon(start: number, end: number, left: number, right: number, height = 0, segment = 5): THREE.BufferGeometry {

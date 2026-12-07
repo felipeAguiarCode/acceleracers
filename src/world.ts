@@ -1,12 +1,11 @@
 /**
  * The road and its surroundings for the selected circuit: road, shoulder, lines, rails, lamps, chevrons and the
  * stage gates are shared; the circuit's theme (world/coast.ts, world/touge.ts, world/sakura.ts, world/shiosai.ts, world/miami.ts, world/highway.ts,
- * world/underground.ts) adds the terrain,
+ * world/underground.ts, world/ghostline.ts) adds the terrain,
  * the background and the props. Built in 300 m chunks that are shown around the car.
  */
 import * as THREE from 'three';
 import { addMaterial, collectResources, disposeResources } from './render/dispose';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EDGE_LINE_OFFSET, RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, type RoadSample } from './track';
 import type { Atmosphere } from './render/atmosphere';
 import { STAGES } from './stages';
@@ -22,11 +21,13 @@ import { HIGHWAY_THEME } from './world/highway';
 import { SAKURA_THEME } from './world/sakura';
 import { SHIOSAI_THEME } from './world/shiosai';
 import { UNDERGROUND_THEME } from './world/underground';
+import { GHOSTLINE_THEME } from './world/ghostline';
+import { sceneryLoader } from './world/sceneryLoader';
 import { geometryForInstances } from './render/instanceGeometry';
 
 export { ROAD_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, type RoadSample };
 
-const THEMES: Record<CircuitId, WorldTheme> = { coast: COAST_THEME, touge: TOUGE_THEME, sakura: SAKURA_THEME, shiosai: SHIOSAI_THEME, miami: MIAMI_THEME, highway: HIGHWAY_THEME, underground: UNDERGROUND_THEME };
+const THEMES: Record<CircuitId, WorldTheme> = { coast: COAST_THEME, touge: TOUGE_THEME, sakura: SAKURA_THEME, shiosai: SHIOSAI_THEME, miami: MIAMI_THEME, highway: HIGHWAY_THEME, underground: UNDERGROUND_THEME, ghostline: GHOSTLINE_THEME };
 const CHUNK_LENGTH = 300;
 const LAMP_STYLE = { height: 7.6, reach: 2.4, poolSize: 14, on: new THREE.Color('#ffd7a1').multiplyScalar(2.2), off: new THREE.Color('#7d858b'), pool: new THREE.Color('#ff9a52') };
 const POOL_GEOMETRY = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -167,7 +168,9 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
   }
   // Lane lines halfway between lane centres; the middle one (if any) is the centre line.
   const boundaries = LANES.slice(1).map((lane, index) => (lane + LANES[index]) / 2);
-  for (let s = Math.ceil(chunk.start / DASH_SPACING) * DASH_SPACING; s < chunk.end; s += DASH_SPACING) {
+  // R358: no paint on a road that is not asphalt (the Ghost Line's track bed).
+  const paint = theme.roadPaint !== false;
+  for (let s = Math.ceil(chunk.start / DASH_SPACING) * DASH_SPACING; paint && s < chunk.end; s += DASH_SPACING) {
     for (const lateral of boundaries) {
       const matrix = getMatrix(s + DASH_LENGTH / 2, lateral, 0.027, new THREE.Vector3(0.15, 0.014, DASH_LENGTH));
       if (Math.abs(lateral) < 0.01) centreDashes.push(matrix); else dashes.push(matrix);
@@ -187,9 +190,9 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
     addInstances(chunk.group, cubes, materials.postReflector, reflectors[0]),
     addInstances(chunk.group, cubes, materials.postReflectorWhite, reflectors[1]));
   addInstances(chunk.group, cubes, materials.white, dashes);
-  chunk.centreDashes = theme.solidCentre ? null : addInstances(chunk.group, cubes, materials.white, centreDashes);
+  chunk.centreDashes = theme.solidCentre || !paint ? null : addInstances(chunk.group, cubes, materials.white, centreDashes);
   // Two-way centre: two solid yellow lines (hidden until a two-way course is picked, always on a mountain pass).
-  chunk.centreLines = [-0.2, 0.2].map(offset => {
+  chunk.centreLines = (paint ? [-0.2, 0.2] : []).map(offset => {
     const line = new THREE.Mesh(getRibbon(chunk.start, chunk.end, offset - 0.07, offset + 0.07, 0.024), materials.yellowLine);
     line.visible = !!theme.solidCentre;
     chunk.group.add(line);
@@ -263,8 +266,8 @@ function glowMaterials(glow: ModelGlow | undefined, material: THREE.Material): T
   return null;
 }
 
-async function loadScenery(models: readonly string[], chunks: Chunk[], disposed: () => boolean, tints: WorldTheme['modelTints'] = {}, anchors: WorldTheme['modelAnchors'] = {}, crowns: WorldTheme['canopies'] = {}, glows: WorldTheme['modelGlow'] = {}, glowing: THREE.Mesh[] = []): Promise<void> {
-  const loader = new GLTFLoader();
+async function loadScenery(models: readonly string[], chunks: Chunk[], disposed: () => boolean, tints: WorldTheme['modelTints'] = {}, anchors: WorldTheme['modelAnchors'] = {}, crowns: WorldTheme['canopies'] = {}, glows: WorldTheme['modelGlow'] = {}, glowing: THREE.Mesh[] = [], onRoad: readonly string[] = []): Promise<void> {
+  const loader = sceneryLoader();
   const results = await Promise.allSettled(models.map(async (file) => {
     const result = await loader.loadAsync(`./assets/environment/${file}.glb`);
     if (disposed()) return;
@@ -278,8 +281,10 @@ async function loadScenery(models: readonly string[], chunks: Chunk[], disposed:
     const height = Math.max(size.y, 0.01);
     // Footprint radius per unit of scale (the narrow side, a little inside the canopy) for the road clearance.
     const footprint = 0.5 * Math.min(size.x, size.z) / height * 0.6;
+    // R357: models meant to stand on the road (the wagons the cars must avoid) skip the road clearance.
+    const roadAllowed = onRoad.includes(file);
     const kept = (chunk: Chunk) => chunk.placements[file]?.filter(placement => !isCleared(placement.distance, placement.lateral, placement.height)
-      && !blocksRoad(placement.distance, placement.lateral, footprint * placement.scale));
+      && (roadAllowed || !blocksRoad(placement.distance, placement.lateral, footprint * placement.scale)));
     result.scene.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
       const bakedGeometry = object.geometry.clone();
@@ -404,7 +409,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     const road = new THREE.Mesh(getRibbon(start, end, -ROAD_HALF_WIDTH, ROAD_HALF_WIDTH), materials.road);
     road.receiveShadow = true;
     group.add(road);
-    for (const side of [-1, 1] as const) {
+    for (const side of theme.roadPaint === false ? [] : [-1, 1] as const) {
       group.add(new THREE.Mesh(getRibbon(start, end, side * EDGE_LINE_OFFSET - 0.065, side * EDGE_LINE_OFFSET + 0.065, 0.022), materials.whiteMeshes));
     }
     keepClear(() => theme.chunk(chunk, materials));
@@ -419,7 +424,11 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   }
   // Meshes with lit windows (R281): their (toon-converted) material's glow follows the street lamps.
   const glowing: THREE.Mesh[] = [];
-  const ready = loadScenery(theme.models, chunks, () => disposed, theme.modelTints, theme.modelAnchors, theme.canopies, theme.modelGlow, glowing);
+  const ready = Promise.all([
+    loadScenery(theme.models, chunks, () => disposed, theme.modelTints, theme.modelAnchors, theme.canopies, theme.modelGlow, glowing, theme.onRoad),
+    // R357: what the background loads itself (the trains of the elevated line).
+    background.ready ?? Promise.resolve(),
+  ]).then(() => undefined);
   return {
     circuit: circuit.id,
     cityLight: theme.cityLight ?? null,

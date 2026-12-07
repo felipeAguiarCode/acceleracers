@@ -13,13 +13,14 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { startRace } from '../driver.mjs';
 
-const ALL = ['coast', 'touge', 'sakura', 'shiosai', 'miami', 'highway', 'underground'];
+const ALL = ['coast', 'touge', 'sakura', 'shiosai', 'miami', 'highway', 'underground', 'ghostline'];
 /** The card's point (share of the race) where previewShare[1] does not show the circuit well. */
 const SHOT_SHARE = {
   sakura: 0.5, // the cherry trees, the lanterns and the hazy moon (the second course opens on a bare slope)
   shiosai: 0.62, // the suspension bridge with the moon on the sea (a chevron board filled the frame)
   miami: 0.22, // the palms, the sea and the skyline (the second course point is inside a tunnel)
   highway: 0.62, // the neon signs between the towers (an overhead gantry darkened the bottom)
+  ghostline: 0.2, // the El with a train on it, the fire escapes and a shop sign (the second course point is the yard)
 };
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const target = join(project, 'dist', 'assets', 'ui', 'circuits');

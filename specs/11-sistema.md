@@ -473,3 +473,26 @@ Não verificado: uma GPU dedicada.
 - A `main` recebeu a branch por merge fast-forward (a `main` era ancestral dela, então não houve conflito) e foi enviada ao GitHub (`origin`, repositório privado).
 - A branch mesclada foi apagada local e no GitHub. Só a `main` sobra, e ela é a branch padrão do repositório.
 - A rotina ficou na skill `rosso-finish-request` e na memória: commit só a pedido; quando pedido, merge na `main`, push e remoção da branch.
+
+## R359 · 2026-12-07 00:01 · ✅ Feito
+
+> Commit tudo, mande pro GitHub , mantenha boas práticas de GitHub, deixe tudo na main
+
+**Critérios de aceite:**
+- [x] Todo o trabalho pendente (R357 Ghost Line, R358 chão de ferrovia, R359) commitado na branch de trabalho pista-linha-de-trem, sem segredos (.env, .claude/settings.local.json) e sem arquivos acima do limite do GitHub
+- [x] Boas práticas: mensagem de commit descritiva por pedido, testes, tsc e build passando antes do commit, histórico linear (merge fast-forward), nada de force push
+- [x] A branch mesclada na main, a main enviada ao GitHub, e a branch de trabalho apagada local e no GitHub; só a main sobra, igual ao origin/main
+
+**Como ficou:** **Feito.**
+
+- **O commit:** todo o trabalho entrou num commit na branch `pista-linha-de-trem`, com a mensagem descrevendo cada pedido:
+  - R357: a Ghost Line;
+  - R358: o chão de ferrovia;
+  - R359: este pedido.
+- **Conferido antes do commit:**
+  - nenhum `.env` nem `.claude/settings.local.json` entre os arquivos;
+  - nenhuma chave ou e-mail no conteúdo novo;
+  - o maior arquivo tem 15 MB, abaixo do limite de 100 MB do GitHub;
+  - `npm test` 584/584, `tsc` limpo, `npm run build` ok.
+- **O merge:** a `main` recebeu a branch por fast-forward. Ela era ancestral da branch e igual ao `origin/main`, então o histórico ficou linear, sem commit de merge e sem force push.
+- **Depois:** a `main` foi enviada ao GitHub (`origin`, repositório privado), e a branch mesclada foi apagada. Ela nunca tinha sido enviada, então só existia local. Só a `main` sobra, igual ao `origin/main`.

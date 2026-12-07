@@ -10,6 +10,9 @@
  *
  * The traffic's bodies come from a pool, and only the cars inside the bubble around the driven cars have one
  * (R295, src/physics/trafficPool.ts); `TRAFFIC_POOL.enabled = false` gives every logical car a body, as before.
+ *
+ * R357: the wagons standing on the road of the selected circuit (src/obstacles.ts) are fixed boxes too: a car hits
+ * their end head-on or scrapes their side.
  */
 import type { Collider, EventQueue, RigidBody, World } from '@dimforge/rapier3d-compat';
 import {
@@ -26,6 +29,7 @@ import { contactBlame } from './contact';
 import type { Rapier } from './rapier';
 import { TRAFFIC_POOL, createTrafficPool, type TrafficEntity, type TrafficPool, type TrafficPoolStats, type TrafficZone } from './trafficPool';
 import { WRECK, contactsOn, kickFromImpact, trafficLateralVelocity, trafficVelocity } from '../wreck';
+import { ROAD_OBSTACLES, insideObstacle, type RoadObstacle } from '../obstacles';
 
 export const PHYSICS_STEP = 1 / 120;
 const BODY_Y = 0.6;
@@ -34,6 +38,8 @@ const GROUP_RAIL = 0x0002;
 const GROUP_TRAFFIC = 0x0004;
 /** Driven cars of a duel: they collide with each other (R204). */
 const GROUP_CAR = 0x0008;
+/** R357: wagons standing on the road. */
+const GROUP_OBSTACLE = 0x0010;
 const groups = (membership: number, filter: number) => ((membership & 0xffff) << 16) | (filter & 0xffff);
 /** Inner face of the rails of the selected circuit (RAIL_OFFSET is a live binding). */
 export const railFace = () => RAIL_OFFSET - 0.05;
@@ -157,6 +163,10 @@ interface CarRig {
   before: { x: number; z: number };
   /** Touching a rail going into this step's solve (an impact is the empty → touching transition). */
   wasTouching: boolean;
+  /** R357: wagons on the road touched now, the one this step's contact started with, and touching going into the solve. */
+  touchingObstacles: Set<number>;
+  obstacleHit: RoadObstacle | null;
+  wasTouchingObstacle: boolean;
   trafficHit: TrafficBody | null;
   carHit: { severity: number; blame: number; contact?: { right: number; forward: number } } | null;
   /** R338: hit reaction: extra yaw rate (right-positive, rad/s), the share applied last step, and the shove (m/s, world). */
@@ -172,6 +182,7 @@ function createRig(index: number): CarRig {
     ghost: 0, stuckTime: 0, reversedTime: 0, respawns: 0, lastCourseOffset: 0, lastBeta: 0, sideVelocity: 0, heldSteer: 0,
     appliedWidth: 1, halfLength: 2.2, leanInput: { throttle: 0, brake: 0, steer: 0, handbrake: false },
     start: null, before: { x: 0, z: 0 }, wasTouching: false, trafficHit: null, carHit: null,
+    touchingObstacles: new Set(), obstacleHit: null, wasTouchingObstacle: false,
     spin: 0, spinApplied: 0, shoveX: 0, shoveZ: 0,
   };
 }
@@ -208,6 +219,9 @@ function createCarWorld(R: Rapier, track: Track) {
   let driven: readonly GameState[] = [];
 
   buildRails();
+  /** R357: the wagons on the road, by collider handle (a few dozen fixed boxes: all of them live in the world). */
+  const obstacleByHandle = new Map<number, RoadObstacle>();
+  buildObstacles();
 
   /**
    * R295: the world's side of the traffic pool. A free entity is a kinematic body parked out of the way (below the
@@ -380,6 +394,22 @@ function createCarWorld(R: Rapier, track: Track) {
     activeRails = [...active].sort((a, b) => a - b);
   }
 
+  /** R357: one fixed box per wagon (or cut of coupled wagons) on the road, along the chord between its ends. */
+  function buildObstacles(): void {
+    for (const wagon of ROAD_OBSTACLES) {
+      if (wagon.end < track.start || wagon.start > track.end) continue;
+      const a = pointAt(wagon.start, wagon.lateral);
+      const b = pointAt(wagon.end, wagon.lateral);
+      const collider = world.createCollider(R.ColliderDesc.cuboid(wagon.halfWidth, BODY_Y, Math.hypot(b.x - a.x, b.z - a.z) / 2)
+        .setTranslation((a.x + b.x) / 2, BODY_Y, (a.z + b.z) / 2)
+        .setRotation(yawQuaternion(Math.atan2(b.x - a.x, b.z - a.z)))
+        .setFriction(0.08).setFrictionCombineRule(R.CoefficientCombineRule.Min)
+        .setRestitution(0.1)
+        .setCollisionGroups(groups(GROUP_OBSTACLE, GROUP_PLAYER)));
+      obstacleByHandle.set(collider.handle, wagon);
+    }
+  }
+
   /** World point at distance s and right-positive lateral offset. */
   function pointAt(s: number, lateral: number): { x: number; z: number; heading: number } {
     track.sampleInto(s, flat);
@@ -388,7 +418,7 @@ function createCarWorld(R: Rapier, track: Track) {
 
   function carGroups(rig: CarRig): number {
     // A respawn ghost passes through traffic and the other car for a moment.
-    return groups(GROUP_PLAYER | GROUP_CAR, rig.ghost > 0 ? GROUP_RAIL : GROUP_RAIL | GROUP_TRAFFIC | GROUP_CAR);
+    return groups(GROUP_PLAYER | GROUP_CAR, rig.ghost > 0 ? GROUP_RAIL : GROUP_RAIL | GROUP_TRAFFIC | GROUP_CAR | GROUP_OBSTACLE);
   }
 
   function rigAt(index: number): CarRig {
@@ -483,10 +513,12 @@ function createCarWorld(R: Rapier, track: Track) {
   }
 
   function respawn(rig: CarRig, state: GameState, traffic: TrafficState, events: GameEvent[], others: GameState[]): void {
-    // Nearest lane with no traffic (and no other duel car) within ±30 m.
+    // Nearest lane with no traffic (and no other duel car) within ±30 m, and no wagon within 12 m behind … 40 m ahead
+    // (R357: never back on the road inside or just short of one).
     const lanes = [...LANES].sort((a, b) => Math.abs(a - state.lateral) - Math.abs(b - state.lateral));
     const blocked = (lane: number) => traffic.cars.some(car => Math.abs(car.distance - state.distance) < 30 && Math.abs(car.lateral - lane) < 2.5)
-      || others.some(other => Math.abs(other.distance - state.distance) < 30 && Math.abs(other.lateral - lane) < 2.5);
+      || others.some(other => Math.abs(other.distance - state.distance) < 30 && Math.abs(other.lateral - lane) < 2.5)
+      || insideObstacle(state.distance + 14, lane, PLAYER_HALF_WIDTH, 26);
     const free = lanes.find(lane => !blocked(lane)) ?? lanes[0];
     const speed = Math.max(state.speed / 3.6, 60 / 3.6);
     placeCar(rig, state.distance, free, 0, speed);
@@ -495,6 +527,7 @@ function createCarWorld(R: Rapier, track: Track) {
     rig.collider?.setCollisionGroups(carGroups(rig));
     rig.spin = rig.spinApplied = rig.shoveX = rig.shoveZ = 0;
     rig.touchingRails.clear();
+    rig.touchingObstacles.clear();
     rig.stuckTime = rig.reversedTime = 0;
     rig.respawns++;
     // Back on four wheels (and full width) after a respawn.
@@ -556,6 +589,10 @@ function createCarWorld(R: Rapier, track: Track) {
     createCar(rig, state);
     resetDirector(rig.director);
     rig.touchingRails.clear();
+    // R357: a new body touches no wagon (a contact left from before the reset would keep the car "scraping").
+    rig.touchingObstacles.clear();
+    rig.obstacleHit = null;
+    rig.wasTouchingObstacle = false;
     rig.ghost = 0;
     rig.stuckTime = rig.reversedTime = 0;
     rig.collider!.setCollisionGroups(carGroups(rig));
@@ -572,6 +609,7 @@ function createCarWorld(R: Rapier, track: Track) {
   function preStep(rig: CarRig, state: GameState, rawInput: GameInput, dt: number, traffic: TrafficState, wakes: WakeSource[]): boolean {
     rig.trafficHit = null;
     rig.carHit = null;
+    rig.obstacleHit = null;
     const start = beginStep(state, rawInput, dt);
     rig.start = start;
     if (!start) return false;
@@ -661,6 +699,8 @@ function createCarWorld(R: Rapier, track: Track) {
       const other = one ? second : first;
       if (railHandles.has(other)) {
         if (started) rig.touchingRails.add(other); else rig.touchingRails.delete(other);
+      } else if (obstacleByHandle.has(other)) {
+        if (started) { rig.touchingObstacles.add(other); rig.obstacleHit = obstacleByHandle.get(other)!; } else rig.touchingObstacles.delete(other);
       } else if (started && poolBodies.has(other)) {
         const entity = poolBodies.get(other)!.entity;
         if (entity?.car && pool) {
@@ -692,7 +732,36 @@ function createCarWorld(R: Rapier, track: Track) {
         for (const event of collide(state, 'wall', clamp(approach / 7, 0.35, 1.4))) events.push({ ...event, contact: { right: Math.sign(state.lateral) || 1, forward: 0 } });
       }
     }
-    state.scraping = rig.touchingRails.size > 0;
+    const wagon = rig.obstacleHit;
+    if (wagon && !rig.wasTouchingObstacle) {
+      // R357: a wagon on the road. Its end, head-on (the car's centre still short of it or past it), or its side.
+      track.sampleInto(state.distance, flat);
+      const forwardX = Math.sin(flat.heading), forwardZ = Math.cos(flat.heading);
+      const rightX = -Math.cos(flat.heading), rightZ = Math.sin(flat.heading);
+      const along = before.x * forwardX + before.z * forwardZ;
+      const across = before.x * rightX + before.z * rightZ;
+      const short = state.distance < wagon.start - rig.halfLength * 0.4, past = state.distance > wagon.end + rig.halfLength * 0.4;
+      const offset = state.lateral - wagon.lateral;
+      const side = Math.sign(offset) || 1;
+      const approach = short ? Math.max(0, along) : past ? Math.max(0, -along) : Math.max(0, -across * side);
+      const beforeSpeed = Math.hypot(before.x, before.z);
+      if (approach >= SCRAPE_SPEED && approach >= SCRAPE_ANGLE * beforeSpeed) {
+        const end = short || past;
+        const contact = end ? { right: clamp(-offset / 1.2, -1, 1), forward: short ? 1 : -1 } : { right: -side, forward: 0 };
+        const clock = state.rules === 'challenge';
+        for (const event of collide(state, 'wall', clamp(approach / 7, 0.35, 1.6))) events.push({ ...event, message: clock ? 'VAGÃO · −1s' : 'VAGÃO', obstacle: true, contact });
+        // A corner of the wagon's end glances the car off to its side and turns it (R338 reaction, right-positive).
+        if (end) {
+          const { spin: spinLaw, shove: shoveLaw } = HIT_REACTION;
+          const lever = clamp(Math.abs(offset) / (wagon.halfWidth + PLAYER_HALF_WIDTH), 0, 1);
+          rig.spin = clamp(rig.spin - side * lever * approach * spinLaw.gain * 0.3, -spinLaw.max, spinLaw.max);
+          const shove = side * Math.min(shoveLaw.max, approach * shoveLaw.gain * lever);
+          rig.shoveX += rightX * shove;
+          rig.shoveZ += rightZ * shove;
+        }
+      }
+    }
+    state.scraping = rig.touchingRails.size > 0 || rig.touchingObstacles.size > 0;
     if (state.scraping) { rig.sideVelocity = 0; rig.heldSteer = state.steering; }
     const hit = rig.trafficHit;
     if (hit) {
@@ -825,7 +894,10 @@ function createCarWorld(R: Rapier, track: Track) {
     pool?.noteUpdate(now() - updateStart);
     updateTrafficBodies(traffic, states, rigs[0].start?.dt ?? dt, false);
     updateRailWindow(states.map(s => s.distance));
-    for (let i = 0; i < count; i++) rigs[i].wasTouching = rigs[i].touchingRails.size > 0;
+    for (let i = 0; i < count; i++) {
+      rigs[i].wasTouching = rigs[i].touchingRails.size > 0;
+      rigs[i].wasTouchingObstacle = rigs[i].touchingObstacles.size > 0;
+    }
 
     world.step(queue);
 

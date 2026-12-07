@@ -403,6 +403,8 @@ export interface GameEvent {
   speed?: number;
   /** Traffic collisions: index of the traffic car hit, when known (R199 crash camera). */
   other?: number;
+  /** R357: a wall collision with a wagon standing on the road (the HUD says so). */
+  obstacle?: boolean;
   /** Car-to-car contact (OUTRUN): this car's share of the blame (0..1). */
   blame?: number;
   /**

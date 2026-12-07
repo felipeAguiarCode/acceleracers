@@ -34,6 +34,7 @@ Cada técnica de otimização do jogo tem um arquivo aqui, com:
 | [Cenário em blocos com alcance](scenery-chunks.md) | anterior às specs; alcance pelo governador no R293 | Blocos de 300 m visíveis só perto, com o detalhe escondido antes |
 | [Partículas em pools de capacidade fixa](particle-pools.md) | R10, R122, R123, R268, R338 | Fumaça, faíscas, fogo, estilhaços, marcas de pneu, pétalas e os efeitos dos destroços reaproveitados em anel |
 | [Título sobre uma print](title-print-backdrop.md) | R341 | O fundo 2D da carga para quando a print opaca o cobre; sem os raios girando, o título roda mais rápido com a print do que sem ela |
+| [Trens do elevado numa janela de instâncias](windowed-train-instances.md) | R357 | 47 vagões de trem, só os de 260 m atrás a 1.300 m à frente nas instâncias: 5 por quadro em média (máximo 22); o pátio com os modelos leves |
 | [Título em vídeo sem o 3D embaixo](title-video-cover.md) | R342 | O 3D não é desenhado enquanto a print e o vídeo cobrem o título: o vídeo passa de 0,22–0,49× a 1,00× no headless e o título a 60 FPS |
 
 ## Memória

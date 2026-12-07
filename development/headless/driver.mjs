@@ -76,7 +76,9 @@ export async function openGame({ url = DEFAULT_URL, outDir, width = 1280, height
       const details = message.params.exceptionDetails;
       logs.push({ level: 'exception', text: details.exception?.description ?? details.text });
     } else if (message.method === 'Log.entryAdded') {
-      logs.push({ level: message.params.entry.level, text: message.params.entry.text });
+      // The address of a resource that failed to load (R357: a bare "404" says nothing about which file).
+      const { entry } = message.params;
+      logs.push({ level: entry.level, text: entry.url ? `${entry.text} (${entry.url})` : entry.text });
     }
     if (message.method) for (const listener of listeners) listener(message);
   });

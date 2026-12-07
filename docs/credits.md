@@ -262,6 +262,34 @@ Dois arquivos em `dist/assets/sky/`, adaptados das texturas do [Solar System Sco
 
 O shader tinge as duas texturas conforme o circuito. Ele também desenha o degradê, o brilho do horizonte, a poluição luminosa, as estrelas, as nuvens, a névoa e os relâmpagos (`src/render/skyDome.ts`).
 
+### Ghost Line (R357)
+
+Três vagões do Sketchfab, baixados pelo **Objaverse 1.0** (Allen AI, conjunto `allenai/objaverse` no Hugging Face), duas texturas de tijolo e, desde o R358, a brita e a madeira do leito da ferrovia, do **ambientCG**. Os downloads ficam sem mudança em `source-assets/environment/` (`ghost_subway_car.glb`, `ghost_boxcar.glb`, `ghost_tank_car.glb`, `ghost_bricks_a.jpg`, `ghost_bricks_b.jpg`, `ghost_ballast.jpg`, `ghost_ballast_ao.jpg`, `ghost_ties.jpg`), com a nota `ghostline.license.txt` (autor, página, licença, sha256 e alterações). O jogo usa as versões otimizadas de `dist/assets/environment/` (`development/models/optimize-props.mjs`, ajustes em `development/models/props.config.mjs`), cada uma com uma versão leve `-lod`.
+
+| Arquivo | Origem | Licença |
+| --- | --- | --- |
+| `ghost_subway_car.glb`, `ghost_subway_car-lod.glb` | “Subway Car (R62A)”, por **Subin** ([página](https://sketchfab.com/3d-models/subway-car-r62a-eeccd33aab144e76937c1ebdbc1faa74), [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-056/eeccd33aab144e76937c1ebdbc1faa74.glb)) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `ghost_boxcar.glb`, `ghost_boxcar-lod.glb` | “Railroad Car”, por **Alana G** ([página](https://sketchfab.com/3d-models/railroad-car-ad43e7cb927c4c2ab9951bae44f5d1f4), [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-012/ad43e7cb927c4c2ab9951bae44f5d1f4.glb)) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `ghost_tank_car.glb`, `ghost_tank_car-lod.glb` | “Graffiti Railway Tank”, por **Yaroslav Dubovikov** ([página](https://sketchfab.com/3d-models/graffiti-railway-tank-dda4e35b3d0444ce837f6db3819bd2a0), [Objaverse](https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-154/dda4e35b3d0444ce837f6db3819bd2a0.glb)) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `ghost_bricks_a.webp` | [Bricks101](https://ambientcg.com/view?id=Bricks101), mapa de cor 1K, por **ambientCG** | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `ghost_bricks_b.webp` | [Bricks097](https://ambientcg.com/view?id=Bricks097), mapa de cor 1K, por **ambientCG** | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `ghost_railbed.webp` (brita) | [Rocks006](https://ambientcg.com/view?id=Rocks006), mapas de cor e de oclusão 1K, por **ambientCG** | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `ghost_railbed.webp` (dormentes) | [Wood035](https://ambientcg.com/view?id=Wood035), mapa de cor 1K, por **ambientCG** | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+Alterações:
+- **Vagão do metrô:** interior removido, rodas e chassi simplificados mais que a caixa, cerca de 18 mil triângulos (8 mil na versão leve), texturas de 512 px.
+- **Vagão de carga:** cerca de 10 mil triângulos (2 mil na leve), 3,2 m de largura e esticado para 10,5 m de comprimento (o original é curto para a largura).
+- **Vagão-tanque:** quatro letreiros de empresa da textura borrados; cerca de 14 mil triângulos (6 mil na leve).
+- **Todos:** virados para +Z, escala no comprimento real (15,5, 10,5 e 12,05 m), apoiados em y = 0, texturas WebP, mapas normais tirados da versão leve, compressão Draco.
+- **Tijolos:** só o mapa de cor, em WebP de 1024 px, tingido por prédio no shader.
+- **Leito da ferrovia (R358):** `development/assets/make-railbed.mjs` monta `ghost_railbed.webp` (2048 × 1024 px, duas faixas de 4,1 m por 4,1 m de comprimento):
+  - a brita da Rocks006, com a oclusão, numa escala de 2 m por foto;
+  - dormentes recortados da madeira Wood035, escurecidos como creosoto, com sombra e brita por cima das pontas;
+  - placas de apoio, pregos e o pé dos trilhos desenhados por cima, e manchas de óleo e ferrugem.
+  Os trilhos em si são desenhados em 3D pelo jogo.
+
+O elevado, os trens montados com o vagão do metrô, a estação abandonada, os prédios com janelas e lojas, as escadas de incêndio, as caixas d'água, o pátio de cargas, os trilhos, os letreiros, os anúncios e as pichações são desenhados pelo jogo (`src/world/ghostline.ts`). Brickport, Vesper Street e todos os nomes e anúncios são inventados.
+
 ## Áudio
 
 Os sons do jogo são gravações reais baixadas por `development/assets/fetch-assets.mjs` a partir do manifesto `assets.manifest.json` e preparadas por `development/assets/prepare-assets.mjs` (corte, normalização e conversão com ffmpeg). Quase todas são **CC0 1.0** (Freesound, OpenGameArt e os packs de interface da Kenney).

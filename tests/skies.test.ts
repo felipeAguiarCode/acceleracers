@@ -44,7 +44,7 @@ test('the skies have different characters: sea, moon pass, spring haze, sea brid
     for (let j = i + 1; j < IDS.length; j++) assert.notDeepEqual(base(IDS[i]), base(IDS[j]), `${IDS[i]} vs ${IDS[j]}`);
   }
   // Mountains: the clearest air, the most stars and the strongest Milky Way.
-  for (const id of ['coast', 'sakura', 'shiosai', 'miami', 'highway'] as const) {
+  for (const id of ['coast', 'sakura', 'shiosai', 'miami', 'highway', 'ghostline'] as const) {
     assert.ok(base('touge').stars > base(id).stars, `touge has more stars than ${id}`);
     assert.ok(base('touge').milkyWay > base(id).milkyWay, `touge has a stronger Milky Way than ${id}`);
     // Tsukimi ("moon viewing"): the biggest moon, golden.
@@ -52,15 +52,16 @@ test('the skies have different characters: sea, moon pass, spring haze, sea brid
   }
   assert.ok(base('touge').moonColor[0] > base('touge').moonColor[2] + 0.3, 'a golden harvest moon');
   // Hanafubuki: hazy spring moon with a corona, the haziest horizon.
-  for (const id of ['coast', 'touge', 'shiosai', 'miami', 'highway'] as const) assert.ok(base('sakura').haze > base(id).haze, `sakura is hazier than ${id}`);
+  for (const id of ['coast', 'touge', 'shiosai', 'miami', 'highway', 'ghostline'] as const) assert.ok(base('sakura').haze > base(id).haze, `sakura is hazier than ${id}`);
   assert.ok(base('sakura').moonCorona > 0.5 && base('sakura').moonHaze > 0.3, 'oborozuki: a veiled moon with a corona');
   // The cities: light pollution, few stars, no Milky Way, clouds lit from below.
-  for (const id of ['miami', 'highway'] as const) {
+  // R357: the Ghost Line's avenue too (sodium-lit clouds over Brickport).
+  for (const id of ['miami', 'highway', 'ghostline'] as const) {
     assert.ok(base(id).cityGlow >= 0.4 && base(id).milkyWay === 0 && base(id).stars < 0.5, `${id}: a light-polluted sky`);
     assert.ok(lum(base(id).cloudUnder) > lum(base('coast').cloudUnder) * 2, `${id}: clouds lit from below by the city`);
   }
   assert.ok(base('miami').lightning > 0, 'Miami: far heat lightning over the water');
-  for (const id of ['coast', 'touge', 'sakura', 'shiosai', 'highway'] as const) assert.equal(base(id).lightning, 0, `${id}: no lightning`);
+  for (const id of ['coast', 'touge', 'sakura', 'shiosai', 'highway', 'ghostline'] as const) assert.equal(base(id).lightning, 0, `${id}: no lightning`);
   // Costa Rossa keeps its signature: a magenta glow over the sea, a silver moon.
   const glow = base('coast').glow;
   assert.ok(glow[0] > glow[1] * 3 && glow[2] > glow[1] * 3, 'coast: magenta horizon glow');

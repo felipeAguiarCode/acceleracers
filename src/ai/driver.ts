@@ -23,6 +23,7 @@ import { COMMON, type HandlingConfig } from '../physics/handling';
 import { ROAD_HALF_WIDTH, type Track } from '../track';
 import { LANES, type TrafficCar } from '../traffic';
 import { trafficVelocity } from '../wreck';
+import { ROAD_OBSTACLES } from '../obstacles';
 import type { RivalLevel, RivalProfile } from '../battle/rivals';
 import { cornerSpeed, planSpeed, racingLine, meanCurvature } from './line';
 import { candidates, chooseLane, overlap, pathLimit, reachTime, slideHalf, CAR_HALF, LEAN_HALF, type LaneChoice, type Obstacle, type PlanInput } from './planner';
@@ -244,6 +245,11 @@ function obstaclesFor(ctx: AiContext, seen: { distance: number; lateral: number;
   }
   if (seen && Math.abs(seen.distance - s) < 400) {
     list.push({ distance: seen.distance, lateral: seen.lateral, speed: seen.speed, halfLength: 2.2, halfWidth: CAR_HALF * (ctx.otherWidth ?? 1), player: true });
+  }
+  // R357: the wagons standing on the road, which never move.
+  for (const wagon of ROAD_OBSTACLES) {
+    if (wagon.end < s - 60 || wagon.start > s + 400) continue;
+    list.push({ distance: (wagon.start + wagon.end) / 2, lateral: wagon.lateral, speed: 0, halfLength: (wagon.end - wagon.start) / 2, halfWidth: wagon.halfWidth });
   }
   return list;
 }

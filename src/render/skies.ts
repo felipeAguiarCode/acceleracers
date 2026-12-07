@@ -261,7 +261,34 @@ const UNDERGROUND: CircuitSky = {
   ],
 };
 
-export const SKIES: Readonly<Record<CircuitId, CircuitSky>> = { coast: COAST, touge: TOUGE, sakura: SAKURA, shiosai: SHIOSAI, miami: MIAMI, highway: HIGHWAY, underground: UNDERGROUND };
+const GHOSTLINE: CircuitSky = {
+  character: 'Avenida de cidade americana à noite: nuvens baixas acesas de laranja pelas lâmpadas de sódio da avenida, lua branca meio velada atrás das caixas d\'água e poucas estrelas sobre o pátio de cargas.',
+  // The avenue runs between 0° and 50°: the moon low ahead of it most of the way.
+  placement: { moon: { azimuth: 20, elevation: 10, size: 1.1 }, galaxy: { azimuth: -140, elevation: 26, tilt: 56 }, cloudScale: 0.4, wind: 70 },
+  base: {
+    top: [0.005, 0.008, 0.034], mid: [0.03, 0.024, 0.07], horizon: [0.15, 0.08, 0.07],
+    glow: [0.72, 0.36, 0.14], glowStrength: 0.8, glowHeight: 8,
+    city: [0.68, 0.38, 0.14], cityGlow: 0.45,
+    stars: 0.35, starDensity: 0.6,
+    milkyWay: 0, milkyTint: [0.45, 0.45, 0.7], milkyCut: 0.3,
+    moonColor: [0.96, 0.95, 0.9], moonHalo: 1.15, moonCorona: 0.15, moonHaze: 0.22,
+    cloudCover: 0.5, cloudOpacity: 0.82, cloudLit: [0.32, 0.28, 0.32], cloudShade: [0.045, 0.035, 0.05], cloudUnder: [0.42, 0.22, 0.1], cloudSpeed: 0.005,
+    haze: 0.3, hazeColor: [0.36, 0.2, 0.1],
+    lightning: 0,
+  },
+  stages: [
+    // Rivet Avenue: the sodium glow of the avenue under a broken ceiling of cloud.
+    {},
+    // Boxcar Yard: the open yard, fewer lights: the clouds thin out, more stars, a clearer moon, the floodlights' cold tint low.
+    { cityGlow: 0.25, cloudCover: 0.3, stars: 0.75, starDensity: 0.85, moonHaze: 0.08, moonHalo: 1.35, glow: [0.45, 0.42, 0.3], haze: 0.2, hazeColor: [0.2, 0.22, 0.16] },
+    // Vesper St. Station: smoke and the green-white of old mercury lamps over the dead station.
+    { city: [0.42, 0.55, 0.36], cloudUnder: [0.26, 0.32, 0.18], glow: [0.4, 0.5, 0.3], haze: 0.42, hazeColor: [0.2, 0.26, 0.16], stars: 0.25, moonHaze: 0.35 },
+    // Last Stop: downtown ahead, the brightest and lowest ceiling, a summer storm far over the river.
+    { cityGlow: 0.68, cloudCover: 0.64, cloudUnder: [0.5, 0.24, 0.16], glow: [0.8, 0.32, 0.22], stars: 0.15, lightning: 0.8 },
+  ],
+};
+
+export const SKIES: Readonly<Record<CircuitId, CircuitSky>> = { coast: COAST, touge: TOUGE, sakura: SAKURA, shiosai: SHIOSAI, miami: MIAMI, highway: HIGHWAY, underground: UNDERGROUND, ghostline: GHOSTLINE };
 
 /** The resolved look, as THREE colours and numbers (reused, no garbage per frame). */
 export type SkyLook = { [K in keyof SkyLookSpec]: SkyLookSpec[K] extends Rgb ? THREE.Color : number };
