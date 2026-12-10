@@ -26,7 +26,7 @@ export function litChevrons(charge: number): number {
 
 /** Points as the counter writes them (Brazilian thousands separator). */
 export function formatDraftPoints(points: number): string {
-  return Math.max(0, Math.round(points)).toLocaleString('pt-BR');
+  return Math.max(0, Math.round(points)).toLocaleString('en-US');
 }
 
 export interface DraftMeterView {

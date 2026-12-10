@@ -6,6 +6,12 @@
 // Every model must be realistic (no low-poly toy cars) and CC0 / CC BY 3.0 / CC BY 4.0, credited in docs/credits.md,
 // LICENSES.md, dist/assets/CREDITS.txt and the in-game credits.
 export const CARS = [
+  { id: 'bmw-m2', src: 'bmw-m2.glb', yaw: 0, paint: /2023Paint_Material1$/, tyre: /3DWheel1A_Materi$/, bodyHalfWidth: .54, texSize: 512, sloppyWheels: 1500, joinWheels: true },
+  { id: 'bmw-m4', src: 'bmw-m4.glb', yaw: 0, paint: /^CSR2_CarPaint$/, tyre: /_Tire$/, texSize: 512, sloppyWheels: 1400 },
+  { id: 'bmw-m5', src: 'bmw-m5.glb', yaw: 0, paint: /^Carpaint$/, tyre: /^EXT_Tyre$/, texSize: 512, sloppyWheels: 1400, joinWheels: true },
+  { id: 'ferrari-f50', src: 'ferrari-f50.glb', yaw: 0, paint: /1995Paint_Material$/, tyre: /3DWheel1A_Material$/, texSize: 512, sloppyWheels: 1400, joinWheels: true },
+  { id: 'mclaren-artura', src: 'mclaren-artura.glb', yaw: 0, paint: /2022Paint_Material$/, tyre: /3DWheel1A_Material$/, texSize: 512, sloppyWheels: 1400 },
+  { id: 'mclaren-gt', src: 'mclaren-gt.glb', yaw: 0, paint: /^MMAT_Mclaren_GT_Base1$/, tyre: /^wheel$/, texSize: 512, sloppyWheels: 1400 },
   { id: 'nissan-skyline-r34', src: 'dl-r34-lexyc16/scene.gltf', yaw: 0, paint: /^Material\.001$/, texSize: 512 },
   { id: 'nissan-silvia-s13', src: 'dl-s13-lstance/s13_lod.glb', yaw: 0, paint: /^solid$/, tyre: /^Tyre$/, texSize: 512 },
   { id: 'miami-cab', src: 'mod-taxi-crownvic/scene.gltf', yaw: 0, paint: /^$/, texSize: 1024 },
@@ -39,4 +45,16 @@ export const CARS = [
   // R246: Lexyc16's MX-5 NA and realwallon's street FD (tyre lettering removed by rx7-clean.mjs).
   { id: 'mazda-mx5-na', src: 'dl-lex-miata/model.glb', yaw: 0, paint: /^Material\.002$/, texSize: 512 },
   { id: 'mazda-rx7-street', src: 'mod-rw-rx7/model.glb', yaw: 0, paint: /^Car_body$/, texSize: 1024, sloppyWheels: 900, sloppyError: 0.1, sloppyMats: [[/^Chrome_Parts$/, 1400]], lodTarget: 10500 },
+  { id: 'nissan-skyline-r33', src: 'nissan-skyline-r33.glb', yaw: 90, paint: /^Carcolor(?:\.001)?$/, tyre: /^(Tyre|Profil)$/,
+    texSize: 512, dropMats: /^(Nissan|Red_R|Silver_GT|GT_Detail_White)$/, sloppyWheels: 850,
+    materialFinishes: {
+      Windows: { color: [0.025, 0.045, 0.06, 1], metallic: 0.24, roughness: 0.2 },
+      Rim_Color: { color: [0.34, 0.35, 0.36, 1], metallic: 0.6, roughness: 0.34 },
+      Carcolor: { color: [0.07, 0.11, 0.36, 1], metallic: 0.36, roughness: 0.3 },
+    },
+  },
+  { id: 'honda-civic-ek9', src: 'honda-civic-ek9.glb', yaw: 0, paint: /^(White|Roof)$/, tyre: /^Tire$/, texSize: 1024,
+    lodTarget: 26000, sloppyMats: [[/^Interior(?:_2|_3)?$/, 1500], [/^(Metal|Mat_black)$/, 3600]] },
+  { id: 'ferrari-250gto', src: 'ferrari-250gto.glb', yaw: 0, paint: /^$/, tyre: /^wheel$/, texSize: 1024, sloppyWheels: 900 },
+  { id: 'ferrari-enzo', src: 'ferrari-enzo.glb', yaw: 0, paint: /^Carpaint_Flakes_Wine_Red$/, texSize: 1024, dropMats: /^horse$/, sloppyWheels: 1000 },
 ];

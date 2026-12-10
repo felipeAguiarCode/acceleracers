@@ -96,7 +96,7 @@ export function continueHtml(data: ContinueData, credits: number, key: string, b
     <div class="ct-credit"><span data-r="credit">${continueCredit(credits)}</span><em data-r="press">${continuePrompt(credits, key)}</em></div>
     ${extra}
     <div class="ct-final" data-r="final"><b>GAME OVER</b><small>ゲームオーバー</small></div>
-    <div class="ct-keys" data-r="keys"><span><kbd>${escapeHtml(key)}</kbd> CONTINUAR</span><span><kbd>${escapeHtml(back)}</kbd> ADIANTAR A CONTAGEM</span></div>`;
+    <div class="ct-keys" data-r="keys"><span><kbd>${escapeHtml(key)}</kbd> CONTINUE</span><span><kbd>${escapeHtml(back)}</kbd> SPEED UP COUNTDOWN</span></div>`;
 }
 
 export function createContinueScreen(root: HTMLElement, host: ContinueHost): ContinueScreen {

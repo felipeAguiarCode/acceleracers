@@ -187,7 +187,7 @@ test('the sky textures ship with source copies, licence note and credits (Solar 
 
 test('the renderer draws the circuit sky stage by stage; the old sprite clouds and the fixed moon are gone', () => {
   const renderer = read('src', 'renderer.ts');
-  assert.match(renderer, /sky\.apply\(world\.circuit, distance, atmo, time, inTunnel\)/);
+  assert.match(renderer, /sky\.apply\(world\.circuit, distance, atmo, time, inTunnel, weather, heading\)/);
   assert.doesNotMatch(renderer, /getTexture\('cloud'\)|sky\.clouds/);
   assert.match(renderer, /glareDirection\.copy\(moon > 0\.5 \? sky\.moonDirection : SKY_SUN\)/, 'the glare follows the circuit moon');
   assert.doesNotMatch(read('src', 'render', 'atmosphere.ts'), /export const MOON_DIRECTION/);

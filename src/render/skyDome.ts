@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import type { CircuitId } from '../circuits';
+import type { HeartWeather, NightEvent } from '../heartRoads';
 import type { Atmosphere } from './atmosphere';
 import { MOON_RADIUS, SKIES, cloudNoise, createSkyLook, galaxyMatrix, lightningAt, moonDirection, skyDirection, skyLookAt } from './skies';
 
@@ -19,8 +20,9 @@ export interface SkyDome {
   readonly material: THREE.ShaderMaterial;
   /** The moon of the current circuit (glare and sea glitter follow it). */
   readonly moonDirection: THREE.Vector3;
+  readonly eclipse: number;
   /** Sets every uniform for the circuit, course distance, time of day and clock. */
-  apply(circuit: CircuitId, distance: number, atmosphere: Atmosphere, time: number, inTunnel: number): void;
+  apply(circuit: CircuitId, distance: number, atmosphere: Atmosphere, time: number, inTunnel: number, weather?: HeartWeather, heading?: number): void;
   setQuality(quality: 'high' | 'low'): void;
   /** Tests only: the values the dome shows now. */
   state(): SkyState;
@@ -38,6 +40,8 @@ export interface SkyState {
   flash: number;
   flashDirection: [number, number, number];
   top: [number, number, number];
+  event: NightEvent;
+  eventIntensity: number;
 }
 
 const FRAGMENT = /* glsl */`
@@ -48,6 +52,7 @@ const FRAGMENT = /* glsl */`
   uniform float uSun; uniform float uMoon; uniform float uMoonRadius; uniform vec3 uMoonColor;
   uniform float uMoonHalo; uniform float uMoonCorona; uniform float uMoonHaze;
   uniform float uStars; uniform float uStarDensity; uniform float uTime; uniform float uDetail;
+  uniform vec3 uMeteors[3]; uniform vec2 uMeteorAxis; uniform float uEclipse;
   uniform float uMilky; uniform vec3 uMilkyTint; uniform float uMilkyCut; uniform mat3 uGalaxy;
   uniform sampler2D tMilky; uniform sampler2D tMoon; uniform sampler2D tNoise;
   uniform float uCloudCover; uniform float uCloudOpacity; uniform vec3 uCloudLit; uniform vec3 uCloudShade; uniform vec3 uCloudUnder;
@@ -116,6 +121,16 @@ const FRAGMENT = /* glsl */`
       if (uDetail > 0.5) field += starField(d, 260.0, 0.016 * uStarDensity * (1.0 + 6.0 * milky * uMilky), 0.18, pixel) * 0.75;
       color += field * fade;
     }
+    float meteorDepth = dot(d.xz, uMeteorAxis);
+    if (meteorDepth > 0.55) for (int i = 0; i < 3; i++) if (uMeteors[i].z > 0.001) {
+      vec2 direction = vec2(0.89, -0.46);
+      vec2 mark = vec2(dot(d.xz, vec2(uMeteorAxis.y, -uMeteorAxis.x)), d.y) / meteorDepth - uMeteors[i].xy;
+      float along = dot(mark, direction);
+      float across = abs(dot(mark, vec2(-direction.y, direction.x)));
+      float trail = exp(-across * 900.0) * smoothstep(-0.14, -0.008, along) * (1.0 - smoothstep(0.0, 0.006, along));
+      float head = exp(-length(mark) * 490.0);
+      color += vec3(0.64, 0.82, 1.0) * (trail * 1.35 + head * 2.8) * uMeteors[i].z * open;
+    }
     // Horizon glow (stronger on the sun/moon side) and the city's glow all around.
     vec2 planar = normalize(d.xz + 1e-5);
     float side = max(dot(planar, normalize(mix(uSunDir.xz, uMoonDir.xz, uMoon) + 1e-5)), 0.0);
@@ -128,7 +143,7 @@ const FRAGMENT = /* glsl */`
     // Moon: halo, corona (a coloured ring in spring haze), then the textured disc, veiled by haze and cloud.
     float moonSeen = uMoon * (1.0 - 0.85 * cloud);
     float glowNear = pow(max(md, 0.0), 60.0) * 0.1 + pow(max(md, 0.0), 1500.0) * 0.22;
-    color += uMoonColor * glowNear * uMoonHalo * moonSeen;
+    color += uMoonColor * glowNear * uMoonHalo * moonSeen * (1.0 - uEclipse * 0.82);
     float angle = acos(clamp(md, -1.0, 1.0));
     float ring = exp(-pow((angle - uMoonRadius * 3.2) / (uMoonRadius * 1.1), 2.0));
     float veil = exp(-angle / (uMoonRadius * 5.0));
@@ -141,7 +156,13 @@ const FRAGMENT = /* glsl */`
     surface = mix(pow(surface, 1.7), 0.5, uMoonHaze * 0.7);
     float limb = mix(0.62, 1.0, sqrt(max(0.0, 1.0 - r * r)));
     // Kept below the bloom threshold so the maria and craters read; the halo carries the glow.
-    color = mix(color, uMoonColor * (0.08 + surface) * limb * 1.1, disc * moonSeen * (1.0 - 0.35 * uMoonHaze));
+    vec3 moonSurface = uMoonColor * (0.08 + surface) * limb * 1.1;
+    if (uEclipse > 0.001 && disc > 0.001) {
+      float shadow = 1.0 - smoothstep(1.13, 1.39, length(q - vec2((1.0 - uEclipse) * 2.65, 0.13)));
+      vec3 copper = vec3(0.49, 0.072, 0.032) * (0.22 + surface * 0.84) * limb;
+      moonSurface = mix(moonSurface, copper, shadow);
+    }
+    color = mix(color, moonSurface, disc * moonSeen * (1.0 - 0.35 * uMoonHaze));
     // Clouds over everything behind them, then the haze low over the horizon, then far lightning.
     color = mix(color, cloudColor, cloud);
     color = mix(color, uHazeColor, clamp(uHaze * exp(-h * 7.0) * 0.8, 0.0, 1.0));
@@ -153,7 +174,7 @@ const FRAGMENT = /* glsl */`
 
 const UP = new THREE.Vector3(0, 1, 0);
 const WHITE = new THREE.Color(1, 1, 1);
-const SEEDS: Record<CircuitId, number> = { coast: 1, touge: 2, sakura: 3, miami: 4, highway: 5, shiosai: 6, underground: 7, ghostline: 8 };
+const SEEDS: Record<CircuitId, number> = { coast: 1, touge: 2, sakura: 3, miami: 4, highway: 5, shiosai: 6, underground: 7, ghostline: 8, 'lunar-coast': 9, 'night-observatory': 10, 'cassino-laguna': 11, kurotake: 12 };
 
 export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): SkyDome {
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -165,6 +186,8 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
   noise.generateMipmaps = true;
   noise.needsUpdate = true;
   const uniforms = {
+    uMeteors: { value: Array.from({ length: 3 }, () => new THREE.Vector3()) },
+    uMeteorAxis: { value: new THREE.Vector2(0, 1) }, uEclipse: { value: 0 },
     uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() },
     uGlowColor: { value: new THREE.Color() }, uGlow: { value: 0 }, uGlowHeight: { value: 11 },
     uCity: { value: new THREE.Color() }, uCityGlow: { value: 0 },
@@ -213,6 +236,8 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
   let placed: CircuitId | null = null;
   let lastTime = 0;
   let detail = 1;
+  let event: NightEvent = 'clear';
+  let eventIntensity = 0;
   const place = (circuit: CircuitId) => {
     if (placed === circuit) return;
     placed = circuit;
@@ -232,11 +257,30 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
     mesh,
     material,
     moonDirection: moon,
-    apply(circuit, distance, atmo, time, inTunnel) {
+    get eclipse() { return uniforms.uEclipse.value; },
+    apply(circuit, distance, atmo, time, inTunnel, weather, heading = 0) {
       place(circuit);
       skyLookAt(circuit, distance, look);
       // The circuit's look is a night look: the time of day blends it in (moonDisk is 1 at night, 0 by day).
       const night = THREE.MathUtils.clamp(atmo.moonDisk, 0, 1);
+      event = weather?.event ?? 'clear';
+      eventIntensity = (weather?.intensity ?? 0) * (1 - inTunnel);
+      uniforms.uEclipse.value = (weather?.eclipse ?? 0) * (1 - inTunnel) * night;
+      const axis = uniforms.uMeteorAxis.value;
+      const blend = 1 - Math.exp(-3 * Math.max(0, Math.min(0.1, time - lastTime)));
+      axis.x = lerp(axis.x, Math.sin(heading), blend);
+      axis.y = lerp(axis.y, Math.cos(heading), blend);
+      axis.normalize();
+      for (const [i, meteor] of uniforms.uMeteors.value.entries()) {
+        if (event !== 'meteors' || eventIntensity <= 0) { meteor.z = 0; continue; }
+        const clock = time + i * 0.68;
+        const period = 2.15 + i * 0.29;
+        const cycle = Math.floor(clock / period);
+        const life = (clock - cycle * period) / (0.88 + i * 0.12);
+        const brightness = life < 1 ? Math.sin(Math.PI * life) * eventIntensity * night : 0;
+        meteor.set(-0.46 + 0.51 * Math.sin(cycle * 1.7 + i * 2.5) + life * 0.52,
+          0.37 + 0.15 * Math.cos(cycle * 2.1 + i) - life * 0.26, brightness);
+      }
       uniforms.uTop.value.copy(atmo.skyTop).lerp(look.top, night);
       uniforms.uMid.value.copy(atmo.skyHorizon).lerp(atmo.skyTop, 0.5).lerp(look.mid, night);
       uniforms.uHorizon.value.copy(atmo.skyHorizon).lerp(look.horizon, night);
@@ -264,7 +308,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
       const dt = THREE.MathUtils.clamp(time - lastTime, 0, 0.1);
       lastTime = time;
       uniforms.uCloudWind.value.addScaledVector(wind, look.cloudSpeed * dt);
-      uniforms.uHaze.value = look.haze * night;
+      uniforms.uHaze.value = look.haze * night + (event === 'fog' ? 0.85 * eventIntensity : 0);
       uniforms.uHazeColor.value.copy(look.hazeColor);
       const flash = lightningAt(time, look.lightning * night, SEEDS[circuit]);
       uniforms.uFlash.value = flash.amount * (1 - inTunnel);
@@ -280,6 +324,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
         cityGlow: uniforms.uCityGlow.value, haze: uniforms.uHaze.value, flash: uniforms.uFlash.value,
         flashDirection: uniforms.uFlashDir.value.toArray() as [number, number, number],
         top: uniforms.uTop.value.toArray() as [number, number, number],
+        event, eventIntensity,
       };
     },
   };

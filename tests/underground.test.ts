@@ -53,7 +53,7 @@ test('R305: four runs, one per traffic level: none, light, intermediate and heav
   assert.equal(counts[0], 0, 'no traffic');
   for (let i = 1; i < counts.length; i++) assert.ok(counts[i] > counts[i - 1], `more traffic each level: ${counts.join(' < ')}`);
   assert.ok(counts[3] >= 3 * counts[1], 'heavy is a lot more than light');
-  assert.deepEqual(runs.map(run => run.densityLabel), ['ZERO', 'LEVE', 'MÉDIO', 'PESADO']);
+  assert.deepEqual(runs.map(run => run.densityLabel), ['ZERO', 'LIGHT', 'MEDIUM', 'HEAVY']);
   for (const run of runs.slice(1)) assert.deepEqual([...(run.traffic.oncomingLanes ?? [])], [], `${run.name}: one way`);
   // The spacing tightens with the level (heavy: the three lanes full).
   const spacing = runs.slice(1).map(run => run.traffic.spacing ?? 0);
@@ -151,7 +151,7 @@ test('R305: the tube: kerb face on the physics rail, walls and ceiling clear of 
     for (const lane of LANES) assert.ok(Math.abs(lane) + 1 < TUBE.kerb, `lane ${lane}`);
     const theme = UNDERGROUND_THEME;
     assert.equal(theme.guardrails, false, 'no guardrail: the walkway kerb is the wall');
-    assert.equal(underground().wallNote, 'NA PAREDE', 'a hit on the side is called a wall hit');
+    assert.equal(underground().wallNote, 'WALL HIT', 'a hit on the side is called a wall hit');
     assert.equal(underground().streetLevel, TUBE.street, 'the card measures the depth from the street the cuts climb to');
     assert.equal(theme.reflectors, false);
     assert.equal(theme.kerbs, false);

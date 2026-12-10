@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { CIRCUITS, circuitCourses, circuitTime, selectCircuit } from '../src/circuits';
 import { COURSES } from '../src/courses';
 import { STAGES } from '../src/stages';
-import { ROAD_HALF_WIDTH, SHOULDER_HALF_WIDTH, TOTAL_LENGTH } from '../src/track';
+import { getRoadSample, roadPoint, ROAD_HALF_WIDTH, SHOULDER_HALF_WIDTH, TOTAL_LENGTH } from '../src/track';
 import { createRoadClearance } from '../src/world/clearance';
 import { blocksRoad, isCleared, keepClear, setClearZones, setRoadClearance, type Chunk, type Materials } from '../src/world/common';
 import { tunnelClearZones } from '../src/world/tunnels';
-import { TOUGE_THEME, VERGE_OFFSET, alleyHairpins, roadsideRise, sharpBends, tougeZone, wallSide } from '../src/world/touge';
+import { TOUGE_THEME, VERGE_OFFSET, alleyHairpins, buildMassif, massifHeight, roadsideRise, sharpBends, tougeZone, wallSide } from '../src/world/touge';
 
 const touge = () => CIRCUITS.find(circuit => circuit.id === 'touge')!;
 
@@ -18,7 +18,7 @@ test('R244: the five runs of the pass are their own downhill courses, the clock 
   assert.equal(new Set(courses.map(course => course.name)).size, 5, 'five names');
   for (const course of courses) {
     assert.ok(!COURSES.some(standard => standard.name === course.name), `${course.id}: its own name (${course.name})`);
-    assert.equal(course.flowLabel, 'DESCIDA', course.id);
+    assert.equal(course.flowLabel, 'DOWNHILL', course.id);
     assert.equal(course.densityLabel, 'ZERO', course.id);
     // No traffic and four stages: nothing in the text about cars on the road or "five stages".
     assert.ok(!/tr[aâ]nsito|carros|cinco trechos|cinco est/i.test(course.text), `${course.id}: ${course.text}`);
@@ -44,6 +44,22 @@ test('R244: four stages, four looks; the five hairpins of the alley are where th
     for (const bend of hairpins) assert.ok(bend.apex > alley.start && bend.apex < alley.end, `hairpin at ${bend.apex}`);
     assert.ok(sharpBends().length > hairpins.length, 'other sharp bends get mirrors and lights too');
     assert.equal(circuit.id, 'touge');
+  } finally {
+    selectCircuit('coast');
+  }
+});
+
+test('the mountain terrain stays below the lower road at the Hairpin Alley switchbacks', () => {
+  selectCircuit('touge');
+  try {
+    const terrain = buildMassif();
+    for (let s = 3950; s <= 4110; s += 2) {
+      const sample = getRoadSample(s);
+      for (const lateral of [-ROAD_HALF_WIDTH, -2.7, 0, 2.7, ROAD_HALF_WIDTH]) {
+        const road = roadPoint(sample, lateral);
+        assert.ok(massifHeight(terrain, road.x, road.z) < road.y - 0.1, `${s} m at ${lateral} m lateral`);
+      }
+    }
   } finally {
     selectCircuit('coast');
   }

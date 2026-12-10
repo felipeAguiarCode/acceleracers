@@ -11,7 +11,7 @@
 export const RUMBLE = {
   /** Player setting → magnitude scale. */
   levels: [0, 0.4, 0.7, 1] as const,
-  labels: ['DESLIGADA', 'FRACA', 'MÉDIA', 'FORTE'] as const,
+  labels: ['OFF', 'LOW', 'MEDIUM', 'HIGH'] as const,
   /** Continuous effects are re-sent this often (s) with a slightly longer duration, so they never gap. */
   refresh: 0.09,
   duration: 150,

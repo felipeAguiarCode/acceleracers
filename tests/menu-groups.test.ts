@@ -32,15 +32,15 @@ test('R301 (R331, R344): OPTIONS has the PS2-style groups (and DEVELOPER since R
 });
 
 test('R301: CAMERA groups CAR CAMERA (the old CÂMERA, renamed), CÂMERA DE DRIFT and INCLINAÇÃO NAS CURVAS', () => {
-  assert.deepEqual(GROUP_OPTIONS.camera.map(key => OPTION_TEXT[key].label), ['CAR CAMERA', 'CÂMERA DE DRIFT', 'INCLINAÇÃO NAS CURVAS']);
+  assert.deepEqual(GROUP_OPTIONS.camera.map(key => OPTION_TEXT[key].label), ['CAR CAMERA', 'DRIFT CAMERA', 'CAMERA ROLL']);
   // The same settings as before: the camera presets, the drift camera switch and the corner roll.
   const pause = read('ui', 'pauseMenu.ts');
   assert.match(pause, /carCamera: choice\('camera', 'carCamera', \(\) => host\.camera\.labels/);
-  assert.match(pause, /cinematic: choice\('cinematic', 'cinematic', \(\) => \['DESLIGADA', 'CINEMATOGRÁFICA'\]/);
+  assert.match(pause, /cinematic: choice\('cinematic', 'cinematic', \(\) => \['OFF', 'CINEMATIC'\]/);
   assert.match(pause, /cameraRoll: choice\('camera-roll', 'cameraRoll', \(\) => host\.cameraRoll\.labels/);
   const options = read('ui', 'arcadeMenu.ts');
   assert.match(options, /carCamera: \{ key: 'carCamera', options: \(\) => host\.camera\.labels/);
-  assert.match(options, /cinematic: \{ key: 'cinematic', options: \(\) => \['DESLIGADA', 'CINEMATOGRÁFICA'\], index: \(\) => host\.cinematic\.get\(\)/);
+  assert.match(options, /cinematic: \{ key: 'cinematic', options: \(\) => \['OFF', 'CINEMATIC'\], index: \(\) => host\.cinematic\.get\(\)/);
   // One drift-camera setting for both menus, saved under the same key as before.
   const main = read('main.ts');
   assert.match(main, /const cinematicSetting = \{ get: \(\) => cinematicEnabled, set: \(value: boolean\) => \{ cinematicEnabled = value; renderer\.setCinematic\(value\); setSaved\('rosso-cinematic', String\(value\)\); \} \};/);
@@ -53,12 +53,12 @@ test('R301: no option disappears: every setting lives in exactly one group, in b
   assert.equal(new Set(grouped).size, grouped.length, 'no setting twice');
   assert.deepEqual([...grouped].sort(), (Object.keys(OPTION_TEXT) as OptionKey[]).sort());
   // The settings each menu had before R301 are all still there.
-  const before = ['headlights', 'styleRank', 'meter', 'carCamera', 'cinematic', 'cameraRoll', 'rumble', 'padShiftUp', 'padShiftDown', 'quality', 'sound', 'radio', 'music', 'cars', 'effects', 'fullscreen'];
+  const before = ['styleRank', 'meter', 'carCamera', 'cinematic', 'cameraRoll', 'rumble', 'padShiftUp', 'padShiftDown', 'quality', 'sound', 'radio', 'music', 'cars', 'effects', 'fullscreen'];
   for (const key of before) assert.ok(grouped.includes(key as OptionKey), key);
   // The pause's CONTROLLER keeps the keyboard preset, the nine key binds and RESTAURAR PADRÃO.
   const pause = read('ui', 'pauseMenu.ts');
   assert.match(pause, /controller: \[\.\.\.keyboard, \.\.\.groupItems\('controller'\), defaults\]/);
-  assert.match(pause, /\['throttle', 'brake', 'steerLeft', 'steerRight', 'shiftDown', 'shiftUp', 'camera', 'driftTap', 'twoWheel'\] as Action\[\]/);
+  assert.match(pause, /\['throttle', 'brake', 'steerLeft', 'steerRight', 'shiftDown', 'shiftUp', 'camera', 'rearView', 'driftTap', 'twoWheel'\] as Action\[\]/);
   // The main OPTIONS has every setting of the shared table (a missing key would not compile either).
   const options = read('ui', 'arcadeMenu.ts');
   for (const key of Object.keys(OPTION_TEXT)) assert.match(options, new RegExp(`\\n    ${key}: (\\{ key: '${key}'|volumeRow\\('${key}')`), key);
@@ -97,6 +97,6 @@ test('R301: ENTER opens a level and ESC goes back one, in the pause and in OPTIO
   assert.match(options, /if \(optionsGroup < 0\) \{ host\.playUi\('confirm'\); decide\('\.cab-row\.selected', \(\) => openOptionsGroup\(row\)\); return; \}/);
   assert.match(options, /row = up \? optionsGroupRow : 0;/);
   // The title follows the level and the breadcrumb says where it is.
-  assert.match(options, /const heading = group \? \{ title: group\.label, jp: group\.jp \} : HEADINGS\[screen\];/);
+  assert.match(options, /const heading = group \? \{ title: group\.label, jp: group\.jp \}\s*: taxiSelect \? \{ title: 'TAXI SELECT', jp: HEADINGS\.car\.jp \} : HEADINGS\[screen\];/);
   assert.match(pause, /tabJp\.textContent = OPTION_GROUPS\.find\(group => group\.id === page\)\?\.jp/);
 });

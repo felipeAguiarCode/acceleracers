@@ -14,9 +14,11 @@ export interface CarConfig {
   name: string;
   /** R313: the model's short name only, no maker (F40, F1 LM, AE86): shown over its card in the car select's strip. */
   short: string;
-  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police';
+  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW';
   subtitle: string;
   color: string;
+  /** Catalog power in metric horsepower. Fictional builds use a game specification. */
+  powerPs: number;
   gears: number;
   maxSpeed: number;
   redline: number;
@@ -32,263 +34,328 @@ export interface CarConfig {
   engineSound?: string;
   /** Paint baked into the model's texture atlas: the colour cannot be changed in the car select. */
   fixedPaint?: boolean;
+  /** Car whose driving setup the taxi uses. */
+  taxiBase?: string;
 }
 
 export const CARS: CarConfig[] = [
   {
-    id: 'f40', name: 'F40', short: 'F40', brand: 'Ferrari', subtitle: 'V8 BITURBO · TRAÇÃO TRASEIRA',
+    id: 'f40', name: 'F40', short: 'F40', brand: 'Ferrari', subtitle: 'V8 TWIN TURBO · REAR-WHEEL DRIVE',
+    powerPs: 478,
     color: '#ee392d', gears: 5, maxSpeed: 324, redline: 7750, shiftRpm: 7400,
     shiftSpeeds: [78, 126, 179, 239], acceleration: 43, handling: 0.94, driftControl: 0.88, length: 4.358,
     modelPath: 'assets/models/ferrari-f40.glb',
   },
   // The 80s classics ("arcade spec" like the Japanese cars: quick enough for every circuit's clock).
   {
-    id: 'ferrari-testarossa', name: 'Testarossa', short: 'TESTAROSSA', brand: 'Ferrari', subtitle: 'BOXER 12 · 390 CV · MOTOR CENTRAL',
+    id: 'ferrari-testarossa', name: 'Testarossa', short: 'TESTAROSSA', brand: 'Ferrari', subtitle: 'FLAT-12 · 390 PS · MID-ENGINE',
+    powerPs: 390,
     color: '#d0121b', gears: 5, maxSpeed: 302, redline: 6800, shiftRpm: 6500,
     shiftSpeeds: [84, 134, 188, 246], acceleration: 42, handling: 0.96, driftControl: 1.08, length: 4.485,
     modelPath: 'assets/models/ferrari-testarossa.glb', engineSound: 'aventador',
   },
   {
-    id: 'ferrari-512tr', name: '512 TR', short: '512 TR', brand: 'Ferrari', subtitle: 'BOXER 12 4.9 · 428 CV · EVOLUÇÃO DA TESTAROSSA',
+    id: 'ferrari-512tr', name: '512 TR', short: '512 TR', brand: 'Ferrari', subtitle: 'FLAT-12 4.9 · 428 PS · TESTAROSSA EVOLUTION',
+    powerPs: 428,
     color: '#c8101a', gears: 5, maxSpeed: 308, redline: 7300, shiftRpm: 7000,
     shiftSpeeds: [86, 138, 192, 250], acceleration: 44, handling: 0.97, driftControl: 1.06, length: 4.48,
     modelPath: 'assets/models/ferrari-512tr.glb', engineSound: 'aventador',
   },
   {
-    id: 'ferrari-288gto', name: '288 GTO', short: '288 GTO', brand: 'Ferrari', subtitle: 'V8 BITURBO · HOMOLOGAÇÃO GRUPO B · 400 CV',
+    id: 'ferrari-288gto', name: '288 GTO', short: '288 GTO', brand: 'Ferrari', subtitle: 'V8 TWIN TURBO · GROUP B HOMOLOGATION · 400 PS',
+    powerPs: 400,
     color: '#c8141c', gears: 5, maxSpeed: 306, redline: 7800, shiftRpm: 7500,
     shiftSpeeds: [80, 128, 182, 242], acceleration: 43, handling: 0.98, driftControl: 0.98, length: 4.29,
     modelPath: 'assets/models/ferrari-288gto.glb', engineSound: 'f40',
   },
   {
-    id: 'ferrari-dino', name: 'Dino 246', short: 'DINO', brand: 'Ferrari', subtitle: 'V6 2.4 · 195 CV · MOTOR CENTRAL',
+    id: 'ferrari-dino', name: 'Dino 246', short: 'DINO', brand: 'Ferrari', subtitle: 'V6 2.4 · 195 PS · MID-ENGINE',
+    powerPs: 195,
     color: '#c41e1a', gears: 5, maxSpeed: 290, redline: 7800, shiftRpm: 7600,
     shiftSpeeds: [82, 130, 182, 236], acceleration: 41, handling: 1.04, driftControl: 1.1, length: 4.235,
     modelPath: 'assets/models/ferrari-dino.glb', engineSound: '458',
   },
   {
-    id: 'ferrari-dino-gts', name: 'Dino 246 GTS', short: 'DINO GTS', brand: 'Ferrari', subtitle: 'V6 2.4 · 195 CV · SPIDER COM TETO TARGA',
+    id: 'ferrari-dino-gts', name: 'Dino 246 GTS', short: 'DINO GTS', brand: 'Ferrari', subtitle: 'V6 2.4 · 195 PS · TARGA-TOP SPIDER',
+    powerPs: 195,
     color: '#e2a41c', gears: 5, maxSpeed: 287, redline: 7800, shiftRpm: 7600,
     shiftSpeeds: [82, 129, 180, 234], acceleration: 40.5, handling: 1.05, driftControl: 1.12, length: 4.235,
     modelPath: 'assets/models/ferrari-dino-gts.glb', engineSound: '458',
   },
   {
-    id: 'ferrari-166mm', name: '166 MM Barchetta', short: '166 MM', brand: 'Ferrari', subtitle: 'V12 2.0 COLOMBO · 140 CV · SPIDER DE 1948',
+    id: 'ferrari-166mm', name: '166 MM Barchetta', short: '166 MM', brand: 'Ferrari', subtitle: 'V12 2.0 COLOMBO · 140 PS · 1948 SPIDER',
+    powerPs: 140,
     color: '#b8121b', gears: 5, maxSpeed: 270, redline: 7000, shiftRpm: 6800,
     shiftSpeeds: [70, 112, 160, 214], acceleration: 38, handling: 1.08, driftControl: 1.14, length: 3.62,
     modelPath: 'assets/models/ferrari-166mm.glb', engineSound: 'aventador',
   },
   {
-    id: '458', name: '458 Italia', short: '458', brand: 'Ferrari', subtitle: 'V8 ASPIRADO · DUPLA EMBREAGEM',
+    id: '458', name: '458 Italia', short: '458', brand: 'Ferrari', subtitle: 'V8 NATURALLY ASPIRATED · DUAL CLUTCH',
+    powerPs: 570,
     color: '#f8c848', gears: 7, maxSpeed: 325, redline: 9000, shiftRpm: 8700,
     shiftSpeeds: [74, 108, 145, 189, 236, 286], acceleration: 48, handling: 1.06, driftControl: 1.08, length: 4.527,
     modelPath: 'assets/models/ferrari-458.glb',
   },
   {
-    id: 'ferrari-f430', name: 'F430', short: 'F430', brand: 'Ferrari', subtitle: 'V8 ASPIRADO · CÂMBIO F1 · 490 CV',
+    id: 'ferrari-f430', name: 'F430', short: 'F430', brand: 'Ferrari', subtitle: 'V8 NATURALLY ASPIRATED · F1 GEARBOX · 490 PS',
+    powerPs: 490,
     color: '#d8141c', gears: 6, maxSpeed: 315, redline: 8500, shiftRpm: 8200,
     shiftSpeeds: [78, 119, 166, 220, 277], acceleration: 44, handling: 1.0, driftControl: 1.02, length: 4.512,
     modelPath: 'assets/models/ferrari-f430.glb', engineSound: '458', fixedPaint: true,
   },
   {
-    id: 'ferrari-488', name: '488 Pista', short: '488', brand: 'Ferrari', subtitle: 'V8 BITURBO · SPIDER · 720 CV',
+    id: 'ferrari-488', name: '488 Pista', short: '488', brand: 'Ferrari', subtitle: 'V8 TWIN TURBO · SPIDER · 720 PS',
+    powerPs: 720,
     color: '#ecebe4', gears: 7, maxSpeed: 335, redline: 8000, shiftRpm: 7700,
     shiftSpeeds: [76, 111, 149, 195, 243, 295], acceleration: 50, handling: 1.05, driftControl: 1.04, length: 4.605,
     modelPath: 'assets/models/ferrari-488.glb', engineSound: 'f40',
   },
   {
-    id: 'ferrari-812', name: '812 Superfast', short: '812', brand: 'Ferrari', subtitle: 'V12 ASPIRADO · 800 CV',
+    id: 'ferrari-812', name: '812 Superfast', short: '812', brand: 'Ferrari', subtitle: 'V12 NATURALLY ASPIRATED · 800 PS',
+    powerPs: 800,
     color: '#c8161d', gears: 7, maxSpeed: 340, redline: 8900, shiftRpm: 8600,
     shiftSpeeds: [78, 113, 152, 198, 247, 299], acceleration: 51, handling: 0.97, driftControl: 1.02, length: 4.657,
     modelPath: 'assets/models/ferrari-812.glb', engineSound: 'aventador', fixedPaint: true,
   },
   {
-    id: 'ferrari-sf90', name: 'SF90 XX', short: 'SF90', brand: 'Ferrari', subtitle: 'V8 HÍBRIDO · TRAÇÃO INTEGRAL · 1030 CV',
+    id: 'ferrari-sf90', name: 'SF90 XX', short: 'SF90', brand: 'Ferrari', subtitle: 'V8 HYBRID · ALL-WHEEL DRIVE · 1030 PS',
+    powerPs: 1030,
     color: '#e0262c', gears: 8, maxSpeed: 330, redline: 8000, shiftRpm: 7700,
     shiftSpeeds: [70, 100, 131, 166, 206, 247, 290], acceleration: 55, handling: 1.04, driftControl: 0.96, length: 4.85,
     modelPath: 'assets/models/ferrari-sf90.glb', engineSound: 'f40',
   },
   {
-    id: 'ferrari-12cilindri', name: '12Cilindri', short: '12CILINDRI', brand: 'Ferrari', subtitle: 'V12 ASPIRADO · 830 CV · 9.500 RPM',
+    id: 'ferrari-12cilindri', name: '12Cilindri', short: '12CILINDRI', brand: 'Ferrari', subtitle: 'V12 NATURALLY ASPIRATED · 830 PS · 9,500 RPM',
+    powerPs: 830,
     color: '#3d8bd6', gears: 8, maxSpeed: 340, redline: 9500, shiftRpm: 9200,
     shiftSpeeds: [72, 103, 135, 171, 212, 254, 299], acceleration: 51, handling: 0.98, driftControl: 1.0, length: 4.733,
     modelPath: 'assets/models/ferrari-12cilindri.glb', engineSound: 'aventador',
   },
   {
-    id: 'ferrari-roma', name: 'Roma', short: 'ROMA', brand: 'Ferrari', subtitle: 'V8 BITURBO · GRAN TURISMO · 620 CV',
+    id: 'ferrari-roma', name: 'Roma', short: 'ROMA', brand: 'Ferrari', subtitle: 'V8 TWIN TURBO · GRAN TURISMO · 620 PS',
+    powerPs: 620,
     color: '#9ccbe0', gears: 8, maxSpeed: 320, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [68, 97, 127, 161, 199, 239, 282], acceleration: 46, handling: 1.0, driftControl: 1.0, length: 4.656,
     modelPath: 'assets/models/ferrari-roma.glb', engineSound: 'f40',
   },
   {
-    id: 'aventador', name: 'Aventador SVJ', short: 'AVENTADOR', brand: 'Lamborghini', subtitle: 'V12 ASPIRADO · 770 CV',
+    id: 'aventador', name: 'Aventador SVJ', short: 'AVENTADOR', brand: 'Lamborghini', subtitle: 'V12 NATURALLY ASPIRATED · 770 PS',
+    powerPs: 770,
     color: '#a3ed57', gears: 7, maxSpeed: 350, redline: 8700, shiftRpm: 8400,
     shiftSpeeds: [80, 124, 171, 218, 269, 312], acceleration: 52, handling: 0.99, driftControl: 0.98, length: 4.943,
     modelPath: 'assets/models/lamborghini-aventador.glb',
   },
   {
-    id: 'lamborghini-countach', name: 'Countach 25th Anniversary', short: 'COUNTACH 25', brand: 'Lamborghini', subtitle: 'V12 5.2 QUATTROVALVOLE · 455 CV',
+    id: 'lamborghini-countach', name: 'Countach 25th Anniversary', short: 'COUNTACH 25', brand: 'Lamborghini', subtitle: 'V12 5.2 QUATTROVALVOLE · 455 PS',
+    powerPs: 455,
     color: '#f2f0e8', gears: 5, maxSpeed: 304, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [84, 134, 188, 246], acceleration: 43, handling: 0.94, driftControl: 1.0, length: 4.2,
     modelPath: 'assets/models/lamborghini-countach.glb', engineSound: 'aventador',
   },
   {
-    id: 'lamborghini-countach-qv', name: 'Countach 5000 QV', short: 'COUNTACH QV', brand: 'Lamborghini', subtitle: 'V12 5.2 · 455 CV · SEIS WEBER E ASA TRASEIRA',
+    id: 'lamborghini-countach-qv', name: 'Countach 5000 QV', short: 'COUNTACH QV', brand: 'Lamborghini', subtitle: 'V12 5.2 · 455 PS · SIX WEBERS AND REAR WING',
+    powerPs: 455,
     color: '#c8161d', gears: 5, maxSpeed: 300, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [84, 134, 188, 246], acceleration: 43, handling: 0.93, driftControl: 1.02, length: 4.14,
     modelPath: 'assets/models/lamborghini-countach-qv.glb', engineSound: 'aventador',
   },
   {
-    id: 'lamborghini-diablo', name: 'Diablo SV', short: 'DIABLO', brand: 'Lamborghini', subtitle: 'V12 5.7 · 530 CV · TRAÇÃO TRASEIRA',
+    id: 'lamborghini-diablo', name: 'Diablo SV', short: 'DIABLO', brand: 'Lamborghini', subtitle: 'V12 5.7 · 530 PS · REAR-WHEEL DRIVE',
+    powerPs: 530,
     color: '#f2c500', gears: 5, maxSpeed: 318, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [88, 142, 198, 258], acceleration: 46, handling: 0.95, driftControl: 1.02, length: 4.47,
     modelPath: 'assets/models/lamborghini-diablo.glb', engineSound: 'aventador', fixedPaint: true,
   },
   {
-    id: 'lamborghini-huracan', name: 'Huracán EVO', short: 'HURACÁN', brand: 'Lamborghini', subtitle: 'V10 ASPIRADO · 640 CV',
+    id: 'lamborghini-huracan', name: 'Huracán EVO', short: 'HURACÁN', brand: 'Lamborghini', subtitle: 'V10 NATURALLY ASPIRATED · 640 PS',
+    powerPs: 640,
     color: '#ff8f1f', gears: 7, maxSpeed: 325, redline: 8500, shiftRpm: 8200,
     shiftSpeeds: [74, 108, 145, 189, 236, 286], acceleration: 49, handling: 1.04, driftControl: 1.06, length: 4.52,
     modelPath: 'assets/models/lamborghini-huracan.glb', engineSound: 'v10',
   },
   {
-    id: 'lamborghini-revuelto', name: 'Revuelto', short: 'REVUELTO', brand: 'Lamborghini', subtitle: 'V12 HÍBRIDO · 1015 CV',
+    id: 'lamborghini-revuelto', name: 'Revuelto', short: 'REVUELTO', brand: 'Lamborghini', subtitle: 'V12 HYBRID · 1015 PS',
+    powerPs: 1015,
     color: '#14a096', gears: 8, maxSpeed: 350, redline: 9500, shiftRpm: 9200,
     shiftSpeeds: [74, 106, 139, 176, 218, 262, 308], acceleration: 55, handling: 1.0, driftControl: 0.95, length: 4.947,
     modelPath: 'assets/models/lamborghini-revuelto.glb', engineSound: 'aventador',
   },
   {
-    id: 'lamborghini-temerario', name: 'Temerario', short: 'TEMERARIO', brand: 'Lamborghini', subtitle: 'V8 BITURBO HÍBRIDO · 10.000 RPM',
+    id: 'lamborghini-temerario', name: 'Temerario', short: 'TEMERARIO', brand: 'Lamborghini', subtitle: 'V8 TWIN TURBO HYBRID · 10,000 RPM',
+    powerPs: 920,
     color: '#9b5cff', gears: 8, maxSpeed: 343, redline: 10000, shiftRpm: 9700,
     shiftSpeeds: [73, 104, 136, 173, 214, 257, 302], acceleration: 54, handling: 1.02, driftControl: 1.0, length: 4.706,
     modelPath: 'assets/models/lamborghini-temerario.glb', engineSound: 'f40',
   },
   {
-    id: 'mclaren-f1lm', name: 'F1 LM', short: 'F1 LM', brand: 'McLaren', subtitle: 'V12 CENTRAL · 680 CV · LE MANS',
+    id: 'mclaren-f1lm', name: 'F1 LM', short: 'F1 LM', brand: 'McLaren', subtitle: 'MID-ENGINE V12 · 680 PS · LE MANS',
+    powerPs: 680,
     color: '#ff7a12', gears: 6, maxSpeed: 355, redline: 7800, shiftRpm: 7500,
     shiftSpeeds: [88, 134, 187, 248, 312], acceleration: 50, handling: 0.96, driftControl: 0.9, length: 4.36,
     modelPath: 'assets/models/mclaren-f1lm.glb', engineSound: 'aventador', fixedPaint: true,
   },
   {
-    id: 'mclaren-570s', name: '570S', short: '570S', brand: 'McLaren', subtitle: 'V8 BITURBO · SPORTS SERIES · 570 CV',
+    id: 'mclaren-570s', name: '570S', short: '570S', brand: 'McLaren', subtitle: 'V8 TWIN TURBO · SPORTS SERIES · 570 PS',
+    powerPs: 570,
     color: '#c4ccd6', gears: 7, maxSpeed: 328, redline: 8500, shiftRpm: 8200,
     shiftSpeeds: [75, 109, 146, 191, 238, 289], acceleration: 45, handling: 1.02, driftControl: 1.02, length: 4.53,
     modelPath: 'assets/models/mclaren-570s.glb', engineSound: 'f40',
   },
   {
-    id: 'mclaren-elva', name: 'Elva', short: 'ELVA', brand: 'McLaren', subtitle: 'V8 BITURBO · ROADSTER · 815 CV',
+    id: 'mclaren-elva', name: 'Elva', short: 'ELVA', brand: 'McLaren', subtitle: 'V8 TWIN TURBO · ROADSTER · 815 PS',
+    powerPs: 815,
     color: '#ff3d8b', gears: 7, maxSpeed: 326, redline: 8100, shiftRpm: 7800,
     shiftSpeeds: [74, 108, 145, 190, 237, 287], acceleration: 52, handling: 1.06, driftControl: 1.02, length: 4.611,
     modelPath: 'assets/models/mclaren-elva.glb', engineSound: 'f40',
   },
   // Japanese classics of the mountain passes (tuned "arcade spec": quick enough for every circuit's clock).
   {
-    id: 'toyota-ae86', name: 'Sprinter Trueno GT-APEX', short: 'AE86', brand: 'Toyota', subtitle: '4A-GE 1.6 TWIN CAM · TRAÇÃO TRASEIRA',
+    id: 'toyota-ae86', name: 'Sprinter Trueno GT-APEX', short: 'AE86', brand: 'Toyota', subtitle: '4A-GE 1.6 TWIN CAM · REAR-WHEEL DRIVE',
+    powerPs: 130,
     color: '#f2f2ec', gears: 5, maxSpeed: 292, redline: 7800, shiftRpm: 7500,
     shiftSpeeds: [72, 116, 165, 222], acceleration: 41, handling: 1.12, driftControl: 1.16, length: 4.18,
     modelPath: 'assets/models/toyota-ae86.glb', engineSound: 'i4',
   },
   {
-    id: 'toyota-supra', name: 'Supra RZ', short: 'SUPRA', brand: 'Toyota', subtitle: '2JZ-GTE 3.0 BITURBO · SEIS EM LINHA',
+    id: 'toyota-supra', name: 'Supra RZ', short: 'SUPRA', brand: 'Toyota', subtitle: '2JZ-GTE 3.0 TWIN TURBO · STRAIGHT-SIX',
+    powerPs: 280,
     color: '#f07c1a', gears: 6, maxSpeed: 318, redline: 7000, shiftRpm: 6800,
     shiftSpeeds: [80, 126, 176, 232, 284], acceleration: 45, handling: 0.98, driftControl: 1.02, length: 4.515,
     modelPath: 'assets/models/toyota-supra.glb', engineSound: 'i6t',
   },
   // Rotary Mazdas: light, balanced, a buzzing twin-rotor note.
   {
-    id: 'mazda-rx7-fc', name: 'Savanna RX-7 (FC3S)', short: 'RX-7 FC', brand: 'Mazda', subtitle: '13B BIRROTOR TURBO · TRAÇÃO TRASEIRA',
+    id: 'mazda-rx7-fc', name: 'Savanna RX-7 (FC3S)', short: 'RX-7 FC', brand: 'Mazda', subtitle: '13B TWO-ROTOR TURBO · REAR-WHEEL DRIVE',
+    powerPs: 185,
     color: '#eceef1', gears: 5, maxSpeed: 296, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [74, 120, 170, 226], acceleration: 42, handling: 1.06, driftControl: 1.12, length: 4.31,
     modelPath: 'assets/models/mazda-rx7-fc.glb', engineSound: 'rotary',
   },
   {
-    id: 'mazda-rx7-fd', name: 'RX-7 Type R (FD3S)', short: 'RX-7 FD', brand: 'Mazda', subtitle: '13B-REW BIRROTOR BITURBO · TRAÇÃO TRASEIRA',
+    id: 'mazda-rx7-fd', name: 'RX-7 Type R (FD3S)', short: 'RX-7 FD', brand: 'Mazda', subtitle: '13B-REW TWO-ROTOR TWIN TURBO · REAR-WHEEL DRIVE',
+    powerPs: 255,
     color: '#f2c21b', gears: 5, maxSpeed: 306, redline: 8000, shiftRpm: 7700,
     shiftSpeeds: [78, 124, 174, 232], acceleration: 44, handling: 1.08, driftControl: 1.12, length: 4.295,
     modelPath: 'assets/models/mazda-rx7-fd.glb', engineSound: 'rotary',
   },
   // R246: a street-tuned FD (lowered, wide wheels) and the light roadster that revived the genre.
   {
-    id: 'mazda-rx7-street', name: 'RX-7 Street (FD3S)', short: 'RX-7 STREET', brand: 'Mazda', subtitle: '13B-REW BIRROTOR BITURBO · REBAIXADO DE RUA',
+    id: 'mazda-rx7-street', name: 'RX-7 Street (FD3S)', short: 'RX-7 STREET', brand: 'Mazda', subtitle: '13B-REW TWO-ROTOR TWIN TURBO · LOWERED STREET BUILD',
+    powerPs: 265,
     color: '#17191d', gears: 5, maxSpeed: 310, redline: 8200, shiftRpm: 7900,
     shiftSpeeds: [80, 127, 178, 236], acceleration: 45, handling: 1.1, driftControl: 1.14, length: 4.295,
     modelPath: 'assets/models/mazda-rx7-street.glb', engineSound: 'rotary',
   },
   {
-    id: 'mazda-mx5-na', name: 'MX-5 Miata (NA)', short: 'MX-5', brand: 'Mazda', subtitle: 'B6 1.6 DOHC · ROADSTER LEVE',
+    id: 'mazda-mx5-na', name: 'MX-5 Miata (NA)', short: 'MX-5', brand: 'Mazda', subtitle: 'B6 1.6 DOHC · LIGHTWEIGHT ROADSTER',
+    powerPs: 115,
     color: '#c8102e', gears: 5, maxSpeed: 282, redline: 7200, shiftRpm: 7000,
     shiftSpeeds: [70, 112, 160, 214], acceleration: 39, handling: 1.16, driftControl: 1.16, length: 3.97,
     modelPath: 'assets/models/mazda-mx5-na.glb', engineSound: 'i4',
   },
   {
-    id: 'nissan-fairlady-240z', name: 'Fairlady Z (S30)', short: '240Z', brand: 'Nissan', subtitle: 'L24 SEIS EM LINHA · CUPÊ DOS ANOS 70',
+    id: 'nissan-fairlady-240z', name: 'Fairlady Z (S30)', short: '240Z', brand: 'Nissan', subtitle: 'L24 STRAIGHT-SIX · 1970S COUPE',
+    powerPs: 153,
     color: '#1d3f8c', gears: 5, maxSpeed: 286, redline: 7000, shiftRpm: 6700,
     shiftSpeeds: [72, 116, 164, 220], acceleration: 39, handling: 1.06, driftControl: 1.12, length: 4.115,
     modelPath: 'assets/models/nissan-fairlady-240z.glb', engineSound: 'i6',
   },
   {
-    id: 'nissan-skyline-r32', name: 'Skyline GT-R (R32)', short: 'GT-R R32', brand: 'Nissan', subtitle: 'RB26DETT BITURBO · ATTESA E-TS',
+    id: 'nissan-skyline-r32', name: 'Skyline GT-R (R32)', short: 'GT-R R32', brand: 'Nissan', subtitle: 'RB26DETT TWIN TURBO · ATTESA E-TS',
+    powerPs: 280,
     color: '#3c3f45', gears: 5, maxSpeed: 308, redline: 8000, shiftRpm: 7700,
     shiftSpeeds: [80, 126, 176, 234], acceleration: 45, handling: 1.03, driftControl: 0.95, length: 4.545,
     modelPath: 'assets/models/nissan-skyline-r32.glb', engineSound: 'i6t',
   },
   {
-    id: 'nissan-skyline-r34', name: 'Skyline GT-R (R34)', short: 'GT-R R34', brand: 'Nissan', subtitle: 'RB26DETT BITURBO · TRAÇÃO INTEGRAL',
+    id: 'nissan-skyline-r33', name: 'Skyline GT-R (R33)', short: 'GT-R R33', brand: 'Nissan', subtitle: 'RB26DETT TWIN TURBO · ATTESA E-TS',
+    powerPs: 280,
+    color: '#3d51b8', gears: 5, maxSpeed: 291, redline: 8250, shiftRpm: 7800,
+    shiftSpeeds: [66, 110, 159, 216], acceleration: 36, handling: 1.04, driftControl: 1.04, length: 4.675,
+    modelPath: 'assets/models/nissan-skyline-r33.glb', engineSound: 'i6t',
+  },
+  {
+    id: 'nissan-skyline-r34', name: 'Skyline GT-R (R34)', short: 'GT-R R34', brand: 'Nissan', subtitle: 'RB26DETT TWIN TURBO · ALL-WHEEL DRIVE',
+    powerPs: 280,
     color: '#2456c9', gears: 6, maxSpeed: 312, redline: 8000, shiftRpm: 7700,
     shiftSpeeds: [78, 122, 170, 224, 276], acceleration: 46, handling: 1.04, driftControl: 0.94, length: 4.6,
     modelPath: 'assets/models/nissan-skyline-r34.glb', engineSound: 'i6t',
   },
   {
-    id: 'nissan-silvia-s13', name: "Silvia K's (S13)", short: 'SILVIA S13', brand: 'Nissan', subtitle: 'SR20DET TURBO · TRAÇÃO TRASEIRA',
+    id: 'nissan-silvia-s13', name: "Silvia K's (S13)", short: 'SILVIA S13', brand: 'Nissan', subtitle: 'SR20DET TURBO · REAR-WHEEL DRIVE',
+    powerPs: 205,
     color: '#d7dbe0', gears: 5, maxSpeed: 298, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [74, 120, 170, 228], acceleration: 42, handling: 1.08, driftControl: 1.14, length: 4.47,
     modelPath: 'assets/models/nissan-silvia-s13.glb', engineSound: 'i4t',
   },
   {
-    id: 'nissan-silvia-s14', name: "Silvia K's (S14)", short: 'SILVIA S14', brand: 'Nissan', subtitle: 'SR20DET TURBO · TRAÇÃO TRASEIRA',
+    id: 'nissan-silvia-s14', name: "Silvia K's (S14)", short: 'SILVIA S14', brand: 'Nissan', subtitle: 'SR20DET TURBO · REAR-WHEEL DRIVE',
+    powerPs: 220,
     color: '#e9eaec', gears: 5, maxSpeed: 300, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [76, 122, 172, 230], acceleration: 43, handling: 1.08, driftControl: 1.14, length: 4.5,
     modelPath: 'assets/models/nissan-silvia-s14.glb', engineSound: 'i4t',
   },
   {
-    id: 'nissan-180sx', name: '180SX Type X', short: '180SX', brand: 'Nissan', subtitle: 'SR20DET TURBO · FARÓIS ESCAMOTEÁVEIS',
+    id: 'nissan-180sx', name: '180SX Type X', short: '180SX', brand: 'Nissan', subtitle: 'SR20DET TURBO · POP-UP HEADLIGHTS',
+    powerPs: 205,
     color: '#c9ccd1', gears: 5, maxSpeed: 296, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [74, 120, 170, 226], acceleration: 42, handling: 1.08, driftControl: 1.16, length: 4.54,
     modelPath: 'assets/models/nissan-180sx.glb', engineSound: 'i4t',
   },
   {
-    id: 'nissan-sileighty', name: 'Sileighty', short: 'SILEIGHTY', brand: 'Nissan', subtitle: 'FRENTE DE S13 NO 180SX · SR20DET TURBO',
+    id: 'nissan-sileighty', name: 'Sileighty', short: 'SILEIGHTY', brand: 'Nissan', subtitle: 'S13 FRONT ON 180SX · SR20DET TURBO',
+    powerPs: 205,
     color: '#b3121b', gears: 5, maxSpeed: 298, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [74, 120, 170, 228], acceleration: 42, handling: 1.09, driftControl: 1.16, length: 4.52,
     modelPath: 'assets/models/nissan-sileighty.glb', engineSound: 'i4t',
   },
   {
-    id: 'nissan-300zx', name: 'Fairlady Z 300ZX (Z32)', short: '300ZX', brand: 'Nissan', subtitle: 'VG30DETT V6 BITURBO · 280 CV',
+    id: 'nissan-300zx', name: 'Fairlady Z 300ZX (Z32)', short: '300ZX', brand: 'Nissan', subtitle: 'VG30DETT V6 TWIN TURBO · 280 PS',
+    powerPs: 280,
     color: '#c41a1a', gears: 5, maxSpeed: 310, redline: 7000, shiftRpm: 6800,
     shiftSpeeds: [80, 128, 180, 238], acceleration: 45, handling: 1.0, driftControl: 1.02, length: 4.31,
     modelPath: 'assets/models/nissan-300zx.glb', engineSound: 'i6t',
   },
   {
-    id: 'honda-nsx', name: 'NSX (NA1)', short: 'NSX', brand: 'Honda', subtitle: 'C30A V6 VTEC · MOTOR CENTRAL · ALUMÍNIO',
+    id: 'honda-civic-ek9', name: 'Civic Type R (EK9)', short: 'CIVIC EK9', brand: 'Honda', subtitle: 'B16B VTEC · FRONT-WHEEL DRIVE',
+    powerPs: 185,
+    color: '#e8e5db', gears: 5, maxSpeed: 249, redline: 9000, shiftRpm: 8500,
+    shiftSpeeds: [58, 95, 139, 185], acceleration: 29, handling: 1.11, driftControl: 1.06, length: 4.18,
+    modelPath: 'assets/models/honda-civic-ek9.glb', engineSound: 'i4',
+  },
+  {
+    id: 'honda-nsx-na2', name: 'NSX 3.2 (NA2)', short: 'NSX NA2', brand: 'Honda', subtitle: 'C32B V6 VTEC · SIX-SPEED MANUAL',
+    powerPs: 280,
+    color: '#e1ad39', gears: 6, maxSpeed: 296, redline: 8200, shiftRpm: 7800,
+    shiftSpeeds: [67, 108, 150, 193, 242], acceleration: 38, handling: 1.09, driftControl: 1.09, length: 4.43,
+    modelPath: 'assets/models/honda-nsx-na2.glb', engineSound: 'v6',
+  },
+  {
+    id: 'honda-nsx', name: 'NSX (NA1)', short: 'NSX', brand: 'Honda', subtitle: 'C30A V6 VTEC · MID-ENGINE · ALUMINUM',
+    powerPs: 280,
     color: '#f1f1ee', gears: 5, maxSpeed: 310, redline: 8000, shiftRpm: 7800,
     shiftSpeeds: [80, 128, 180, 238], acceleration: 45, handling: 1.08, driftControl: 1.04, length: 4.405,
     modelPath: 'assets/models/honda-nsx.glb', engineSound: 'v6',
   },
   // A rear-engined 911 in an original green, red and white race livery (baked into its texture, so fixed paint).
   {
-    id: 'porsche-911', name: '911 Carrera RS', short: '911 RS', brand: 'Porsche', subtitle: 'BOXER SEIS 2.7 · MOTOR TRASEIRO',
+    id: 'porsche-911', name: '911 Carrera RS', short: '911 RS', brand: 'Porsche', subtitle: 'FLAT-SIX 2.7 · REAR ENGINE',
+    powerPs: 210,
     color: '#f3f2ec', gears: 5, maxSpeed: 300, redline: 7400, shiftRpm: 7100,
     shiftSpeeds: [76, 122, 172, 232], acceleration: 42, handling: 1.06, driftControl: 1.12, length: 4.15,
     modelPath: 'assets/models/porsche-911.glb', engineSound: '458', fixedPaint: true,
   },
   {
-    id: 'porsche-930', name: '911 Turbo (930)', short: '930 TURBO', brand: 'Porsche', subtitle: 'BOXER SEIS 3.0 TURBO · QUATRO MARCHAS',
+    id: 'porsche-930', name: '911 Turbo (930)', short: '930 TURBO', brand: 'Porsche', subtitle: 'FLAT-SIX 3.0 TURBO · FOUR-SPEED',
+    powerPs: 260,
     color: '#1e1e21', gears: 4, maxSpeed: 296, redline: 7000, shiftRpm: 6800,
     shiftSpeeds: [86, 142, 204], acceleration: 43, handling: 0.98, driftControl: 1.1, length: 4.29,
     modelPath: 'assets/models/porsche-930.glb', engineSound: 'i6t',
   },
   // The late-night yellow cab: a big soft American V8 sedan that slides everywhere (an original fictional fleet).
   {
-    id: 'miami-cab', name: 'Cab 2001', short: 'CAB 2001', brand: 'Miami Cab', subtitle: 'V8 4.6 · SEDÃ AMERICANO · TÁXI',
+    id: 'miami-cab', name: 'Cab 2001', short: 'CAB 2001', brand: 'Miami Cab', subtitle: 'V8 4.6 · AMERICAN SEDAN · TAXI',
+    powerPs: 224,
     color: '#ffc21a', gears: 4, maxSpeed: 290, redline: 5600, shiftRpm: 5300,
     shiftSpeeds: [92, 158, 224], acceleration: 40, handling: 0.96, driftControl: 1.2, length: 5.39,
     modelPath: 'assets/models/miami-cab.glb', engineSound: 'v8us', fixedPaint: true,
@@ -296,48 +363,148 @@ export const CARS: CarConfig[] = [
   // Police: big American patrol cars and interceptors in generic liveries (no real agency), each one its own
   // category in the garage. Fixed paint: the livery is the texture.
   {
-    id: 'police-fairheaven', name: "Fairheaven LT '80", short: 'FAIRHEAVEN', brand: 'Police', subtitle: 'V8 5.7 · SEDÃ DE PATRULHA',
+    id: 'police-fairheaven', name: "Fairheaven LT '80", short: 'FAIRHEAVEN', brand: 'Police', subtitle: 'V8 5.7 · PATROL SEDAN',
+    powerPs: 170,
     color: '#f2f2ee', gears: 4, maxSpeed: 290, redline: 5500, shiftRpm: 5200,
     shiftSpeeds: [90, 156, 222], acceleration: 40, handling: 0.95, driftControl: 1.18, length: 5.35,
     modelPath: 'assets/models/police-fairheaven.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
-    id: 'police-negotiator', name: "Negotiator '80", short: 'NEGOTIATOR', brand: 'Police', subtitle: 'V8 5.9 · PATRULHA RODOVIÁRIA',
+    id: 'police-negotiator', name: "Negotiator '80", short: 'NEGOTIATOR', brand: 'Police', subtitle: 'V8 5.9 · HIGHWAY PATROL',
+    powerPs: 195,
     color: '#e9e9e4', gears: 4, maxSpeed: 292, redline: 5400, shiftRpm: 5100,
     shiftSpeeds: [92, 158, 224], acceleration: 40, handling: 0.95, driftControl: 1.17, length: 5.2,
     modelPath: 'assets/models/police-negotiator.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
-    id: 'police-phoenix', name: "Phoenix 455 '71", short: 'PHOENIX', brand: 'Police', subtitle: 'V8 7.5 · MUSCLE DE PERSEGUIÇÃO',
+    id: 'police-phoenix', name: "Phoenix 455 '71", short: 'PHOENIX', brand: 'Police', subtitle: 'V8 7.5 · PURSUIT MUSCLE CAR',
+    powerPs: 340,
     color: '#1b1d22', gears: 4, maxSpeed: 300, redline: 5800, shiftRpm: 5500,
     shiftSpeeds: [96, 160, 228], acceleration: 43, handling: 0.96, driftControl: 1.14, length: 5.1,
     modelPath: 'assets/models/police-phoenix.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
-    id: 'police-crownvic', name: "Crown Victoria '98", short: 'CROWN VIC', brand: 'Police', subtitle: 'V8 4.6 · VIATURA DE PATRULHA',
+    id: 'police-crownvic', name: "Crown Victoria '98", short: 'CROWN VIC', brand: 'Police', subtitle: 'V8 4.6 · PATROL CAR',
+    powerPs: 215,
     color: '#111318', gears: 4, maxSpeed: 294, redline: 5800, shiftRpm: 5500,
     shiftSpeeds: [92, 158, 224], acceleration: 41, handling: 0.96, driftControl: 1.16, length: 5.39,
     modelPath: 'assets/models/police-crownvic.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
     id: 'police-thunderbolt', name: "Thunderbolt '96", short: 'THUNDERBOLT', brand: 'Police', subtitle: 'V8 5.7 · INTERCEPTOR',
+    powerPs: 285,
     color: '#f2f2f2', gears: 4, maxSpeed: 298, redline: 5800, shiftRpm: 5500,
     shiftSpeeds: [94, 160, 226], acceleration: 42, handling: 0.98, driftControl: 1.12, length: 5.15,
     modelPath: 'assets/models/police-thunderbolt.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
-    id: 'police-urban10', name: "Urban '10 Enforcer", short: 'ENFORCER', brand: 'Police', subtitle: 'V8 5.7 · PERSEGUIÇÃO MODERNA',
+    id: 'police-urban10', name: "Urban '10 Enforcer", short: 'ENFORCER', brand: 'Police', subtitle: 'V8 5.7 · MODERN PURSUIT',
+    powerPs: 370,
     color: '#f2f2f2', gears: 5, maxSpeed: 302, redline: 6200, shiftRpm: 5900,
     shiftSpeeds: [82, 130, 184, 244], acceleration: 44, handling: 1.0, driftControl: 1.06, length: 4.8,
     modelPath: 'assets/models/police-urban10.glb', engineSound: 'v8us', fixedPaint: true,
   },
   {
-    id: 'police-saba', name: "Saba V12 '95", short: 'SABA V12', brand: 'Police', subtitle: 'V12 5.4 · INTERCEPTOR DE AUTOESTRADA',
+    id: 'police-saba', name: "Saba V12 '95", short: 'SABA V12', brand: 'Police', subtitle: 'V12 5.4 · HIGHWAY INTERCEPTOR',
+    powerPs: 375,
     color: '#141414', gears: 6, maxSpeed: 305, redline: 6500, shiftRpm: 6200,
     shiftSpeeds: [76, 122, 170, 222, 270], acceleration: 44, handling: 1.0, driftControl: 1.04, length: 4.6,
     modelPath: 'assets/models/police-saba.glb', engineSound: 'aventador', fixedPaint: true,
   },
+  {
+    id: 'ferrari-360-spider', name: '360 Spider', short: '360 SPIDER', brand: 'Ferrari', subtitle: 'OPEN-TOP V8',
+    powerPs: 400,
+    color: '#e0222d', gears: 6, maxSpeed: 302, redline: 8750, shiftRpm: 8400,
+    shiftSpeeds: [75, 119, 162, 205, 258], acceleration: 41, handling: 1.07, driftControl: 1.08, length: 4.477,
+    modelPath: 'assets/models/ferrari-360-spider.glb', engineSound: '458',
+  },
+  {
+    id: 'ferrari-f50', name: 'F50', short: 'F50', brand: 'Ferrari', subtitle: 'NATURALLY ASPIRATED V12',
+    powerPs: 520,
+    color: '#e1352a', gears: 6, maxSpeed: 325, redline: 8700, shiftRpm: 8450,
+    shiftSpeeds: [83, 126, 174, 222, 279], acceleration: 46, handling: 1.02, driftControl: 0.96, length: 4.48,
+    modelPath: 'assets/models/ferrari-f50.glb', engineSound: 'aventador',
+  },
+  {
+    id: 'ferrari-250gto', name: '250 GTO', short: '250 GTO', brand: 'Ferrari', subtitle: 'COLOMBO V12 · REAR-WHEEL DRIVE',
+    powerPs: 300,
+    color: '#d83225', gears: 5, maxSpeed: 278, redline: 8000, shiftRpm: 7550,
+    shiftSpeeds: [63, 104, 153, 208], acceleration: 33, handling: 1.02, driftControl: 1.04, length: 4.325,
+    modelPath: 'assets/models/ferrari-250gto.glb', engineSound: 'aventador', fixedPaint: true,
+  },
+  {
+    id: 'ferrari-enzo', name: 'Enzo', short: 'ENZO', brand: 'Ferrari', subtitle: 'NATURALLY ASPIRATED V12 · F1 GEARBOX',
+    powerPs: 660,
+    color: '#d83026', gears: 6, maxSpeed: 350, redline: 8200, shiftRpm: 7900,
+    shiftSpeeds: [84, 128, 178, 230, 286], acceleration: 49, handling: 1.03, driftControl: 0.96, length: 4.702,
+    modelPath: 'assets/models/ferrari-enzo.glb', engineSound: 'aventador',
+  },
+  {
+    id: 'mclaren-artura', name: 'Artura', short: 'ARTURA', brand: 'McLaren', subtitle: 'HYBRID TWIN-TURBO V6',
+    powerPs: 700,
+    color: '#ff8c2a', gears: 8, maxSpeed: 330, redline: 8400, shiftRpm: 8050,
+    shiftSpeeds: [65, 102, 139, 178, 217, 254, 292], acceleration: 50, handling: 1.1, driftControl: 1.02, length: 4.539,
+    modelPath: 'assets/models/mclaren-artura.glb', engineSound: 'i6t',
+  },
+  {
+    id: 'mclaren-gt', name: 'GT', short: 'GT', brand: 'McLaren', subtitle: 'TWIN-TURBO V8 GRAND TOURER',
+    powerPs: 620,
+    color: '#278ca5', gears: 7, maxSpeed: 326, redline: 8300, shiftRpm: 7900,
+    shiftSpeeds: [75, 111, 151, 193, 239, 289], acceleration: 47, handling: 1.07, driftControl: 0.99, length: 4.683,
+    modelPath: 'assets/models/mclaren-gt.glb', engineSound: 'f40',
+  },
+  {
+    id: 'bmw-m2', name: 'M2 G87', short: 'M2 G87', brand: 'BMW', subtitle: 'TWIN-TURBO STRAIGHT-SIX COUPE',
+    powerPs: 460,
+    color: '#4c8655', gears: 6, maxSpeed: 295, redline: 7350, shiftRpm: 7000,
+    shiftSpeeds: [68, 111, 155, 201, 249], acceleration: 40, handling: 1.07, driftControl: 1.16, length: 4.58,
+    modelPath: 'assets/models/bmw-m2.glb', engineSound: 'i6t',
+  },
+  {
+    id: 'bmw-m4', name: 'M4 Competition', short: 'M4 COMP', brand: 'BMW', subtitle: 'TWIN-TURBO STRAIGHT-SIX COUPE',
+    powerPs: 510,
+    color: '#dbbd37', gears: 8, maxSpeed: 302, redline: 7350, shiftRpm: 7000,
+    shiftSpeeds: [56, 91, 126, 162, 200, 241, 272], acceleration: 43, handling: 1.09, driftControl: 1.14, length: 4.794,
+    modelPath: 'assets/models/bmw-m4.glb', engineSound: 'i6t',
+  },
+  {
+    id: 'bmw-m5', name: 'M5 F90', short: 'M5 F90', brand: 'BMW', subtitle: 'TWIN-TURBO V8 SPORTS SEDAN',
+    powerPs: 600,
+    color: '#315d9f', gears: 8, maxSpeed: 312, redline: 7200, shiftRpm: 6800,
+    shiftSpeeds: [57, 93, 129, 166, 207, 251, 283], acceleration: 46, handling: 1.01, driftControl: 1.04, length: 4.966,
+    modelPath: 'assets/models/bmw-m5.glb', engineSound: 'v8us',
+  },
 ];
+
+const TAXI_CONVERSIONS: readonly (Pick<CarConfig, 'id' | 'name' | 'short' | 'subtitle' | 'color'> &
+  { base: string })[] = [
+  { base: 'mclaren-f1lm', id: 'taxi-v12-express', name: 'V12 Express', short: 'V12 EXPRESS', subtitle: 'HYPERCAR CAB · MID-ENGINE V12', color: '#ffc42e' },
+  { base: 'honda-nsx', id: 'taxi-pearl', name: 'Pearl Executive', short: 'PEARL', subtitle: 'YELLOW CAB · MID-ENGINE VTEC', color: '#ffd453' },
+  { base: 'nissan-fairlady-240z', id: 'taxi-fairlady', name: 'Fairlady Z', short: 'FAIRLADY Z', subtitle: 'S30 CAB · STRAIGHT-SIX', color: '#f6bc25' },
+  { base: 'toyota-ae86', id: 'taxi-redline', name: 'Redline 86', short: 'REDLINE 86', subtitle: 'YELLOW COMPACT CAB · TWIN CAM', color: '#ffe147' },
+  { base: 'f40', id: 'taxi-f40', name: 'F40', short: 'F40', subtitle: 'FERRARI CAB · TWIN-TURBO V8', color: '#ffd02e' },
+  { base: 'ferrari-f50', id: 'taxi-f50', name: 'F50', short: 'F50', subtitle: 'FERRARI CAB · NATURALLY ASPIRATED V12', color: '#ffc92d' },
+  { base: 'bmw-m5', id: 'taxi-bmw-m5', name: 'M5', short: 'M5', subtitle: 'BMW CAB · TWIN-TURBO V8', color: '#ffe15a' },
+];
+
+for (const { base, ...conversion } of TAXI_CONVERSIONS) {
+  const donor = CARS.find(car => car.id === base)!;
+  CARS.push({
+    ...donor, ...conversion, brand: 'Miami Cab',
+    engineSound: donor.engineSound ?? donor.id, fixedPaint: true, taxiBase: donor.id,
+  });
+}
+
+export const byPower = (a: CarConfig, b: CarConfig): number => a.powerPs - b.powerPs;
+export const TAXIS = CARS.filter(car => car.id === 'miami-cab' || car.taxiBase !== undefined).sort(byPower);
+const TAXI_SAVE_ALIASES: Readonly<Record<string, string>> = {
+  'taxi-boulevard': 'taxi-fairlady', 'taxi-fastback': 'taxi-fairlady', 'taxi-diablo': 'taxi-f40',
+};
+export function carForMode(id: string, taxi: boolean): CarConfig {
+  const fleet = taxi ? TAXIS : CARS;
+  const selection = TAXI_SAVE_ALIASES[id] ?? id;
+  return fleet.find(car => car.id === selection) ?? (taxi ? CARS.find(car => car.id === 'miami-cab')! : fleet[0]);
+}
 
 /** Car models used for traffic: a small set keeps the instanced draw calls in check. */
 export const TRAFFIC_CARS: CarConfig[] = ['f40', '458', 'aventador', 'ferrari-812', 'mclaren-f1lm', 'ferrari-roma', 'ferrari-sf90']
@@ -524,7 +691,7 @@ export interface GameState {
   /** Two-wheel driving (src/twoWheel.ts): flat on four wheels unless the player leans. */
   twoWheel: TwoWheelState;
   /**
-   * Which rules run on this car: `challenge` (the clock, missions, checkpoints and the finish, as always),
+   * Which rules run on this car: `challenge` and `heart` (the clock, checkpoints and finish, plus mode objectives),
    * `battle` (the player in a duel: drift scoring only, the duel session decides the end) or `ai` (the rival:
    * dynamics and drift scoring, which drives its smoke/spark/fire tiers).
    */
@@ -535,7 +702,11 @@ export interface GameState {
   draft: number;
 }
 
-export type CarRules = 'challenge' | 'battle' | 'ai';
+export type CarRules = 'challenge' | 'heart' | 'battle' | 'ai';
+
+export function hasRaceClock(rules: CarRules): boolean {
+  return rules === 'challenge' || rules === 'heart';
+}
 
 /** Slipstream gains at full charge (R208): top speed share and engine share. */
 export const DRAFT_GAIN = { top: 0.06, accel: 0.30 } as const;
@@ -588,73 +759,73 @@ function getChallengeBaseline(state: GameState, kind: ChallengeKind): number {
 
 interface ChallengeSpec { title: string; description: string; target: number; unit: string; param?: number }
 const pickFrom = <T,>(state: GameState, list: readonly T[]): T => list[Math.floor(getRandom(state) * list.length) % list.length];
-const decimal = (value: number) => value.toFixed(1).replace('.', ',');
-const thousands = (value: number) => Math.round(value).toLocaleString('pt-BR');
+const decimal = (value: number) => value.toFixed(1);
+const thousands = (value: number) => Math.round(value).toLocaleString('en-US');
 
 /** Every mission, parameterised by level (stage 0..4 → level 0..3) so targets and thresholds vary from run to run. */
 const CHALLENGES: Record<ChallengeKind, (state: GameState, level: number) => ChallengeSpec> = {
   distance: (_s, level) => {
     const target = 180 + level * 70;
-    return { title: `${target} M DE LADO`, description: 'Some distância em drift e mantenha a linha.', target, unit: 'm' };
+    return { title: `${target} M DRIFTING`, description: 'Cover distance in a drift while holding your line.', target, unit: 'm' };
   },
   duration: (_s, level) => {
     const target = 3.5 + level * 0.7;
-    return { title: `UM DRIFT DE ${decimal(target)} s`, description: 'Sustente um único drift sem perder o controle.', target, unit: 's' };
+    return { title: `DRIFT FOR ${decimal(target)} s`, description: 'Hold a single drift under control.', target, unit: 's' };
   },
   score: (_s, level) => {
     const target = 1300 + level * 650;
-    return { title: `CONFIRME ${thousands(target)} PTS`, description: 'Saia dos drifts limpo para confirmar os pontos.', target, unit: 'pts' };
+    return { title: `BANK ${thousands(target)} PTS`, description: 'Exit your drifts cleanly to bank the points.', target, unit: 'pts' };
   },
   angle: (state, level) => {
     const param = pickFrom(state, [25, 30, 35]);
     const target = 2.5 + level * 0.6;
-    return { title: `${decimal(target)} s ACIMA DE ${param}°`, description: `Some tempo com mais de ${param}° de ângulo.`, target, unit: 's', param };
+    return { title: `${decimal(target)} s ABOVE ${param}°`, description: `Accumulate time above a ${param}° drift angle.`, target, unit: 's', param };
   },
   'angle-hold': (state, level) => {
     const param = pickFrom(state, [30, 35, 40]);
     const target = 1.6 + level * 0.5;
-    return { title: `${param}° POR ${decimal(target)} s`, description: `Segure mais de ${param}° num único drift, sem soltar.`, target, unit: 's', param };
+    return { title: `${param}° FOR ${decimal(target)} s`, description: `Hold over ${param}° in a single drift.`, target, unit: 's', param };
   },
   'near-miss': (_s, level) => {
     const target = 1 + Math.floor(level / 2);
-    return { title: `${target}× POR UM FIO DE LADO`, description: 'Passe colado no trânsito durante um drift.', target, unit: 'vezes' };
+    return { title: `${target}× CLOSE PASSES WHILE DRIFTING`, description: 'Pass close to traffic while drifting.', target, unit: 'times' };
   },
   'near-miss-any': (_s, level) => {
     const target = 3 + level;
-    return { title: `RASPE NO TRÂNSITO ${target}×`, description: 'Passe bem perto dos carros, sem encostar.', target, unit: 'vezes' };
+    return { title: `${target} CLOSE PASSES`, description: 'Pass close to cars without contact.', target, unit: 'times' };
   },
   'drift-count': (_s, level) => {
     const target = 3 + level;
-    return { title: `${target} DRIFTS LIMPOS`, description: 'Entre, segure e saia do drift sem bater.', target, unit: 'drifts' };
+    return { title: `${target} CLEAN DRIFTS`, description: 'Start, hold, and exit each drift without contact.', target, unit: 'drifts' };
   },
   switchback: (_s, level) => {
     const target = 2 + level;
-    return { title: `TROQUE DE LADO ${target}×`, description: 'Inverta o drift de um lado para o outro (freio ou Q→E).', target, unit: 'vezes' };
+    return { title: `SWITCH DRIFT DIRECTION ${target}×`, description: 'Switch drift direction with the brake or a quick shift.', target, unit: 'times' };
   },
   'speed-drift': (state, level) => {
     const param = pickFrom(state, [180, 200, 220]) + level * 10;
     const target = 2 + level * 0.6;
-    return { title: `DRIFT A ${param} KM/H`, description: `Fique ${decimal(target)} s de lado acima de ${param} km/h.`, target, unit: 's', param };
+    return { title: `DRIFT AT ${param} KM/H`, description: `Hold a drift above ${param} km/h for ${decimal(target)} s.`, target, unit: 's', param };
   },
   'single-score': (_s, level) => {
     const target = 1800 + level * 1200;
-    return { title: `UM DRIFT DE ${thousands(target)} PTS`, description: 'Faça um único drift valer muito.', target, unit: 'pts' };
+    return { title: `${thousands(target)} PTS IN ONE DRIFT`, description: 'Score the target in a single drift.', target, unit: 'pts' };
   },
   'top-speed': (state, level) => {
     const target = Math.min(state.car.maxSpeed - 8, 260 + level * 20);
-    return { title: `ATINJA ${target} KM/H`, description: 'Acelere tudo numa reta e acerte as trocas.', target, unit: 'km/h' };
+    return { title: `REACH ${target} KM/H`, description: 'Use full throttle on a straight and time your shifts.', target, unit: 'km/h' };
   },
   'clean-run': (_s, level) => {
     const target = 1200 + level * 400;
-    return { title: `${thousands(target)} M SEM BATER`, description: 'Nada de guard-rail nem trânsito.', target, unit: 'm' };
+    return { title: `${thousands(target)} M WITHOUT CONTACT`, description: 'Avoid the guardrails and traffic.', target, unit: 'm' };
   },
   overtake: (_s, level) => {
     const target = 6 + level * 3;
-    return { title: `ULTRAPASSE ${target} CARROS`, description: 'Passe o trânsito, de lado ou de frente.', target, unit: 'carros' };
+    return { title: `PASS ${target} CARS`, description: 'Get past traffic however you can.', target, unit: 'cars' };
   },
   'perfect-shift': (_s, level) => {
     const target = 3 + level;
-    return { title: `${target} TROCAS PERFEITAS`, description: 'Suba a marcha no giro ideal (painel pisca).', target, unit: 'trocas' };
+    return { title: `${target} PERFECT SHIFTS`, description: 'Shift up when the tachometer flashes.', target, unit: 'shifts' };
   },
 };
 
@@ -852,7 +1023,7 @@ export function collide(state: GameState, kind: 'traffic' | 'wall' | 'car', seve
   state.collisionCooldown = kind === 'traffic' ? 1.35 : 0.95;
   const loss = (kind === 'traffic' ? 0.43 : 0.24) * level;
   state.speed *= Math.max(0.3, 1 - loss);
-  const clock = state.rules === 'challenge';
+  const clock = hasRaceClock(state.rules);
   if (clock) state.timeLeft = Math.max(0, state.timeLeft - (kind === 'traffic' ? 2 : 1));
   state.slip *= 0.22;
   state.lateralVelocity *= -0.14;
@@ -878,7 +1049,7 @@ export function registerNearMiss(state: GameState): GameEvent[] {
 
 function updateTimers(state: GameState, dt: number): void {
   state.elapsed += dt;
-  if (state.rules === 'challenge') state.timeLeft = Math.max(0, state.timeLeft - dt);
+  if (hasRaceClock(state.rules)) state.timeLeft = Math.max(0, state.timeLeft - dt);
   if (state.flickWindow > 0 && state.flickWindow <= dt) {
     state.flickWindow = 0;
     applyDownshiftCut(state);
@@ -1191,7 +1362,7 @@ function updateProgress(state: GameState, events: GameEvent[]): void {
     state.timeLeft += state.checkpointBonus;
     state.stageIndex += 1;
     state.score += 1000;
-    state.challenge = createChallenge(state);
+    if (state.rules === 'challenge') state.challenge = createChallenge(state);
     events.push({ type: 'checkpoint', message: `CHECKPOINT · +${state.checkpointBonus}s`, value: state.stageIndex });
   }
   if (state.timeLeft <= 0) {
@@ -1238,11 +1409,8 @@ export function endStep(state: GameState, input: GameInput, dt: number, distance
       if (event) events.push(event);
     }
   }
-  // The clock, missions, checkpoints and the finish belong to the TIME ATTACK; a duel's session decides its end.
-  if (state.rules === 'challenge') {
-    updateChallenge(state, events, dt);
-    updateProgress(state, events);
-  }
+  if (state.rules === 'challenge') updateChallenge(state, events, dt);
+  if (hasRaceClock(state.rules)) updateProgress(state, events);
   return events;
 }
 

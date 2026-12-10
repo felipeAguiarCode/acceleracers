@@ -74,8 +74,8 @@ export function reasonText(reason: BattleReason, win: boolean): string {
 
 const SPLASH_MS = 2000;
 const ACTIONS = [
-  { id: 'rematch', label: 'REVANCHE' },
-  { id: 'other', label: 'OUTRO RIVAL' },
+  { id: 'rematch', label: 'REMATCH' },
+  { id: 'other', label: 'CHANGE RIVAL' },
   { id: 'menu', label: 'MENU' },
 ] as const;
 
@@ -135,7 +135,7 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
         (data.win ? right : left).classList.add('loser');
         const title = document.createElement('div');
         title.className = 'br-title';
-        title.innerHTML = `<b>${data.win ? 'VITÓRIA' : 'DERROTA'}</b><small>${data.rule === 'sp' ? 'OUTRUN' : 'POINT-TO-POINT'} · ${reasonText(data.reason, data.win)}</small>`;
+        title.innerHTML = `<b>${data.win ? 'VICTORY' : 'DEFEAT'}</b><small>${data.rule === 'sp' ? 'OUTRUN' : 'POINT-TO-POINT'} · ${reasonText(data.reason, data.win)}</small>`;
         head.append(left, title, right);
         const stats = document.createElement('div');
         stats.className = 'br-stats';
@@ -143,13 +143,13 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
         /** A figure of the duel itself (not per driver): the label and the value side by side across the sheet. */
         const single = (label: string, value: string) => `<p class="br-single"><span>${label}</span><b>${value}</b></p>`;
         stats.innerHTML = [
-          data.rule === 'sp' ? row(`${Math.round(data.sp[0] * 100)}%`, 'SP FINAL', `${Math.round(data.sp[1] * 100)}%`) : '',
-          row(`${Math.round(data.maxLead[0])} m`, 'MAIOR VANTAGEM', `${Math.round(data.maxLead[1])} m`),
-          row(String(data.hits[0]), 'BATIDAS', String(data.hits[1])),
-          single('CONTATOS', String(data.contacts)),
-          single('PONTOS DE DRIFT', `${Math.round(data.driftPoints).toLocaleString('pt-BR')} pts · ${data.drifts} ${data.drifts === 1 ? 'drift' : 'drifts'}`),
-          single('MELHOR DRIFT', `${Math.round(data.bestDrift).toLocaleString('pt-BR')} pts`),
-          single(`TEMPO · ${data.distance} · ${data.difficulty}`, formatTime(data.elapsed)),
+          data.rule === 'sp' ? row(`${Math.round(data.sp[0] * 100)}%`, 'FINAL SP', `${Math.round(data.sp[1] * 100)}%`) : '',
+          row(`${Math.round(data.maxLead[0])} m`, 'LONGEST LEAD', `${Math.round(data.maxLead[1])} m`),
+          row(String(data.hits[0]), 'CRASHES', String(data.hits[1])),
+          single('CONTACTS', String(data.contacts)),
+          single('DRIFT POINTS', `${Math.round(data.driftPoints).toLocaleString('en-US')} pts · ${data.drifts} ${data.drifts === 1 ? 'drift' : 'drifts'}`),
+          single('BEST DRIFT', `${Math.round(data.bestDrift).toLocaleString('en-US')} pts`),
+          single(`TIME · ${data.distance} · ${data.difficulty}`, formatTime(data.elapsed)),
         ].join('');
         list = document.createElement('ul');
         list.className = 'br-actions';

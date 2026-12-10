@@ -36,7 +36,8 @@ export function createLegacySimulation(): Simulation {
     model: 'legacy',
     reset() { /* road-space state needs no setup */ },
     step(state, traffic, input, dt) {
-      const events = stepGame(state, input, dt, { curvature: ROSSO_TRACK.curvature(state.distance), halfWidth: ROAD_HALF_WIDTH });
+      const halfWidth = ROAD_HALF_WIDTH + (ROSSO_TRACK.roadWiden?.(state.distance) ?? 0);
+      const events = stepGame(state, input, dt, { curvature: ROSSO_TRACK.curvature(state.distance), halfWidth });
       events.push(...stepTraffic(traffic, state, dt));
       return events;
     },

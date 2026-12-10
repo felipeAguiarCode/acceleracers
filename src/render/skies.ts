@@ -288,7 +288,66 @@ const GHOSTLINE: CircuitSky = {
   ],
 };
 
-export const SKIES: Readonly<Record<CircuitId, CircuitSky>> = { coast: COAST, touge: TOUGE, sakura: SAKURA, shiosai: SHIOSAI, miami: MIAMI, highway: HIGHWAY, underground: UNDERGROUND, ghostline: GHOSTLINE };
+const LUNAR_COAST: CircuitSky = {
+  character: 'Noite oceânica, Via Láctea azul e horizonte cobre durante o eclipse.',
+  placement: { moon: { azimuth: 6, elevation: 10, size: 1.46 }, galaxy: { azimuth: -18, elevation: 23, tilt: 37 }, cloudScale: 0.32, wind: 14 },
+  base: { ...COAST.base, top: [0.002, 0.009, 0.031], horizon: [0.036, 0.073, 0.115], glow: [0.15, 0.36, 0.46], stars: 1.35, milkyWay: 0.54, cloudCover: 0.12 },
+  stages: [
+    {},
+    { stars: 1.65, cloudCover: 0.06, milkyWay: 0.68 },
+    { haze: 0.31, cloudCover: 0.44, stars: 0.8, glow: [0.14, 0.22, 0.4] },
+    { cloudCover: 0.08, horizon: [0.093, 0.031, 0.047], glow: [0.5, 0.13, 0.04], moonHalo: 0.4 },
+    { glow: [0.38, 0.08, 0.35], haze: 0.25, stars: 1.25 },
+  ],
+};
+const OBSERVATORY: CircuitSky = {
+  character: 'Serra violeta, lua baixa sobre as cúpulas e chuva de meteoros acima da ponte.',
+  placement: { moon: { azimuth: -8, elevation: 10, size: 1.55 }, galaxy: { azimuth: 10, elevation: 32, tilt: 69 }, cloudScale: 0.36, wind: -45 },
+  base: { ...TOUGE.base, top: [0.009, 0.003, 0.025], horizon: [0.067, 0.033, 0.109], glow: [0.29, 0.12, 0.43], stars: 1.4, milkyWay: 0.63, moonColor: [0.86, 0.89, 1] },
+  stages: [
+    {},
+    { glow: [0.49, 0.09, 0.08], cloudCover: 0.07, moonHalo: 0.4 },
+    { haze: 0.3, cloudCover: 0.42, stars: 0.82 },
+    { stars: 1.68, milkyWay: 0.78, cloudCover: 0.05, glow: [0.12, 0.32, 0.45] },
+    { glow: [0.49, 0.13, 0.39], moonHalo: 1.85 },
+  ],
+};
+const LAGUNA: CircuitSky = {
+  character: 'Luar sobre a lagoa e luz violeta dos cassinos no horizonte.',
+  placement: { ...LUNAR_COAST.placement, moon: { azimuth: -9, elevation: 12, size: 1.38 } },
+  base: { ...LUNAR_COAST.base, horizon: [0.044, 0.047, 0.093], glow: [0.33, 0.13, 0.31],
+    city: [0.45, 0.21, 0.4], cityGlow: 0.21, stars: 1.1, milkyWay: 0.42 },
+  stages: [
+    {},
+    { glow: [0.23, 0.36, 0.47], cloudCover: 0.16 },
+    { cityGlow: 0.31, haze: 0.29, stars: 0.78 },
+    { stars: 1.38, milkyWay: 0.6, cloudCover: 0.07 },
+    { glow: [0.55, 0.22, 0.34], cityGlow: 0.36 },
+  ],
+};
+const KUROTAKE_SKY: CircuitSky = {
+  character: 'Noite azul-petróleo sobre copas escuras, com ar mais úmido na ravina e névoa fria no vale.',
+  placement: { moon: { azimuth: -36, elevation: 11, size: 1.24 }, galaxy: { azimuth: 62, elevation: 29, tilt: 63 }, cloudScale: 0.4, wind: -21 },
+  base: {
+    top: [0.004, 0.011, 0.036], mid: [0.011, 0.028, 0.064], horizon: [0.028, 0.056, 0.073],
+    glow: [0.12, 0.27, 0.37], glowStrength: 0.48, glowHeight: 11,
+    city: [0.3, 0.22, 0.18], cityGlow: 0, stars: 0.94, starDensity: 1.12,
+    milkyWay: 0.38, milkyTint: [0.36, 0.53, 0.72], milkyCut: 0.21,
+    moonColor: [0.83, 0.92, 1], moonHalo: 0.89, moonCorona: 0.12, moonHaze: 0.12,
+    cloudCover: 0.24, cloudOpacity: 0.73, cloudLit: [0.24, 0.33, 0.43],
+    cloudShade: [0.028, 0.059, 0.082], cloudUnder: [0.024, 0.045, 0.07], cloudSpeed: 0.0038,
+    haze: 0.16, hazeColor: [0.13, 0.28, 0.31], lightning: 0,
+  },
+  stages: [
+    { cloudCover: 0.15, stars: 1.18, milkyWay: 0.46 },
+    { top: [0.003, 0.009, 0.026], cloudCover: 0.33, glowStrength: 0.49 },
+    { haze: 0.11, cloudCover: 0.18, cloudSpeed: 0.006, moonHalo: 1.06 },
+    { cloudCover: 0.5, stars: 0.54, haze: 0.29, hazeColor: [0.12, 0.25, 0.26], moonHaze: 0.32 },
+    { horizon: [0.068, 0.117, 0.142], haze: 0.33, moonCorona: 0.24, cloudCover: 0.22 },
+  ],
+};
+
+export const SKIES: Readonly<Record<CircuitId, CircuitSky>> = { coast: COAST, touge: TOUGE, sakura: SAKURA, kurotake: KUROTAKE_SKY, shiosai: SHIOSAI, miami: MIAMI, highway: HIGHWAY, underground: UNDERGROUND, ghostline: GHOSTLINE, 'lunar-coast': LUNAR_COAST, 'night-observatory': OBSERVATORY, 'cassino-laguna': LAGUNA };
 
 /** The resolved look, as THREE colours and numbers (reused, no garbage per frame). */
 export type SkyLook = { [K in keyof SkyLookSpec]: SkyLookSpec[K] extends Rgb ? THREE.Color : number };
@@ -305,6 +364,9 @@ export function createSkyLook(): SkyLook {
 function stageSpec(sky: CircuitSky, index: number): SkyLookSpec {
   return { ...sky.base, ...(sky.stages[index] ?? {}) };
 }
+const STAGE_SPECS = new Map(Object.entries(SKIES).map(([id, sky]) => [
+  id, Array.from({ length: CIRCUITS.find(circuit => circuit.id === id)?.stages.length ?? 1 }, (_, index) => stageSpec(sky, index)),
+]));
 
 function blendInto(out: SkyLook, a: SkyLookSpec, b: SkyLookSpec, t: number): SkyLook {
   const target = out as unknown as Record<string, THREE.Color | number>;
@@ -320,18 +382,19 @@ function blendInto(out: SkyLook, a: SkyLookSpec, b: SkyLookSpec, t: number): Sky
 /** The look of `circuit` at course distance `distance`, blended across stage boundaries, written into `out`. */
 export function skyLookAt(circuit: CircuitId, distance: number, out: SkyLook = createSkyLook()): SkyLook {
   const sky = SKIES[circuit];
+  const specs = STAGE_SPECS.get(circuit)!;
   const stages = CIRCUITS.find(item => item.id === circuit)?.stages ?? [];
   const half = STAGE_BLEND / 2;
   for (let i = 1; i < stages.length; i++) {
     const boundary = stages[i].start;
     if (Math.abs(distance - boundary) < half) {
       const t = THREE.MathUtils.smoothstep(distance, boundary - half, boundary + half);
-      return blendInto(out, stageSpec(sky, i - 1), stageSpec(sky, i), t);
+      return blendInto(out, specs[i - 1], specs[i], t);
     }
   }
   let index = 0;
   while (index + 1 < stages.length && distance >= stages[index + 1].start) index++;
-  const spec = stageSpec(sky, index);
+  const spec = specs[index] ?? sky.base;
   return blendInto(out, spec, spec, 0);
 }
 

@@ -44,7 +44,7 @@ test('R287: a whole new circuit: about 13 km in four stages of 3 km or more, at 
   const others = CIRCUITS.filter(c => c.id !== 'shiosai').flatMap(c => circuitCourses(c).map(course => course.name));
   for (const course of courses) {
     assert.ok(!others.includes(course.name), `${course.id}: its own name (${course.name})`);
-    assert.equal(course.flowLabel, 'PONTES');
+    assert.equal(course.flowLabel, 'BRIDGES');
     assert.equal(course.densityLabel, 'ZERO');
   }
   const clocks = courses.map(course => circuitTime(circuit, course.time));

@@ -15,6 +15,10 @@ import { tunnelImpulse, TUNNEL_REVERB } from '../src/audio/mixer';
 
 test('every circuit has its tunnels on the course, clear of the gates and the stage starts', () => {
   for (const circuit of CIRCUITS) {
+    if (circuit.heartRoad) {
+      assert.equal(circuit.tunnels.length, 0, `${circuit.id}: the sky stays open on both routes`);
+      continue;
+    }
     selectCircuit(circuit.id);
     if (circuit.tunnelRush) {
       // R305: the underground is one tube from just past the start line to just before the goal; its stage gates hang
@@ -167,9 +171,11 @@ test('gear shift kick: a short pitch kick on upshifts (bigger on a perfect shift
   for (const run of [up, perfect, down]) assert.ok(Math.abs(run.settled) < 0.002, `settles within a second: ${run.settled}`);
 });
 
-test('dynamic fisheye grows with speed and stays subtle', () => {
-  assert.ok(POST.fisheye.start >= 100 && POST.fisheye.full > POST.fisheye.start);
-  assert.ok(POST.fisheye.amount > 0 && POST.fisheye.amount <= 0.15);
+test('dynamic fisheye rolls in above 300 km/h and caps its distortion and blur', () => {
+  assert.equal(POST.fisheye.start, 300);
+  assert.equal(POST.fisheye.full, 355);
+  assert.ok(POST.fisheye.amount >= 0.15 && POST.fisheye.amount <= 0.20);
+  assert.ok(POST.fisheye.blur > 0 && POST.fisheye.blur <= 0.03);
 });
 
 test('audio maths: Doppler, bass rumble, gear whine, guardrail ring', () => {

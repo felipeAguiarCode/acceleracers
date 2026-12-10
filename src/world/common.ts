@@ -181,7 +181,7 @@ export interface BackgroundHooks {
   ready?: Promise<unknown>;
 }
 
-export function getRibbon(start: number, end: number, left: number, right: number, height = 0, segment = 5): THREE.BufferGeometry {
+export function getRibbon(start: number, end: number, left: number | ((s: number) => number), right: number | ((s: number) => number), height = 0, segment = 5): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -189,7 +189,8 @@ export function getRibbon(start: number, end: number, left: number, right: numbe
   for (let i = 0; i <= steps; i++) {
     const s = THREE.MathUtils.lerp(start, end, i / steps);
     const sample = getRoadSample(s);
-    for (const offset of [left, right]) {
+    for (const edge of [left, right]) {
+      const offset = typeof edge === 'number' ? edge : edge(s);
       const p = sceneryPoint(sample, offset);
       positions.push(p.x, p.y + height, p.z);
       uvs.push(offset / 7, s / 7);
@@ -211,7 +212,7 @@ export function getRibbon(start: number, end: number, left: number, right: numbe
  * Terrain strip along the road: `offsets` are scenery laterals (sorted left → right in road space, i.e. any
  * order as long as neighbours are adjacent); `shape` gives the height above the road and the colour.
  */
-export function getTerrainStrip(start: number, end: number, offsets: readonly number[], shape: (s: number, offset: number, index: number, roadY: number) => { y: number; color: THREE.Color }, step = 10): THREE.BufferGeometry {
+export function getTerrainStrip(start: number, end: number, offsets: readonly (number | ((s: number) => number))[], shape: (s: number, offset: number, index: number, roadY: number) => { y: number; color: THREE.Color }, step = 10): THREE.BufferGeometry {
   const positions: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
@@ -220,8 +221,10 @@ export function getTerrainStrip(start: number, end: number, offsets: readonly nu
     const s = THREE.MathUtils.lerp(start, end, i / count);
     const sample = getRoadSample(s);
     for (let j = 0; j < offsets.length; j++) {
-      const p = sceneryPoint(sample, offsets[j]);
-      const { y, color } = shape(s, offsets[j], j, sample.position.y);
+      const edge = offsets[j];
+      const offset = typeof edge === 'number' ? edge : edge(s);
+      const p = sceneryPoint(sample, offset);
+      const { y, color } = shape(s, offset, j, sample.position.y);
       positions.push(p.x, y, p.z);
       colors.push(color.r, color.g, color.b);
       if (i < count && j < offsets.length - 1) {
@@ -306,8 +309,8 @@ export function keepClear<T>(build: () => T): T {
 }
 
 /** Transform at a course distance and scenery lateral, `height` above the road, yawed with the road. */
-export function getMatrix(distance: number, lateral: number, height: number, scale: THREE.Vector3, rotation = 0): THREE.Matrix4 {
-  const sample = getRoadSample(distance);
+export function getMatrix(distance: number, lateral: number, height: number, scale: THREE.Vector3, rotation = 0, track?: import('../track').Track): THREE.Matrix4 {
+  const sample = getRoadSample(distance, track);
   const position = sceneryPoint(sample, lateral);
   position.y += height;
   const quaternion = new THREE.Quaternion().setFromAxisAngle(UP, sample.heading + rotation);

@@ -85,6 +85,7 @@
 .rh-challenge.complete { border-left-color: var(--w); background: var(--glass-strong); }
 .rh-challenge.complete .rh-seg i.lit { background: var(--w); }
 .rh-challenge.flash { animation: rh-flash .9s ease-out; }
+.rh-challenge[hidden] { display: none; }
 
 .rh-corner {
   /* right side, under the style rank meter: rally pace note */

@@ -17,7 +17,7 @@ import type { CarConfig } from '../game';
 
 export type MeterType = 'car' | 'race';
 export const METER_TYPES: readonly MeterType[] = ['car', 'race'];
-export const METER_TYPE_LABELS: Record<MeterType, string> = { car: 'DO CARRO', race: 'CORRIDA' };
+export const METER_TYPE_LABELS: Record<MeterType, string> = { car: 'CAR DASHBOARD', race: 'RACE GAUGES' };
 
 /** A needle's spring: natural frequency (rad/s) and damping ratio. */
 export interface Spring { omega: number; zeta: number }
@@ -65,7 +65,7 @@ const DIGITAL = { tach: { omega: 30, zeta: 0.52 }, speed: { omega: 13, zeta: 0.8
 export const METER_STYLES: Record<MeterStyleId, MeterStyle> = {
   // Italian V8 and V12 classics: black faces, cream numerals, orange needles in chrome rings.
   'italia-classic': {
-    id: 'italia-classic', name: 'CLÁSSICO ITALIANO', face: '#0b0b0c', faceAlpha: 0.78, ink: '#f3ead2', minor: '#bfb59c',
+    id: 'italia-classic', name: 'ITALIAN CLASSIC', face: '#0b0b0c', faceAlpha: 0.78, ink: '#f3ead2', minor: '#bfb59c',
     needle: '#ff7a1a', needleShape: 'blade', red: '#e8322a', arc: null, glow: 'rgba(255, 168, 90, .45)',
     bezel: 'chrome', font: 'classic', readout: '#ffe2b8', ...MECHANICAL,
   },
@@ -100,7 +100,7 @@ export const METER_STYLES: Record<MeterStyleId, MeterStyle> = {
   },
   // Nineties Japanese performance cars: black faces, white numerals, red-orange needles, orange back light.
   'jdm-90s': {
-    id: 'jdm-90s', name: 'ESPORTIVO JAPONÊS 90', face: '#0a0a0c', faceAlpha: 0.8, ink: '#ffffff', minor: '#a0a4ab',
+    id: 'jdm-90s', name: '1990S JAPANESE SPORTS', face: '#0a0a0c', faceAlpha: 0.8, ink: '#ffffff', minor: '#a0a4ab',
     needle: '#ff3b1f', needleShape: 'blade', red: '#ff2a2a', warn: '#ffae2a', arc: '#ff6a2a', glow: 'rgba(255, 110, 50, .42)',
     bezel: 'black', font: 'sport', readout: '#ffffff', ...NINETIES,
   },
@@ -112,13 +112,13 @@ export const METER_STYLES: Record<MeterStyleId, MeterStyle> = {
   },
   // Seventies and eighties Japanese: black faces, thin white numerals, orange needles, chrome rings.
   'jdm-classic': {
-    id: 'jdm-classic', name: 'JAPONÊS CLÁSSICO', face: '#0c0c0d', faceAlpha: 0.8, ink: '#f4f4ef', minor: '#a9aaa6',
+    id: 'jdm-classic', name: 'JAPANESE CLASSIC', face: '#0c0c0d', faceAlpha: 0.8, ink: '#f4f4ef', minor: '#a9aaa6',
     needle: '#ff7a2a', needleShape: 'line', red: '#ff3a2a', arc: null, glow: 'rgba(255, 200, 140, .35)',
     bezel: 'chrome', font: 'classic', readout: '#fff1dc', ...MECHANICAL,
   },
   // Classic flat-six: black faces, green-white numerals, white needles, black rings.
   'porsche-classic': {
-    id: 'porsche-classic', name: 'CINCO RELÓGIOS', face: '#080908', faceAlpha: 0.82, ink: '#e4f2e2', minor: '#97a796',
+    id: 'porsche-classic', name: 'FIVE-DIAL CLUSTER', face: '#080908', faceAlpha: 0.82, ink: '#e4f2e2', minor: '#97a796',
     needle: '#f6f6f2', needleShape: 'line', red: '#ff4a3a', arc: null, glow: 'rgba(170, 255, 170, .35)',
     bezel: 'black', font: 'classic', readout: '#e8ffe6', ...MECHANICAL,
   },
@@ -138,6 +138,7 @@ export const METER_STYLES: Record<MeterStyleId, MeterStyle> = {
 
 /** The standard meter of each car (its dashboard's family and era); brands fill the gaps. */
 const CAR_STYLE: Record<string, MeterStyleId> = {
+  'ferrari-250gto': 'italia-classic', 'ferrari-enzo': 'italia-yellow', 'honda-civic-ek9': 'jdm-white',
   f40: 'italia-classic', 'ferrari-testarossa': 'italia-classic', 'ferrari-512tr': 'italia-classic', 'ferrari-288gto': 'italia-classic',
   'ferrari-dino': 'italia-classic', 'ferrari-dino-gts': 'italia-classic', 'ferrari-166mm': 'italia-classic',
   '458': 'italia-yellow', 'ferrari-f430': 'italia-yellow', 'ferrari-488': 'italia-yellow', 'ferrari-812': 'italia-yellow',
@@ -152,6 +153,7 @@ const CAR_STYLE: Record<string, MeterStyleId> = {
   'porsche-911': 'porsche-classic', 'porsche-930': 'porsche-classic',
 };
 const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
+  BMW: 'toro-digital',
   Ferrari: 'italia-yellow', Lamborghini: 'toro-digital', McLaren: 'mclaren-modern', Toyota: 'jdm-90s', Mazda: 'jdm-90s',
   Nissan: 'jdm-90s', Honda: 'jdm-90s', Porsche: 'porsche-classic', 'Miami Cab': 'usa-police', Police: 'usa-police',
 };

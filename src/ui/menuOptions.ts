@@ -21,7 +21,6 @@ export const MENU_ICONS = {
   display: 'M3 4h18v12H3zM8 20h8M12 16v4',
   developer: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
   // GAME SETTINGS.
-  headlights: 'M10 5C5.5 5 4 8.5 4 12s1.5 7 6 7zM14 8h7M14 12h7M14 16h7',
   styleRank: 'M12 3l8 3v6c0 4.6-3.4 7.9-8 9-4.6-1.1-8-4.4-8-9V6zM14.5 9.5H11a1.75 1.75 0 0 0 0 3.5h2a1.75 1.75 0 0 1 0 3.5H9.5',
   meter: 'M4 17a8 8 0 1 1 16 0M12 17l4.5-5.5M7 17h.01M17 17h.01M12 9v.01',
   // CAMERA.
@@ -37,6 +36,7 @@ export const MENU_ICONS = {
   shiftUp: 'M6 12l6-6 6 6M6 18l6-6 6 6',
   shiftDown: 'M6 6l6 6 6-6M6 12l6 6 6-6',
   cameraKey: 'M3 8h4l2-3h6l2 3h4v11H3zM9 13.5h6M13 11.5l2 2-2 2',
+  rearView: 'M3 12h11a4 4 0 0 1 0 8h-2M3 12l5-5M3 12l5 5',
   driftTap: 'M4 19c7 0 5-13 15-13M15.5 3.5 19.5 6l-2.5 4',
   twoWheel: 'M4 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M15 9a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M8.6 16.4l7.8-5.8M2 21h20',
   padUp: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M8.5 13.5 12 10l3.5 3.5',
@@ -69,51 +69,50 @@ export interface MenuText { label: string; jp: string; icon: MenuIcon; hint: str
 
 /** The OPTIONS groups, in the order of both menus. */
 export const OPTION_GROUPS: (MenuText & { id: OptionGroup })[] = [
-  { id: 'game', label: 'GAME SETTINGS', jp: 'ゲーム設定', icon: 'game', hint: 'Faróis, stylish rank na tela e o medidor.' },
-  { id: 'camera', label: 'CAMERA', jp: 'カメラ設定', icon: 'camera', hint: 'A câmera do carro, a câmera de drift e a inclinação nas curvas.' },
-  { id: 'controller', label: 'CONTROLLER', jp: '操作設定', icon: 'controller', hint: 'Teclado, botões de marcha do controle e vibração.' },
-  { id: 'sound', label: 'SOUND', jp: 'サウンド設定', icon: 'sound', hint: 'Som ligado ou desligado, rádio eurobeat e o volume da música, dos carros e dos efeitos.' },
-  { id: 'display', label: 'DISPLAY', jp: '画面設定', icon: 'display', hint: 'Qualidade dos gráficos e tela cheia.' },
-  { id: 'developer', label: 'DEVELOPER', jp: '開発者設定', icon: 'developer', hint: 'Medidor de FPS e de desempenho, como nos jogos de PC.' },
+  { id: 'game', label: 'GAME SETTINGS', jp: 'ゲーム設定', icon: 'game', hint: 'Headlights, style rank display, and gauges.' },
+  { id: 'camera', label: 'CAMERA', jp: 'カメラ設定', icon: 'camera', hint: 'Car camera, drift camera, and camera roll in corners.' },
+  { id: 'controller', label: 'CONTROLLER', jp: '操作設定', icon: 'controller', hint: 'Keyboard, controller shift buttons, and vibration.' },
+  { id: 'sound', label: 'SOUND', jp: 'サウンド設定', icon: 'sound', hint: 'Control sound, the eurobeat radio, and the volume of music, cars, and effects.' },
+  { id: 'display', label: 'DISPLAY', jp: '画面設定', icon: 'display', hint: 'Graphics quality and fullscreen.' },
+  { id: 'developer', label: 'DEVELOPER', jp: '開発者設定', icon: 'developer', hint: 'Frame rate and performance overlay.' },
 ];
 
 /** The pause's own entries and the screen titles. */
 export const PAUSE_TEXT = {
   pause: { label: 'PAUSE', jp: '一時停止' },
-  resume: { label: 'RESUME RACE', jp: 'レース再開', icon: 'resume', hint: 'Continua a corrida de onde parou.' },
-  restart: { label: 'RESTART RACE', jp: 'リスタート', icon: 'restart', hint: 'Volta para a largada com o mesmo carro.' },
-  options: { label: 'OPTIONS', jp: 'オプション', icon: 'options', hint: 'Jogo, câmera, controle, som, tela e desenvolvedor.' },
-  quit: { label: 'QUIT RACE', jp: 'リタイア', icon: 'quit', hint: 'Abandona a corrida e volta ao menu principal (percurso, carro, opções).' },
-  back: { label: 'VOLTAR', jp: '戻る', icon: 'back', hint: 'Volta ao menu anterior.' },
+  resume: { label: 'RESUME RACE', jp: 'レース再開', icon: 'resume', hint: 'Resume the current race.' },
+  restart: { label: 'RESTART RACE', jp: 'リスタート', icon: 'restart', hint: 'Return to the starting line with the same car.' },
+  options: { label: 'OPTIONS', jp: 'オプション', icon: 'options', hint: 'Game, camera, controller, audio, display, and developer settings.' },
+  quit: { label: 'QUIT RACE', jp: 'リタイア', icon: 'quit', hint: 'Leave the race and return to the main menu.' },
+  back: { label: 'BACK', jp: '戻る', icon: 'back', hint: 'Return to the previous menu.' },
 } satisfies Record<string, { label: string; jp: string } & Partial<MenuText>>;
 
 /** The settings found in both menus: same label, caption and icon everywhere. */
 export const OPTION_TEXT = {
-  headlights: { label: 'FARÓIS', jp: 'ヘッドライト', icon: 'headlights', hint: 'Faróis do carro à noite. Atalho na corrida: H.' },
-  styleRank: { label: 'STYLISH RANK NA TELA', jp: 'スタイルランク', icon: 'styleRank', hint: 'Mostra o rank de estilo (D → SSS) no canto da HUD. Oculto por padrão para deixar a tela limpa; o rank continua contando no resultado.' },
-  meter: { label: 'MEDIDOR', jp: 'メーター', icon: 'meter', hint: 'DO CARRO: o medidor padrão de cada carro, no estilo do painel dele. CORRIDA: o medidor de competição, igual para todos.' },
-  carCamera: { label: 'CAR CAMERA', jp: 'カメラ視点', icon: 'carCamera', hint: 'OUTRUN e MODELLISTA ficam colados no carro; WANGAN fica atrás e um pouco acima, presa ao carro, como nas máquinas de rodovia japonesas; ALTA mostra mais pista; CHASE W é a perseguição de longe, com a pista aberta; CHASE FOV Y fica baixa, com o campo de visão alto; CAPÔ é a visão do piloto.' },
-  cinematic: { label: 'CÂMERA DE DRIFT', jp: 'ドリフトカメラ', icon: 'cinematic', hint: 'No drift sustentado a câmera desce, chega perto da traseira e gira para dentro da curva.' },
-  cameraRoll: { label: 'INCLINAÇÃO NAS CURVAS', jp: 'カメラロール', icon: 'cameraRoll', hint: 'A câmera inclina de leve para dentro da curva, com a velocidade. O HUD não inclina.' },
-  padShiftUp: { label: 'CONTROLE · SUBIR MARCHA', jp: 'パッド シフトアップ', icon: 'padUp', hint: 'Botão do controle que sobe a marcha. Padrão: X (□ no DualSense).' },
-  padShiftDown: { label: 'CONTROLE · REDUZIR MARCHA', jp: 'パッド シフトダウン', icon: 'padDown', hint: 'Botão do controle que reduz a marcha. Padrão: B (○ no DualSense).' },
-  rumble: { label: 'VIBRAÇÃO', jp: '振動', icon: 'rumble', hint: 'Forte nas batidas, contínua ao raspar no guard-rail, leve no drift e um zumbido fino em alta velocidade.' },
-  sound: { label: 'SOM', jp: 'サウンド', icon: 'power', hint: 'Liga ou desliga todo o áudio do jogo.' },
-  radio: { label: 'RÁDIO EUROBEAT', jp: 'BGM', icon: 'radio', hint: 'Liga ou desliga a rádio eurobeat da corrida.' },
-  music: { label: 'MÚSICA', jp: '音楽', icon: 'music', hint: 'Volume da trilha eurobeat da rádio. Por padrão fica um pouco acima dos carros.' },
-  cars: { label: 'CARROS', jp: '車の音', icon: 'cars', hint: 'Motor, turbo, pneus, vento, vácuo, batidas e guard-rail, do seu carro e do rival.' },
-  effects: { label: 'EFEITOS', jp: '効果音', icon: 'effects', hint: 'O que aparece na tela: gritos de drift e do duelo, celular do rival, avisos, fanfarras, vozes e os menus.' },
-  quality: { label: 'GRÁFICOS', jp: 'グラフィック', icon: 'quality', hint: 'LEVE para placas integradas; ULTRA não reduz nada na corrida, mesmo que pese.' },
-  fullscreen: { label: 'TELA CHEIA', jp: '全画面', icon: 'fullscreen', hint: 'Ocupa a tela inteira, como no gabinete.' },
-  perfOverlay: { label: 'MEDIDOR DE DESEMPENHO', jp: 'パフォーマンス', icon: 'perfOverlay', hint: 'FPS: só a taxa de quadros. FPS + MS: com o tempo de quadro e o 1% low. COMPLETO: com o gráfico dos quadros, a CPU (JS por quadro), a GPU (draw calls, triângulos), a memória, a resolução e a qualidade.' },
-  perfCorner: { label: 'POSIÇÃO DO MEDIDOR', jp: '表示位置', icon: 'perfCorner', hint: 'O canto da tela onde o medidor fica, por cima da corrida e dos menus.' },
+  styleRank: { label: 'STYLE RANK', jp: 'スタイルランク', icon: 'styleRank', hint: 'Show style rank (D → SSS) on the HUD. The result screen always includes your rank.' },
+  meter: { label: 'GAUGES', jp: 'メーター', icon: 'meter', hint: 'Choose the car’s dashboard or the shared race gauges.' },
+  carCamera: { label: 'CAR CAMERA', jp: 'カメラ視点', icon: 'carCamera', hint: 'Choose a close chase, a high or wide chase, a low camera with a tall field of view, or the hood camera.' },
+  cinematic: { label: 'DRIFT CAMERA', jp: 'ドリフトカメラ', icon: 'cinematic', hint: 'During a sustained drift, the camera drops behind the car and turns into the corner.' },
+  cameraRoll: { label: 'CAMERA ROLL', jp: 'カメラロール', icon: 'cameraRoll', hint: 'The camera leans into corners at speed while the HUD stays level.' },
+  padShiftUp: { label: 'CONTROLLER · SHIFT UP', jp: 'パッド シフトアップ', icon: 'padUp', hint: 'Shift-up button. Default: X (□ on DualSense).' },
+  padShiftDown: { label: 'CONTROLLER · SHIFT DOWN', jp: 'パッド シフトダウン', icon: 'padDown', hint: 'Shift-down button. Default: B (○ on DualSense).' },
+  rumble: { label: 'VIBRATION', jp: '振動', icon: 'rumble', hint: 'Feel impacts, guardrail scrapes, drifts, and high speeds through the controller.' },
+  sound: { label: 'SOUND', jp: 'サウンド', icon: 'power', hint: 'Toggle all game audio.' },
+  radio: { label: 'EUROBEAT RADIO', jp: 'BGM', icon: 'radio', hint: 'Toggle the eurobeat race radio.' },
+  music: { label: 'MUSIC', jp: '音楽', icon: 'music', hint: 'Set the volume of the eurobeat soundtrack.' },
+  cars: { label: 'CAR AUDIO', jp: '車の音', icon: 'cars', hint: 'Set the volume of engines, turbos, tires, wind, slipstream, and impacts.' },
+  effects: { label: 'EFFECTS', jp: '効果音', icon: 'effects', hint: 'Set the volume of calls, phone alerts, fanfares, voices, and menus.' },
+  quality: { label: 'GRAPHICS', jp: 'グラフィック', icon: 'quality', hint: 'LOW suits integrated graphics. ULTRA keeps full detail throughout the race.' },
+  fullscreen: { label: 'FULLSCREEN', jp: '全画面', icon: 'fullscreen', hint: 'Fill the entire screen.' },
+  perfOverlay: { label: 'PERFORMANCE OVERLAY', jp: 'パフォーマンス', icon: 'perfOverlay', hint: 'Show frame rate, add frame timings, or open the full performance overlay with CPU, GPU, memory, resolution, and quality.' },
+  perfCorner: { label: 'OVERLAY POSITION', jp: '表示位置', icon: 'perfCorner', hint: 'Choose where the overlay appears on the screen.' },
 } satisfies Record<string, MenuText>;
 
 export type OptionKey = keyof typeof OPTION_TEXT;
 
 /** Which shared settings each group holds, in order (the pause adds the keyboard rows to CONTROLLER). */
 export const GROUP_OPTIONS: Record<OptionGroup, OptionKey[]> = {
-  game: ['headlights', 'styleRank', 'meter'],
+  game: ['styleRank', 'meter'],
   camera: ['carCamera', 'cinematic', 'cameraRoll'],
   controller: ['padShiftUp', 'padShiftDown', 'rumble'],
   sound: ['sound', 'radio', 'music', 'cars', 'effects'],

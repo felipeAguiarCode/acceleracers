@@ -11,6 +11,13 @@
 //   hiTarget / lodTarget  triangles of the two versions; texSize: the colour maps of the full version
 // Sources and licences: docs/credits.md (Sketchfab, CC BY 4.0, via Objaverse 1.0).
 export const PROPS = [
+  { id: 'taxi_shark', src: 'great-white-shark.glb', yaw: 0, length: 7.2, hiTarget: 10500, lodTarget: 4500, texSize: 512 },
+  { id: 'taxi_leviathan', src: 'sea-serpent-monster.glb', yaw: 0, length: 8.5, hiTarget: 12500, lodTarget: 5000, texSize: 512 },
+  {
+    // Innerscene's CC0 killer whale study. Its nose faces +X in the source.
+    id: 'cedar_orca', src: 'rosso-orca-source.glb', yaw: -90, length: 7.16,
+    hiTarget: 10000, lodTarget: 4600, texSize: 512,
+  },
   {
     // "Subway Car (R62A)" by Subin (subink), CC BY 4.0. Silver stainless car body, no line or operator marks; the
     // seats, posters and ceiling of its interior are left out (the windows are drawn lit or dark by the theme).

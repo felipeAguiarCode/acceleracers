@@ -1,0 +1,8 @@
+Honda Civic Type R (EK9)
+Original model: Honda Civic Type R (EK9) by LePoint_BAT (https://sketchfab.com/LePointBAT)
+Source: https://sketchfab.com/3d-models/honda-civic-type-r-ek9-9c16754471f64040af8661765549357f
+Download: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-130/9c16754471f64040af8661765549357f.glb
+License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Retrieved: 2026-12-10 (Objaverse 1.0 attribution snapshot).
+Original SHA-256: 3df3a196b9ba290e4397d7bae3f88a407cec77d35544951a452078d5c1b76531
+Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP.

@@ -18,24 +18,26 @@ export const RUBBER = {
   deadZone: 0.35,
   speedFloor: 15,
   /** PI gains on the gap error (per s of gap) and the integral (per s·s). */
-  kp: 0.05,
-  ki: 0.012,
+  kp: 0.044,
+  ki: 0.008,
+  /** Seconds of relative motion to account for before adding power. */
+  closingLookAhead: 1.2,
   /** Integral leak time constant (s) and clamp (s·s). */
   leak: 8,
   integralMax: 3,
   /** How fast the output may move (per s). */
   rate: 0.02,
   /** Fade over the last share of the distance, and the ramp-in after the start (s). */
-  fadeFrom: 0.85,
+  fadeFrom: 0.80,
   rampIn: 5,
   /** Help (rival behind) and hindrance (rival ahead) caps per difficulty. */
   help: { easy: 0.03, normal: 0.05, hard: 0.06 } as Record<Difficulty, number>,
-  hinder: { easy: 0.10, normal: 0.06, hard: 0.03 } as Record<Difficulty, number>,
+  hinder: { easy: 0.10, normal: 0.042, hard: 0.02 } as Record<Difficulty, number>,
   /** Level scaling of the caps: better rivals get more help and less hindrance. */
   helpLevel: { D: 0.35, C: 0.5, B: 0.75, A: 1, S: 1.15, X: 1.25 } satisfies Record<RivalLevel, number> as Record<RivalLevel, number>,
   hinderLevel: { D: 1.5, C: 1.3, B: 1.1, A: 1, S: 0.8, X: 0.6 } satisfies Record<RivalLevel, number> as Record<RivalLevel, number>,
   /** How the output spreads over top speed, engine and grip. */
-  share: { top: 0.5, accel: 1.5, grip: 0.6 },
+  share: { top: 0.42, accel: 1.35, grip: 0.45 },
   /** Absolute limits of each multiplier. */
   limits: { top: [-0.06, 0.035], accel: [-0.18, 0.10], grip: [-0.05, 0.04] } as Record<'top' | 'accel' | 'grip', readonly [number, number]>,
   /** EASY: the player's quiet help when trailing (cap, gain, integral gain, threshold in s). */
@@ -104,7 +106,9 @@ export function stepRubberBand(band: RubberBand, input: BandInput, dt: number): 
   const speed = Math.max(RUBBER.speedFloor, (input.playerSpeed + input.rivalSpeed) / 2 / 3.6);
   const tau = (input.rivalDistance - input.playerDistance) / speed;
   band.tau = tau;
-  const error = Math.sign(tau) * Math.max(0, Math.abs(tau) - RUBBER.deadZone);
+  const gapRate = (input.rivalSpeed - input.playerSpeed) / 3.6 / speed;
+  const projected = Math.max(0, Math.abs(tau) + Math.sign(tau) * gapRate * RUBBER.closingLookAhead);
+  const error = Math.sign(tau) * Math.max(0, Math.min(projected, Math.abs(tau) * 1.35) - RUBBER.deadZone);
   const help = RUBBER.help[input.difficulty] * RUBBER.helpLevel[input.level];
   const hinder = RUBBER.hinder[input.difficulty] * RUBBER.hinderLevel[input.level];
   const fade = (1 - smoothstep(RUBBER.fadeFrom, 1, input.progress)) * smoothstep(0, RUBBER.rampIn, band.time);
@@ -112,15 +116,20 @@ export function stepRubberBand(band: RubberBand, input: BandInput, dt: number): 
   // Anti-windup: the integral only grows while the output is not pinned against a cap in the same direction.
   const raw = -(RUBBER.kp * error + RUBBER.ki * band.integral);
   const saturated = (raw >= help && error < 0) || (raw <= -hinder && error > 0);
-  band.integral = clamp(band.integral * leak + (saturated ? 0 : error * dt), -RUBBER.integralMax, RUBBER.integralMax);
-  let target = clamp(-(RUBBER.kp * error + RUBBER.ki * band.integral), -hinder, help) * fade;
-  if (input.rivalHurt) target = Math.min(target, 0);
+  const reset = input.rivalHurt || Math.abs(tau) <= RUBBER.deadZone || (band.integral * error < 0);
+  band.integral = reset ? 0 : clamp(band.integral * leak + (saturated ? 0 : error * dt), -RUBBER.integralMax, RUBBER.integralMax);
+  const engagement = smoothstep(RUBBER.deadZone, 1.25, Math.abs(tau));
+  let target = clamp(-(RUBBER.kp * error + RUBBER.ki * band.integral), -hinder, help) * fade * engagement;
+  if (input.rivalHurt) {
+    target = Math.min(target, 0);
+    band.u = Math.min(band.u, 0);
+  }
   band.u = toward(band.u, target, RUBBER.rate * dt);
 
   // EASY: the player gets quiet help while trailing, never while ahead.
   if (input.difficulty === 'easy') {
     const trail = Math.max(0, tau - RUBBER.playerFrom);
-    band.integralPlayer = clamp(band.integralPlayer * leak + trail * dt, 0, RUBBER.integralMax);
+    band.integralPlayer = trail > 0 ? clamp(band.integralPlayer * leak + trail * dt, 0, RUBBER.integralMax) : 0;
     const playerTarget = tau > RUBBER.playerFrom
       ? clamp(RUBBER.playerGain * trail + RUBBER.playerKi * band.integralPlayer, 0, RUBBER.playerCap) * fade
       : 0;

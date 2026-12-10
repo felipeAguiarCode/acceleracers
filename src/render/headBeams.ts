@@ -87,7 +87,7 @@ export interface HeadBeams {
   /** The road pool: add to the scene (world space). */
   readonly pool: THREE.Mesh;
   /** Place the shafts on the car's lamps and set where the pool starts (the nose, m ahead of the car's centre). */
-  setLamps(lamp: LampPoint, nose: number): void;
+  setLamps(lamp: LampPoint, nose: number, cool: boolean): void;
   /** Strength 0..1 (night × lamps on); 0 hides everything. Without a pose (off the road) only the shafts show. */
   update(strength: number, camera: THREE.Camera, pose: BeamPose | null): void;
   dispose(): void;
@@ -237,9 +237,12 @@ export function createHeadBeams(): HeadBeams {
   let lampX = 0.6;
   let nose = 2.2;
 
-  function setLamps(lamp: LampPoint, noseAhead: number): void {
+  function setLamps(lamp: LampPoint, noseAhead: number, cool: boolean): void {
     lampX = lamp[0];
     nose = noseAhead;
+    color.set(cool ? HEAD_BEAMS.color : '#fff0d9');
+    shaftMaterial.uniforms.beamLength.value = HEAD_BEAMS.length * (cool ? 1 : 0.86);
+    shaftMaterial.uniforms.widths.value.set(HEAD_BEAMS.width, HEAD_BEAMS.spread * (cool ? 0.9 : 1.12));
     shaftMaterial.uniforms.lamp.value.set(lamp[0], lamp[1], lamp[2] + 0.02);
     // Down at the road `aim` m ahead, toed out a touch, like a real low beam.
     const pitch = Math.atan2(lamp[1], HEAD_BEAMS.aim);

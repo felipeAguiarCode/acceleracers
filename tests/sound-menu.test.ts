@@ -58,7 +58,7 @@ test('R266: a saved mix: one from before keeps its choices against the old defau
 });
 
 test('R265 (R301): the SOUND group holds SOM, RÁDIO EUROBEAT, MÚSICA, CARROS and EFEITOS, in the pause and in OPTIONS', () => {
-  assert.deepEqual(GROUP_OPTIONS.sound.map(key => OPTION_TEXT[key].label), ['SOM', 'RÁDIO EUROBEAT', 'MÚSICA', 'CARROS', 'EFEITOS']);
+  assert.deepEqual(GROUP_OPTIONS.sound.map(key => OPTION_TEXT[key].label), ['SOUND', 'EUROBEAT RADIO', 'MUSIC', 'CAR AUDIO', 'EFFECTS']);
   const pause = read('ui', 'pauseMenu.ts');
   const main = pause.slice(pause.indexOf('    main: ['), pause.indexOf("    game: groupItems('game')"));
   assert.doesNotMatch(main, /'sound'/, 'the sound switch lives in SOUND, not on the short pause');

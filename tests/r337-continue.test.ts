@@ -54,7 +54,7 @@ test('R337: the call and the credit line', () => {
   assert.equal(continueCredit(2), 'CREDIT 02');
   assert.equal(continueCredit(0), 'INSERT COIN');
   const html = continueHtml({ kind: 'duel', title: 'YOU LOSE', sub: 'YOUR SP ZERO · VS NAOMI', rival: { id: 'naomi', nick: 'NAOMI', line: '<b>Slow</b> & late' } }, 2, 'ENTER', 'ESC');
-  for (const text of ['GAME OVER', 'CONTINUE?', 'コンティニュー', 'ゲームオーバー', 'CREDIT 02', 'PRESS ENTER TO CONTINUE', 'YOUR SP ZERO · VS NAOMI', 'ADIANTAR A CONTAGEM']) assert.ok(html.includes(text), text);
+  for (const text of ['GAME OVER', 'CONTINUE?', 'コンティニュー', 'ゲームオーバー', 'CREDIT 02', 'PRESS ENTER TO CONTINUE', 'YOUR SP ZERO · VS NAOMI', 'SPEED UP COUNTDOWN']) assert.ok(html.includes(text), text);
   assert.match(html, /data-r="digit">9</);
   assert.ok(html.includes('&lt;b&gt;Slow&lt;/b&gt; &amp; late'), 'the rival line is escaped');
   const time = continueHtml({ kind: 'timeup', title: 'TIME UP', sub: 'COSTA ROSSA · 4.2 / 12.9 KM', score: 'SCORE 123,456 · BEST 200,000' }, 0, 'A', 'B');

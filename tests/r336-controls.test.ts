@@ -137,23 +137,23 @@ test('R336: the capture reports the key or button without binding it, and nothin
 });
 
 test('R336: the cursor walks the chips, crosses to the other column, skips the fixed pad cards, reaches tabs and buttons', () => {
-  assert.equal(KEYBOARD_CARDS.length, 10);
+  assert.equal(KEYBOARD_CARDS.length, 11);
   assert.equal(PAD_CARDS.length, 10);
   assert.deepEqual(firstFocus('keyboard'), { zone: 'cards', index: 0, slot: 0 });
   assert.deepEqual(firstFocus('gamepad'), { zone: 'cards', index: 1, slot: 0 }, 'VOLANTE is fixed');
   const go = (focus: Focus, edges: ('up' | 'down' | 'left' | 'right')[], device: 'keyboard' | 'gamepad') => edges.reduce((at, edge) => moveFocus(at, edge, device), focus);
   // ACELERAR #2 → past the edge: CÂMERA #0 (same row, other column); ← from there comes back to ACELERAR's last chip.
-  assert.deepEqual(go({ zone: 'cards', index: 2, slot: 2 }, ['right'], 'keyboard'), { zone: 'cards', index: 7, slot: 0 });
-  assert.deepEqual(go({ zone: 'cards', index: 7, slot: 0 }, ['left'], 'keyboard'), { zone: 'cards', index: 2, slot: 2 });
+  assert.deepEqual(go({ zone: 'cards', index: 2, slot: 2 }, ['right'], 'keyboard'), { zone: 'cards', index: 8, slot: 0 });
+  assert.deepEqual(go({ zone: 'cards', index: 8, slot: 0 }, ['left'], 'keyboard'), { zone: 'cards', index: 2, slot: 2 });
   assert.deepEqual(go(firstFocus('keyboard'), ['up'], 'keyboard'), { zone: 'tabs', index: 0 });
-  assert.deepEqual(go({ zone: 'cards', index: 4, slot: 1 }, ['down'], 'keyboard'), { zone: 'buttons', index: 0 });
+  assert.deepEqual(go({ zone: 'cards', index: 5, slot: 1 }, ['down'], 'keyboard'), { zone: 'buttons', index: 0 });
   assert.deepEqual(go({ zone: 'buttons', index: 0 }, ['left'], 'keyboard'), { zone: 'buttons', index: BUTTONS.length - 1 });
   // Pad: up from ACELERAR skips VOLANTE to the tabs; down from CÂMERA skips PAUSA and MENUS to the buttons.
   assert.deepEqual(go(firstFocus('gamepad'), ['up'], 'gamepad'), { zone: 'tabs', index: 0 });
   assert.deepEqual(go({ zone: 'cards', index: 7, slot: 0 }, ['down'], 'gamepad'), { zone: 'buttons', index: BUTTONS.length - 1 });
   // → from DUAS RODAS (row 4) lands on the nearest mappable card of the right column (CÂMERA, row 2).
   assert.deepEqual(go({ zone: 'cards', index: 4, slot: 1 }, ['right'], 'gamepad'), { zone: 'cards', index: 7, slot: 0 });
-  assert.deepEqual(BUTTONS, ['save', 'defaults', 'guide', 'back']);
+  assert.deepEqual(BUTTONS, ['save', 'defaults', 'guide', 'wheel', 'back']);
 });
 
 test('R336: the draft, PADRÃO, the pad line and the markup (tabs, a card per action, a chip per slot, the question)', () => {
@@ -165,13 +165,13 @@ test('R336: the draft, PADRÃO, the pad line and the markup (tabs, a card per ac
   assert.deepEqual(chipLabels(draft, 'throttle', null), ['I', 'X', 'W']);
   assert.deepEqual(chipLabels({ ...draft, device: 'gamepad' }, 'throttle', { id: 'DualSense', kind: 'playstation' }), ['R2', '✕']);
   assert.deepEqual(chipLabels({ ...draft, device: 'gamepad' }, 'driftTap', null), ['', '']);
-  assert.deepEqual(padStatus(null), { on: false, text: 'NENHUM JOYSTICK · CONECTE E APERTE UM BOTÃO' });
-  assert.equal(padStatus({ id: 'x', kind: 'generic' }).text, 'JOYSTICK CONECTADO · GENÉRICO');
+  assert.deepEqual(padStatus(null), { on: false, text: 'NO CONTROLLER · CONNECT AND PRESS A BUTTON' });
+  assert.equal(padStatus({ id: 'x', kind: 'generic' }).text, 'CONTROLLER CONNECTED · GENERIC');
   const html = controlsBodyHtml({ draft, saved, focus: firstFocus('keyboard'), pad: null, capturing: false });
   assert.equal((html.match(/data-ctl-tab=/g) ?? []).length, 2);
-  assert.equal((html.match(/class="cab-ctl-card[" ]/g) ?? []).length, 10);
-  assert.equal((html.match(/data-ctl-slot=/g) ?? []).length, 30, 'three keys per keyboard action');
-  assert.equal((html.match(/data-ctl-button=/g) ?? []).length, 4);
+  assert.equal((html.match(/class="cab-ctl-card[" ]/g) ?? []).length, 11);
+  assert.equal((html.match(/data-ctl-slot=/g) ?? []).length, 33, 'three keys per keyboard action');
+  assert.equal((html.match(/data-ctl-button=/g) ?? []).length, 5);
   assert.match(html, /data-r="ctlModal" hidden/);
   const pad = controlsBodyHtml({ draft: { ...draft, device: 'gamepad' }, saved, focus: firstFocus('gamepad'), pad: null, capturing: false });
   assert.equal((pad.match(/data-ctl-slot=/g) ?? []).length, 14, 'two buttons for each of the seven pad actions');

@@ -54,6 +54,32 @@ test('drift smoke starts thin and thickens over a few seconds', () => {
   effects.dispose();
 });
 
+test('OutRun emits smoke and flame from the two rear tyres and the outside front tyre', () => {
+  for (const side of [-1, 1]) {
+    const scene = new THREE.Scene();
+    const effects = createDriftEffects(scene);
+    const frame = driftFrame({
+      outrun: true, slip: side * 0.7, steering: side * 0.8, velocity: new THREE.Vector3(),
+      wheels: [new THREE.Vector3(-30, 0, -40), new THREE.Vector3(30, 0, -40),
+        new THREE.Vector3(-30, 0, 40), new THREE.Vector3(30, 0, 40)],
+    });
+    run(effects, frame, 20, { t: 0 });
+    for (const pool of scene.children.slice(0, 2) as THREE.Mesh<THREE.InstancedBufferGeometry>[]) {
+      const positions = pool.geometry.getAttribute('iPos');
+      const data = pool.geometry.getAttribute('iData');
+      const visible = Array.from({ length: pool.geometry.instanceCount }, (_, index) => index)
+        .filter(index => data.getY(index) > 0);
+      const front = visible.filter(index => positions.getZ(index) > 15);
+      assert.ok(front.length > 0);
+      assert.ok(front.every(index => Math.sign(positions.getX(index)) === side));
+      for (const rear of [-1, 1]) {
+        assert.ok(visible.some(index => positions.getZ(index) < -15 && Math.sign(positions.getX(index)) === rear));
+      }
+    }
+    effects.dispose();
+  }
+});
+
 test('a long drift heats the tyres up: sparks first, then small flames, then full fire, slowly', () => {
   const effects = createDriftEffects(new THREE.Scene());
   const clock: { t: number; sparks?: number; flames?: number } = { t: 0 };

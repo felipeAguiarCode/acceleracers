@@ -8,15 +8,20 @@
  * opaque (R299: `.warm-ghost` in src/styles/controls.css), so those programs exist before the start and the player sees
  * none of it. It is removed once drawn, or when the loading screen leaves (src/main.ts), whichever comes first.
  */
+import { LAUNCH, type CarConfig } from '../game';
 import { createCrashOverlay } from './crashCam';
+import { createDriftCallView, DRIFT_CALL_WORDS } from './driftCall';
 import { createOnomatopoeia } from './onomatopoeia';
 import { createRivalPhone, createTauntCutIn, type TalkSpeaker } from './rivalTalk';
+import { createStartLights } from './startLights';
+import { createHeartPhone } from './heartPhone';
+import { createHeartRoutePreview, type HeartRoutePreview } from './heartRoutePreview';
 
 /** How long the overlays stay up (s): enough for their entry animations and the phone's first bubble to land. */
 const WARM_SECONDS = 1.6;
 
 /** Show the overlays a race can open with; `rival` adds the duel's cut-in and phone. Returns a stop function. */
-export function warmOverlays(rival: TalkSpeaker | null): () => void {
+export function warmOverlays(car: CarConfig, rival: TalkSpeaker | null, taxiRoutes?: HeartRoutePreview): () => void {
   const ghost = document.createElement('div');
   ghost.className = 'warm-ghost';
   ghost.setAttribute('aria-hidden', 'true');
@@ -29,7 +34,22 @@ export function warmOverlays(rival: TalkSpeaker | null): () => void {
   const sfx = createOnomatopoeia(sfxLayer, side => ({ x: side > 0 ? 0.62 : 0.38, y: 0.8 }));
   sfx.trigger('crash', 1, true);
   const hud = document.createElement('div');
+  hud.className = 'rh';
   ghost.append(hud);
+  const lights = createStartLights(hud, 'rh-go-warm-gold');
+  lights.show(car);
+  lights.update(3, car.redline * LAUNCH.perfect[0]);
+  lights.result('perfect');
+  const driftCall = createDriftCallView(hud);
+  driftCall.show({ ...DRIFT_CALL_WORDS.strong[0], strong: true }, -1);
+  if (taxiRoutes) {
+    createHeartPhone(hud).update({
+      phase: 'active', title: 'DRIFT', instruction: 'Bank drift points through this zone.',
+      detail: '300 m LEFT', progress: 0.6, average: 4, stageRating: { stage: 1, stars: 4 },
+      tier: 'NORMAL', penalty: false,
+    });
+    createHeartRoutePreview(hud)(taxiRoutes);
+  }
   const cutIn = rival ? createTauntCutIn(hud) : null;
   const phone = rival ? createRivalPhone(hud, hud) : null;
   if (rival) {
@@ -44,6 +64,8 @@ export function warmOverlays(rival: TalkSpeaker | null): () => void {
     cancelAnimationFrame(frame);
     cutIn?.hide();
     phone?.hide();
+    lights.hide();
+    driftCall.clear();
     crash.hide();
     sfx.clear();
     ghost.remove();

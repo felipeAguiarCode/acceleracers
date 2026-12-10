@@ -32,7 +32,7 @@ export interface StartLights {
   hide(): void;
 }
 
-const ZONE_WORDS: Record<LaunchGrade, string> = { bog: 'GIRO BAIXO', good: 'BOM', perfect: 'PERFEITO', spin: 'PATINANDO' };
+const ZONE_WORDS: Record<LaunchGrade, string> = { bog: 'LOW REVS', good: 'GOOD', perfect: 'PERFECT', spin: 'WHEELSPIN' };
 const RESULT_WORDS: Record<LaunchGrade, [string, string]> = {
   perfect: ['PERFECT START', 'パーフェクトスタート'],
   good: ['GOOD START', 'グッドスタート'],
@@ -40,7 +40,7 @@ const RESULT_WORDS: Record<LaunchGrade, [string, string]> = {
   spin: ['WHEELSPIN', 'ホイールスピン'],
 };
 
-export function createStartLights(parent: HTMLElement): StartLights {
+export function createStartLights(parent: HTMLElement, gradientId = 'rh-go-gold'): StartLights {
   const root = document.createElement('div');
   root.className = 'rh-start';
   root.hidden = true;
@@ -51,7 +51,7 @@ export function createStartLights(parent: HTMLElement): StartLights {
       <div class="rh-lamps"><i class="rh-lamp red"></i><i class="rh-lamp yellow"></i><i class="rh-lamp green"></i></div>
     </div>
     <div class="rh-launch">
-      <div class="rh-launch-head"><span>LAUNCH</span><em data-s="word">ACELERE PARADO</em></div>
+      <div class="rh-launch-head"><span>LAUNCH</span><em data-s="word">REV THE ENGINE</em></div>
       <div class="rh-launch-bar"><i class="rh-launch-zones" data-s="zones"></i><i class="rh-launch-fill" data-s="fill"></i><b class="rh-launch-needle" data-s="needle"></b></div>
       <div class="rh-launch-scale"><span>IDLE</span><span>RPM</span><span>LIMIT</span></div>
     </div>
@@ -63,10 +63,10 @@ export function createStartLights(parent: HTMLElement): StartLights {
   go.setAttribute('aria-hidden', 'true');
   // An SVG word (a gold gradient fill under a dark outline): crisp at any size, whatever the layers around it do.
   go.innerHTML = '<i class="rh-go-burst"></i><i class="rh-go-streaks"></i>'
-    + '<svg class="rh-go-word" viewBox="0 0 560 210"><defs><linearGradient id="rh-go-gold" x1="0" y1="0" x2="0" y2="1">'
+    + `<svg class="rh-go-word" viewBox="0 0 560 210"><defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">`
     + '<stop offset="0" stop-color="#fffbe2"/><stop offset=".2" stop-color="#fff27a"/><stop offset=".44" stop-color="#ffd500"/>'
     + '<stop offset=".55" stop-color="#ffae00"/><stop offset=".63" stop-color="#fff0a0"/><stop offset=".78" stop-color="#f0a000"/><stop offset="1" stop-color="#b86a00"/>'
-    + '</linearGradient></defs><text x="280" y="178" fill="url(#rh-go-gold)">GO!</text></svg>';
+    + `</linearGradient></defs><text x="280" y="178" fill="url(#${gradientId})">GO!</text></svg>`;
   parent.append(go);
   let goTimer = 0;
   const part = (key: string) => root.querySelector<HTMLElement>(`[data-s="${key}"]`)!;
@@ -91,7 +91,7 @@ export function createStartLights(parent: HTMLElement): StartLights {
         var(--z-bog) 0 ${at(LAUNCH.good[0])}, var(--z-good) ${at(LAUNCH.good[0])} ${at(LAUNCH.perfect[0])},
         var(--z-perfect) ${at(LAUNCH.perfect[0])} ${at(LAUNCH.perfect[1])}, var(--z-good) ${at(LAUNCH.perfect[1])} ${at(LAUNCH.good[1])},
         var(--z-spin) ${at(LAUNCH.good[1])} 100%)`;
-      part('word').textContent = 'ACELERE PARADO';
+      part('word').textContent = 'REV THE ENGINE';
       part('result').classList.remove('on');
     },
     update(phase, rpm) {
@@ -108,7 +108,7 @@ export function createStartLights(parent: HTMLElement): StartLights {
       if (zone !== shownZone) {
         shownZone = zone;
         root.dataset.zone = zone;
-        part('word').textContent = zone === 'idle' ? 'ACELERE PARADO' : ZONE_WORDS[zone as LaunchGrade];
+        part('word').textContent = zone === 'idle' ? 'REV THE ENGINE' : ZONE_WORDS[zone as LaunchGrade];
       }
     },
     result(grade) {

@@ -17,6 +17,10 @@
  *   car's own meter (R200, src/ui/meters.ts): its dashboard's style, its speed scale and tach scale, needles on
  *   springs that flutter on the limiter and sweep at the start; or the one racing meter for every car.
  */
+import type { TaxiView } from '../taxiRush';
+import { taxiRatingText } from './taxiStars';
+import { createHeartPhone, type HeartForkView } from './heartPhone';
+import { createHeartRoutePreview, type HeartRoutePreview } from './heartRoutePreview';
 import { STAGES, TOTAL_DISTANCE, type GameState } from '../game';
 import { getRoadSample } from '../track';
 import { COMMON, getHandling } from '../physics/handling';
@@ -33,7 +37,8 @@ export interface RaceHud {
   /** Shows or hides the stylish rank (D → SSS) on the HUD; it is still counted either way. */
   setStyleVisible(visible: boolean): void;
   reset(): void;
-  update(state: GameState, chain: SkillChain, dt: number, options: { countdown: boolean }): void;
+  prepareHeartPhone(): Promise<void>;
+  update(state: GameState, chain: SkillChain, dt: number, options: { countdown: boolean; heart?: TaxiView; heartBranch?: string; fork?: HeartForkView; heartPreview?: HeartRoutePreview }): void;
   onSkillEvent(event: SkillEvent): void;
   /** A maneuver name in the skill feed's style, without points (two-wheel driving). */
   maneuver(name: string): void;
@@ -97,7 +102,7 @@ export function gearGate(gears: number): { columns: number; neutralY: number; ra
   return { columns, neutralY: 48, radius: dense ? 9.5 : 11, positions };
 }
 
-const formatPoints = (value: number) => Math.round(value).toLocaleString('pt-BR');
+const formatPoints = (value: number) => Math.round(value).toLocaleString('en-US');
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** Checkpoint ticks on the route bar (the stages of the selected circuit). */
@@ -110,10 +115,10 @@ const MARKUP = `
       <div class="rh-stage-text"><strong data-k="stageName">RIVIERA AZZURRA</strong><small data-k="stageJp">リヴィエラ</small></div>
     </div>
     <div class="rh-route" data-k="route"><span data-k="routeFill"></span>${stageMarkers()}<b data-k="routeCar"></b></div>
-    <div class="rh-route-cap"><span data-k="distance">0,00 KM</span><span data-k="remaining">0,00 KM</span></div>
+    <div class="rh-route-cap"><span data-k="distance">0.00 KM</span><span data-k="remaining">0.00 KM</span></div>
   </div>
   <div class="rh-challenge" data-k="challenge">
-    <div class="rh-challenge-top"><span>MISSÃO · 課題</span><b data-k="challengeCount">00</b></div>
+    <div class="rh-challenge-top"><span>MISSION · 課題</span><b data-k="challengeCount">00</b></div>
     <strong data-k="challengeTitle"></strong>
     <p data-k="challengeText"></p>
     <div class="rh-seg" data-k="challengeSeg"></div>
@@ -129,11 +134,11 @@ const MARKUP = `
   <div class="rh-chain" data-k="chain">
     <div class="rh-chain-top"><strong data-k="chainPoints">0</strong><span class="rh-mult" data-k="chainMult">×1</span></div>
     <div class="rh-chain-timer"><span data-k="chainTimer"></span></div>
-    <div class="rh-balance" data-k="balance"><i class="rh-zone"></i><div class="rh-balance-run" data-k="balanceRun"><b data-k="balanceMarker"></b></div><span>ÂNGULO <em data-k="angle">0°</em></span></div>
+    <div class="rh-balance" data-k="balance"><i class="rh-zone"></i><div class="rh-balance-run" data-k="balanceRun"><b data-k="balanceMarker"></b></div><span>ANGLE <em data-k="angle">0°</em></span></div>
   </div>
   <ol class="rh-feed" data-k="feed" aria-live="polite"></ol>
   <div class="rh-banked" data-k="banked"><small data-k="bankedLabel">SKILL CHAIN</small><strong data-k="bankedPoints"></strong></div>
-  <div class="rh-score"><small>SCORE</small><strong data-k="score">000000</strong></div>
+  <div class="rh-score"><small data-k="scoreLabel">SCORE</small><strong data-k="score">000000</strong></div>
   <div class="rh-style" data-k="style">
     <div class="rh-style-letter" data-k="styleLetter">D</div>
     <div class="rh-style-name" data-k="styleName">DRIFTER</div>
@@ -180,13 +185,15 @@ function dialArc(dial: Dial, from: number, to: number, max: number, radius: numb
 }
 
 /** Kilometres with two decimals and a decimal comma. */
-const kmText = (metres: number) => (Math.max(0, metres) / 1000).toFixed(2).replace('.', ',');
+const kmText = (metres: number) => (Math.max(0, metres) / 1000).toFixed(2);
 
 export function createHud(root: HTMLElement): RaceHud {
   root.className = 'rh hidden';
   root.setAttribute('aria-label', 'Painel da corrida');
   root.innerHTML = MARKUP;
   const el = Object.fromEntries(Array.from(root.querySelectorAll<HTMLElement>('[data-k]')).map(node => [node.dataset.k!, node])) as Record<string, HTMLElement>;
+  const heartPhone = createHeartPhone(root);
+  const heartRoutePreview = createHeartRoutePreview(root);
   const map = root.querySelector<HTMLCanvasElement>('#minimap')!;
   const mapContext = map.getContext('2d')!;
   const text = (key: string, value: string) => { if (el[key].textContent !== value) el[key].textContent = value; };
@@ -553,7 +560,10 @@ export function createHud(root: HTMLElement): RaceHud {
       root.classList.toggle('no-style', !visible);
       el.style.hidden = !visible;
     },
+    prepareHeartPhone: () => heartPhone.prepare(),
     reset() {
+      heartPhone.update();
+      heartRoutePreview();
       shownChain = 0; shownScore = 0; shownMult = 1; chainVisible = false; rankShown = -2; bankedTimer = 0; shownSpeed = 0;
       speedNeedle.value = speedNeedle.velocity = rpmNeedle.value = rpmNeedle.velocity = 0; sweepTime = -1;
       feedQueue.length = 0; feedCurrent = null; feedLine = null; feedHold = 0; feedLife = 0;
@@ -571,15 +581,18 @@ export function createHud(root: HTMLElement): RaceHud {
     },
     update(state, chain, dt, options) {
       const step = Math.min(Math.max(dt, 0), 0.1);
+      const heart = options.heart;
+      const fork = options.fork;
       // Stage line.
       const stage = STAGES[state.stageIndex];
       text('stageNo', String(state.stageIndex + 1));
-      text('stageName', stage.name.toUpperCase());
+      text('stageName', (options.heartBranch ?? stage.name).toUpperCase());
       text('stageJp', stage?.jp ?? '');
       // Only the distance: km run on the left, km left to the goal on the right (R191).
       const run = clamp(state.distance, 0, TOTAL_DISTANCE);
-      text('distance', `${kmText(run)} KM PERCORRIDOS`);
-      text('remaining', `FALTAM ${kmText(TOTAL_DISTANCE - run)} KM`);
+      const elapsed = Math.floor(state.elapsed);
+      text('distance', heart ? `TIME ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}` : `${kmText(run)} KM DRIVEN`);
+      text('remaining', fork ? `FORK IN ${Math.ceil(fork.distance)} M` : `${kmText(TOTAL_DISTANCE - run)} KM LEFT`);
       // Written only when it moves a tenth of a percent (R293: a new width every frame redrew the panel each frame).
       const progress = `${(clamp(state.distance / TOTAL_DISTANCE, 0, 1) * 100).toFixed(1)}%`;
       if (progress !== shownProgress) {
@@ -592,20 +605,27 @@ export function createHud(root: HTMLElement): RaceHud {
       text('timeDec', `.${Math.floor((state.timeLeft % 1) * 100).toString().padStart(2, '0')}`);
       el.timePanel.classList.toggle('urgent', state.timeLeft < 10);
       // Score (counts up).
-      shownScore += (state.score - shownScore) * (1 - Math.exp(-8 * step));
-      if (Math.abs(state.score - shownScore) < 1) shownScore = state.score;
-      text('score', String(Math.round(shownScore)).padStart(6, '0'));
+      const score = state.score;
+      shownScore += (score - shownScore) * (1 - Math.exp(-8 * step));
+      if (Math.abs(score - shownScore) < 1) shownScore = score;
+      text('scoreLabel', heart ? '★ AVG RATING' : 'SCORE');
+      text('score', heart ? taxiRatingText(heart.average) : String(Math.round(shownScore)).padStart(6, '0'));
       // Challenge.
       const challenge = state.challenge;
       const done = Math.min(challenge.target, challenge.progress);
-      text('challengeTitle', challenge.title);
-      text('challengeText', challenge.description);
-      text('challengeCount', String(state.challengesCompleted).padStart(2, '0'));
-      const decimals = challenge.unit === 's' ? 1 : 0;
-      text('challengeValue', `${done.toFixed(decimals).replace('.', ',')} / ${challenge.target.toLocaleString('pt-BR', { maximumFractionDigits: decimals })} ${challenge.unit}`);
-      const lit = Math.round(done / challenge.target * challengeSegments.length);
-      challengeSegments.forEach((segment, index) => segment.classList.toggle('lit', index < lit));
-      el.challenge.classList.toggle('complete', challenge.complete);
+      el.challenge.hidden = !!heart;
+      heartPhone.update(heart, fork);
+      heartRoutePreview(options.heartPreview);
+      if (!heart) {
+        text('challengeTitle', challenge.title);
+        text('challengeText', challenge.description);
+        text('challengeCount', String(state.challengesCompleted).padStart(2, '0'));
+        const decimals = challenge.unit === 's' ? 1 : 0;
+        text('challengeValue', `${done.toFixed(decimals)} / ${challenge.target.toLocaleString('en-US', { maximumFractionDigits: decimals })} ${challenge.unit}`);
+        const lit = Math.round(done / challenge.target * challengeSegments.length);
+        challengeSegments.forEach((segment, index) => segment.classList.toggle('lit', index < lit));
+        el.challenge.classList.toggle('complete', challenge.complete);
+      }
       // Corner sign.
       updateCorner(state, options.countdown);
       // Speedometer (the big dial) and the small tachometer at its corner (R200): mechanical needles on springs.

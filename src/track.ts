@@ -64,6 +64,11 @@ export interface TrackProjection {
 }
 
 export interface Track {
+  /** A route selection can move future rail segments while retaining the current track and vehicle bodies. */
+  readonly revision?: number;
+  /** Extra half-width of a shared junction, used by both driven models. */
+  roadWiden?(distance: number): number;
+  railEnabled?(distance: number, side: number): boolean;
   readonly start: number;
   readonly end: number;
   readonly step: number;

@@ -26,12 +26,18 @@ export function meanCurvature(track: Track, s: number, from: number, to: number)
  * Target lateral (right-positive, m) of the racing line at `s`: inside of the bend at hand, outside of the one
  * coming (so the car swings out before turning in). `margin` keeps it off the rails.
  */
-export function racingLine(track: Track, s: number, margin = 1.6): number {
+export function racingLine(track: Track, s: number, margin = 1.6, attack = 0): number {
   const width = ROAD_HALF_WIDTH - margin;
   const near = meanCurvature(track, s, 10, 40);
   const far = meanCurvature(track, s, 60, 120);
   const g = (k: number) => smoothstep(1 / 2000, 1 / 250, Math.abs(k));
-  return clamp(width * (Math.sign(near) * g(near) - 0.7 * Math.sign(far) * g(far)), -width, width);
+  const inside = Math.sign(near) * g(near);
+  const entry = Math.sign(far) * g(far);
+  // In recovery, use more of the inside once committed and unwind to the outside on exit.
+  const behind = attack > 0 ? meanCurvature(track, s, -65, -15) : 0;
+  const exit = Math.sign(behind) * g(behind) * (1 - g(near));
+  const setup = 0.7 * (1 - attack * g(near));
+  return clamp(width * (inside - setup * entry - attack * 0.6 * exit), -width, width);
 }
 
 /** Highest speed (m/s) through a bend of curvature κ with a lateral budget (m/s²) and a margin. */

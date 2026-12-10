@@ -597,9 +597,9 @@
 .cab-rival-board .face-lg .face-name { font-size: calc(var(--u) * 1.9); letter-spacing: .14em; white-space: nowrap; }
 .cab-rival-board .cab-board-text { font-size: calc(var(--u) * 1.45); }
 
-/* Duel MACHINE SETUP (R204): four rows (the duel's two take three options in one line) and START, all in the frame. */
-.cab-setup-body.cab-setup-duel { gap: calc(var(--u) * 1.6); padding-top: calc(var(--u) * 12); padding-bottom: calc(var(--u) * 9.5); }
-.cab-setup-duel .cab-setup-rows { gap: calc(var(--u) * 1); }
+/* Duel settings has three clear rows below the header. */
+.cab-setup-body.cab-setup-duel { justify-content: center; padding-top: calc(var(--u) * 18); }
+.cab-setup-duel .cab-setup-rows { gap: calc(var(--u) * 3); }
 .cab-setup-duel .cab-setup-row { padding: calc(var(--u) * .8) calc(var(--u) * 2.4); }
 .cab-setup-duel .cab-choice button { padding: calc(var(--u) * .8); }
 .cab-setup-duel .cab-choice b { font-size: calc(var(--u) * 3.1); }
@@ -780,6 +780,193 @@
 .rp-bubble { position: relative; max-width: calc(100% - 8px); margin-right: 8px; padding: 8px 12px 7px; background: #f4f6f8; color: #11141a; border-radius: 14px 0 14px 14px; font: 600 15px/1.3 'Barlow', 'Saira', sans-serif; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); animation: rp-pop .26s cubic-bezier(.2, 1.4, .4, 1) both; transform-origin: top right; overflow-wrap: anywhere; }
 .rp-bubble::before { content: ''; position: absolute; right: -8px; top: 0; width: 0; height: 0; border-top: 10px solid #f4f6f8; border-right: 8px solid transparent; }
 .rp-bubble time { float: right; margin: 6px 0 0 10px; font: 600 10px/1 'Barlow', sans-serif; color: #6b7280; }
+.rp.heart-phone {
+  top: clamp(64px, 12vh, 112px);
+  right: 20px;
+  width: clamp(168px, 25vw, 260px);
+  z-index: 5;
+  gap: 8px;
+}
+.heart-phone[hidden], .hp-stars[hidden], .hp-rating[hidden] { display: none; }
+.hp-handset {
+  position: relative;
+  width: clamp(64px, 14vh, 109px);
+  aspect-ratio: 0.8;
+  margin-right: 3px;
+  box-sizing: content-box;
+  border: 3px solid #63728d;
+  border-radius: 16px;
+  background: #161c2a;
+  box-shadow: 0 0 0 2px #121826, 0 5px 13px #060a147a;
+  overflow: hidden;
+}
+.hp-handset::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  width: 28%;
+  height: 4px;
+  top: 4px;
+  left: 36%;
+  border-radius: 4px;
+  background: #141929;
+}
+.hp-handset img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 50% 32%; }
+.hp-contact {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 13px 5px 5px;
+  text-align: center;
+  background: linear-gradient(transparent, #0d1324);
+  line-height: 1;
+}
+.hp-contact strong { display: block; font: 750 14px/1 'Saira', sans-serif; color: white; }
+.hp-contact small { font: 650 10px/1 'Barlow', sans-serif; color: #d3dff4; }
+.hp-bubble.rp-bubble {
+  margin-right: 3px;
+  border-radius: 17px 11px 17px 17px;
+  background: linear-gradient(145deg, #2256ad, #143875);
+  border: 1px solid #73a9ff70;
+  color: white;
+  text-shadow: none;
+}
+.hp-bubble.rp-bubble::before {
+  top: -11px; right: 19px;
+  width: 18px; height: 12px;
+  background: #1f4b9a;
+  border: 0;
+  clip-path: polygon(0 100%, 100% 0, 86% 100%);
+}
+.hp-message strong { font: 800 14px/1.15 'Saira', sans-serif; display: block; }
+.hp-message p { margin: 3px 0; font: 650 14px/1.18 'Barlow', sans-serif; white-space: pre-line; }
+.hp-message p:empty { display: none; }
+.hp-detail { display: block; font: 700 10px/1.22 'Saira', sans-serif; color: #e5efff; margin-top: 6px; white-space: pre-line; }
+.hp-stars { margin-top: 8px; }
+.taxi-stars, .hp-stars > span { display: inline-flex; gap: .16em; }
+.taxi-stars i {
+  position: relative;
+  display: inline-block;
+  font: normal 1.15em/1 system-ui, sans-serif;
+  color: #8693a7;
+}
+.taxi-stars i b {
+  position: absolute; inset: 0; width: var(--fill, 0%); overflow: hidden;
+  font-weight: 400; color: #ffd164;
+  transition: width .14s linear;
+}
+.hp-stars i { font-size: clamp(23px, 4vh, 32px); }
+.hp-rating .taxi-stars i { font-size: clamp(22px, 3.6vh, 29px); }
+.hp-stars i.beating { animation: hp-star-beat 3.8s ease-in-out var(--beat) infinite; }
+@keyframes hp-star-beat {
+  0%, 18%, 100% { transform: none; }
+  5% { transform: translateY(-4px) scale(1.21) rotate(-12deg); }
+  10% { transform: translateY(-1px) scale(1.07) rotate(10deg); }
+  14% { transform: translateY(-2px) scale(1.12) rotate(-6deg); }
+}
+.heart-phone.penalty .hp-stars b { color: #add2ff; }
+.hp-rating {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+  margin-right: 3px;
+  padding: 7px 10px;
+  border: 1px solid #a48953;
+  border-radius: 9px;
+  background: #181b27ef;
+  color: #ffdc91;
+  font: 750 14px/1 'Saira', sans-serif;
+}
+.hp-rating small { color: #f5e2bb; font-size: 9px; letter-spacing: .08em; }
+.hp-rating strong { font-size: 18px; }
+.rh[data-heart-phone] .rh-corner { opacity: 0 !important; }
+.rh[data-heart-phone] .rh-stage-text strong { font-size: 16px; letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 1150px) {
+  .rh[data-heart-phone] .rh-stage { width: 370px; }
+  .rh[data-heart-phone] .rh-stage-text strong { font-size: 19px; }
+}
+.rh[data-heart-phone] .rh-style { right: auto; left: 20px; top: 120px; }
+.rh[data-heart-phone] .rh-check { right: auto; left: 20px; text-align: left; align-items: flex-start; top: 195px; }
+.rh-heart-preview {
+  position: absolute;
+  top: clamp(144px, 29vh, 218px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 4;
+}
+.rh-heart-preview:empty { display: none; }
+.rh-heart-preview[data-next-area] { top: 50%; --route-side: 76px; animation: rh-route-confirm 1.45s ease both; }
+.rh-heart-preview[data-next-area][data-side="left"] { --route-side: -76px; }
+@keyframes rh-route-confirm {
+  from { transform: translate(calc(-50% + var(--route-side)), -18vh) scale(.9); opacity: .8; }
+  26%, 60% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  to { transform: translate(-50%, -66%) scale(.98); opacity: 0; }
+}
+.rh-heart-turn {
+  display: inline-block;
+  width: 13px;
+  height: 9px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  background: #ffad46;
+  clip-path: polygon(0 50%, 43% 0, 43% 29%, 100% 29%, 100% 71%, 43% 71%, 43% 100%);
+  animation: rh-route-indicator .84s steps(1) infinite;
+}
+.rh-heart-turn[data-direction="right"] { margin-right: 0; margin-left: 4px; transform: scaleX(-1); }
+@keyframes rh-route-indicator { 55% { opacity: .32; } }
+@media (prefers-reduced-motion: reduce) {
+  .rh-heart-turn { animation: none; }
+  .rh-heart-preview[data-next-area] { animation: none; transform: translate(-50%, -50%); }
+}
+.rh-heart-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  width: 168px;
+  min-height: 54px;
+  overflow: hidden;
+  border: 1px solid rgba(195, 227, 246, .7);
+  border-radius: 6px;
+  background: #132035;
+  box-shadow: 0 4px 12px #060b18a8;
+}
+.rh-heart-card svg { grid-row: 1 / 3; width: 54px; height: 54px; align-self: center; }
+.rh-heart-card small,
+.rh-heart-card strong { display: block; color: #fff; }
+.rh-heart-card small {
+  align-self: end;
+  padding: 1px 8px;
+  color: #cbe6fc;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.rh-heart-card strong {
+  align-self: start;
+  padding: 3px 8px 4px;
+  font-size: 13px;
+  line-height: 1.1;
+}
+@media (max-height: 550px) {
+  .rh-heart-preview { top: 34vh; }
+  .rh-heart-card { width: 142px; grid-template-columns: 43px minmax(0, 1fr); min-height: 43px; }
+  .rh-heart-card svg { width: 43px; height: 43px; }
+  .rh-heart-card strong { font-size: 11px; }
+}
+@media (max-width: 900px), (max-height: 600px) {
+  .rp.heart-phone { top: 64px; right: 12px; width: clamp(156px, 25vw, 225px); gap: 6px; }
+  .hp-bubble.rp-bubble { padding: 6px 8px; }
+  .hp-message strong, .hp-message p { font-size: 12px; }
+  .hp-detail { font-size: 9px; }
+  .hp-stars i { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heart-phone .hp-bubble, .taxi-stars b, .hp-stars i.beating { animation: none; transition: none; }
+}
 /* An emoji sent alone (R278): bigger, as WhatsApp shows emoji-only messages. */
 .rp-bubble.rp-emoji span { font-size: 30px; line-height: 1.05; letter-spacing: 2px; }
 .sms-emoji .sms-text { font-size: 38px; line-height: 1.05; letter-spacing: 3px; }

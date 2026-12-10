@@ -709,7 +709,14 @@ body:not(.racing) .topbar { display: none; }
 /* ---------- machine setup (R173): a centred panel, two rows of option plates and the START plate under them ----------
  * MACHINE SETUP as a watermark, no side panels. R309: its colours (dark glossy rows, red choice, red START) are in
  * wangan.css with the rest of the menus. */
-.cab-setup-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2.6); padding: calc(var(--u) * 14) calc(var(--u) * 4) calc(var(--u) * 11); }
+.cab-setup-body { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: calc(var(--u) * 2.6); padding: calc(var(--u) * 19) calc(var(--u) * 4) calc(var(--u) * 11); }
+.cab-setup-body .cab-setup-rows { position: relative; z-index: 2; }
+.cab-setup-body .cab-transmission { display: block; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.cab-transmission .cab-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 3); }
+.cab-transmission .cab-choice button { min-height: calc(var(--u) * 22); }
+.cab-transmission .cab-choice button b { font-size: calc(var(--u) * 10); }
+.cab-transmission .cab-choice button small { font-size: calc(var(--u) * 2); }
+.cab-transmission .cab-choice button.on { color: var(--setup-ink); background: var(--cab-sel); text-shadow: none; }
 .cab-setup-body .cab-watermark { right: calc(var(--u) * -1); bottom: calc(var(--u) * 9); font-size: calc(var(--u) * 17); line-height: .8; font-stretch: 115%; -webkit-text-stroke: 1px rgba(120, 200, 255, .12); animation: cab-watermark-in .8s var(--cab-ease) both; pointer-events: none; }
 .cab-summary { display: grid; justify-items: center; gap: calc(var(--u) * .6); animation: cab-fade-up .4s var(--cab-ease) .1s both; }
 .cab-summary span { font: 800 calc(var(--u) * 1.4) / 1 var(--cab-display); letter-spacing: .3em; color: #ffe066; }
@@ -1239,6 +1246,11 @@ body:not(.racing) .topbar { display: none; }
 .rs-stats dt { font: italic 900 calc(var(--u) * 1.45) / 1 var(--cab-display); letter-spacing: .1em; text-shadow: 0 1px 0 #000; }
 .rs-stats dt small { display: block; margin-top: calc(var(--u) * .3); font: 700 calc(var(--u) * .95) / 1 var(--cab-display); letter-spacing: .16em; color: var(--cab-dim); }
 .rs-stats dd { margin: 0; font: italic 900 calc(var(--u) * 2.1) / 1 var(--cab-display); font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 2px 0 #000; }
+.taxi-average-stars { font-size: calc(var(--u) * 2.2); }
+.taxi-stage-stars { display: inline-flex; align-items: center; gap: .35em; }
+.taxi-stage-stars .taxi-stars { font-size: calc(var(--u) * 1.3); }
+.rs-rank.taxi-summary small { letter-spacing: .14em; }
+.taxi-summary b em { font-size: .42em; font-style: normal; }
 /* R349: DRIFT POINTS across both columns, first under the total: amber edge, gold figure, the count of drifts after it. */
 .rs-stats .rs-wide { grid-column: 1 / -1; border-left: calc(var(--u) * .5) solid var(--cab-amber); background: linear-gradient(90deg, rgba(255, 176, 0, .2), transparent 70%), var(--cab-bar); }
 .rs-stats .rs-wide dt { color: #ffd27a; }
@@ -1254,6 +1266,8 @@ body:not(.racing) .topbar { display: none; }
 .rs-rank small { position: absolute; top: 15%; z-index: 1; font: 800 calc(var(--u) * 1.4) / 1 var(--cab-display); letter-spacing: .4em; color: #ffd27a; }
 .rs-rank b { position: relative; z-index: 1; margin-top: calc(var(--u) * 1.4); font: italic 900 calc(var(--u) * 15) / 1 var(--cab-display); color: var(--rank-color, var(--cab-amber)); text-shadow: 0 calc(var(--u) * .4) 0 #000, 0 0 calc(var(--u) * 3) rgba(var(--rank-rgb, 255, 176, 0), .7); }
 .rs-root[data-rank='S'] { --rank-color: #ffd54a; --rank-rgb: 255, 213, 74; }
+.rs-root:is([data-rank='AA'], [data-rank='AAA']) { --rank-color: #ffd54a; --rank-rgb: 255, 213, 74; }
+.rs-root:is([data-rank='AA'], [data-rank='AAA']) .rs-rank b { font-size: calc(var(--u) * 8); }
 .rs-root[data-rank='A'] { --rank-color: #ff4058; --rank-rgb: 255, 64, 88; }
 .rs-root[data-rank='B'] { --rank-color: #ff9a2a; --rank-rgb: 255, 154, 42; }
 .rs-root[data-rank='C'] { --rank-color: #f4ede4; --rank-rgb: 244, 237, 228; }
@@ -1370,6 +1384,7 @@ body:not(.racing) .topbar { display: none; }
  * on each side. Vertical budget (u): card 19–62 at most, rim and arrows from 65, pedals 72–91.5.
  * The wheel's hub sits at 99u, the rim's outer edge 34u around it. */
 .cab-wheel-body { --wheel-y: calc(var(--u) * 99); --wheel-r: calc(var(--u) * 34); }
+.cab-setup-body.cab-wheel-body { --wheel-y: calc(var(--u) * 101); --wheel-r: calc(var(--u) * 41); }
 /* R309: the footer, the background and what this screen hides are in wangan.css with the other screens. */
 /* The call at the card's foot blinks white and gold. */
 @keyframes cab-call { 0%, 74% { color: #fff; text-shadow: 0 1px 0 #000, 0 0 calc(var(--u) * 1.2) rgba(255, 60, 80, .8); } 75%, 100% { color: #ffd200; text-shadow: 0 1px 0 #000; } }

@@ -16,8 +16,8 @@
 import { engineSoundOf, type GameEvent, type GameState } from './game';
 import { tunnelAt } from './circuits';
 import { createAudioLibrary, type AudioLibrary } from './audio/assets';
-import { createArcadeSounds, ARCADE_SAMPLE_IDS, type ArcadeSounds, type BattleCue, type ResultCue, type UiCue } from './audio/arcade';
-import { createNoise, setSmooth, VoicePool, type SynthKit } from './audio/core';
+import { createArcadeSounds, ARCADE_SAMPLE_IDS, GO_VOICE, type ArcadeSounds, type BattleCue, type ResultCue, type UiCue } from './audio/arcade';
+import { createNoise, playFm, playNoise, playTone, setSmooth, VoicePool, type SynthKit } from './audio/core';
 import { createContinueMusic, type ContinueMusic } from './audio/continueMusic';
 import { createEngineSound, type EngineSound } from './audio/engine';
 import { createMenuMusic, type MenuMusic, type MenuMusicDebug } from './audio/menuMusic';
@@ -25,6 +25,7 @@ import { createMixer, DEFAULT_VOLUMES, type Mixer, type Volumes } from './audio/
 import { createEurobeatRadio, type EurobeatRadio, type MusicTrackInfo } from './audio/music';
 import { createSfx, SFX_IDS, type PassingCar, type SfxInput, type SfxPlayer } from './audio/sfx';
 import type { AnimeSting } from './battle/mood';
+import type { SeaAnimal, WildlifeSplash } from './world/taxiWildlife';
 
 export type { UiCue, ResultCue, BattleCue } from './audio/arcade';
 export type { Volumes } from './audio/mixer';
@@ -81,6 +82,8 @@ export interface RaceAudio {
   playAnime(sting: AnimeSting): void;
   playEvent(event: GameEvent): void;
   playUi(cue: UiCue): void;
+  playWildlifeSplash(splash: WildlifeSplash, side: number, kind: SeaAnimal): void;
+  playCoverStar(index: number): void;
   /** Car select: a short throttle blip of the chosen car (real CC0 recording: idle, rev up, fall, rev again). */
   playRev(carId: string): void;
   /** Loading screen: decode this car's engine recordings now (resolves at once without audio). */
@@ -112,6 +115,7 @@ interface Graph {
   context: AudioContext;
   kit: SynthKit;
   library: AudioLibrary;
+  raceSamples: Promise<void>;
   mixer: Mixer;
   engine: EngineSound;
   sfx: SfxPlayer;
@@ -119,6 +123,7 @@ interface Graph {
   continueMusic: ContinueMusic;
   music: EurobeatRadio;
   menuMusic: MenuMusic;
+  wildlifePan: Record<WildlifeSplash, StereoPannerNode>;
 }
 
 const NO_INPUT: AudioInput = { throttle: 0, brake: 0 };
@@ -186,6 +191,8 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     mixer.setCameraMode(cameraMode);
     const engine = createEngineSound(kit, library, mixer.engineEq.low);
     const sfx = createSfx(kit, library, mixer.buses.sfx);
+    const wildlifePan = { breach: context.createStereoPanner(), landing: context.createStereoPanner(), roar: context.createStereoPanner() };
+    Object.values(wildlifePan).forEach(pan => pan.connect(mixer.buses.sfx));
     const arcade = createArcadeSounds(kit, library, mixer.buses.ui, mixer.jingles, (amount, seconds) => mixer.duck(amount, seconds));
     const continueMusic = createContinueMusic(kit, mixer.jingles, (amount, seconds) => mixer.duck(amount, seconds));
     const music = createEurobeatRadio(context, mixer.buses.music);
@@ -195,8 +202,9 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     // (engine.setCar) and are released when another car takes over.
     const revIds = [...new Set(Object.values(REV_CLIPS).map(clip => clip.id))];
     library.pin(revIds);
-    void library.ready.then(() => library.preload([...ARCADE_SAMPLE_IDS, ...SFX_IDS, ...revIds]));
-    return { context, kit, library, mixer, engine, sfx, arcade, continueMusic, music, menuMusic };
+    void library.preload([...ARCADE_SAMPLE_IDS, ...revIds]);
+    const raceSamples = library.preload([...SFX_IDS, GO_VOICE.id]);
+    return { context, kit, library, raceSamples, mixer, engine, sfx, arcade, continueMusic, music, menuMusic, wildlifePan };
   }
 
   const running = () => !!graph && !disposed && graph.context.state === 'running';
@@ -311,9 +319,40 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       }
     },
     playUi(cue) { if (enabled && running()) graph!.arcade.ui(cue); },
+    playWildlifeSplash(splash, side, kind) {
+      if (!enabled || !running()) return;
+      const { wildlifePan, context, kit } = graph!;
+      const output = wildlifePan[splash];
+      const time = context.currentTime;
+      const mass = kind === 'shark' ? 0.7 : kind === 'orca' ? 0.93 : 1.14;
+      output.pan.setValueAtTime(side * 0.75, time);
+      output.pan.linearRampToValueAtTime(side * 0.58, time + 1.4);
+      if (splash === 'roar') {
+        playFm(kit, output, { frequency: 66, start: time, duration: 1.19, volume: .15, ratio: 1.41, index: 3.8, attack: .16, scoop: -6 });
+        playFm(kit, output, { frequency: 59, start: time + .14, duration: .91, volume: .075, ratio: 2.06, attack: .22, scoop: 3 });
+        playNoise(kit, output, time + .13, 1.21, .33, 560, 'bandpass', 230, 1.5);
+        playNoise(kit, output, time + .25, .86, .17, 1550, 'bandpass', 490, 2.1);
+      } else if (splash === 'breach') {
+        playNoise(kit, output, time, .48 * mass, .35 * mass, 450 / mass, 'lowpass', 1800);
+        playNoise(kit, output, time + .036, .76, .23 * mass, 4100, 'bandpass', 1600, .66);
+        playNoise(kit, output, time + .15, .87, .14 * mass, 1600, 'bandpass', 490, .55);
+      } else {
+        playNoise(kit, output, time, .55 * mass, .58 * mass, 760 / mass, 'lowpass', 135);
+        playNoise(kit, output, time + .02, .94 * mass, .46 * mass, 3600, 'bandpass', 1100, .57);
+        playNoise(kit, output, time + .17, 1.14, .28 * mass, 1400, 'bandpass', 240, .7);
+        playNoise(kit, output, time + .36, .87, .15 * mass, 2050, 'bandpass', 740, .81);
+      }
+    },
+    playCoverStar(index) {
+      if (!enabled || !running()) return;
+      const { context, kit, mixer } = graph!;
+      const time = context.currentTime;
+      playNoise(kit, mixer.buses.ui, time, .048, .19, 1900, 'bandpass', 650, 1.1);
+      playTone(kit, mixer.buses.ui, 660 + index * 90, time + .012, .13, .15, 'triangle');
+    },
     prepareCar(carId) {
       if (!graph || disposed) return Promise.resolve();
-      return graph.engine.setCar(carId);
+      return Promise.all([graph.engine.setCar(carId), graph.raceSamples]).then(() => undefined);
     },
     playRev(carId) {
       if (!enabled || !running()) return;

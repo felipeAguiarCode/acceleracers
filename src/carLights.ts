@@ -1,3 +1,5 @@
+import { CARS, TAXIS, type CarConfig } from './game';
+
 /**
  * Headlights per car (R253): where each car's front lamps sit on its own model, so the glow, the beam and the
  * light on the road start at the lamp and not at one spot shared by every car (which floated in front of some
@@ -14,7 +16,19 @@
 
 export type LampPoint = readonly [x: number, y: number, z: number];
 
-export const CAR_HEADLAMPS: Readonly<Record<string, LampPoint>> = {
+const MODEL_HEADLAMPS: Record<string, LampPoint> = {
+  'nissan-skyline-r33': [0.64, 0.70, 2.12],
+  'honda-civic-ek9': [0.57, 0.61, 1.90],
+  'honda-nsx-na2': [0.59, 0.63, 1.756],
+  'ferrari-250gto': [0.71, 0.60, 1.76],
+  'ferrari-enzo': [0.74, 0.62, 1.81],
+  'ferrari-360-spider': [0.67, 0.71, 1.80],
+  'ferrari-f50': [0.64, 0.54, 1.99],
+  'mclaren-artura': [0.75, 0.62, 1.97],
+  'mclaren-gt': [0.73, 0.6, 2.09],
+  'bmw-m2': [0.7, 0.73, 2.03],
+  'bmw-m4': [0.7, 0.74, 2.12],
+  'bmw-m5': [0.73, 0.78, 2.19],
   f40: [0.63, 0.45, 1.964],
   'ferrari-testarossa': [0.52, 0.43, 2.203],
   'ferrari-512tr': [0.555, 0.585, 2.062],
@@ -66,9 +80,114 @@ export const CAR_HEADLAMPS: Readonly<Record<string, LampPoint>> = {
   'police-saba': [0.67, 0.72, 1.801],
 };
 
+export const CAR_HEADLAMPS: Readonly<Record<string, LampPoint>> = {
+  ...MODEL_HEADLAMPS,
+  ...Object.fromEntries(TAXIS.flatMap(taxi => taxi.taxiBase ? [[taxi.id, MODEL_HEADLAMPS[taxi.taxiBase]]] : [])),
+};
+
 /** A car without a measured lamp (a future car): a typical spot, a little behind the nose. */
 export function headLamp(carId: string, length: number): LampPoint {
   return CAR_HEADLAMPS[carId] ?? [0.6, 0.62, length / 2 - 0.2];
+}
+
+/** Rear lens centres (metres), horizontal glow width and optional single/paired exhaust outlets. */
+type RearLayout = readonly [x: number, y: number, width: number, exhaust?: readonly number[], exhaustHeight?: number, exhaustZ?: number];
+const REAR_LAYOUTS: Readonly<Record<string, RearLayout>> = {
+  'nissan-skyline-r33': [0.60, 0.85, 0.45, [-0.43, 0.43], 0.30],
+  'honda-civic-ek9': [0.63, 0.77, 0.40, [-0.40], 0.26],
+  'honda-nsx-na2': [0.63, 0.76, 0.57, [-0.54, 0.54], 0.30],
+  'ferrari-250gto': [0.60, 0.61, 0.26, [-0.66, -0.55, 0.55, 0.66], 0.30],
+  'ferrari-enzo': [0.74, 0.79, 0.38, [-0.78, -0.66, 0.66, 0.78], 0.39],
+  'ferrari-360-spider': [0.71, 0.63, 0.39, [-0.68, -0.58, 0.58, 0.68], 0.26, -2.14],
+  'ferrari-f50': [0.7, 0.67, 0.43, [-0.73, 0.73], 0.29],
+  'mclaren-artura': [0.72, 0.72, 0.48, [-0.24, 0.24], 0.75],
+  'mclaren-gt': [0.75, 0.7, 0.51, [-0.56, 0.56], 0.4],
+  'bmw-m2': [0.75, 0.80, 0.54, [-0.55, -0.44, 0.44, 0.55], 0.30],
+  'bmw-m4': [0.72, 0.84, 0.44, [-0.54, -0.43, 0.43, 0.54], 0.32],
+  'bmw-m5': [0.73, 0.86, 0.56, [-0.70, -0.59, 0.59, 0.70], 0.33],
+  f40: [0.71, 0.62, 0.40, [-0.13, 0, 0.13], 0.36],
+  'ferrari-testarossa': [0.68, 0.64, 0.46, [-0.48, -0.40, 0.40, 0.48], 0.28],
+  'ferrari-512tr': [0.69, 0.65, 0.49, [-0.64, -0.54, 0.54, 0.64], 0.26],
+  'ferrari-288gto': [0.62, 0.65, 0.36, [-0.41, -0.32, 0.32, 0.41], 0.31],
+  'ferrari-dino': [0.63, 0.56, 0.30, [-0.60, -0.49, 0.49, 0.60], 0.24],
+  'ferrari-dino-gts': [0.63, 0.56, 0.30, [-0.60, -0.49, 0.49, 0.60], 0.24],
+  'ferrari-166mm': [0.56, 0.50, 0.26],
+  '458': [0.73, 0.84, 0.35, [-0.14, 0, 0.14], 0.43],
+  'ferrari-f430': [0.70, 0.82, 0.40, [-0.77, -0.65, 0.65, 0.77], 0.37],
+  'ferrari-488': [0.73, 0.80, 0.37, [-0.35, 0.35], 0.38],
+  'ferrari-812': [0.72, 0.79, 0.42, [-0.73, -0.60, 0.60, 0.73], 0.34],
+  'ferrari-sf90': [0.68, 0.78, 0.47, [-0.24, 0.24], 0.61],
+  'ferrari-12cilindri': [0.70, 0.70, 0.55, [-0.73, -0.59, 0.59, 0.73], 0.39],
+  'ferrari-roma': [0.68, 0.73, 0.48, [-0.68, -0.55, 0.55, 0.68], 0.38],
+  aventador: [0.72, 0.68, 0.54, [0], 0.48],
+  'lamborghini-countach': [0.69, 0.70, 0.46, [-0.40, -0.30, 0.30, 0.40], 0.40],
+  'lamborghini-countach-qv': [0.73, 0.72, 0.50, [-0.45, -0.35, 0.35, 0.45], 0.38],
+  'lamborghini-diablo': [0.72, 0.72, 0.39, [-0.36, -0.26, 0.26, 0.36], 0.28],
+  'lamborghini-huracan': [0.71, 0.72, 0.50, [-0.32, 0.32], 0.54],
+  'lamborghini-revuelto': [0.71, 0.74, 0.48, [-0.18, 0.18], 0.77],
+  'lamborghini-temerario': [0.73, 0.68, 0.46, [0], 0.77],
+  'mclaren-f1lm': [0.69, 0.70, 0.37, [-0.16, -0.055, 0.055, 0.16], 0.38],
+  'mclaren-570s': [0.73, 0.70, 0.47, [-0.48, 0.48], 0.51],
+  'mclaren-elva': [0.70, 0.70, 0.53, [-0.52, 0.52], 0.48],
+  'toyota-ae86': [0.56, 0.66, 0.51, [-0.49]],
+  'toyota-supra': [0.57, 0.79, 0.59, [0.52], 0.26],
+  'mazda-rx7-fc': [0.62, 0.66, 0.55, [-0.52, 0.52]],
+  'mazda-rx7-fd': [0.62, 0.73, 0.53, [-0.53]],
+  'mazda-rx7-street': [0.62, 0.72, 0.54, [-0.52], 0.27],
+  'mazda-mx5-na': [0.60, 0.58, 0.45, [-0.50]],
+  'nissan-fairlady-240z': [0.59, 0.57, 0.49, [0.50], 0.24],
+  'nissan-skyline-r32': [0.63, 0.74, 0.50, [0.54], 0.29],
+  'nissan-skyline-r34': [0.65, 0.81, 0.51, [0.54], 0.26],
+  'nissan-silvia-s13': [0.61, 0.67, 0.52, [0.51], 0.27],
+  'nissan-silvia-s14': [0.63, 0.68, 0.58, [-0.54]],
+  'nissan-180sx': [0.60, 0.69, 0.51, [0.50], 0.24],
+  'nissan-sileighty': [0.60, 0.68, 0.54, [0.50], 0.24],
+  'nissan-300zx': [0.66, 0.77, 0.56, [-0.58, -0.46, 0.46, 0.58], 0.27],
+  'honda-nsx': [0.63, 0.76, 0.57, [-0.54, 0.54], 0.30],
+  'porsche-911': [0.66, 0.69, 0.51, [-0.52, 0.52]],
+  'porsche-930': [0.65, 0.62, 0.54, [-0.52]],
+  'miami-cab': [0.78, 0.77, 0.50, [-0.62], 0.31],
+  'police-fairheaven': [0.76, 0.77, 0.52, [-0.60, 0.60], 0.29],
+  'police-negotiator': [0.76, 0.73, 0.52, [-0.56], 0.29],
+  'police-phoenix': [0.65, 0.72, 0.55, [-0.51, 0.51], 0.41],
+  'police-crownvic': [0.79, 0.77, 0.51, [-0.63, 0.63], 0.31],
+  'police-thunderbolt': [0.71, 0.91, 0.48, [-0.48, 0.48], 0.36],
+  'police-urban10': [0.70, 1.00, 0.42, [-0.39, 0.39], 0.40],
+  'police-saba': [0.69, 0.91, 0.48, [-0.32, -0.23, 0.23, 0.32], 0.42],
+};
+
+export function rearLayout(car: CarConfig): RearLayout {
+  return REAR_LAYOUTS[car.taxiBase ?? car.id] ?? [0.65, 0.65, 0.46];
+}
+
+const COOL_HEADLAMPS = new Set([
+  'bmw-m2', 'bmw-m4', 'bmw-m5', 'mclaren-artura', 'mclaren-gt',
+  '458', 'ferrari-488', 'ferrari-812', 'ferrari-sf90', 'ferrari-roma', 'ferrari-12cilindri',
+  'aventador', 'lamborghini-huracan', 'lamborghini-revuelto', 'lamborghini-temerario',
+  'mclaren-570s', 'mclaren-elva', 'police-thunderbolt', 'police-urban10', 'police-saba',
+]);
+
+export function hasCoolHeadlamps(car: CarConfig): boolean {
+  return COOL_HEADLAMPS.has(car.taxiBase ?? car.id);
+}
+
+const FLAME_HUES = [0.015, 0.57, 0.36, 0.755];
+const CUSTOM_FLAMES: Readonly<Record<string, readonly [number, number, number]>> = {
+  'ferrari-360-spider': [.982, .93, .57],
+  'ferrari-f50': [.046, .98, .57],
+  'mclaren-artura': [.488, .94, .56],
+  'mclaren-gt': [.672, .91, .58],
+  'bmw-m2': [.323, .90, .55],
+  'bmw-m4': [.855, .90, .58],
+  'bmw-m5': [.592, .97, .59],
+};
+const FLAME_COLOR_BY_CAR = new Map(CARS.filter(car => !CUSTOM_FLAMES[car.id]).map((car, index) => {
+  const family = index % FLAME_HUES.length;
+  const variant = Math.floor(index / FLAME_HUES.length);
+  return [car.id, [FLAME_HUES[family] + variant * 0.005, 0.80 + variant * 0.01, 0.57] as const];
+}));
+export function flameHsl(carId: string): readonly [number, number, number] {
+  return CUSTOM_FLAMES[carId] ?? FLAME_COLOR_BY_CAR.get(carId) ?? [0.015, 0.8, 0.57];
 }
 
 /**

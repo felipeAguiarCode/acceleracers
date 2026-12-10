@@ -51,7 +51,7 @@ test('R268/R276: a whole new circuit: a 12.9 km downhill in four long stages, or
   const touge = circuitCourses(CIRCUITS.find(c => c.id === 'touge')!);
   for (const course of courses) {
     assert.ok(!COURSES.some(standard => standard.name === course.name) && !touge.some(other => other.name === course.name), `${course.id}: its own name (${course.name})`);
-    assert.equal(course.flowLabel, 'DESCIDA');
+    assert.equal(course.flowLabel, 'DOWNHILL');
     assert.equal(course.densityLabel, 'ZERO');
     assert.ok(!/tr[aâ]nsito|carros/i.test(course.text), `${course.id}: ${course.text}`);
   }

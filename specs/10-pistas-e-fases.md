@@ -512,3 +512,12 @@ São até 2.400 pétalas deitadas no asfalto numa janela de 30 m atrás a 150 m 
 **Testes:**
 - `tests/ghostline.test.ts`, com o teste novo do leito e o teste dos vagões e dos créditos atualizados;
 - `npm test` 584/584, `tsc` limpo, `npm run build` ok.
+
+
+## Kurotake Downhill
+
+- Circuito noturno de 19 km para os modos regulares. Os cinco trechos somam cerca de 840 m de queda. A base do traçado vem da seed 28 do gerador touge.
+- Faixa dupla central e 13,2 m de asfalto. As curvas de raio médio, as transições e os 16 grampos dão ritmos diferentes ao drift ao longo da descida.
+- O cenário combina cedros, sub-bosque de samambaias, rocha com musgo, placas de trecho, drenagem e dois túneis. Cada trecho tem ajustes próprios no céu.
+- Os cinco percursos conservam a descida sem trânsito. O relógio Expert oferece 587 s no total. A IA de referência completou os 19 km em 463 s, sem tocar nas defensas.
+- Validação headless em Challenge, OutRun e Point-to-Point. A varredura da pista fez 9.295 sondagens sem registrar obstruções ou falhas no asfalto. A maior diferença medida entre o asfalto renderizado e a altura usada pela física foi de cerca de 2 cm.

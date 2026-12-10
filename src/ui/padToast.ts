@@ -5,11 +5,12 @@
  */
 import { PAD, isSonyPadId, mergePadBindings, padButtonLabel, type PadBindings, type PadStyle } from '../input';
 import { padArt } from './controlArt';
+import { isWheelDevice, type RacingWheelProfile } from '../racingWheel';
 
 export const PAD_TOAST = { seconds: 4.2 };
 
 export interface PadToast {
-  show(connected: boolean, gamepadId: string, padBindings: PadBindings): void;
+  show(connected: boolean, gamepadId: string, padBindings: PadBindings, racingWheel?: RacingWheelProfile | null): void;
   readonly element: HTMLElement;
 }
 
@@ -42,13 +43,16 @@ export function createPadToast(parent: HTMLElement = document.body): PadToast {
   let timer = 0;
   return {
     element,
-    show(connected, gamepadId, padBindings) {
+    show(connected, gamepadId, padBindings, racingWheel = null) {
       const style: PadStyle = isSonyPad(gamepadId) ? 'playstation' : 'xbox';
-      element.innerHTML = `<span class="pad-toast-art">${padArt(style, new Set(), 96)}</span>
+      const wheel = isWheelDevice(gamepadId, racingWheel);
+      const wheelReady = racingWheel && Object.values(racingWheel.axes).some(axis => axis.device === gamepadId);
+      element.innerHTML = `${wheel ? '' : `<span class="pad-toast-art">${padArt(style, new Set(), 96)}</span>`}
         <span class="pad-toast-text">
-          <b>${connected ? 'CONTROLE CONECTADO' : 'CONTROLE DESCONECTADO'}</b>
-          <em>${escape(padModel(gamepadId))}</em>
-          <small>${connected ? escape(padHints(style, padBindings)) : 'TECLADO ATIVO · CONECTE DE NOVO PARA VOLTAR'}</small>
+          <b>${wheel ? 'VOLANTE' : 'CONTROLE'} ${connected ? 'CONECTADO' : 'DESCONECTADO'}</b>
+          <em>${escape(wheel ? gamepadId.split('(')[0].trim().slice(0, 36) : padModel(gamepadId))}</em>
+          <small>${connected ? wheel ? wheelReady ? 'CALIBRAÇÃO CARREGADA' : 'CONTROLS · CALIBRATE WHEEL' : escape(padHints(style, padBindings))
+            : 'TECLADO ATIVO · CONECTE DE NOVO PARA VOLTAR'}</small>
         </span>`;
       element.classList.toggle('off', !connected);
       element.classList.remove('show');

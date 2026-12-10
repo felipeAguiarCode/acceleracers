@@ -21,8 +21,8 @@ test('R344: DEVELOPER is the sixth OPTIONS group, with its Japanese caption, lin
     const text = OPTION_TEXT[key];
     assert.ok(text.jp && text.hint && MENU_ICONS[text.icon], `${key}: caption, hint and icon`);
   }
-  assert.equal(OPTION_TEXT.perfOverlay.label, 'MEDIDOR DE DESEMPENHO');
-  assert.match(PAUSE_TEXT.options.hint, /desenvolvedor/);
+  assert.equal(OPTION_TEXT.perfOverlay.label, 'PERFORMANCE OVERLAY');
+  assert.match(PAUSE_TEXT.options.hint, /developer/);
   assert.deepEqual([...PERF_LEVELS], ['DESLIGADO', 'FPS', 'FPS + MS', 'COMPLETO']);
   assert.equal(PERF_CORNERS.length, 4);
   // Both menus build their rows from these keys (the tsc checks the records are complete).

@@ -9,16 +9,19 @@ import { STYLE_RANKS, createSkillChain, stepSkills } from '../src/skills';
 
 const DIST = path.resolve(import.meta.dirname, '..', 'dist');
 
-test('the garage has 49 cars from ten makers, with unique ids and Ferrari first', () => {
-  assert.equal(CARS.length, 49);
+test('the garage has 68 cars from eleven makers, with unique ids and Ferrari first', () => {
+  assert.equal(CARS.length, 68);
   assert.equal(new Set(CARS.map(car => car.id)).size, CARS.length);
   assert.equal(CARS[0].id, 'f40');
-  assert.deepEqual([...new Set(CARS.map(car => car.brand))], ['Ferrari', 'Lamborghini', 'McLaren', 'Toyota', 'Mazda', 'Nissan', 'Honda', 'Porsche', 'Miami Cab', 'Police']);
-  assert.equal(CARS.filter(car => car.brand === 'Ferrari').length, 14);
-  assert.equal(CARS.filter(car => car.brand === 'Nissan').length, 8);
+  assert.deepEqual([...new Set(CARS.map(car => car.brand))], ['Ferrari', 'Lamborghini', 'McLaren', 'Toyota', 'Mazda', 'Nissan', 'Honda', 'Porsche', 'Miami Cab', 'Police', 'BMW']);
+  assert.equal(CARS.filter(car => car.brand === 'Ferrari').length, 18);
+  assert.equal(CARS.filter(car => car.brand === 'Nissan').length, 9);
   assert.equal(CARS.filter(car => car.brand === 'Mazda').length, 4);
   assert.equal(CARS.filter(car => car.brand === 'Lamborghini').length, 7);
   assert.equal(CARS.filter(car => car.brand === 'Police').length, 7);
+  assert.deepEqual(CARS.filter(car => car.brand === 'BMW').map(car => car.id), ['bmw-m2', 'bmw-m4', 'bmw-m5']);
+  for (const id of ['ferrari-360-spider', 'ferrari-f50', 'mclaren-artura', 'mclaren-gt']) assert.ok(CARS.some(car => car.id === id), id);
+  for (const id of ['nissan-skyline-r33', 'honda-civic-ek9', 'honda-nsx-na2', 'ferrari-250gto', 'ferrari-enzo']) assert.ok(CARS.some(car => car.id === id), id);
   for (const id of ['ferrari-testarossa', 'ferrari-512tr', 'ferrari-288gto', 'ferrari-dino', 'ferrari-dino-gts', 'ferrari-166mm', 'lamborghini-countach', 'lamborghini-countach-qv', 'lamborghini-diablo', 'nissan-silvia-s13', 'nissan-180sx', 'mazda-rx7-fd', 'honda-nsx', 'porsche-930']) assert.ok(CARS.some(car => car.id === id), id);
   assert.ok(CARS.some(car => car.id === 'toyota-ae86' && car.name === 'Sprinter Trueno GT-APEX'));
 });

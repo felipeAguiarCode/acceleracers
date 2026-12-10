@@ -432,6 +432,7 @@
 }
 .mc-us-burst small { font: 800 2cqh/1 'Barlow Condensed', sans-serif; letter-spacing: .2em; }
 .mc-us-burst b { font: italic 900 8cqh/.9 'Saira', sans-serif; }
+.mc-us-burst b.wide-rank { font-size: 4.7cqh; }
 .mc-us-burst em { font: italic 800 1.5cqh/1 'Barlow Condensed', sans-serif; letter-spacing: .08em; color: #ffd23f; }
 .mc-us-lead {
   position: absolute;
@@ -456,6 +457,38 @@
   text-shadow: 0 1px 3px rgba(0, 0, 0, .95);
 }
 .mc-us-strap b { color: #ffd23f; }
+.mc-taxi-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.1cqw;
+  margin-top: 1.7cqh;
+  padding: .8cqh 1.8cqw;
+  border: 1px solid #e4b75e;
+  background: #17121be8;
+  box-shadow: 0 .6cqh 1.2cqh #0d0b14aa;
+}
+.mc-taxi-rating .taxi-stars { font-size: 3.6cqh; }
+.mc-taxi-rating .taxi-stars i {
+  color: #67616d;
+  text-shadow: 0 1px 2px #000;
+}
+.mc-taxi-rating .taxi-stars i b {
+  color: #ffcf63;
+  animation: mc-star-seat .34s ease-out both;
+  animation-delay: calc(480ms + var(--beat) * 3);
+}
+.mc-taxi-rating strong { color: #ffe4a5; white-space: nowrap; font: italic 900 3.3cqh/1 'Saira', sans-serif; }
+.mc-taxi-rating strong small { color: #cfc3ad; font-size: .61em; }
+@keyframes mc-star-seat {
+  0% { opacity: 0; transform: translateY(-2.4cqh) scale(1.55) rotate(-22deg); }
+  52% { opacity: 1; }
+  71% { opacity: 1; transform: translateY(0) scale(.88) rotate(4deg); filter: brightness(1.85); }
+  86% { transform: translateY(-.22cqh) scale(1.08) rotate(-2deg); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-taxi-rating .taxi-stars i b { animation: none; }
+}
 .mc-us-foot {
   position: absolute;
   left: 3.4cqw;

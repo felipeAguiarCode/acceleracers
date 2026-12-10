@@ -217,6 +217,20 @@ test('rubber band: the player gets help on EASY only, and only while trailing', 
   assert.equal(normal.uPlayer, 0);
 });
 
+test('rubber band tapers while the rival is gaining and clears stored boost after a crash', () => {
+  const closing = createRubberBand();
+  const fallingBack = createRubberBand();
+  for (let i = 0; i < 12 / STEP; i++) {
+    stepRubberBand(closing, band({ rivalDistance: 940, playerSpeed: 170, rivalSpeed: 220 }), STEP);
+    stepRubberBand(fallingBack, band({ rivalDistance: 940, playerSpeed: 220, rivalSpeed: 170 }), STEP);
+  }
+  assert.ok(closing.u < fallingBack.u);
+  assert.ok(fallingBack.u > 0);
+  const { rival } = stepRubberBand(fallingBack, band({ rivalDistance: 940, rivalHurt: true }), STEP);
+  assert.equal(rival.accel, 1);
+  assert.equal(fallingBack.integral, 0);
+});
+
 test('matched performance: the rival keeps its car but runs on the player\'s numbers (not on HARD)', () => {
   const player = CARS.find(c => c.id === '458')!;
   const rival = rivalCar(rivalById('mercant-man'));

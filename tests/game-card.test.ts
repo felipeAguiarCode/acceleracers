@@ -22,20 +22,20 @@ test('every ARCADE game has its card: a lead, three rules and how it is won (R30
 
 test('the card tells the real rules of each game', () => {
   const all = (id: keyof typeof GAME_INFO) => [GAME_INFO[id].lead, ...GAME_INFO[id].rules, GAME_INFO[id].win].join(' ');
-  assert.match(all('challenge'), /relógio/);
+  assert.match(all('challenge'), /clock/);
   assert.match(all('challenge'), /checkpoint/);
   // OUTRUN (the SP battle until R302): the car behind bleeds SP; at the end of the distance the bigger SP wins (rules.ts).
-  assert.match(all('sp'), /para trás perde SP/);
-  assert.match(GAME_INFO.sp.win, /mais SP/);
+  assert.match(all('sp'), /driver behind loses SP/);
+  assert.match(GAME_INFO.sp.win, /more SP/);
   assert.doesNotMatch(read('src', 'ui', 'arcadeMenu.ts'), /esteja na frente no fim/);
   // POINT-TO-POINT: first across the line; a lead of 1 km ends it (rules.ts).
-  assert.match(GAME_INFO.race.win, /chegada/);
+  assert.match(GAME_INFO.race.win, /finish line/);
   assert.equal(BATTLE.leftBehind, 1000);
-  assert.match(all('race'), /1 km de vantagem/);
-  assert.match(all('race'), /Não há SP/);
+  assert.match(all('race'), /1 km lead/);
+  assert.match(all('race'), /no SP/);
   // R300: no tug of war any more; the card says where the position is.
   assert.doesNotMatch(all('race'), /cabo de guerra/);
-  assert.match(all('race'), /1\/2 ou 2\/2/);
+  assert.match(all('race'), /1\/2 or 2\/2/);
 });
 
 test('the cards are built on the GAME screen, one per game, and the front one follows the selection (R306, R307)', () => {
@@ -43,7 +43,7 @@ test('the cards are built on the GAME screen, one per game, and the front one fo
   // R307: a card per game in a carousel; the selected one in front, the others behind it on both sides.
   assert.match(menu, /<section class="cab-game-info" data-game="\$\{game\.id\}" data-gi="\$\{index\}">\$\{gameInfoHtml\(game\)\}<\/section>/);
   assert.match(menu, /function layoutGames\(\): void \{[\s\S]*?card\.dataset\.slot = String\(offset\);[\s\S]*?card\.classList\.toggle\('front', front\);/);
-  assert.match(menu, /off \? 'Os duelos precisam da física completa/, 'says when the duels are unavailable');
+  assert.match(menu, /off \? 'Duels require the full physics model/, 'says when the duels are unavailable');
   // R306: the game's icon at left (its tag, the mode's name and the Japanese name on it), the description at right,
   // the position among the games and the call to turn the wheel at the foot.
   assert.match(menu, /<div class="cab-gi-art\$\{off \? ' off' : ''\}"[^>]*>\s*<span class="cab-gi-tag">[\s\S]*?<svg class="cab-gi-glyph"[\s\S]*?<b class="cab-gi-mode">\$\{GAME_LABEL\[game\.id\]\}<small>MODE<\/small><\/b>\s*<span class="cab-gi-jp">\$\{game\.jp\}<\/span>\s*<\/div>\s*<div class="cab-gi-text">/);
@@ -99,7 +99,7 @@ test('R308: CHALLENGE is called TIME ATTACK wherever the player sees it; the id 
   assert.equal(GAME_LABEL.challenge, 'TIME ATTACK');
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.match(menu, /\{ id: 'challenge', en: 'Time Attack', jp: 'タイムアタック',/);
-  assert.match(menu, /'TIME ATTACK contra o relógio \(drift, trânsito e checkpoints\) ou duelo 1x1 contra um rival: OUTRUN e POINT-TO-POINT\.'/);
+  assert.match(menu, /Race the clock in Time Attack, take on Taxi Rush fares, or duel a rival in Outrun and Point-to-Point/);
   const walk = (dir: string): string[] => readdirSync(resolve(project, dir), { withFileTypes: true })
     .flatMap(item => item.isDirectory() ? walk(`${dir}/${item.name}`) : /\.(ts|css|html)$/.test(item.name) ? [`${dir}/${item.name}`] : []);
   for (const file of walk('src')) {
@@ -126,13 +126,13 @@ test('R302: the SP duel is called OUTRUN wherever the player sees it, described 
   assert.equal(GAME_LABEL.sp, 'OUTRUN');
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.match(menu, /\{ id: 'sp', en: 'Outrun', jp: 'アウトラン', tag: 'DUEL · SP',/);
-  assert.match(menu, /text: 'Desafie um rival e abra uma certa distância dele no trajeto até vencer: quem fica atrás ou bate perde SP\.' \}/);
-  assert.match(menu, /um rival: OUTRUN e POINT-TO-POINT\./, 'the ARCADE mode line');
+  assert.match(menu, /Pull away from your rival\. Falling behind or crashing costs SP/);
+  assert.match(menu, /duel a rival in Outrun and Point-to-Point/, 'the ARCADE mode line');
   assert.match(read('src', 'main.ts'), /: 'アウトラン',/);
   assert.match(read('src', 'ui', 'battleResult.ts'), /data\.rule === 'sp' \? 'OUTRUN' : 'POINT-TO-POINT'/);
   // The card: open a gap on the route to win, and the SP rule as it is (rules.ts did not change).
-  assert.match(GAME_INFO.sp.lead, /abra distância dele no trajeto/);
-  assert.match(GAME_INFO.sp.win, /Abra distância até zerar o SP do rival, ou tenha mais SP no fim do trajeto/);
+  assert.match(GAME_INFO.sp.lead, /Pull away from your rival/);
+  assert.match(GAME_INFO.sp.win, /Drain your rival’s SP or finish the route with more SP/);
   assert.equal(BATTLE.deadZone, 20);
   // The saved choice keeps its id.
   assert.match(menu, /\{ id: 'sp', /);

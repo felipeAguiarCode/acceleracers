@@ -46,61 +46,62 @@ export interface ControlCard {
 
 const card = (action: Action | PadAction, label: string, jp: string, icon: string, note?: string): ControlCard => ({ action, label, jp, icon, note });
 
-/** Keyboard: the ten actions, the driving ones on the left, gears, view, two wheels and pause on the right. */
+/** Keyboard: driving controls on the left, gears, camera shortcuts and pause on the right. */
 export const KEYBOARD_CARDS: readonly ControlCard[] = [
-  card('steerLeft', 'ESQUERDA', '左ハンドル', MENU_ICONS.steerLeft),
-  card('steerRight', 'DIREITA', '右ハンドル', MENU_ICONS.steerRight),
-  card('throttle', 'ACELERAR', 'アクセル', MENU_ICONS.throttle),
-  card('brake', 'FREAR', 'ブレーキ', MENU_ICONS.brake),
-  card('driftTap', 'TOQUE DE DRIFT', 'サイドブレーキ', MENU_ICONS.driftTap),
-  card('shiftUp', 'SUBIR MARCHA', 'シフトアップ', MENU_ICONS.shiftUp),
-  card('shiftDown', 'REDUZIR MARCHA', 'シフトダウン', MENU_ICONS.shiftDown),
-  card('camera', 'CÂMERA', '視点切替', MENU_ICONS.cameraKey),
-  card('twoWheel', 'DUAS RODAS', '片輪走行', MENU_ICONS.twoWheel, 'SEGURE + DIREÇÃO'),
-  card('pause', 'PAUSA', 'ポーズ', CONTROL_ICONS.pause),
+  card('steerLeft', 'LEFT', '左ハンドル', MENU_ICONS.steerLeft),
+  card('steerRight', 'RIGHT', '右ハンドル', MENU_ICONS.steerRight),
+  card('throttle', 'THROTTLE', 'アクセル', MENU_ICONS.throttle),
+  card('brake', 'BRAKE', 'ブレーキ', MENU_ICONS.brake),
+  card('driftTap', 'DRIFT TAP', 'サイドブレーキ', MENU_ICONS.driftTap),
+  card('pause', 'PAUSE', 'ポーズ', CONTROL_ICONS.pause),
+  card('shiftUp', 'SHIFT UP', 'シフトアップ', MENU_ICONS.shiftUp),
+  card('shiftDown', 'SHIFT DOWN', 'シフトダウン', MENU_ICONS.shiftDown),
+  card('camera', 'CAMERA', '視点切替', MENU_ICONS.cameraKey),
+  card('rearView', 'LOOK BACK', '視点', MENU_ICONS.rearView, 'HOLD'),
+  card('twoWheel', 'TWO WHEELS', '片輪走行', MENU_ICONS.twoWheel, 'HOLD + STEER'),
 ];
 
 /** Joystick: seven mappable actions and three fixed controls (steering, pause, the menus' A / B). */
 export const PAD_CARDS: readonly ControlCard[] = [
-  { fixed: 'steer', label: 'VOLANTE', jp: 'ハンドル', icon: CONTROL_ICONS.steer, note: 'FIXO' },
-  card('throttle', 'ACELERAR', 'アクセル', MENU_ICONS.throttle),
-  card('brake', 'FREAR', 'ブレーキ', MENU_ICONS.brake),
-  card('driftTap', 'TOQUE DE DRIFT', 'サイドブレーキ', MENU_ICONS.driftTap, 'OPCIONAL'),
-  card('twoWheel', 'DUAS RODAS', '片輪走行', MENU_ICONS.twoWheel, '+ ANALÓGICO DIR.'),
-  card('shiftUp', 'SUBIR MARCHA', 'シフトアップ', MENU_ICONS.shiftUp),
-  card('shiftDown', 'REDUZIR MARCHA', 'シフトダウン', MENU_ICONS.shiftDown),
-  card('camera', 'CÂMERA', '視点切替', MENU_ICONS.cameraKey),
-  { fixed: 'pause', label: 'PAUSA', jp: 'ポーズ', icon: CONTROL_ICONS.pause, note: 'FIXO' },
-  { fixed: 'menus', label: 'MENUS', jp: 'メニュー', icon: CONTROL_ICONS.menus, note: 'FIXO' },
+  { fixed: 'steer', label: 'STEER', jp: 'ハンドル', icon: CONTROL_ICONS.steer, note: 'FIXED' },
+  card('throttle', 'THROTTLE', 'アクセル', MENU_ICONS.throttle),
+  card('brake', 'BRAKE', 'ブレーキ', MENU_ICONS.brake),
+  card('driftTap', 'DRIFT TAP', 'サイドブレーキ', MENU_ICONS.driftTap, 'OPTIONAL'),
+  card('twoWheel', 'TWO WHEELS', '片輪走行', MENU_ICONS.twoWheel, '+ RIGHT STICK'),
+  card('shiftUp', 'SHIFT UP', 'シフトアップ', MENU_ICONS.shiftUp),
+  card('shiftDown', 'SHIFT DOWN', 'シフトダウン', MENU_ICONS.shiftDown),
+  card('camera', 'CAMERA', '視点切替', MENU_ICONS.cameraKey),
+  { fixed: 'pause', label: 'PAUSE', jp: 'ポーズ', icon: CONTROL_ICONS.pause, note: 'FIXED' },
+  { fixed: 'menus', label: 'MENUS', jp: 'メニュー', icon: CONTROL_ICONS.menus, note: 'FIXED' },
 ];
 
 export const cardsOf = (device: SetupDevice): readonly ControlCard[] => device === 'keyboard' ? KEYBOARD_CARDS : PAD_CARDS;
 export const slotsOf = (device: SetupDevice) => device === 'keyboard' ? KEY_SLOTS : PAD_SLOTS;
-/** The cards stand in two columns of five (column-major: 0–4 left, 5–9 right). */
+/** Controller cards use five rows. The keyboard has one extra row for the rear-view binding. */
 export const CARD_ROWS = 5;
-export const BUTTONS = ['save', 'defaults', 'guide', 'back'] as const;
+export const BUTTONS = ['save', 'defaults', 'guide', 'wheel', 'back'] as const;
 export type SetupButton = typeof BUTTONS[number];
 export const BUTTON_TEXT: Record<SetupButton, { label: string; jp: string; icon: string }> = {
-  save: { label: 'SALVAR', jp: '保存', icon: CONTROL_ICONS.save },
-  defaults: { label: 'PADRÃO', jp: '初期設定', icon: CONTROL_ICONS.defaults },
-  guide: { label: 'TÉCNICAS', jp: '操作ガイド', icon: CONTROL_ICONS.guide },
-  back: { label: 'VOLTAR', jp: '戻る', icon: CONTROL_ICONS.back },
+  save: { label: 'SAVE', jp: '保存', icon: CONTROL_ICONS.save },
+  defaults: { label: 'DEFAULTS', jp: '初期設定', icon: CONTROL_ICONS.defaults },
+  guide: { label: 'TECHNIQUES', jp: '操作ガイド', icon: CONTROL_ICONS.guide },
+  wheel: { label: 'CALIBRATE WHEEL', jp: '', icon: CONTROL_ICONS.gamepad },
+  back: { label: 'BACK', jp: '戻る', icon: CONTROL_ICONS.back },
 };
 export const DEVICE_TEXT: Record<SetupDevice, { label: string; jp: string }> = {
-  keyboard: { label: 'TECLADO', jp: 'キーボード' },
-  gamepad: { label: 'JOYSTICK', jp: 'コントローラー' },
+  keyboard: { label: 'KEYBOARD', jp: 'キーボード' },
+  gamepad: { label: 'CONTROLLER', jp: 'コントローラー' },
 };
 /** The unsaved-changes question when leaving (R336). */
 export const LEAVE_CHOICES = ['save', 'discard', 'stay'] as const;
 export type LeaveChoice = typeof LEAVE_CHOICES[number];
-export const LEAVE_TEXT: Record<LeaveChoice, string> = { save: 'SALVAR E SAIR', discard: 'DESCARTAR', stay: 'CONTINUAR AQUI' };
+export const LEAVE_TEXT: Record<LeaveChoice, string> = { save: 'SAVE AND EXIT', discard: 'DISCARD', stay: 'KEEP EDITING' };
 
 /** Where the cursor is: a device tab, a chip (card index and slot) or a button of the bottom row. */
 export type Focus = { zone: 'tabs'; index: number } | { zone: 'cards'; index: number; slot: number } | { zone: 'buttons'; index: number };
 
 const editable = (device: SetupDevice, index: number) => !!cardsOf(device)[index]?.action;
-const column = (index: number) => Math.floor(index / CARD_ROWS);
-const rowOf = (index: number) => index % CARD_ROWS;
+const cardRows = (device: SetupDevice) => device === 'keyboard' ? CARD_ROWS + 1 : CARD_ROWS;
 
 /** The first chip a fresh screen points at: the first mappable card. */
 export function firstFocus(device: SetupDevice): Focus {
@@ -109,13 +110,15 @@ export function firstFocus(device: SetupDevice): Focus {
 
 /** The editable card of `col` nearest to `row` going `step` (±1), or −1. */
 function walk(device: SetupDevice, col: number, row: number, step: number): number {
-  for (let r = row; r >= 0 && r < CARD_ROWS; r += step) if (editable(device, col * CARD_ROWS + r)) return col * CARD_ROWS + r;
+  const rows = cardRows(device);
+  for (let r = row; r >= 0 && r < rows; r += step) if (editable(device, col * rows + r)) return col * rows + r;
   return -1;
 }
 /** The editable card of `col` nearest to `row` either way. */
 function nearest(device: SetupDevice, col: number, row: number): number {
-  for (let d = 0; d < CARD_ROWS; d++) {
-    for (const r of [row - d, row + d]) if (r >= 0 && r < CARD_ROWS && editable(device, col * CARD_ROWS + r)) return col * CARD_ROWS + r;
+  const rows = cardRows(device);
+  for (let d = 0; d < rows; d++) {
+    for (const r of [row - d, row + d]) if (r >= 0 && r < rows && editable(device, col * rows + r)) return col * rows + r;
   }
   return -1;
 }
@@ -126,6 +129,7 @@ function nearest(device: SetupDevice, col: number, row: number): number {
  */
 export function moveFocus(focus: Focus, edge: 'up' | 'down' | 'left' | 'right', device: SetupDevice): Focus {
   const slots = slotsOf(device);
+  const rows = cardRows(device);
   if (focus.zone === 'tabs') {
     if (edge === 'left' || edge === 'right') return { zone: 'tabs', index: focus.index ? 0 : 1 };
     if (edge === 'up') return { zone: 'buttons', index: focus.index ? BUTTONS.length - 1 : 0 };
@@ -135,10 +139,10 @@ export function moveFocus(focus: Focus, edge: 'up' | 'down' | 'left' | 'right', 
   if (focus.zone === 'buttons') {
     if (edge === 'left' || edge === 'right') return { zone: 'buttons', index: (focus.index + (edge === 'left' ? -1 : 1) + BUTTONS.length) % BUTTONS.length };
     if (edge === 'down') return { zone: 'tabs', index: focus.index < BUTTONS.length / 2 ? 0 : 1 };
-    const index = walk(device, focus.index < BUTTONS.length / 2 ? 0 : 1, CARD_ROWS - 1, -1);
+    const index = walk(device, focus.index < BUTTONS.length / 2 ? 0 : 1, rows - 1, -1);
     return index < 0 ? focus : { zone: 'cards', index, slot: 0 };
   }
-  const col = column(focus.index), row = rowOf(focus.index);
+  const col = Math.floor(focus.index / rows), row = focus.index % rows;
   if (edge === 'up' || edge === 'down') {
     const step = edge === 'up' ? -1 : 1;
     const index = walk(device, col, row + step, step);
@@ -167,9 +171,9 @@ export const padGlyphStyle = (pad: ConnectedPad | null) => pad?.kind === 'playst
 
 /** The pad line under the tabs: connected or not, and of which family. */
 export function padStatus(pad: ConnectedPad | null): { on: boolean; text: string } {
-  if (!pad) return { on: false, text: 'NENHUM JOYSTICK · CONECTE E APERTE UM BOTÃO' };
-  const family = pad.kind === 'playstation' ? 'PLAYSTATION' : pad.kind === 'xbox' ? 'XBOX' : 'GENÉRICO';
-  return { on: true, text: `JOYSTICK CONECTADO · ${family}` };
+  if (!pad) return { on: false, text: 'NO CONTROLLER · CONNECT AND PRESS A BUTTON' };
+  const family = pad.kind === 'playstation' ? 'PLAYSTATION' : pad.kind === 'xbox' ? 'XBOX' : 'GENERIC';
+  return { on: true, text: `CONTROLLER CONNECTED · ${family}` };
 }
 
 /** Name of the pad in a line (the browser's id without the vendor numbers), for the status chip's title. */
@@ -185,7 +189,7 @@ export function chipLabels(draft: ControlDraft, action: Action | PadAction, pad:
 /** The chips of a fixed pad card. */
 export function fixedLabels(fixed: NonNullable<ControlCard['fixed']>, pad: ConnectedPad | null): string[] {
   const style = padGlyphStyle(pad);
-  if (fixed === 'steer') return ['ANALÓGICO ESQ.', 'D-PAD'];
+  if (fixed === 'steer') return ['LEFT STICK', 'D-PAD'];
   if (fixed === 'pause') return [padButtonLabel(PAD.START, style)];
   return [`${padButtonLabel(PAD.A, style)} DECIDE`, `${padButtonLabel(PAD.B, style)} VOLTA`];
 }

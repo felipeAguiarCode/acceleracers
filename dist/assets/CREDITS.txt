@@ -430,6 +430,11 @@ car's interior removed, the boxcar scaled to 3.2 m wide and stretched to 10.5 m 
 company marks on the tank's texture blurred out, all turned to +Z and scaled to a real
 length, textures resized to WebP, Draco compression.
 CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/):
+Kurotake Downhill: Mossy Rock and Forest Leaves 02 by Rob Tuytel, Poly Haven (CC0 1.0).
+https://polyhaven.com/a/mossy_rock
+https://polyhaven.com/a/forest_leaves_02
+1K colour maps converted to WebP. Circuit card image captured in the game.
+
 ghost_bricks_a.webp, ghost_bricks_b.webp — Bricks101 and Bricks097 by ambientCG
 (https://ambientcg.com/view?id=Bricks101, https://ambientcg.com/view?id=Bricks097), colour
 maps only, 1024 px WebP.
@@ -808,3 +813,38 @@ RIVAL PORTRAITS
   cropped, resized). One sheet had a shop's lettering painted out of its car door and the driver's cap.
   R340: a second batch of 22 sheets from the owner; on one of them (SLOW BURN) a real tuner's name and a car maker's
   name in katakana were painted out of the cap.
+Taxi Rush - marine wildlife
+Killer whale (orca) — Innerscene, CC0 1.0.
+https://www.innerscene.com/tools/library/3d-parts/killer-whale-orca-d98788fe
+Reduced geometry, resized textures, changed orientation and Draco-compressed for the game.
+The flock, water spray, splash audio and magazine star sounds are original game assets.
+Great White Shark and Sea Serpent Monster - Mint, CC0 1.0.
+https://mint.gg/free-3d-models/great-white-shark
+https://mint.gg/free-3d-models/sea-serpent-monster
+Reduced geometry, resized textures, animated in-game and Draco-compressed.
+
+
+Nissan Skyline GT-R (R33) ? "Nissan Skyline R33 GT-R" by GReddy295.
+https://sketchfab.com/3d-models/nissan-skyline-r33-gt-r-9107448c53f3452888f2ccf96acc3d3f
+License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Window and rim finish refined. Removed duplicate badges.
+
+Honda Civic Type R (EK9) ? "Honda Civic Type R (EK9)" by LePoint_BAT.
+https://sketchfab.com/3d-models/honda-civic-type-r-ek9-9c16754471f64040af8661765549357f
+License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP.
+
+Honda NSX 3.2 (NA2) ? "Honda NSX 1990" by Lexyc16.
+https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d
+License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. 1997 NA2 conversion of the 1990 NA1 with a revised front skirt and wheel finish.
+
+Ferrari 250 GTO ? "1964 Ferrari 250 GTO" by dagtholander.
+https://sketchfab.com/3d-models/1964-ferrari-250-gto-849c88c65911496d92363dc2980f6f4e
+License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Original race livery kept.
+
+Ferrari Enzo ? "Ferrari Enzo" by Carlos.Maciel.
+https://sketchfab.com/3d-models/ferrari-enzo-96c16ea6d7704ad397a8f02bf0250bff
+License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Removed the separate horse emblem.

@@ -21,8 +21,10 @@ import { COMMON } from './physics/handling';
 import { COURSES, getCourse, variantCourse, type CourseConfig, type CourseVariant } from './courses';
 import type { TimeOfDay } from './render/atmosphere';
 import { setRoadObstacles, wagonCut, type RoadObstacle } from './obstacles';
+import { createHeartRoad, heartStages, HEART_LENGTH, type HeartRoad, type HeartRoadId } from './heartRoads';
+import { KUROTAKE } from './kurotake';
 
-export type CircuitId = 'coast' | 'touge' | 'sakura' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline';
+export type CircuitId = 'coast' | 'touge' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
 
 export interface CircuitConfig {
   id: CircuitId;
@@ -75,6 +77,7 @@ export interface CircuitConfig {
   wallNote?: string;
   /** Wagons standing on the road (R357): solid, the cars hit them and the rivals and the traffic go around them. */
   obstacles?: readonly RoadObstacle[];
+  heartRoad?: HeartRoad;
 }
 
 /** One tunnel: course distances of its portals, and the names on the portal sign. */
@@ -122,28 +125,28 @@ const TOUGE_PIECES: readonly Piece[] = [
  */
 const TOUGE_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
   free: {
-    name: 'MOONLIGHT PRACTICE', jp: '月夜の練習走行', tag: 'FREE RUN · 練習', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
-    text: 'A serra vazia e o relógio folgado: para decorar os grampos, achar os pontos de freada e treinar a descida de lado.',
+    name: 'MOONLIGHT PRACTICE', jp: '月夜の練習走行', tag: 'FREE RUN · 練習', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
+    text: 'An empty mountain road and a generous clock. Learn the hairpins, pick your braking points, and practice drifting downhill.',
     time: { start: 120, bonus: 90 },
   },
   easy: {
-    name: 'FIRST DESCENT', jp: 'はじめての下り', tag: 'BEGINNER · 初級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
-    text: 'Primeira descida: tempo de sobra nos quatro trechos para aprender a frear antes, jogar a traseira e sair limpo de cada curva.',
+    name: 'FIRST DESCENT', jp: 'はじめての下り', tag: 'BEGINNER · 初級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
+    text: 'Your first descent gives you time to learn when to brake, rotate the car, and exit each corner cleanly.',
     time: { start: 104, bonus: 78 },
   },
   normal: {
-    name: 'TOUGE ATTACK', jp: '峠アタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
-    text: 'O relógio começa a contar de verdade: os cinco grampos do Hairpin Alley pedem entrada limpa e drift até a saída.',
+    name: 'TOUGE ATTACK', jp: '峠アタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
+    text: 'The clock gets tighter. Hairpin Alley rewards a clean entry and a drift all the way out.',
     time: { start: 98, bonus: 72 },
   },
   hard: {
-    name: 'NIGHT DOWNHILL', jp: '夜のダウンヒル', tag: 'ADVANCED · 上級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
-    text: 'Pouca folga: só fecha quem desce os grampos de lado sem encostar no guard-rail e acelera cedo nas retas da floresta.',
+    name: 'NIGHT DOWNHILL', jp: '夜のダウンヒル', tag: 'ADVANCED · 上級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
+    text: 'Time is tight. Drift clear of the guardrails and get back on the throttle early on the forest straights.',
     time: { start: 90, bonus: 66 },
   },
   expert: {
-    name: 'GENKAI DOWNHILL', jp: '限界ダウンヒル', tag: 'EXPERT · 超級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
-    text: 'O relógio no limite: um erro em qualquer trecho e acabou. Para quem já desce a serra de cor, do cume até o lago.',
+    name: 'GENKAI DOWNHILL', jp: '限界ダウンヒル', tag: 'EXPERT · 超級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
+    text: 'One mistake can cost the run. Learn the descent from the summit to the lake.',
     time: { start: 84, bonus: 61 },
   },
 };
@@ -239,28 +242,28 @@ export function sakuraElevation(distance: number): number {
  */
 const SAKURA_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
   free: {
-    name: 'PETAL PRACTICE', jp: '花びらの練習走行', tag: 'FREE RUN · 練習', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
-    text: 'A serra vazia e o relógio folgado: para decorar as lombadas, os grampos em ziguezague e as cristas cegas entre as cerejeiras.',
+    name: 'PETAL PRACTICE', jp: '花びらの練習走行', tag: 'FREE RUN · 練習', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
+    text: 'An empty mountain road with time to learn the bumps, switchbacks, and blind crests beneath the cherry trees.',
     time: { start: 174, bonus: 138 },
   },
   easy: {
-    name: 'FIRST BLOSSOM', jp: 'はじめての桜', tag: 'BEGINNER · 初級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
-    text: 'Primeira descida: tempo de sobra para aprender a frear antes das quedas e a segurar o carro nas ondulações do asfalto.',
+    name: 'FIRST BLOSSOM', jp: 'はじめての桜', tag: 'BEGINNER · 初級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
+    text: 'Take time to learn where to brake before the drops and how to settle the car over uneven pavement.',
     time: { start: 151, bonus: 118 },
   },
   normal: {
-    name: 'SAKURA ATTACK', jp: '桜アタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
-    text: 'O relógio começa a apertar: os cinco grampos da Tsuzura pedem entrada limpa, e o laço do Yozakura, drift até a saída.',
+    name: 'SAKURA ATTACK', jp: '桜アタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
+    text: 'The clock gets tighter. Enter Tsuzura’s five hairpins cleanly and hold your drift through Yozakura’s loop.',
     time: { start: 141, bonus: 110 },
   },
   hard: {
-    name: 'YOZAKURA DOWNHILL', jp: '夜桜ダウンヒル', tag: 'ADVANCED · 上級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
-    text: 'Pouca folga: só fecha quem desce de lado sem encostar no guard-rail e não tira o pé nas cristas cegas.',
+    name: 'YOZAKURA DOWNHILL', jp: '夜桜ダウンヒル', tag: 'ADVANCED · 上級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
+    text: 'Drift downhill with room to spare at the rails and carry speed over the blind crests.',
     time: { start: 132, bonus: 101 },
   },
   expert: {
-    name: 'HANAFUBUKI LIMIT', jp: '花吹雪リミット', tag: 'EXPERT · 超級', flowLabel: 'DESCIDA', densityLabel: 'ZERO',
-    text: 'O relógio no limite: um erro em qualquer trecho e acabou. Do alto do Kasumi até o vale, no meio das pétalas.',
+    name: 'HANAFUBUKI LIMIT', jp: '花吹雪リミット', tag: 'EXPERT · 超級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
+    text: 'Race a tight clock from Mount Kasumi to the valley through a shower of petals.',
     time: { start: 122, bonus: 93 },
   },
 };
@@ -338,31 +341,31 @@ const ALL_HIGHWAY_LANES = HIGHWAY_LANES.map((_, index) => index);
  */
 const HIGHWAY_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
   free: {
-    name: 'OPEN ROAD', jp: 'オープンロード', flowLabel: 'SEM TRÂNSITO', densityLabel: 'ZERO',
-    text: 'A highway vazia: nenhum carro, só você, o câmbio e o velocímetro. Para medir a arrancada.',
+    name: 'OPEN ROAD', jp: 'オープンロード', flowLabel: 'NO TRAFFIC', densityLabel: 'ZERO',
+    text: 'An empty highway with just you, the gearbox, and the speedometer. See how fast you can launch.',
     time: { start: 60, bonus: 42 },
   },
   easy: {
-    name: 'LATE NIGHT', jp: 'レイトナイト', flowLabel: 'MÃO ÚNICA', densityLabel: 'LEVE',
-    text: 'Madrugada: pouco trânsito, todo no seu sentido. Troque de faixa sem tirar o pé.',
+    name: 'LATE NIGHT', jp: 'レイトナイト', flowLabel: 'ONE WAY', densityLabel: 'LIGHT',
+    text: 'Light late-night traffic moves in your direction. Change lanes while staying on the throttle.',
     traffic: { count: 14, oncomingLanes: [], oncomingShare: 0, speed: [80, 120], spacing: 75 },
     time: { start: 50, bonus: 36 },
   },
   normal: {
-    name: 'WRONG WAY', jp: '逆走', flowLabel: 'CONTRAMÃO', densityLabel: 'LEVE',
-    text: 'Pouco trânsito, mas você está na contramão: todos os carros vêm de frente, nas seis faixas.',
+    name: 'WRONG WAY', jp: '逆走', flowLabel: 'WRONG WAY', densityLabel: 'LIGHT',
+    text: 'Traffic is light, but every car in the six lanes is coming toward you.',
     traffic: { count: 14, wrongWay: true, oncomingLanes: ALL_HIGHWAY_LANES, oncomingShare: 1, oncomingSpeed: [85, 125], spacing: 80 },
     time: { start: 52, bonus: 37 },
   },
   hard: {
-    name: 'RUSH HOUR', jp: 'ラッシュアワー', flowLabel: 'MÃO ÚNICA', densityLabel: 'PESADO',
-    text: 'Hora do rush: as seis faixas cheias, todas no seu sentido. Costure entre os carros a 300 por hora.',
+    name: 'RUSH HOUR', jp: 'ラッシュアワー', flowLabel: 'ONE WAY', densityLabel: 'HEAVY',
+    text: 'All six lanes are busy in your direction. Pick your gaps at 300 km/h.',
     traffic: { count: 34, oncomingLanes: [], oncomingShare: 0, speed: [70, 115], spacing: 30 },
     time: { start: 54, bonus: 38 },
   },
   expert: {
-    name: 'WRONG WAY RUSH', jp: '逆走ラッシュ', flowLabel: 'CONTRAMÃO', densityLabel: 'INTENSO',
-    text: 'Trânsito pesado e você na contramão: as seis faixas vêm de frente, cheias. Sem respiro.',
+    name: 'WRONG WAY RUSH', jp: '逆走ラッシュ', flowLabel: 'WRONG WAY', densityLabel: 'INTENSE',
+    text: 'Six lanes of heavy oncoming traffic leave very little room.',
     traffic: { count: 34, wrongWay: true, oncomingLanes: ALL_HIGHWAY_LANES, oncomingShare: 1, oncomingSpeed: [85, 130], spacing: 34 },
     time: { start: 56, bonus: 39 },
   },
@@ -420,28 +423,28 @@ export function shiosaiElevation(distance: number): number {
  */
 const SHIOSAI_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
   free: {
-    name: 'SEA BREEZE PRACTICE', jp: '潮風の練習走行', tag: 'FREE RUN · 練習', flowLabel: 'PONTES', densityLabel: 'ZERO',
-    text: 'As pontes vazias e o relógio folgado: para decorar os laços, achar o raio de cada círculo e treinar o drift longo sobre o mar.',
+    name: 'SEA BREEZE PRACTICE', jp: '潮風の練習走行', tag: 'FREE RUN · 練習', flowLabel: 'BRIDGES', densityLabel: 'ZERO',
+    text: 'The bridges are empty and the clock is generous. Learn the loops and practice long drifts over the sea.',
     time: { start: 216, bonus: 166 },
   },
   easy: {
-    name: 'FIRST CROSSING', jp: 'はじめての渡橋', tag: 'BEGINNER · 初級', flowLabel: 'PONTES', densityLabel: 'ZERO',
-    text: 'Primeira travessia: tempo de sobra para entrar de lado nos laços, segurar o círculo inteiro e sair limpo para o próximo vão.',
+    name: 'FIRST CROSSING', jp: 'はじめての渡橋', tag: 'BEGINNER · 初級', flowLabel: 'BRIDGES', densityLabel: 'ZERO',
+    text: 'Take time to drift the full loop and exit cleanly onto the next span.',
     time: { start: 187, bonus: 142 },
   },
   normal: {
-    name: 'LOOP ATTACK', jp: 'ループアタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'PONTES', densityLabel: 'ZERO',
-    text: 'O relógio começa a apertar: os onze laços pedem drift do começo ao fim do círculo, sem encostar no guard-rail.',
+    name: 'LOOP ATTACK', jp: 'ループアタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'BRIDGES', densityLabel: 'ZERO',
+    text: 'Eleven loops against a tighter clock. Drift all the way around and keep off the rails.',
     time: { start: 174, bonus: 134 },
   },
   hard: {
-    name: 'MIDNIGHT SPANS', jp: '真夜中の大橋', tag: 'ADVANCED · 上級', flowLabel: 'PONTES', densityLabel: 'ZERO',
-    text: 'Pouca folga: só fecha quem emenda os laços e os grampos de lado e acelera cedo nos grandes vãos sobre o mar.',
+    name: 'MIDNIGHT SPANS', jp: '真夜中の大橋', tag: 'ADVANCED · 上級', flowLabel: 'BRIDGES', densityLabel: 'ZERO',
+    text: 'Link the loops and hairpins, then accelerate early onto the long sea crossings.',
     time: { start: 162, bonus: 122 },
   },
   expert: {
-    name: 'GENKAI SKYWAY', jp: '限界スカイウェイ', tag: 'EXPERT · 超級', flowLabel: 'PONTES', densityLabel: 'ZERO',
-    text: 'O relógio no limite: um laço aberto demais e acabou. Para quem já cruza a baía de cor, do viaduto ao porto dos barcos de pesca.',
+    name: 'GENKAI SKYWAY', jp: '限界スカイウェイ', tag: 'EXPERT · 超級', flowLabel: 'BRIDGES', densityLabel: 'ZERO',
+    text: 'Race a tight clock across the bay, from the viaduct to the fishing harbor.',
     time: { start: 151, bonus: 112 },
   },
 };
@@ -508,26 +511,26 @@ export function undergroundElevation(distance: number): number {
  */
 const UNDERGROUND_COURSES: Partial<Record<CourseConfig['id'], CourseVariant | null>> = {
   free: {
-    name: 'EMPTY TUBE', jp: '無人のチューブ', tag: 'FREE RUN · 練習', flowLabel: 'SEM TRÂNSITO', densityLabel: 'ZERO',
-    text: 'O túnel vazio: nenhum carro, só as luzes de sódio passando por cima. Para decorar os trechos acidentados e cravar o pé nas retas.',
+    name: 'EMPTY TUBE', jp: '無人のチューブ', tag: 'FREE RUN · 練習', flowLabel: 'NO TRAFFIC', densityLabel: 'ZERO',
+    text: 'An empty tunnel under sodium lights. Learn the rough sections and build speed on the straights.',
     traffic: { count: 0 },
     time: { start: 94, bonus: 80 },
   },
   easy: {
-    name: 'LAST TRAIN GONE', jp: '終電のあと', tag: 'LIGHT · 小', flowLabel: 'MÃO ÚNICA', densityLabel: 'LEVE',
-    text: 'Depois do último trem: pouco trânsito, todo no seu sentido, nas três faixas. Costure de leve sem tirar o pé.',
+    name: 'LAST TRAIN GONE', jp: '終電のあと', tag: 'LIGHT · 小', flowLabel: 'ONE WAY', densityLabel: 'LIGHT',
+    text: 'After the last train, light traffic moves in your direction across all three lanes.',
     traffic: { count: 10, oncomingLanes: [], oncomingShare: 0, speed: [85, 125], spacing: 90 },
     time: { start: 80, bonus: 70 },
   },
   normal: {
-    name: 'NIGHT FREIGHT', jp: '夜間物流', tag: 'MEDIUM · 中', flowLabel: 'MÃO ÚNICA', densityLabel: 'MÉDIO',
-    text: 'Trânsito intermediário: carros e entregas da madrugada ocupam as faixas. Ache a brecha antes de cada trecho acidentado.',
+    name: 'NIGHT FREIGHT', jp: '夜間物流', tag: 'MEDIUM · 中', flowLabel: 'ONE WAY', densityLabel: 'MEDIUM',
+    text: 'Cars and overnight deliveries fill the tunnel. Pick a gap before each rough section.',
     traffic: { count: 20, oncomingLanes: [], oncomingShare: 0, speed: [75, 115], spacing: 55 },
     time: { start: 82, bonus: 71 },
   },
   hard: {
-    name: 'GRIDLOCK RUSH', jp: '渋滞ラッシュ', tag: 'HEAVY · 大', flowLabel: 'MÃO ÚNICA', densityLabel: 'PESADO',
-    text: 'Muito trânsito: as três faixas cheias, parede dos dois lados e teto em cima. Cada brecha dura um piscar de olhos a 300 por hora.',
+    name: 'GRIDLOCK RUSH', jp: '渋滞ラッシュ', tag: 'HEAVY · 大', flowLabel: 'ONE WAY', densityLabel: 'HEAVY',
+    text: 'All three lanes are busy inside the tunnel. Gaps go by fast at 300 km/h.',
     traffic: { count: 34, oncomingLanes: [], oncomingShare: 0, speed: [65, 105], spacing: 32 },
     time: { start: 84, bonus: 72 },
   },
@@ -613,27 +616,27 @@ export const GHOSTLINE_WAGONS: readonly RoadObstacle[] = ([
 const GHOSTLINE_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
   free: {
     name: 'EMPTY LINE', jp: '無人の線路', tag: 'FREE RUN · 練習',
-    text: 'A avenida vazia sob a linha elevada: só os vagões parados no caminho. Para decorar onde ficam e cravar o pé nas retas.',
+    text: 'An empty avenue beneath the elevated tracks. Learn where the parked railcars sit and build speed between them.',
     time: { start: 115, bonus: 75 },
   },
   easy: {
     name: 'SUNDAY SERVICE', jp: '日曜ダイヤ', tag: 'BEGINNER · 初級',
-    text: 'Domingo à noite: pouco trânsito, todo no seu sentido, e tempo de sobra para desviar dos vagões da estação.',
+    text: 'Light Sunday-night traffic moves in your direction, with plenty of time to go around the parked railcars.',
     time: { start: 98, bonus: 63 },
   },
   normal: {
     name: 'RUSH HOUR LOCAL', jp: 'ラッシュの各停', tag: 'INTERMEDIATE · 中級',
-    text: 'Hora do rush: as quatro faixas cheias no seu sentido, e cada vagão parado fecha uma delas. Ache a brecha antes.',
+    text: 'Rush hour fills all four lanes. Watch for gaps around the railcars blocking the avenue.',
     time: { start: 96, bonus: 62 },
   },
   hard: {
     name: 'CROSSTOWN', jp: 'クロスタウン', tag: 'ADVANCED · 上級',
-    text: 'Mão dupla: o trânsito vem de frente nas faixas da esquerda, e os vagões da estação ficam dos dois lados.',
+    text: 'Traffic approaches in the left lanes, and parked railcars sit on both sides of the station.',
     time: { start: 96, bonus: 62 },
   },
   expert: {
     name: 'LAST TRAIN EXPRESS', jp: '終電急行', tag: 'EXPERT · 超級',
-    text: 'O relógio no limite e a avenida lotada nos dois sentidos: só fecha quem passa a estação abandonada sem encostar em nada.',
+    text: 'A tight clock and heavy two-way traffic. Thread through the abandoned station without contact.',
     time: { start: 94, bonus: 60 },
   },
 };
@@ -645,10 +648,30 @@ function lazyTrack(build: () => Track): () => Track {
   return () => (track ??= build());
 }
 
+function heartCircuit(id: HeartRoadId): CircuitConfig {
+  const coast = id === 'lunar-coast';
+  const casino = id === 'cassino-laguna';
+  const heartRoad = createHeartRoad(id);
+  const name = casino ? 'CASSINO LAGUNA' : coast ? 'ECLIPSE SHORES' : 'STARFALL RANGE';
+  return {
+    id, name, jp: casino ? 'カジノ・ラグーナ' : coast ? '月光海岸' : '天文台峠',
+    tag: 'TAXI RUSH · 分岐', place: casino ? 'LAGUNA BAY' : coast ? 'ATLANTIC COAST' : 'MOUNTAIN RANGE',
+      text: casino ? 'Five stages past neon casinos, boats in the marina, and elevated roads over an open lagoon.'
+        : coast ? 'Five stages through salt flats, coastal canals, and cliffs above the Atlantic.'
+        : 'Five stages through pine forests, mountain passes, lakes, and observatories.',
+    accent: casino ? '#ffba62' : coast ? '#69e2e5' : '#d69cff', stages: heartStages(id), heartRoad,
+    profile: { roadHalfWidth: 8.2, shoulderHalfWidth: 9.0, edgeLineOffset: 7.9, railOffset: 9.6, length: HEART_LENGTH, gradeShare: 0.55 },
+    track: () => heartRoad.track, lanes: COAST_LANES,
+    trafficScale: casino ? 0.9 : coast ? 0.8 : 0.65, timeScale: { start: 0.94, bonus: 0.87 },
+    defaultTime: 'night', startBanner: [name, 'TAXI RUSH'], finishBanner: ['FINISH', name],
+    previewShare: [0.045, 0.225, 0.43, 0.66, 0.84], tunnels: [], tunnelHill: false,
+  };
+}
+
 export const CIRCUITS: readonly CircuitConfig[] = [
   {
     id: 'coast', name: 'COSTA ROSSA', jp: 'コスタ・ロッサ', tag: 'SEASIDE · 海岸線', place: 'RIVIERA · ITALIA', accent: '#29e7ff',
-    text: 'A estrada da costa: 17,5 km de curvas rápidas à beira-mar, a serra, as falésias e o cabo vermelho.',
+    text: 'Follow 17.5 km of fast coastal turns through a mountain pass, sea cliffs, and the red cape.',
     stages: COAST_STAGES, profile: COAST_PROFILE, track: () => COAST_TRACK, lanes: COAST_LANES,
     trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'night',
     startBanner: ['COSTA ROSSA', 'RIVIERA AZZURRA · ITALIA'], finishBanner: ['TRAGUARDO', 'LA STRADA È TUA'],
@@ -660,8 +683,8 @@ export const CIRCUITS: readonly CircuitConfig[] = [
     ],
   },
   {
-    id: 'touge', name: 'TSUKIMI TOUGE', jp: '月見峠ダウンヒル', tag: 'DOWNHILL · 峠', place: 'MONTANHA · JAPÃO', accent: '#ffe14d',
-    text: 'Descida de serra à noite: pista estreita de mão dupla, ladeiras irregulares e cinco grampos seguidos. Freie antes, jogue a traseira e desça de lado.',
+    id: 'touge', name: 'TSUKIMI TOUGE', jp: '月見峠ダウンヒル', tag: 'DOWNHILL · 峠', place: 'MOUNTAINS · JAPAN', accent: '#ffe14d',
+    text: 'A narrow, uneven mountain descent at night with two-way traffic and five back-to-back hairpins.',
     stages: TOUGE_STAGES, profile: TOUGE_PROFILE, lanes: [-2.7, 2.7],
     track: lazyTrack(() => createTrack({
       heading: pieceHeading(-300, TOUGE_LENGTH + 900, TOUGE_PIECES, 30),
@@ -680,8 +703,8 @@ export const CIRCUITS: readonly CircuitConfig[] = [
     ],
   },
   {
-    id: 'sakura', name: 'HANAFUBUKI TOUGE', jp: '花吹雪峠ダウンヒル', tag: 'SAKURA DOWNHILL · 桜', place: 'KASUMI-DAKE · JAPÃO', accent: '#ff8fc8',
-    text: 'Descida de serra entre cerejeiras em flor, à noite: 12,9 km em quatro trechos longos para o drift, pista larga de quatro faixas e muito acidentada, com lombadas, quedas e cristas cegas, cinco grampos em ziguezague e pétalas voando no farol.',
+    id: 'sakura', name: 'HANAFUBUKI TOUGE', jp: '花吹雪峠ダウンヒル', tag: 'SAKURA DOWNHILL · 桜', place: 'KASUMI-DAKE · JAPAN', accent: '#ff8fc8',
+    text: 'Drift through 12.9 km of cherry blossoms, wide uneven roads, switchbacks, blind crests, and petals in the headlights.',
     stages: SAKURA_STAGES, profile: SAKURA_PROFILE, lanes: SAKURA_LANES,
     track: lazyTrack(() => createTrack({
       heading: pieceHeading(-300, SAKURA_LENGTH + 900, SAKURA_PIECES, 30),
@@ -700,9 +723,10 @@ export const CIRCUITS: readonly CircuitConfig[] = [
       { start: 11560, end: 11920, name: 'SAKURAZAKA TUNNEL', jp: '桜坂トンネル' },
     ],
   },
+  KUROTAKE,
   {
-    id: 'shiosai', name: 'SHIOSAI SKYWAY', jp: '潮騒スカイウェイ', tag: 'SEA BRIDGES · 海の橋', place: 'KAZEURA-WAN · JAPÃO', accent: '#4ff0d2',
-    text: 'Pontes altas sobre o mar, à noite: 13 km em quatro trechos longos, onze laços circulares e seis grampos que pedem drift do começo ao fim, quatro grandes vãos pênseis e estaiados e duas ilhas atravessadas por túneis.',
+    id: 'shiosai', name: 'SHIOSAI SKYWAY', jp: '潮騒スカイウェイ', tag: 'SEA BRIDGES · 海の橋', place: 'KAZEURA-WAN · JAPAN', accent: '#4ff0d2',
+    text: 'Four stages over the sea with 11 loops, six hairpins, four major bridge spans, and two island tunnels.',
     stages: SHIOSAI_STAGES, profile: SHIOSAI_PROFILE, lanes: SHIOSAI_LANES,
     track: lazyTrack(() => createTrack({
       heading: pieceHeading(-300, SHIOSAI_LENGTH + 900, SHIOSAI_PIECES, 30),
@@ -724,7 +748,7 @@ export const CIRCUITS: readonly CircuitConfig[] = [
   },
   {
     id: 'miami', name: 'MIDNIGHT MIAMI', jp: 'ミッドナイト・マイアミ', tag: 'CITY NIGHT · 夜の街', place: 'MIAMI · FLORIDA', accent: '#ff2d95',
-    text: 'Miami à meia-noite: Ocean Drive com neon, as pontes sobre a baía, os arranha-céus de Brickell e a ponte alta até Key Biscayne.',
+    text: 'Miami at midnight. Drift along neon-lit Ocean Drive, cross the bay, and head past Brickell to Key Biscayne.',
     stages: MIAMI_STAGES, profile: MIAMI_PROFILE, lanes: COAST_LANES,
     track: lazyTrack(() => createTrack({
       heading: pieceHeading(-300, MIAMI_LENGTH + 900, MIAMI_PIECES, 60),
@@ -742,7 +766,7 @@ export const CIRCUITS: readonly CircuitConfig[] = [
   },
   {
     id: 'highway', name: 'NEON HIGHWAY', jp: 'ネオン・ハイウェイ', tag: 'STRAIGHT · 直線', place: 'AKARI CITY · NOITE', accent: '#ff8a1e',
-    text: 'Arrancada na cidade à noite: 11 km de highway de seis faixas sem uma curva, entre arranha-céus acesos, a ponte do porto e o elevado de neon. Acelerador no fundo e câmbio.',
+    text: 'An 11 km, six-lane straight through the city at night, past glowing towers, the harbor bridge, and an elevated expressway.',
     stages: HIGHWAY_STAGES, profile: HIGHWAY_PROFILE, lanes: HIGHWAY_LANES,
     track: lazyTrack(() => createTrack({
       heading: () => 0,
@@ -763,7 +787,7 @@ export const CIRCUITS: readonly CircuitConfig[] = [
   },
   {
     id: 'underground', name: 'INFINITA UNDERGROUND EXPRESSWAY', jp: '無限地下高速', tag: 'UNDERGROUND · 地下', place: 'AKARI CITY · SUBSOLO', accent: '#ffb21e',
-    text: 'Um túnel que não acaba, à noite sob Akari City: 13,8 km de via expressa subterrânea de três faixas, retas longas no talo sob as luzes de sódio e poucos trechos curtos, acidentados e tortos. Quatro níveis de trânsito, de nenhum a muito.',
+    text: 'A 13.8 km underground expressway below Akari City, with long straights, short rough bends, and four traffic levels.',
     stages: UNDERGROUND_STAGES, profile: UNDERGROUND_PROFILE, lanes: UNDERGROUND_LANES,
     track: lazyTrack(() => createTrack({
       heading: pieceHeading(-300, UNDERGROUND_LENGTH + 900, UNDERGROUND_PIECES, 36),
@@ -781,12 +805,12 @@ export const CIRCUITS: readonly CircuitConfig[] = [
       { start: 200, end: 13620, name: 'INFINITA TUNNEL', jp: '無限トンネル' },
     ],
     tunnelRush: 1,
-    wallNote: 'NA PAREDE',
+    wallNote: 'WALL HIT',
     streetLevel: 0,
   },
   {
     id: 'ghostline', name: 'GHOST LINE', jp: 'ゴースト・ライン', tag: 'EL TRAIN · 高架鉄道', place: 'BRICKPORT · EUA', accent: '#9cff57',
-    text: 'Uma linha de trem elevada estilo Nova York, à noite: 13,1 km de avenida quase reta e plana entre prédios de tijolo, o pátio de cargas e a estação abandonada da Vesper Street, com vagões parados na pista e trilhos no asfalto.',
+    text: 'Drive 13.1 km beneath elevated tracks through Brickport, past brick buildings, a freight yard, and abandoned railcars on Vesper Street.',
     stages: GHOSTLINE_STAGES, profile: GHOSTLINE_PROFILE, lanes: GHOSTLINE_LANES,
     track: lazyTrack(() => createTrack({
       heading: pieceHeading(-300, GHOSTLINE_LENGTH + 900, GHOSTLINE_PIECES, 60),
@@ -805,9 +829,24 @@ export const CIRCUITS: readonly CircuitConfig[] = [
     ],
     obstacles: GHOSTLINE_WAGONS,
   },
+  heartCircuit('lunar-coast'),
+  heartCircuit('night-observatory'),
+  heartCircuit('cassino-laguna'),
 ];
 
 export let CIRCUIT: CircuitConfig = CIRCUITS[0];
+
+const HEART_CIRCUITS = CIRCUITS.filter(circuit => circuit.heartRoad);
+const STANDARD_CIRCUITS = CIRCUITS.filter(circuit => !circuit.heartRoad);
+
+export function circuitsForMode(heart: boolean): readonly CircuitConfig[] {
+  return heart ? HEART_CIRCUITS : STANDARD_CIRCUITS;
+}
+
+export function circuitForMode(id: string | undefined, heart: boolean): CircuitConfig {
+  const choices = circuitsForMode(heart);
+  return choices.find(circuit => circuit.id === id) ?? choices[0];
+}
 
 export function getCircuit(id: string | null | undefined): CircuitConfig {
   return CIRCUITS.find(circuit => circuit.id === id) ?? CIRCUITS[0];

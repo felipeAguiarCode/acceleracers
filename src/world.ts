@@ -6,30 +6,38 @@
  */
 import * as THREE from 'three';
 import { addMaterial, collectResources, disposeResources } from './render/dispose';
-import { EDGE_LINE_OFFSET, RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, type RoadSample } from './track';
+import { EDGE_LINE_OFFSET, RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint, setActiveTrack, type RoadSample } from './track';
 import type { Atmosphere } from './render/atmosphere';
 import { STAGES } from './stages';
 import { LANES } from './traffic';
 import { CIRCUIT, type CircuitConfig, type CircuitId } from './circuits';
-import { addInstances, blocksRoad, canvasTexture, glowVariant, markGuardrails, getAsphaltTexture, getChevronMatrix, getChevronTexture, getMatrix, getPoolTexture, getRibbon, getSignTexture, isCleared, keepClear, setClearZones, setRoadClearance, type BackgroundHooks, type Chunk, type CityLight, type Materials, type ModelGlow, type TunnelAir, type UvRect, type WorldTheme } from './world/common';
+import { addInstances, canvasTexture, glowVariant, markGuardrails, getAsphaltTexture, getChevronMatrix, getChevronTexture, getMatrix, getPoolTexture, getRibbon, getSignTexture, getTerrainStrip, isCleared, keepClear, setClearZones, setRoadClearance, type BackgroundHooks, type Chunk, type CityLight, type Materials, type ModelGlow, type TunnelAir, type UvRect, type WorldTheme } from './world/common';
 import { addTunnels, nearTunnel, tunnelClearZones, tunnelMaterials } from './world/tunnels';
-import { createRoadClearance } from './world/clearance';
+import { createRoadClearance, type RoadClearance } from './world/clearance';
+import { sceneryClearance } from './world/sceneryClearance';
 import { COAST_THEME } from './world/coast';
 import { TOUGE_THEME } from './world/touge';
+import { KUROTAKE_THEME } from './world/kurotake';
 import { MIAMI_THEME } from './world/miami';
 import { HIGHWAY_THEME } from './world/highway';
 import { SAKURA_THEME } from './world/sakura';
 import { SHIOSAI_THEME } from './world/shiosai';
 import { UNDERGROUND_THEME } from './world/underground';
 import { GHOSTLINE_THEME } from './world/ghostline';
+import { addHeartAreaScenery, heartScenery } from './world/heartScenery';
+import { HEART_CONNECTOR_END, HEART_MEDIAN_START, HEART_STAGE_METRES, heartApronWidth, heartRoadIsClear, type HeartRoad, type HeartSurface } from './heartRoads';
 import { sceneryLoader } from './world/sceneryLoader';
+import { createTaxiWildlife, overTaxiWater } from './world/taxiWildlife';
+import { addLagunaResorts, addLagunaViaduct, CASSINO_LAGUNA_THEME } from './world/cassinoLaguna';
+import { addStreetLampBeams, streetLampBeamMaterial } from './world/streetLamps';
 import { geometryForInstances } from './render/instanceGeometry';
+import { ROAD_SURFACE } from './world/trackAudit';
 
 export { ROAD_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, type RoadSample };
 
-const THEMES: Record<CircuitId, WorldTheme> = { coast: COAST_THEME, touge: TOUGE_THEME, sakura: SAKURA_THEME, shiosai: SHIOSAI_THEME, miami: MIAMI_THEME, highway: HIGHWAY_THEME, underground: UNDERGROUND_THEME, ghostline: GHOSTLINE_THEME };
+const THEMES: Record<CircuitId, WorldTheme> = { coast: COAST_THEME, touge: TOUGE_THEME, sakura: SAKURA_THEME, kurotake: KUROTAKE_THEME, shiosai: SHIOSAI_THEME, miami: MIAMI_THEME, highway: HIGHWAY_THEME, underground: UNDERGROUND_THEME, ghostline: GHOSTLINE_THEME, 'lunar-coast': heartScenery(true), 'night-observatory': heartScenery(false), 'cassino-laguna': CASSINO_LAGUNA_THEME };
 const CHUNK_LENGTH = 300;
-const LAMP_STYLE = { height: 7.6, reach: 2.4, poolSize: 14, on: new THREE.Color('#ffd7a1').multiplyScalar(2.2), off: new THREE.Color('#7d858b'), pool: new THREE.Color('#ff9a52') };
+const LAMP_STYLE = { height: 7.6, reach: 2.4, poolSize: 14, on: new THREE.Color('#ffd7a1').multiplyScalar(2.6), off: new THREE.Color('#7d858b'), pool: new THREE.Color('#ffc084') };
 const POOL_GEOMETRY = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const KERB_LENGTH = 2.5;
 const DASH_LENGTH = 3;
@@ -54,6 +62,7 @@ export interface RaceWorld {
   canopies(distance: number, behind: number, ahead: number, out: number[]): number[];
   /** Everything the world added to the scene (for cel conversion after a rebuild). */
   readonly root: THREE.Group;
+  readonly wildlife: ReturnType<typeof createTaxiWildlife> | null;
   ready: Promise<void>;
   update(distance: number, elapsed: number): void;
   /** Time of day: sea colours and glitter, street lamps on/off, lit windows. */
@@ -70,14 +79,18 @@ export interface RaceWorld {
 
 /** A stage gate: posts on both edges and the board on top, or (under a ceiling `roof` m over the road, R305) the board
  * hung from the ceiling on two rods, its bottom 3.7 m over the road. */
-function addCheckpoint(group: THREE.Group, distance: number, title: string, subtitle: string, finish: boolean, materials: Materials, roof: number | null = null): void {
+function addCheckpoint(group: THREE.Group, distance: number, title: string, subtitle: string, finish: boolean, materials: Materials, roof: number | null = null, widening = 0, heart?: HeartRoad): void {
   const sample = getRoadSample(distance);
   const gate = new THREE.Group();
   gate.position.copy(sample.position);
   gate.rotation.y = sample.heading;
-  const postX = RAIL_OFFSET - 0.4;
+  const postX = (heart ? SHOULDER_HALF_WIDTH + 2 : RAIL_OFFSET - 0.4) + widening;
   if (roof === null) {
     for (const x of [-postX, postX]) {
+      if (heart) {
+        const footpoint = sceneryPoint(sample, -x);
+        if (!heartRoadIsClear(heart, footpoint.x, footpoint.z, 1, SHOULDER_HALF_WIDTH)) continue;
+      }
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.46, 8, 0.5), materials.metalMeshes);
       post.position.set(x, 4, 0);
       post.castShadow = true;
@@ -119,7 +132,7 @@ function addCheckpoint(group: THREE.Group, distance: number, title: string, subt
 }
 
 /** Shared road furniture of one chunk: rails, lamps, kerbs, lane lines and bend chevrons. */
-function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials, circuit: CircuitConfig): void {
+function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials, circuit: CircuitConfig, surface?: HeartSurface): void {
   const cubes = new THREE.BoxGeometry(1, 1, 1);
   const posts: THREE.Matrix4[] = [];
   const rails: THREE.Matrix4[] = [];
@@ -133,28 +146,50 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
   const reflectors: THREE.Matrix4[][] = [[], []];
   const { spacing, layout } = theme.lamps;
   const lampLateral = RAIL_OFFSET + 0.9 + (theme.lamps.lateralExtra ?? 0);
+  const stageStart = (surface?.stage ?? 0) * HEART_STAGE_METRES;
+  const heart = circuit.heartRoad;
+  const widen = (s: number) => surface?.apron ? heartApronWidth(s - stageStart) : 0;
+  const fork = surface?.branch ? circuit.heartRoad?.forks[surface.stage - 1] : undefined;
+  const innerSide = surface?.branch === 'easy' ? -1 : 1;
   if (layout !== 'none') {
     for (let s = Math.ceil(chunk.start / spacing) * spacing; s < chunk.end; s += spacing) {
       // Tunnels have their own lights: no street lamp inside or right by a portal.
       if (nearTunnel(circuit, s, 12)) continue;
       const sides = layout === 'both' ? [1, -1] : [Math.round(s / spacing) % 2 ? 1 : -1];
       for (const side of sides) {
-        const base = side * lampLateral;
+        if (fork && s < fork.chooseAt + HEART_MEDIAN_START && side === innerSide) continue;
+        const base = side * (lampLateral + widen(s));
+        if (heart) {
+          const point = sceneryPoint(getRoadSample(s), base);
+          if (!heartRoadIsClear(heart, point.x, point.z, 0.3, SHOULDER_HALF_WIDTH)) continue;
+        }
         lampPosts.push(getMatrix(s, base, LAMP_STYLE.height / 2, new THREE.Vector3(0.2, LAMP_STYLE.height, 0.2)));
         lampPosts.push(getMatrix(s, base - side * LAMP_STYLE.reach / 2, LAMP_STYLE.height, new THREE.Vector3(LAMP_STYLE.reach + 0.2, 0.14, 0.14)));
         lampHeads.push(getMatrix(s, base - side * (LAMP_STYLE.reach - 0.1), LAMP_STYLE.height - 0.14, new THREE.Vector3(0.95, 0.16, 0.42)));
-        lampPools.push(getMatrix(s, base - side * (LAMP_STYLE.reach + 2.4), 0.045, new THREE.Vector3(LAMP_STYLE.poolSize, 1, LAMP_STYLE.poolSize * 1.15)));
+        const pool = getMatrix(s, base - side * (LAMP_STYLE.reach + 2.4), 0.055, new THREE.Vector3(1, 1, 1));
+        pool.multiply(new THREE.Matrix4().makeRotationX(-Math.atan(ROSSO_TRACK.grade(s))));
+        pool.scale(new THREE.Vector3(LAMP_STYLE.poolSize, 1, LAMP_STYLE.poolSize * 1.15));
+        lampPools.push(pool);
       }
     }
   }
   for (let s = Math.ceil(chunk.start / 5) * 5; theme.guardrails !== false && s < chunk.end; s += 5) {
     for (const side of [-1, 1]) {
-      const offset = side * RAIL_OFFSET;
+      if (fork && s < fork.chooseAt + HEART_MEDIAN_START && side === innerSide) continue;
+      const offset = side * (RAIL_OFFSET + widen(s));
       posts.push(getMatrix(s, offset, 0.62, new THREE.Vector3(0.15, 1.24, 0.15)));
-      rails.push(getMatrix(s + 2.5, offset, 0.88, new THREE.Vector3(0.12, 0.25, 5.05)));
+      if (surface) {
+        const end = Math.min(chunk.end, s + 5);
+        const a = sceneryPoint(getRoadSample(s), offset);
+        const b = sceneryPoint(getRoadSample(end), side * (RAIL_OFFSET + widen(end)));
+        const direction = b.clone().sub(a);
+        const length = direction.length();
+        const rotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), direction.normalize());
+        rails.push(new THREE.Matrix4().compose(a.lerp(b, 0.5).add(new THREE.Vector3(0, 0.88, 0)), rotation, new THREE.Vector3(0.12, 0.25, length + 0.05)));
+      } else rails.push(getMatrix(s + 2.5, offset, 0.88, new THREE.Vector3(0.12, 0.25, 5.05)));
       // Optical flow: a small cat-eye on every other post streams past at night.
       if (theme.reflectors !== false && Math.round(s / 5) % (REFLECTOR.spacing / 5) === 0) {
-        reflectors[side > 0 ? 0 : 1].push(getMatrix(s, side * (RAIL_OFFSET - 0.09), 1.0, new THREE.Vector3(0.05, 0.11, 0.14)));
+        reflectors[side > 0 ? 0 : 1].push(getMatrix(s, offset - side * 0.09, 1.0, new THREE.Vector3(0.05, 0.11, 0.14)));
       }
     }
   }
@@ -163,7 +198,11 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
   if (theme.kerbs) {
     for (let s = Math.ceil(chunk.start / KERB_LENGTH) * KERB_LENGTH; s < chunk.end; s += KERB_LENGTH) {
       const tone = ((Math.round(s / KERB_LENGTH) % 2) + 2) % 2;
-      for (const side of [-1, 1]) curbs[tone].push(getMatrix(s + KERB_LENGTH / 2, side * (ROAD_HALF_WIDTH + 0.35), 0.03, new THREE.Vector3(0.75, 0.07, KERB_LENGTH + 0.02)));
+      for (const side of [-1, 1]) {
+        const middle = s + KERB_LENGTH / 2;
+        if (fork && middle < fork.chooseAt + HEART_MEDIAN_START && side === innerSide) continue;
+        curbs[tone].push(getMatrix(middle, side * (ROAD_HALF_WIDTH + 0.35 + widen(middle)), 0.03, new THREE.Vector3(0.75, 0.07, KERB_LENGTH + 0.02)));
+      }
     }
   }
   // Lane lines halfway between lane centres; the middle one (if any) is the centre line.
@@ -172,17 +211,24 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
   const paint = theme.roadPaint !== false;
   for (let s = Math.ceil(chunk.start / DASH_SPACING) * DASH_SPACING; paint && s < chunk.end; s += DASH_SPACING) {
     for (const lateral of boundaries) {
-      const matrix = getMatrix(s + DASH_LENGTH / 2, lateral, 0.027, new THREE.Vector3(0.15, 0.014, DASH_LENGTH));
+      const middle = s + DASH_LENGTH / 2;
+      const matrix = getMatrix(middle, lateral * (1 + widen(middle) / ROAD_HALF_WIDTH), 0.027, new THREE.Vector3(1, 1, 1));
+      matrix.multiply(new THREE.Matrix4().makeRotationX(-Math.atan(ROSSO_TRACK.grade(middle))));
+      matrix.scale(new THREE.Vector3(0.15, 0.014, DASH_LENGTH));
       if (Math.abs(lateral) < 0.01) centreDashes.push(matrix); else dashes.push(matrix);
     }
   }
   for (let s = Math.ceil(chunk.start / 26) * 26; s < chunk.end; s += 26) {
     const curvature = ROSSO_TRACK.curvature(s);
-    if (Math.abs(curvature) > 0.0017) chevrons.push(getChevronMatrix(s, curvature));
+    if (Math.abs(curvature) <= 0.0017 || widen(s) >= 0.3 || (fork && s < fork.chooseAt + HEART_MEDIAN_START)) continue;
+    const chevron = getChevronMatrix(s, curvature);
+    const centre = chevron.elements;
+    if (!heart || heartRoadIsClear(heart, centre[12], centre[14], 0.85, SHOULDER_HALF_WIDTH)) chevrons.push(chevron);
   }
   markGuardrails(chunk, addInstances(chunk.group, cubes, materials.metal, posts));
   addInstances(chunk.group, cubes, materials.lampPost, lampPosts);
   addInstances(chunk.group, cubes, materials.lampHead, lampHeads);
+  addStreetLampBeams(chunk.group, materials.lampBeam, lampHeads, lampPools);
   const pools = addInstances(chunk.group, POOL_GEOMETRY, materials.lampPool, lampPools);
   if (pools) { pools.renderOrder = 2; pools.name = 'lamp-pools'; }
   markGuardrails(chunk,
@@ -201,6 +247,15 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
   addInstances(chunk.group, cubes, materials.white, curbs[0]);
   addInstances(chunk.group, cubes, materials.red, curbs[1]);
   addInstances(chunk.group, new THREE.PlaneGeometry(1.7, 1.25), materials.chevron, chevrons);
+  if (surface?.apron) {
+    const stripes: THREE.Matrix4[] = [];
+    for (let s = chunk.end - 58; s < chunk.end - 4; s += 6) {
+      const width = 0.8 + (s - chunk.end + 58) * 0.035;
+      for (const side of [-1, 1]) stripes.push(getMatrix(s + side * 0.6, side * width * 0.46, 0.034,
+        new THREE.Vector3(width, 0.013, 0.32), side * 0.52));
+    }
+    addInstances(chunk.group, cubes, materials.yellowLine, stripes);
+  }
 }
 
 /** Normals a lit material can use: computed when the model has none, and any zero one (a degenerate triangle) pointed
@@ -266,7 +321,10 @@ function glowMaterials(glow: ModelGlow | undefined, material: THREE.Material): T
   return null;
 }
 
-async function loadScenery(models: readonly string[], chunks: Chunk[], disposed: () => boolean, tints: WorldTheme['modelTints'] = {}, anchors: WorldTheme['modelAnchors'] = {}, crowns: WorldTheme['canopies'] = {}, glows: WorldTheme['modelGlow'] = {}, glowing: THREE.Mesh[] = [], onRoad: readonly string[] = []): Promise<void> {
+async function loadScenery(circuit: CircuitConfig, clearance: RoadClearance | null, theme: WorldTheme, chunks: Chunk[],
+  disposed: () => boolean, glowing: THREE.Mesh[]): Promise<void> {
+  const { models, modelTints: tints = {}, modelAnchors: anchors = {}, canopies: crowns = {}, modelGlow: glows = {}, onRoad = [] } = theme;
+  const heart = circuit.heartRoad;
   const loader = sceneryLoader();
   const results = await Promise.allSettled(models.map(async (file) => {
     const result = await loader.loadAsync(`./assets/environment/${file}.glb`);
@@ -279,12 +337,25 @@ async function loadScenery(models: readonly string[], chunks: Chunk[], disposed:
     if (trunk) center.set(trunk.x, center.y, trunk.y);
     const normalization = new THREE.Matrix4().makeTranslation(-center.x, -bounds.min.y, -center.z);
     const height = Math.max(size.y, 0.01);
-    // Footprint radius per unit of scale (the narrow side, a little inside the canopy) for the road clearance.
-    const footprint = 0.5 * Math.min(size.x, size.z) / height * 0.6;
+    const heartFootprint = Math.hypot(Math.max(center.x - bounds.min.x, bounds.max.x - center.x),
+      Math.max(center.z - bounds.min.z, bounds.max.z - center.z)) / height;
     // R357: models meant to stand on the road (the wagons the cars must avoid) skip the road clearance.
     const roadAllowed = onRoad.includes(file);
-    const kept = (chunk: Chunk) => chunk.placements[file]?.filter(placement => !isCleared(placement.distance, placement.lateral, placement.height)
-      && (roadAllowed || !blocksRoad(placement.distance, placement.lateral, footprint * placement.scale)));
+    const blocksTraffic = clearance && !roadAllowed ? sceneryClearance(result.scene, normalization, height) : null;
+    const placementsByChunk = chunks.map(chunk => chunk.placements[file]?.filter(placement => {
+      if (isCleared(placement.distance, placement.lateral, placement.height)) return false;
+      if (roadAllowed) return true;
+      if (!heart) {
+        if (!clearance || !blocksTraffic) return true;
+        const scale = placement.scale / height;
+        const matrix = getMatrix(placement.distance, placement.lateral, placement.height,
+          new THREE.Vector3(scale, scale, scale), placement.angle, circuit.track());
+        return !blocksTraffic(matrix, scale, clearance, circuit.profile.roadHalfWidth + 0.15);
+      }
+      const point = sceneryPoint(getRoadSample(placement.distance, heart.base), placement.lateral);
+      if (overTaxiWater(heart, point.x, point.z, heartFootprint * placement.scale)) return false;
+      return heartRoadIsClear(heart, point.x, point.z, heartFootprint * placement.scale + 1, SHOULDER_HALF_WIDTH);
+    }));
     result.scene.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
       const bakedGeometry = object.geometry.clone();
@@ -303,21 +374,22 @@ async function loadScenery(models: readonly string[], chunks: Chunk[], disposed:
       // Lit windows (R281): each building takes a lit version of the material, or stays dark.
       const glow = glows[file];
       const litVersions = glowMaterials(glow, material);
-      for (const chunk of chunks) {
+      for (const [index, chunk] of chunks.entries()) {
         // Props in a tunnel or under the hill over it, or that would stand on the road (another stretch of it on a
         // winding pass), are left out.
-        const placements = kept(chunk);
+        const placements = placementsByChunk[index];
         if (!placements?.length) continue;
         const groups = new Map<number, THREE.Matrix4[]>();
         for (const placement of placements) {
           const scale = placement.scale / height;
           const variant = litVersions && glow ? glowVariant(glow, placement.distance, placement.lateral) : -1;
           if (!groups.has(variant)) groups.set(variant, []);
-          groups.get(variant)!.push(getMatrix(placement.distance, placement.lateral, placement.height, new THREE.Vector3(scale, scale, scale), placement.angle));
+          groups.get(variant)!.push(getMatrix(placement.distance, placement.lateral, placement.height, new THREE.Vector3(scale, scale, scale), placement.angle, heart?.base));
         }
         for (const [variant, transforms] of groups) {
           // Each chunk's mesh with a view of the shared geometry: a VAO of its own (R293).
           const mesh = new THREE.InstancedMesh(geometryForInstances(bakedGeometry), variant >= 0 && litVersions ? litVersions[Math.min(variant, litVersions.length - 1)] : material, transforms.length);
+          mesh.name = file;
           transforms.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
           mesh.castShadow = file.startsWith('tree') || file.startsWith('building');
           mesh.receiveShadow = true;
@@ -334,8 +406,8 @@ async function loadScenery(models: readonly string[], chunks: Chunk[], disposed:
     const middle = bounds.getCenter(new THREE.Vector3());
     const local = new THREE.Vector3(middle.x - center.x, crown * size.y, middle.z - center.z);
     const point = new THREE.Vector3();
-    for (const chunk of chunks) {
-      for (const placement of kept(chunk) ?? []) {
+    for (const [index, chunk] of chunks.entries()) {
+      for (const placement of placementsByChunk[index] ?? []) {
         const scale = placement.scale / height;
         const matrix = getMatrix(placement.distance, placement.lateral, placement.height, new THREE.Vector3(scale, scale, scale), placement.angle);
         point.copy(local).applyMatrix4(matrix);
@@ -370,10 +442,11 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     rail: new THREE.MeshStandardMaterial({ color: 0xc1c9bb, roughness: 0.5, metalness: 0.38 }),
     concrete: new THREE.MeshStandardMaterial({ color: 0xd7c3a2, roughness: 0.9 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x123039, roughness: 0.8 }),
-    chevron: new THREE.MeshBasicMaterial({ map: circuit.id === 'touge' || circuit.id === 'sakura' || circuit.id === 'shiosai' ? getChevronTexture('#111111', '#ffd400') : getChevronTexture(), side: THREE.DoubleSide }),
+    chevron: new THREE.MeshBasicMaterial({ map: ['touge', 'sakura', 'kurotake', 'shiosai'].includes(circuit.id) ? getChevronTexture('#111111', '#ffd400') : getChevronTexture(), side: THREE.DoubleSide }),
     lampPost: new THREE.MeshStandardMaterial({ color: 0x3d474d, roughness: 0.55, metalness: 0.4 }),
     // Unlit (not cel-converted): the bulb colour is driven by the time of day and blooms at night.
     lampHead: new THREE.MeshBasicMaterial({ color: LAMP_STYLE.off.clone(), toneMapped: false }),
+    lampBeam: streetLampBeamMaterial(),
     lampPool: new THREE.MeshBasicMaterial({ map: getPoolTexture(), color: LAMP_STYLE.pool.clone(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
     postReflector: new THREE.MeshBasicMaterial({ color: REFLECTOR.amberNight.clone(), toneMapped: false }),
     postReflectorWhite: new THREE.MeshBasicMaterial({ color: REFLECTOR.whiteNight.clone(), toneMapped: false }),
@@ -389,34 +462,127 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   // Props stay out of the tunnels and the hills over them.
   setClearZones(tunnelClearZones(circuit));
   // Nothing stands on the road, whatever stretch a prop was placed from (R188).
-  setRoadClearance(createRoadClearance(SHOULDER_HALF_WIDTH));
+  const clearance = circuit.heartRoad ? null : createRoadClearance(SHOULDER_HALF_WIDTH, circuit.track());
+  setRoadClearance(clearance);
   const background: BackgroundHooks = theme.background(root, materials);
   const gates: [number, string, string, boolean][] = [
     [60, ...circuit.startBanner, false],
     ...STAGES.slice(1).map((stage): [number, string, string, boolean] => [stage.start, 'CHECKPOINT', stage.name.toUpperCase(), false]),
     [TOTAL_LENGTH - 35, ...circuit.finishBanner, true],
   ];
+  const heart = circuit.heartRoad;
+  const laguna = circuit.id === 'cassino-laguna';
+  const wildlife = heart ? createTaxiWildlife(root, heart, () => disposed) : null;
+  for (const fork of heart?.forks ?? []) gates.push([fork.chooseAt - 80, '← EASY   /   HARD →', 'ROUTE SPLIT', false]);
   const chunks: Chunk[] = [];
+  const roads: Chunk[] = [];
+  const branches: { surface: HeartSurface; road: Chunk }[] = [];
+  function drawRoad(chunk: Chunk, surface?: HeartSurface): void {
+    const { start, end, group } = chunk;
+    const edge = (offset: number) => surface?.apron
+      ? (s: number) => offset + Math.sign(offset) * heartApronWidth(s - surface.stage * HEART_STAGE_METRES)
+      : offset;
+    const shoulder = new THREE.Mesh(getRibbon(start, end, edge(-SHOULDER_HALF_WIDTH), edge(SHOULDER_HALF_WIDTH), -0.035), materials[theme.shoulderMaterial ?? 'shoulder']);
+    shoulder.receiveShadow = true;
+    group.add(shoulder);
+    const road = new THREE.Mesh(getRibbon(start, end, edge(-ROAD_HALF_WIDTH), edge(ROAD_HALF_WIDTH)), materials.road);
+    road.name = ROAD_SURFACE;
+    road.receiveShadow = true;
+    group.add(road);
+    for (const side of theme.roadPaint === false ? [] : [-1, 1] as const) {
+      group.add(new THREE.Mesh(getRibbon(start, end, edge(side * EDGE_LINE_OFFSET - 0.065), edge(side * EDGE_LINE_OFFSET + 0.065), 0.022), materials.whiteMeshes));
+    }
+    addRoadFurniture(chunk, theme, materials, circuit, surface);
+    roads.push(chunk);
+  }
   for (let start = -300; start < TOTAL_LENGTH + 600; start += CHUNK_LENGTH) {
     const group = new THREE.Group();
     const detail = new THREE.Group();
     group.add(detail);
     const end = start + CHUNK_LENGTH;
     const chunk: Chunk = { group, detail, start, end, placements: Object.fromEntries(theme.models.map(name => [name, []])) };
-    const shoulder = new THREE.Mesh(getRibbon(start, end, -SHOULDER_HALF_WIDTH, SHOULDER_HALF_WIDTH, -0.035), materials[theme.shoulderMaterial ?? 'shoulder']);
-    shoulder.receiveShadow = true;
-    group.add(shoulder);
-    const road = new THREE.Mesh(getRibbon(start, end, -ROAD_HALF_WIDTH, ROAD_HALF_WIDTH), materials.road);
-    road.receiveShadow = true;
-    group.add(road);
-    for (const side of theme.roadPaint === false ? [] : [-1, 1] as const) {
-      group.add(new THREE.Mesh(getRibbon(start, end, side * EDGE_LINE_OFFSET - 0.065, side * EDGE_LINE_OFFSET + 0.065, 0.022), materials.whiteMeshes));
-    }
-    keepClear(() => theme.chunk(chunk, materials));
-    addRoadFurniture(chunk, theme, materials, circuit);
-    (theme.tunnels ?? addTunnels)(chunk, circuit, materials);
-    for (const [distance, title, subtitle, finish] of gates) {
-      if (distance >= start && distance < end) addCheckpoint(group, distance, title, subtitle, finish, materials, theme.roofAt?.(distance) ?? null);
+    if (heart) {
+      try {
+        setActiveTrack(heart.base, circuit.profile);
+        keepClear(() => theme.chunk(chunk, materials));
+        const surfaces = heart.surfacesAt(start);
+        for (const surface of surfaces) {
+          const branch = new THREE.Group();
+          branch.userData.heartRoadVariant = surface.stage > 0;
+          group.add(branch);
+          const branchDetail = new THREE.Group();
+          branch.add(branchDetail);
+          const road = { ...chunk, group: branch, detail: branchDetail };
+          setActiveTrack(surface.track, circuit.profile);
+          drawRoad(road, surface);
+          const fork = heart.forks[surface.stage - 1];
+          if (fork && surface.branch && start === fork.chooseAt) {
+            const at = start + 190;
+            const destination = heart.areas[surface.stage][surface.column].name.toUpperCase();
+            addCheckpoint(branch, at, destination, surface.branch === 'easy' ? '← EASY ROUTE' : 'HARD ROUTE →', false, materials, null, 0, heart);
+            if (surface.branch === 'easy') {
+              const opposite = surfaces.find(other => other.branch === 'hard' && other.parent === surface.parent);
+              if (opposite) {
+                const at = start + HEART_MEDIAN_START + 26;
+                const entry = getRoadSample(at);
+                const centre = entry.position.clone().lerp(getRoadSample(at, opposite.track).position, 0.5);
+                if (heartRoadIsClear(heart, centre.x, centre.z, 1.35, SHOULDER_HALF_WIDTH)) {
+                  const beacon = new THREE.Group();
+                  beacon.position.copy(centre);
+                  const lens = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.22, 0.35), materials.lampHead);
+                  lens.position.y = 1.48;
+                  const base = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.4, 2.1), materials.dark);
+                  base.position.y = 0.7;
+                  const reflector = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 0.83),
+                    new THREE.MeshBasicMaterial({ map: getSignTexture('↙ ↘', 'KEEP TO YOUR LANE', '#ffcb6e', 256) }));
+                  reflector.position.set(0, 0.78, -1.07);
+                  reflector.rotation.y = Math.PI;
+                  beacon.add(base, lens, reflector);
+                  branch.add(beacon);
+                }
+              }
+            }
+          }
+          const verge = new THREE.Color('#3c4648');
+          if (laguna) addLagunaViaduct(road, materials, s => surface.apron ? heartApronWidth(s - surface.stage * HEART_STAGE_METRES) : 0);
+          else if (surface.stage > 0) {
+            const width = SHOULDER_HALF_WIDTH;
+            const offsets = [-width - 6, -width, -width + 0.1, width - 0.1, width, width + 6].map(offset => surface.apron
+              ? (s: number) => offset + Math.sign(offset) * heartApronWidth(s - surface.stage * HEART_STAGE_METRES)
+              : offset);
+            const bank = new THREE.Mesh(getTerrainStrip(start, end, offsets, (_s, _lateral, i, roadY) => ({
+              y: roadY - (i === 1 || i === 4 ? 0.05 : 5.4),
+              color: verge,
+            }), 15), materials.terrain);
+            bank.receiveShadow = true;
+            branch.add(bank);
+          }
+          const areaStart = surface.stage * HEART_STAGE_METRES + HEART_CONNECTOR_END;
+          if (surface.stage > 0 && start === areaStart) {
+            const area = heart.areas[surface.stage][surface.column];
+            addCheckpoint(branch, start + 32, area.name.toUpperCase(), `AREA ${surface.stage + 1}`, false, materials, null, 0, heart);
+          }
+          if (!surface.apron && !surface.branch) {
+            const area = heart.areas[surface.stage][surface.column];
+            if (laguna) addLagunaResorts(road, area, materials, heart);
+            else addHeartAreaScenery(road, area, materials, heart);
+          }
+          for (const [distance, title, subtitle, finish] of gates) {
+            if (distance >= start && distance < end) {
+              const widening = surface.apron ? heartApronWidth(distance - surface.stage * HEART_STAGE_METRES) : 0;
+              addCheckpoint(branch, distance, title, finish ? heart.areas[surface.stage][surface.column].name.toUpperCase() : subtitle, finish, materials, null, widening, heart);
+            }
+          }
+          branches.push({ surface, road });
+        }
+      } finally { setActiveTrack(heart.track, circuit.profile); }
+    } else {
+      drawRoad(chunk);
+      keepClear(() => theme.chunk(chunk, materials));
+      (theme.tunnels ?? addTunnels)(chunk, circuit, materials);
+      for (const [distance, title, subtitle, finish] of gates) {
+        if (distance >= start && distance < end) addCheckpoint(group, distance, title, subtitle, finish, materials, theme.roofAt?.(distance) ?? null);
+      }
     }
     group.visible = start < 1500 && end > -150;
     root.add(group);
@@ -425,9 +591,10 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   // Meshes with lit windows (R281): their (toon-converted) material's glow follows the street lamps.
   const glowing: THREE.Mesh[] = [];
   const ready = Promise.all([
-    loadScenery(theme.models, chunks, () => disposed, theme.modelTints, theme.modelAnchors, theme.canopies, theme.modelGlow, glowing, theme.onRoad),
+    loadScenery(circuit, clearance, theme, chunks, () => disposed, glowing),
     // R357: what the background loads itself (the trains of the elevated line).
     background.ready ?? Promise.resolve(),
+    wildlife?.ready,
   ]).then(() => undefined);
   return {
     circuit: circuit.id,
@@ -444,6 +611,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
       return out;
     },
     root,
+    wildlife,
     ready,
     update(distance, elapsed) {
       background.update?.(elapsed, distance);
@@ -454,6 +622,12 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
         chunk.group.visible = chunk.end > distance - 190 && chunk.start < distance + ahead;
         chunk.detail.visible = chunk.end > distance - 100 && chunk.start < distance + detail;
       }
+      for (const branch of branches) {
+        if (branch.road.group.parent?.visible) {
+          branch.road.group.visible = heart!.visible(branch.surface, distance);
+          branch.road.detail.visible = branch.road.end > distance - 100 && branch.road.start < distance + detail;
+        }
+      }
     },
     setAtmosphere(atmosphere, glitterDirection) {
       background.setAtmosphere?.(atmosphere, glitterDirection);
@@ -462,6 +636,9 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
       const pool = materials.lampPool as THREE.MeshBasicMaterial;
       pool.opacity = (theme.cityLight?.pool ?? 0.42) * THREE.MathUtils.smoothstep(lamps, 0.2, 0.8);
       pool.visible = pool.opacity > 0.005;
+      const shaft = materials.lampBeam as THREE.ShaderMaterial;
+      shaft.uniforms.strength.value = 0.16 * THREE.MathUtils.smoothstep(lamps, 0.23, 0.86);
+      shaft.visible = shaft.uniforms.strength.value > 0.002;
       const night = THREE.MathUtils.smoothstep(lamps, 0.1, 0.7);
       (materials.postReflector as THREE.MeshBasicMaterial).color.copy(REFLECTOR.amberDay).lerp(REFLECTOR.amberNight, night);
       (materials.postReflectorWhite as THREE.MeshBasicMaterial).color.copy(REFLECTOR.whiteDay).lerp(REFLECTOR.whiteNight, night);
@@ -474,7 +651,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     setReach(value) { reach = Math.max(0.5, Math.min(1, value)); },
     setTwoWay(twoWay) {
       if (theme.solidCentre) return;
-      for (const chunk of chunks) {
+      for (const chunk of roads) {
         if (chunk.centreDashes) chunk.centreDashes.visible = !twoWay;
         for (const line of chunk.centreLines ?? []) line.visible = twoWay;
       }
@@ -482,7 +659,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     setGuardrails(visible) {
       if (visible === guardrailsVisible) return;
       guardrailsVisible = visible;
-      for (const chunk of chunks) for (const mesh of chunk.guardrails ?? []) mesh.visible = visible;
+      for (const chunk of roads) for (const mesh of chunk.guardrails ?? []) mesh.visible = visible;
     },
     dispose() {
       disposed = true;

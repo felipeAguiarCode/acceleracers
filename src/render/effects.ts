@@ -29,6 +29,9 @@ export interface EffectsFrame {
   /** Right-positive drift angle (rad). */
   slip: number;
   drifting: boolean;
+  /** OutRun uses the outside front contact patch as a third source through a drift. */
+  outrun?: boolean;
+  steering?: number;
   /** Drift multiplier (a higher one heats the tyres up faster). */
   multiplier: number;
   /** Style rank −1..6 (D..SSS): a higher rank heats the tyres up a little faster. */
@@ -203,8 +206,9 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** Flame tongue: wide hot base, flickering pointed top, white-yellow core to red rim (additive). */
+/** Flame tongue: pale core and a tinted, flickering edge. */
 const FLAME_FRAGMENT = /* glsl */`
+uniform vec3 uFlame;
 varying vec2 vUv;
 varying float vAlpha;
 varying float vSeed;
@@ -215,10 +219,10 @@ void main() {
   float d = abs(vUv.x + sin(y * 6.0 + vSeed * 9.0) * 0.12 * y) / max(width, 0.001);
   if (d > 1.0 || y > 1.0) discard;
   float core = (1.0 - d) * (1.0 - y * 0.85);
-  vec3 color = mix(vec3(0.85, 0.08, 0.02), vec3(1.0, 0.42, 0.04), smoothstep(0.05, 0.4, core));
-  color = mix(color, vec3(1.0, 0.86, 0.3), smoothstep(0.45, 0.8, core));
+  vec3 color = uFlame * mix(0.65, 1.35, smoothstep(0.05, 0.4, core));
+  color = mix(color, vec3(1.0, 0.92, 0.74), smoothstep(0.44, 0.82, core));
   // Ink rim at the flame edge (cel look).
-  color = mix(color, vec3(0.35, 0.02, 0.0), smoothstep(0.82, 0.98, d) * 0.6);
+  color = mix(color, uFlame * 0.24, smoothstep(0.82, 0.98, d) * 0.6);
   float alpha = smoothstep(0.0, 0.12, core) * vAlpha * vFade;
   gl_FragColor = vec4(color, alpha);
   #include <tonemapping_fragment>
@@ -334,6 +338,7 @@ export interface DriftEffects {
    */
   smokePuff(position: THREE.Vector3, velocity: THREE.Vector3, size: number, shade: number, alpha: number, life: number): void;
   setQuality(quality: 'high' | 'low'): void;
+  setFlameColor(color: THREE.Color): void;
   /**
    * R293: smoke density 0.4..1 from the frame-rate governor's lightest steps. Fewer billows, each a little more
    * opaque, so the drift's smoke corridor reads the same while the GPU blends fewer layers of it.
@@ -364,6 +369,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
     },
   });
   const flameMaterial = new THREE.ShaderMaterial({
+    uniforms: { uFlame: { value: new THREE.Color('#ff7624') } },
     vertexShader: BILLBOARD_VERTEX, fragmentShader: FLAME_FRAGMENT, transparent: true, depthWrite: false, toneMapped: false,
   });
   const sparkMaterial = new THREE.ShaderMaterial({
@@ -389,9 +395,8 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   scene.add(smokePool.mesh, flamePool.mesh, sparkPool.mesh, windPool.mesh);
   const light = new THREE.PointLight(0xff7a2a, 0, 9, 1.6);
   scene.add(light);
-  const carry = { smoke: [0, 0, 0, 0], jets: [0, 0], sparks: [0, 0], flames: [0, 0], wind: 0, scrape: 0, underbody: 0 };
-  /** Rear wheel positions last frame: jet puffs are laid along the path between frames, not in clumps. */
-  const lastWheels = [new THREE.Vector3(), new THREE.Vector3()];
+  const carry = { smoke: [0, 0, 0, 0], jets: [0, 0, 0, 0], sparks: [0, 0], flames: [0, 0, 0, 0], wind: 0, scrape: 0, underbody: 0 };
+  const lastWheels = Array.from({ length: 4 }, () => new THREE.Vector3());
   let lastWheelsValid = false;
   const along = new THREE.Vector3();
   const cameraPosition = new THREE.Vector3();
@@ -455,7 +460,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
    * by the rest of the frame: a small dense round puff at the contact patch, thrown back off the spinning tyre,
    * that swells fast and hands over to the billows.
    */
-  function emitJet(frame: EffectsFrame, from: THREE.Vector3, to: THREE.Vector3, fraction: number, dt: number, side: number, strength: number): void {
+  function emitJet(frame: EffectsFrame, from: THREE.Vector3, to: THREE.Vector3, fraction: number, dt: number, side: number, strength: number, steer = 0): void {
     const p = take(smoke, smokePool, 'smoke');
     along.copy(from).lerp(to, fraction);
     p.alive = true;
@@ -463,7 +468,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
     p.y = along.y + rand(0.06, 0.2);
     p.z = along.z - frame.forward.z * 0.28 + rand(-0.07, 0.07);
     p.ground = along.y - 0.04;
-    const back = rand(1.2, 3.4), out = side * rand(0.1, 0.65);
+    const back = rand(1.2, 3.4), out = side * rand(0.1, 0.65) - Math.sin(steer) * back;
     p.vx = frame.velocity.x * rand(0.04, 0.12) - frame.forward.x * back + frame.right.x * out;
     p.vy = rand(0.2, 0.7);
     p.vz = frame.velocity.z * rand(0.04, 0.12) - frame.forward.z * back + frame.right.z * out;
@@ -592,6 +597,10 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   const counts = { smoke: 0, sparks: 0, flames: 0, wind: 0 };
 
   return {
+    setFlameColor(color) {
+      flameMaterial.uniforms.uFlame.value.copy(color);
+      light.color.copy(color);
+    },
     light,
     update(rawDt, frame) {
       const dt = Math.min(Math.max(rawDt, 0), 0.05);
@@ -620,39 +629,44 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
         if (frame.wheelspin) strength = Math.max(strength, 0.8 * frame.wheelspin);
         const dust = frame.offRoad && frame.speedKmh > 40;
         if (dust) strength = Math.max(strength, 0.4 * pace);
-        if (!lastWheelsValid || lastWheels[0].distanceToSquared(rl) > 16) { lastWheels[0].copy(rl); lastWheels[1].copy(rr); }
+        if (!lastWheelsValid || lastWheels[0].distanceToSquared(rl) > 16) {
+          lastWheels.forEach((point, index) => point.copy(frame.wheels[index]));
+        }
         // Two wheels: the lifted pair makes no smoke at all (wheel side −1 = left, +1 = right).
         const tipped = frame.twoWheel && frame.twoWheel.lean > 0.35 ? frame.twoWheel : null;
         const lifted = (wheelSide: number) => tipped !== null && wheelSide === -tipped.side;
+        const driftSide = Math.sign(frame.slip) || 1;
+        const frontDrift = frame.outrun && sliding && slip > 0.15 ? (driftSide < 0 ? 2 : 3) : -1;
+        const frontShare = smooth(0.15, 0.7, slip);
         if (tipped && strength < 0.3 && frame.speedKmh > 60) {
           // A little smoke off the grounded tyres while it works to keep its balance.
           strength = Math.max(strength, 0.32 * smooth(0.15, 0.8, tipped.unsettled));
         }
         if (strength > 0) {
           const rate = EFFECTS.smokeRate[quality] * density * strength * (1 + 0.12 * (frame.multiplier - 1));
-          const side = Math.sign(frame.slip) || 1;
-          // Tyre jets: two separate plumes, one off each rear contact patch, laid evenly along the frame's path.
           const jetRate = EFFECTS.jetRate[quality] * Math.min(1, strength * 1.25);
-          [rl, rr].forEach((wheel, index) => {
-            if (lifted(index === 0 ? -1 : 1)) { carry.jets[index] = 0; return; }
+          frame.wheels.forEach((wheel, index) => {
+            const side = index % 2 === 0 ? -1 : 1;
+            const share = index < 2 ? 1 : index === frontDrift ? 0.55 * frontShare : 0;
+            if (!share || lifted(side)) { carry.jets[index] = 0; return; }
             const before = carry.jets[index];
-            carry.jets[index] += jetRate * dt;
+            carry.jets[index] += jetRate * share * dt;
             const count = Math.floor(carry.jets[index]);
             for (let k = 0; k < count; k++) {
               const fraction = Math.min(1, (k + 1 - before) / Math.max(1e-6, carry.jets[index] - before));
-              emitJet(frame, lastWheels[index], wheel, fraction, dt, index === 0 ? -1 : 1, strength);
+              emitJet(frame, lastWheels[index], wheel, fraction, dt, side, strength * share, index === frontDrift ? (frame.steering ?? 0) * 0.42 : 0);
             }
             carry.jets[index] -= count;
           });
-          const sources: [THREE.Vector3, number, number][] = [[rl, -1, 1], [rr, 1, 1]];
-          // Front wheels smoke too at big angles and when locking up.
-          if ((frame.drifting && slip > 0.85) || frame.braking) sources.push([fl, -1, 0.25], [fr, 1, 0.25]);
-          sources.forEach(([wheel, wheelSide, share], index) => {
-            if (lifted(wheelSide)) { carry.smoke[index] = 0; return; }
+          frame.wheels.forEach((wheel, index) => {
+            const wheelSide = index % 2 === 0 ? -1 : 1;
+            const share = index < 2 ? 1 : index === frontDrift ? 0.65 * frontShare
+              : frame.braking || (frontDrift < 0 && frame.drifting && slip > 0.85) ? 0.25 : 0;
+            if (!share || lifted(wheelSide)) { carry.smoke[index] = 0; return; }
             carry.smoke[index] += rate * share * dt;
             while (carry.smoke[index] >= 1) {
               // Smoke rolls out of the slide's outer side the most.
-              emitSmoke(frame, wheel, wheelSide === side ? wheelSide : wheelSide * 0.4, strength);
+              emitSmoke(frame, wheel, wheelSide === driftSide ? wheelSide : wheelSide * 0.4, strength * share);
               carry.smoke[index] -= 1;
             }
           });
@@ -668,6 +682,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
         if (sparkLevel > 0.01 && sliding) {
           const rate = EFFECTS.sparkRate[quality] * sparkLevel * (1 + 0.6 * flameLevel) * (0.6 + 0.4 * pace);
           [rl, rr].forEach((wheel, index) => {
+            if (lifted(index ? 1 : -1)) { carry.sparks[index] = 0; return; }
             carry.sparks[index] += rate * dt;
             while (carry.sparks[index] >= 1) {
               const side = index === 0 ? -1 : 1;
@@ -682,12 +697,14 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
           });
         }
         if (flameLevel > 0.01) {
-          [rl, rr].forEach((wheel, index) => {
+          frame.wheels.forEach((wheel, index) => {
+            const share = index < 2 ? 1 : index === frontDrift ? 0.63 * frontShare : 0;
+            if (!share || lifted(index % 2 === 0 ? -1 : 1)) { carry.flames[index] = 0; return; }
             // Few small licks at first, a dense fire at full heat; it keeps burning (smaller) while it cools.
-            carry.flames[index] += EFFECTS.flameRate[quality] * flameLevel ** 0.8 * dt;
-            while (carry.flames[index] >= 1) { emitFlame(frame, wheel, flameLevel); carry.flames[index] -= 1; }
+            carry.flames[index] += EFFECTS.flameRate[quality] * flameLevel ** 0.8 * share * dt;
+            while (carry.flames[index] >= 1) { emitFlame(frame, wheel, flameLevel * share); carry.flames[index] -= 1; }
             // Embers drifting up out of the fire.
-            if (Math.random() < 14 * flameLevel * dt) emitSpark(wheel.x, wheel.y + 0.4, wheel.z, frame.velocity.x * 0.7 + rand(-1, 1), rand(2, 4.5), frame.velocity.z * 0.7 + rand(-1, 1), wheel.y - 5, rand(0.5, 0.9), rand(0.025, 0.045), 0.6);
+            if (Math.random() < 14 * flameLevel * share * dt) emitSpark(wheel.x, wheel.y + 0.4, wheel.z, frame.velocity.x * 0.7 + rand(-1, 1), rand(2, 4.5), frame.velocity.z * 0.7 + rand(-1, 1), wheel.y - 5, rand(0.5, 0.9), rand(0.025, 0.045), 0.6);
           });
         }
         // Two wheels: the grounded sill touches the road when the body sways to the limit, on the weight transfer
@@ -737,7 +754,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
         light.intensity += (glow - light.intensity) * (1 - Math.exp(-14 * dt));
         light.position.copy(rl).lerp(rr, 0.5).addScaledVector(frame.forward, -1.6);
         light.position.y += 0.35;
-        lastWheels[0].copy(rl); lastWheels[1].copy(rr);
+        lastWheels.forEach((point, index) => point.copy(frame.wheels[index]));
         lastWheelsValid = true;
       } else if (!frame.active) {
         light.intensity = 0;

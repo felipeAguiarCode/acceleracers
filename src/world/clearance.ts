@@ -30,6 +30,8 @@ export interface RoadClearance {
   nearestAlong(x: number, z: number): number;
   /** Whether a prop of footprint `radius` (m) standing at (x, z) would reach the road or its shoulder. */
   blocks(x: number, z: number, radius: number, margin?: number): boolean;
+  /** Whether a scenery volume enters the space a vehicle can occupy above a road segment. */
+  blocksAtHeight(x: number, z: number, radius: number, minY: number, maxY: number, roadHalfWidth: number): boolean;
   /**
    * For a prop a theme placed off the road at course distance `distance` and `lateral` m from the centreline:
    * whether it stands on the paved road anywhere, or its footprint reaches another stretch of the road (a nearby
@@ -43,10 +45,12 @@ export function createRoadClearance(halfWidth: number, track: Track = ROSSO_TRAC
   const { step, cell, reach } = ROAD_CLEARANCE;
   const flat = createFlatSample();
   const xs: number[] = [];
+  const ys: number[] = [];
   const zs: number[] = [];
   for (let s = from; s <= to; s += step) {
     track.sampleInto(s, flat);
     xs.push(flat.x);
+    ys.push(flat.y);
     zs.push(flat.z);
   }
   // Each segment (i → i + 1) is filed under every cell its bounding box touches.
@@ -93,6 +97,31 @@ export function createRoadClearance(halfWidth: number, track: Track = ROSSO_TRAC
       return nearest < 0 ? Number.NaN : from + nearest * step;
     },
     blocks: (x, z, radius, margin = ROAD_CLEARANCE.margin) => distance(x, z) < halfWidth + Math.max(0, radius) + margin,
+    blocksAtHeight(x, z, radius, minY, maxY, roadHalfWidth) {
+      const reach = roadHalfWidth + radius;
+      const limit = reach * reach;
+      // A tree crown may overlap the road in plan when its lowest branches clear the cars.
+      const low = minY - 3.1;
+      const high = maxY - 0.16;
+      for (let i = Math.floor((x - reach) / cell); i <= Math.floor((x + reach) / cell); i++) {
+        for (let j = Math.floor((z - reach) / cell); j <= Math.floor((z + reach) / cell); j++) {
+          for (const n of grid.get(key(i, j)) ?? []) {
+            const ay = ys[n], by = ys[n + 1];
+            if (Math.min(ay, by) > high || Math.max(ay, by) < low) continue;
+            const dx = xs[n + 1] - xs[n], dz = zs[n + 1] - zs[n];
+            const length2 = dx * dx + dz * dz;
+            let t = length2 > 0 ? ((x - xs[n]) * dx + (z - zs[n]) * dz) / length2 : 0;
+            if (ay !== by) {
+              const a = (low - ay) / (by - ay), b = (high - ay) / (by - ay);
+              t = Math.max(Math.min(a, b), Math.min(Math.max(a, b), t));
+            }
+            t = Math.max(0, Math.min(1, t));
+            if ((x - xs[n] - dx * t) ** 2 + (z - zs[n] - dz * t) ** 2 < limit) return true;
+          }
+        }
+      }
+      return false;
+    },
     blocksPlacement(x, z, along, lateral, radius) {
       if (distance(x, z) < halfWidth + 0.5) return true;
       // Its own stretch: as far along as the offset could still reach back to the road it was placed from.

@@ -1,3 +1,5 @@
+import { TAXIS } from '../game';
+
 /**
  * Per-car handling for the physics model. Every tunable of the drift director lives here so it can be tweaked
  * in the browser with the `?debug` overlay. Angles in radians, SI units.
@@ -51,6 +53,15 @@ const HEAVY: HandlingConfig = {
 /** Every other car starts from the closest reference character and changes only what makes it different. */
 export const HANDLING: Record<string, HandlingConfig> = {
   f40: TWITCHY,
+  'ferrari-360-spider': { ...BALANCED, mass: 1450, inertia: 2630, wheelbase: 2.6 },
+  'ferrari-f50': { ...TWITCHY, mass: 1300, inertia: 2450, wheelbase: 2.58 },
+  'ferrari-250gto': { ...TWITCHY, mass: 980, inertia: 1730, wheelbase: 2.4, gripAccel: 17.5, betaMax: 43 * DEG },
+  'ferrari-enzo': { ...BALANCED, mass: 1365, inertia: 2480, wheelbase: 2.65, gripAccel: 22.5 },
+  'mclaren-artura': { ...BALANCED, mass: 1500, inertia: 2730, wheelbase: 2.64 },
+  'mclaren-gt': { ...BALANCED, mass: 1530, inertia: 2860, wheelbase: 2.68 },
+  'bmw-m2': { ...BALANCED, mass: 1725, inertia: 3080, wheelbase: 2.75 },
+  'bmw-m4': { ...BALANCED, mass: 1700, inertia: 3140, wheelbase: 2.86 },
+  'bmw-m5': { ...HEAVY, mass: 1890, inertia: 3650, wheelbase: 2.98 },
   '458': BALANCED,
   aventador: HEAVY,
   'ferrari-f430': { ...TWITCHY, mass: 1450, inertia: 2600, wheelbase: 2.6, gripAccel: 20, kick: 1.6, neutralTime: 0.45 },
@@ -79,9 +90,12 @@ export const HANDLING: Record<string, HandlingConfig> = {
   'nissan-sileighty': { ...TWITCHY, mass: 1190, inertia: 2060, wheelbase: 2.475, gripAccel: 18.5, betaMax: 46 * DEG, kick: 1.82 },
   'nissan-300zx': { ...BALANCED, mass: 1510, inertia: 2700, wheelbase: 2.45, gripAccel: 20.5, kick: 1.45 },
   'honda-nsx': { ...BALANCED, mass: 1370, inertia: 2450, wheelbase: 2.53, gripAccel: 21, betaMax: 39 * DEG, kick: 1.45 },
+  'honda-nsx-na2': { ...BALANCED, mass: 1390, inertia: 2480, wheelbase: 2.53, gripAccel: 21.4, betaMax: 39 * DEG, kick: 1.45 },
+  'honda-civic-ek9': { ...TWITCHY, mass: 1070, inertia: 1710, wheelbase: 2.62, gripAccel: 19, betaMax: 37 * DEG, kick: 1.32 },
   'porsche-930': { ...TWITCHY, mass: 1195, inertia: 2000, wheelbase: 2.27, gripAccel: 19, betaMax: 46 * DEG, kick: 1.95, neutralTime: 0.38 },
   'toyota-supra': { ...BALANCED, mass: 1510, inertia: 2750, wheelbase: 2.55, gripAccel: 20, kick: 1.5 },
   // Four-wheel drive: grippy, narrower drift angles, harder to break loose.
+  'nissan-skyline-r33': { ...HEAVY, mass: 1530, inertia: 2870, wheelbase: 2.72, gripAccel: 21.1, betaMin: 20 * DEG, betaMax: 37 * DEG, kick: 1.28 },
   'nissan-skyline-r34': { ...HEAVY, mass: 1560, inertia: 2900, wheelbase: 2.665, gripAccel: 21.5, betaMin: 20 * DEG, betaMax: 36 * DEG, kick: 1.25 },
   // The S13 coupé: light, rear-driven, the drift school car.
   'nissan-silvia-s13': { ...TWITCHY, mass: 1180, inertia: 2050, wheelbase: 2.475, gripAccel: 18.5, betaMax: 45 * DEG, kick: 1.8 },
@@ -109,6 +123,10 @@ export const HANDLING: Record<string, HandlingConfig> = {
   'police-saba': { ...BALANCED, mass: 1750, inertia: 3100, wheelbase: 2.68, gripAccel: 20, betaMin: 22 * DEG, betaMax: 40 * DEG, kick: 1.4 },
   'mclaren-elva': { ...TWITCHY, mass: 1270, inertia: 2350, wheelbase: 2.67, gripAccel: 21, kick: 1.6, drift: { omega: 6.2, zeta: 0.85 } },
 };
+
+for (const taxi of TAXIS) {
+  if (taxi.taxiBase) HANDLING[taxi.id] = HANDLING[taxi.taxiBase];
+}
 
 /** Shared constants of the control laws. */
 export const COMMON = {

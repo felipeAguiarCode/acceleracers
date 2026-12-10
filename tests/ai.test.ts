@@ -5,8 +5,11 @@ import { BRAKE_DECEL, cornerSpeed, planSpeed, racingLine } from '../src/ai/line.
 import { CAR_HALF, candidates, chooseLane, pathLimit, slideHalf, sweptLateral, type Obstacle, type PlanInput } from '../src/ai/planner.ts';
 import { MISTAKES, mistakeChance, mistakeEffect, NO_MISTAKE, pickMistake } from '../src/ai/mistakes.ts';
 import { SKILLS } from '../src/ai/skill.ts';
-import { createDriver, forceMistake } from '../src/ai/driver.ts';
+import { aiStep, createDriver, forceMistake, type AiContext } from '../src/ai/driver.ts';
 import { RIVALS } from '../src/battle/rivals.ts';
+import { createGame } from '../src/game.ts';
+import { getHandling } from '../src/physics/handling.ts';
+import { createTraffic } from '../src/traffic.ts';
 
 // A straight that turns right at 400 m (curvature +0.004: right-positive, as the lateral).
 const RIGHT = createTrack({ heading: d => (d < 400 ? 0 : -0.004 * Math.min(d - 400, 300)), elevation: () => 0, start: -200, end: 3200 });
@@ -108,4 +111,64 @@ test('drivers are seeded: same seed, same driver; a forced mistake shows', () =>
   assert.notDeepEqual(createDriver(RIVALS[0], 43).rng, a.rng);
   forceMistake(a, 'wide');
   assert.equal(a.mistake?.kind, 'wide');
+});
+
+function duel() {
+  const rival = RIVALS.find(profile => profile.style === 'slip')!;
+  const driver = createDriver(rival, 42);
+  const self = createGame('f40', 'auto');
+  const other = createGame('f40', 'auto');
+  const ctx: AiContext = { self, other, track: STRAIGHT, traffic: [], mode: 'duel', handling: getHandling(self.car.id) };
+  self.distance = 1000;
+  self.speed = other.speed = 180;
+  const step = (seconds = 0.5) => {
+    for (let i = 0; i < seconds * 120; i++) {
+      aiStep(driver, ctx, 1 / 120);
+      self.distance += self.speed / 432;
+      other.distance += other.speed / 432;
+      for (const car of ctx.traffic) car.distance += car.speed / 432;
+    }
+  };
+  return { driver, ctx, self, other, step };
+}
+
+test('the rival covers a developing pass, then releases the lane when the player draws alongside', () => {
+  const { driver, self, other, step } = duel();
+  other.distance = self.distance - 30;
+  other.speed = 196;
+  other.lateral = -3.5;
+  step(0.8);
+  assert.equal(driver.debug.tactic, 'defend');
+  assert.ok(driver.target < -2, 'moves toward the passing lane');
+  other.distance = self.distance - 1;
+  step(0.4);
+  assert.notEqual(driver.debug.tactic, 'defend');
+});
+
+test('the rival pulls out after drafting and can choose either side when traffic blocks a lane', () => {
+  for (const blockedSide of [-1, 1]) {
+    const { driver, ctx, self, other, step } = duel();
+    other.distance = self.distance + 40;
+    step();
+    assert.equal(driver.debug.tactic, 'draft');
+    other.distance = self.distance + 14;
+    self.speed = 190;
+    const traffic = createTraffic(1, 1).cars[0];
+    assert.ok(traffic);
+    ctx.traffic = [{ ...traffic, distance: self.distance + 44, lateral: 3.5 * blockedSide, speed: 110, direction: 1 }];
+    step(0.9);
+    assert.equal(driver.debug.tactic, 'pass');
+    assert.ok(driver.target * blockedSide < -2, `blocked side ${blockedSide}, target ${driver.target}`);
+  }
+});
+
+test('a distant rival uses a tighter apex and opens its line on corner exit', () => {
+  const { driver, ctx, self, other, step } = duel();
+  ctx.track = RIGHT;
+  self.distance = 505;
+  other.distance = 725;
+  step(0.8);
+  assert.equal(driver.debug.tactic, 'recover');
+  assert.ok(driver.target > racingLine(RIGHT, 550) + 2);
+  assert.ok(racingLine(RIGHT, 705, 1.6, 1) < -1);
 });

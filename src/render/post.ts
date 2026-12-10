@@ -22,7 +22,7 @@ export const POST = {
    * Dynamic fisheye: barrel distortion that grows with speed (0 below `start`, `amount` at `full`). The corners
    * stay pinned, so the frame never shows a border; the HUD is DOM and is not distorted.
    */
-  fisheye: { start: 120, full: 340, amount: 0.11 },
+  fisheye: { start: 300, full: 355, amount: 0.175, blur: 0.030 },
   /**
    * The slipstream's wind tunnel (R292, NFS Underground 2 style): at full charge a strong radial blur that reaches
    * further in than the speed blur (from `inner` to `outer`, in screen heights from the centre), the edges cooled
@@ -163,6 +163,7 @@ const SpeedBlurShader = {
     uAmount: { value: 0 },
     uDraft: { value: 0 },
     uFisheye: { value: 0 },
+    uLensBlur: { value: 0 },
     uCenter: { value: new THREE.Vector2(0.5, 0.45) },
     uAspect: { value: 16 / 9 },
   },
@@ -172,6 +173,7 @@ const SpeedBlurShader = {
     uniform float uAmount;
     uniform float uDraft;
     uniform float uFisheye;
+    uniform float uLensBlur;
     uniform vec2 uCenter;
     uniform float uAspect;
     varying vec2 vUv;
@@ -181,7 +183,8 @@ const SpeedBlurShader = {
       if (uFisheye > 0.0005) {
         vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
         float corner = 0.25 * (uAspect * uAspect + 1.0);
-        p *= (1.0 + uFisheye * dot(p, p)) / (1.0 + uFisheye * corner);
+        float field = dot(p, p) / corner;
+        p *= 1.0 - uFisheye * (1.0 - field * field);
         uv = p / vec2(uAspect, 1.0) + 0.5;
       }
       vec2 dir = uv - uCenter;
@@ -189,17 +192,29 @@ const SpeedBlurShader = {
       float mask = smoothstep(0.22, 0.7, radius);
       // The slipstream's tunnel (R292) reaches further in than the speed blur, the centre still clear.
       float tunnel = uDraft * smoothstep(${POST.draftBlur.inner.toFixed(3)}, ${POST.draftBlur.outer.toFixed(3)}, radius);
-      float amount = uAmount * mask + ${POST.draftBlur.amount.toFixed(4)} * tunnel;
-      if (amount < 0.0005) { gl_FragColor = texture2D(tDiffuse, uv); return; }
-      vec4 sum = vec4(0.0);
-      for (int i = 0; i < 8; i++) sum += texture2D(tDiffuse, uv - dir * amount * float(i) / 7.0);
-      vec4 color = sum / 8.0;
+      float amount = uAmount * mask + uLensBlur * smoothstep(0.49, 0.96, radius) + ${POST.draftBlur.amount.toFixed(4)} * tunnel;
+      vec4 color = texture2D(tDiffuse, uv);
+      if (amount >= 0.0005) {
+        for (int i = 1; i < 8; i++) color += texture2D(tDiffuse, uv - dir * amount * float(i) / 7.0);
+        color /= 8.0;
+      }
       // Cold and a little darker toward the edges, with the charge.
       color.rgb = mix(color.rgb, color.rgb * vec3(0.78, 0.9, 1.08), tunnel * ${POST.draftBlur.cool.toFixed(3)});
       color.rgb *= 1.0 - ${POST.draftBlur.darken.toFixed(3)} * tunnel * tunnel;
       gl_FragColor = color;
+      #ifdef DIRECT_LENS_OUTPUT
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      #endif
     }`,
 };
+
+function setSpeedLens(uniforms: typeof SpeedBlurShader.uniforms, speedKmh: number, scale: number): void {
+  const progress = THREE.MathUtils.clamp((speedKmh - POST.fisheye.start) / (POST.fisheye.full - POST.fisheye.start), 0, 1);
+  const lens = progress * progress * (3 - 2 * progress);
+  uniforms.uFisheye.value = POST.fisheye.amount * lens * scale;
+  uniforms.uLensBlur.value = POST.fisheye.blur * lens * scale;
+}
 
 /**
  * Sun occlusion probe: the share of a small disc around the sun that sees the sky (scene depth), written to a
@@ -261,6 +276,7 @@ export interface PostFrame {
 
 export interface PostPipeline {
   render(frame: PostFrame): void;
+  renderSpeedLens(speedKmh: number, scale: number): boolean;
   /** 0..1: how much of the sun disc is unoccluded (read back a frame or two late; 0 when off screen). */
   readonly sunVisibility: number;
   setSize(width: number, height: number, pixelRatio: number): void;
@@ -289,6 +305,13 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   glare.uniforms.tDepth.value = sceneTarget.depthTexture;
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), POST.bloom.strength, POST.bloom.radius, POST.bloom.threshold);
   const speed = new ShaderPass(SpeedBlurShader);
+  let speedTarget: THREE.WebGLRenderTarget | undefined;
+  let speedQuad: FullScreenQuad | undefined;
+  const speedMaterial = new THREE.ShaderMaterial({
+    ...SpeedBlurShader, uniforms: THREE.UniformsUtils.clone(SpeedBlurShader.uniforms),
+    defines: { DIRECT_LENS_OUTPUT: 1 }, depthTest: false, depthWrite: false,
+  });
+  const speedSize = new THREE.Vector2();
   composer.addPass(ink);
   composer.addPass(glare);
   composer.addPass(bloom);
@@ -357,12 +380,27 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       speed.uniforms.uAspect.value = camera.aspect;
       speed.uniforms.uAmount.value = POST.speedBlur.amount * THREE.MathUtils.smoothstep(frame.speedKmh, POST.speedBlur.start, POST.speedBlur.full) * (1 + Math.min(0.3, frame.blurBoost ?? 0));
       speed.uniforms.uDraft.value = Math.min(1, Math.max(0, frame.draft ?? 0));
-      speed.uniforms.uFisheye.value = POST.fisheye.amount * THREE.MathUtils.smoothstep(frame.speedKmh, POST.fisheye.start, POST.fisheye.full) * (frame.fisheye ?? 1);
+      setSpeedLens(speed.uniforms as typeof SpeedBlurShader.uniforms, frame.speedKmh, frame.fisheye ?? 1);
       renderer.setRenderTarget(sceneTarget);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);
       probeSun(frame.probe !== false && inside && glare.uniforms.uOnScreen.value > 0.001);
       composer.render();
+    },
+    renderSpeedLens(speedKmh, scale) {
+      if (speedKmh <= POST.fisheye.start) return false;
+      renderer.getDrawingBufferSize(speedSize);
+      speedTarget ??= new THREE.WebGLRenderTarget(speedSize.x, speedSize.y, { type: THREE.HalfFloatType });
+      speedQuad ??= new FullScreenQuad(speedMaterial);
+      speedTarget.setSize(speedSize.x, speedSize.y);
+      speedMaterial.uniforms.tDiffuse.value = speedTarget.texture;
+      speedMaterial.uniforms.uAspect.value = camera.aspect;
+      setSpeedLens(speedMaterial.uniforms as typeof SpeedBlurShader.uniforms, speedKmh, scale);
+      renderer.setRenderTarget(speedTarget);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(null);
+      speedQuad.render(renderer);
+      return true;
     },
     setSamples(samples) {
       if (sceneTarget.samples === samples) return;
@@ -384,6 +422,9 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       sceneTarget.dispose();
       chainTarget.dispose();
       bloom.dispose();
+      speedQuad?.dispose();
+      speedMaterial.dispose();
+      speedTarget?.dispose();
     },
   };
 }

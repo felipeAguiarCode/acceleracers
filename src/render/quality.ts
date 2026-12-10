@@ -15,7 +15,7 @@ export type Quality = 'ultra' | 'high' | 'low';
 /** In the order the toolbar button and the OPTIONS row walk them (lightest first). */
 export const QUALITIES: readonly Quality[] = ['low', 'high', 'ultra'];
 
-export const QUALITY_LABEL: Record<Quality, string> = { ultra: 'ULTRA', high: 'ALTA', low: 'LEVE' };
+export const QUALITY_LABEL: Record<Quality, string> = { ultra: 'ULTRA', high: 'HIGH', low: 'LOW' };
 
 export const ULTRA = {
   /** Drawing buffer per screen pixel: at least this on a plain monitor, at most `renderMax` on a HiDPI one. */

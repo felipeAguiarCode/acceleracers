@@ -16,7 +16,7 @@
  */
 import type { Collider, EventQueue, RigidBody, World } from '@dimforge/rapier3d-compat';
 import {
-  beginStep, collide, endStep, integrateSpeed, smoothSteering, topSpeed,
+  beginStep, collide, endStep, hasRaceClock, integrateSpeed, smoothSteering, topSpeed,
   type GameEvent, type GameInput, type GameState, type StepStart,
 } from '../game';
 import { GRADE_SHARE, RAIL_OFFSET, ROSSO_TRACK, createFlatSample, type Track } from '../track';
@@ -199,11 +199,13 @@ function createCarWorld(R: Rapier, track: Track) {
    * Rail segments per side, ordered by distance. Rapier pays per step even for disabled colliders, so only the
    * segments inside a window around each car exist as colliders; they are created and removed as the cars move.
    */
-  interface RailSegment { x: number; z: number; yaw: number; halfLength: number; collider: Collider | null }
+  interface RailSegment { x: number; z: number; yaw: number; halfLength: number; enabled: boolean; collider: Collider | null }
   const railSegments: RailSegment[][] = [[], []];
   /** Active segment indices (ascending) and the windows they were built for. */
   let activeRails: number[] = [];
   let lastWindows = '';
+  let railRevision = track.revision;
+  const railStep = track.railEnabled ? 5 : RAIL_SEGMENT;
   let railBase = 0;
   const trafficByHandle = new Map<number, TrafficBody>();
   let trafficBodies: TrafficBody[] = [];
@@ -333,17 +335,24 @@ function createCarWorld(R: Rapier, track: Track) {
     body.setNextKinematicRotation(rotation);
   }
 
+  function railShape(s: number, side: number) {
+    if (track.railEnabled && !track.railEnabled(s + 0.001, side)) return { x: 0, z: 0, yaw: 0, halfLength: 0, enabled: false };
+    // Heart junctions are aligned to the segment grid. Sample the end from inside this segment at the split.
+    const end = s + railStep - (track.railEnabled ? 0.0001 : 0);
+    const offset = (distance: number) => side * (RAIL_FACE + RAIL_HALF_THICKNESS + (track.roadWiden?.(distance) ?? 0));
+    const a = pointAt(s, offset(s));
+    const b = pointAt(end, offset(end));
+    return {
+      x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, yaw: Math.atan2(b.x - a.x, b.z - a.z),
+      halfLength: Math.hypot(b.x - a.x, b.z - a.z) / 2 + 0.15, enabled: true,
+    };
+  }
+
   function buildRails(): void {
-    railBase = track.start + 4;
+    railBase = track.start + (track.railEnabled ? 0 : 4);
     for (const [sideIndex, side] of [-1, 1].entries()) {
-      for (let s = railBase; s < track.end - RAIL_SEGMENT - 4; s += RAIL_SEGMENT) {
-        const offset = side * (RAIL_FACE + RAIL_HALF_THICKNESS);
-        const a = pointAt(s, offset);
-        const b = pointAt(s + RAIL_SEGMENT, offset);
-        railSegments[sideIndex].push({
-          x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, yaw: Math.atan2(b.x - a.x, b.z - a.z),
-          halfLength: Math.hypot(b.x - a.x, b.z - a.z) / 2 + 0.15, collider: null,
-        });
+      for (let s = railBase; s < track.end - railStep - 4; s += railStep) {
+        railSegments[sideIndex].push({ ...railShape(s, side), collider: null });
       }
     }
   }
@@ -368,10 +377,24 @@ function createCarWorld(R: Rapier, track: Track) {
 
   /** Keep the rail segments inside the window of every car (their union); drop the rest. */
   function updateRailWindow(distances: number[]): void {
+    if (railRevision !== track.revision) {
+      railRevision = track.revision;
+      activeRails = activeRails.filter(index => {
+        const s = railBase + index * railStep;
+        const unchanged = railSegments.every((segments, side) => {
+          const next = railShape(s, side * 2 - 1);
+          const current = segments[index];
+          return next.enabled === current.enabled && next.x === current.x && next.z === current.z && next.yaw === current.yaw && next.halfLength === current.halfLength;
+        });
+        if (!unchanged) for (const side of railSegments) removeRail(side[index]);
+        return unchanged;
+      });
+      lastWindows = '';
+    }
     const count = railSegments[0].length;
     const windows = distances.map(distance => [
-      Math.max(0, Math.floor((distance - RAIL_WINDOW_BEHIND - railBase) / RAIL_SEGMENT)),
-      Math.min(count - 1, Math.ceil((distance + RAIL_WINDOW_AHEAD - railBase) / RAIL_SEGMENT)),
+      Math.max(0, Math.floor((distance - RAIL_WINDOW_BEHIND - railBase) / railStep)),
+      Math.min(count - 1, Math.ceil((distance + RAIL_WINDOW_AHEAD - railBase) / railStep)),
     ]);
     const key = windows.map(([first, last]) => `${first}:${last}`).join(',');
     if (key === lastWindows) return;
@@ -389,7 +412,11 @@ function createCarWorld(R: Rapier, track: Track) {
     for (const index of wanted) {
       if (active.has(index)) continue;
       active.add(index);
-      for (const side of railSegments) addRail(side[index]);
+      for (let side = 0; side < railSegments.length; side++) {
+        const segment = railSegments[side][index];
+        if (railRevision !== undefined && railRevision > 0) Object.assign(segment, railShape(railBase + index * railStep, side * 2 - 1));
+        if (segment.enabled) addRail(segment);
+      }
     }
     activeRails = [...active].sort((a, b) => a - b);
   }
@@ -574,7 +601,7 @@ function createCarWorld(R: Rapier, track: Track) {
     rig.lastBeta = state.slip;
     state.yawOffset = wrap(flat.heading - yaw);
     rig.lastCourseOffset = wrap(flat.heading - course);
-    state.offRoad = Math.abs(state.lateral) > COMMON.offRoadLateral;
+    state.offRoad = Math.abs(state.lateral) > COMMON.offRoadLateral + (track.roadWiden?.(state.distance) ?? 0);
     state.driftPhase = rig.director.phase;
     return Math.max(0, state.distance - previous);
   }
@@ -653,7 +680,7 @@ function createCarWorld(R: Rapier, track: Track) {
     const command = stepDirector(rig.director, rig.handling, {
       dt: start.dt, speed, beta: wrap(course - yaw), yawRate, courseOffset: rig.lastCourseOffset,
       curvatureAhead: track.curvature(state.distance + COMMON.curvatureLookAhead * speed),
-      lateral: state.lateral, steering: state.steering, throttle: input.throttle, brake: input.brake,
+      lateral: state.lateral, edgeExtra: track.roadWiden?.(state.distance), steering: state.steering, throttle: input.throttle, brake: input.brake,
       drifting: state.drifting, driftDirection: state.driftDirection, entryKind: state.driftEntryKind,
       gripScale: lean.grip * (state.perf?.grip ?? 1),
     });
@@ -748,7 +775,7 @@ function createCarWorld(R: Rapier, track: Track) {
       if (approach >= SCRAPE_SPEED && approach >= SCRAPE_ANGLE * beforeSpeed) {
         const end = short || past;
         const contact = end ? { right: clamp(-offset / 1.2, -1, 1), forward: short ? 1 : -1 } : { right: -side, forward: 0 };
-        const clock = state.rules === 'challenge';
+        const clock = hasRaceClock(state.rules);
         for (const event of collide(state, 'wall', clamp(approach / 7, 0.35, 1.6))) events.push({ ...event, message: clock ? 'VAGÃO · −1s' : 'VAGÃO', obstacle: true, contact });
         // A corner of the wagon's end glances the car off to its side and turns it (R338 reaction, right-positive).
         if (end) {
@@ -825,6 +852,22 @@ function createCarWorld(R: Rapier, track: Track) {
     }
 
     const distanceStep = readTelemetry(rig, state);
+    const railLimit = RAIL_FACE + (track.roadWiden?.(state.distance) ?? 0);
+    const railSide = Math.sign(state.lateral);
+    const hasRail = track.railEnabled?.(state.distance, railSide);
+    if (hasRail && Math.abs(state.lateral) > railLimit + 0.12) {
+      // A rounded body can be driven outside at a seam. Put its whole width back behind the visible rail.
+      const lateral = railSide * (railLimit - PLAYER_HALF_WIDTH * rig.appliedWidth - PLAYER_ROUND);
+      const point = pointAt(state.distance, lateral);
+      const velocity = body.linvel();
+      const rightX = -Math.cos(point.heading), rightZ = Math.sin(point.heading);
+      const across = Math.max(0, railSide * (velocity.x * rightX + velocity.z * rightZ));
+      body.setTranslation({ x: point.x, y: BODY_Y, z: point.z }, true);
+      body.setLinvel({ x: velocity.x - across * railSide * rightX, y: 0, z: velocity.z - across * railSide * rightZ }, true);
+      state.lateral = lateral;
+      state.speed = Math.min(Math.hypot(velocity.x - across * railSide * rightX, velocity.z - across * railSide * rightZ) * 3.6, topSpeed(state) + 5);
+      state.scraping = true;
+    }
 
     // Safety net: stuck, facing backwards or outside the rails puts the car back on a free lane.
     if (rig.ghost > 0) {
@@ -833,7 +876,7 @@ function createCarWorld(R: Rapier, track: Track) {
     }
     rig.stuckTime = input.throttle > 0.5 && state.speed < 11 ? rig.stuckTime + start.dt : 0;
     rig.reversedTime = Math.abs(rig.lastCourseOffset) > 110 * Math.PI / 180 && state.speed > 5 || Math.abs(state.yawOffset) > 110 * Math.PI / 180 ? rig.reversedTime + start.dt : 0;
-    if (rig.stuckTime > 2 || rig.reversedTime > 1.2 || Math.abs(state.lateral) > RAIL_FACE + 1.5) respawn(rig, state, traffic, events, others);
+    if (rig.stuckTime > 2 || rig.reversedTime > 1.2 || (hasRail !== false && Math.abs(state.lateral) > railLimit + 1.5)) respawn(rig, state, traffic, events, others);
 
     return endStep(state, input, start.dt, distanceStep, events);
   }

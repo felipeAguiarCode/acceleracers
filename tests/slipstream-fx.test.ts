@@ -93,12 +93,12 @@ test('R292: the skill chain pays the run as DRAFTING with its own points, and te
   assert.equal(chain.skillPoints, bank.points);
 });
 
-test('R292: the counter: chevrons light with the charge, points in the Brazilian way, a softer vignette under the post blur', () => {
+test('R292: the counter: chevrons light with the charge, English number formatting, a softer vignette under the post blur', () => {
   assert.equal(litChevrons(0.3), 0);
   assert.equal(litChevrons(DRAFT_RUN.charge), 1);
   assert.equal(litChevrons(1), DRAFT_METER.chevrons);
   for (let charge = DRAFT_RUN.charge; charge < 1; charge += 0.05) assert.ok(litChevrons(charge + 0.05) >= litChevrons(charge));
-  assert.equal(formatDraftPoints(1240), '1.240');
+  assert.equal(formatDraftPoints(1240), '1,240');
   assert.equal(formatDraftPoints(80), '80');
   assert.ok(DRAFT_METER.tunnel.withBlur < DRAFT_METER.tunnel.alone);
   const css = readFileSync(resolve(root, 'styles', 'hud.css'), 'utf8');

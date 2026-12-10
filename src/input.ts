@@ -9,8 +9,9 @@
  * In menus A/✕ confirms and B/○ goes back. Steering is right-positive.
  */
 import type { GameInput } from './game';
+import { browserGamepads, isWheelDevice, readRacingWheel, type RacingWheelProfile, type WheelAction } from './racingWheel';
 
-export type Action = 'steerLeft' | 'steerRight' | 'throttle' | 'brake' | 'shiftUp' | 'shiftDown' | 'camera' | 'pause' | 'driftTap' | 'twoWheel';
+export type Action = 'steerLeft' | 'steerRight' | 'throttle' | 'brake' | 'shiftUp' | 'shiftDown' | 'camera' | 'rearView' | 'pause' | 'driftTap' | 'twoWheel';
 export type Bindings = Record<Action, string[]>;
 export type EdgeAction = 'shiftUp' | 'shiftDown' | 'camera' | 'pause' | 'start' | 'confirm' | 'back' | 'up' | 'down' | 'left' | 'right'
   /** Menu tabs (car select makers): LB / RB, Q / E, Page Up / Page Down. */
@@ -20,24 +21,28 @@ export type EdgeAction = 'shiftUp' | 'shiftDown' | 'camera' | 'pause' | 'start' 
 export type Device = 'keyboard' | 'gamepad' | 'touch';
 export type TouchControl = 'left' | 'right' | 'throttle' | 'brake' | 'handbrake';
 
-export const ACTIONS: Action[] = ['steerLeft', 'steerRight', 'throttle', 'brake', 'shiftUp', 'shiftDown', 'camera', 'pause', 'driftTap', 'twoWheel'];
+export const ACTIONS: Action[] = ['steerLeft', 'steerRight', 'throttle', 'brake', 'shiftUp', 'shiftDown', 'camera', 'rearView', 'pause', 'driftTap', 'twoWheel'];
 
 export const KEYBOARD_PRESETS: Record<'arcade' | 'wasd', Bindings> = {
   arcade: {
     steerLeft: ['ArrowLeft'], steerRight: ['ArrowRight'], throttle: ['ArrowUp', 'KeyX'], brake: ['ArrowDown', 'KeyZ'],
     shiftUp: ['ShiftRight', 'KeyE'], shiftDown: ['ControlRight', 'KeyQ'], camera: ['KeyC'], pause: ['Escape', 'KeyP'], driftTap: ['Space'],
     // Two-wheel driving: hold Left Shift and give a direction (Right Shift already shifts up).
-    twoWheel: ['ShiftLeft'],
+    twoWheel: ['ShiftLeft'], rearView: ['KeyV'],
   },
   wasd: {
     steerLeft: ['KeyA'], steerRight: ['KeyD'], throttle: ['KeyW'], brake: ['KeyS'],
     shiftUp: ['KeyE'], shiftDown: ['KeyQ'], camera: ['KeyC'], pause: ['Escape'], driftTap: ['Space'],
-    twoWheel: ['ShiftLeft'],
+    twoWheel: ['ShiftLeft'], rearView: ['KeyX'],
   },
 };
 
 /** Default: both keyboard columns at once. */
-export const DEFAULT_BINDINGS: Bindings = mergeBindings(KEYBOARD_PRESETS.arcade, KEYBOARD_PRESETS.wasd);
+export const DEFAULT_BINDINGS: Bindings = {
+  ...mergeBindings(KEYBOARD_PRESETS.arcade, KEYBOARD_PRESETS.wasd),
+  rearView: [...KEYBOARD_PRESETS.arcade.rearView],
+};
+const OPTIONAL_KEYS: readonly Action[] = ['rearView'];
 
 /** Standard Gamepad API button indices (Xbox names; DualSense: A = ✕, B = ○, X = □, Y = △, SELECT = Create, START = Options). */
 export const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, SELECT: 8, START: 9, L3: 10, R3: 11, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 } as const;
@@ -190,13 +195,13 @@ function clearSlot<A extends string, V>(bindings: Record<A, V[]>, actions: reado
 
 /** R336: a key into a slot of a keyboard action, trading places with the action that had it (see assignSlot). */
 export function assignKeySlot(bindings: Bindings, action: Action, slot: number, code: string): Bindings | null {
-  return slot < 0 || slot >= KEY_SLOTS ? null : assignSlot(bindings, ACTIONS, action, slot, code);
+  return slot < 0 || slot >= KEY_SLOTS ? null : assignSlot(bindings, ACTIONS, action, slot, code, OPTIONAL_KEYS);
 }
 /** R336: a button into a slot of a pad action, trading places with the action that had it. */
 export function assignPadSlot(bindings: PadBindings, action: PadAction, slot: number, button: number): PadBindings | null {
   return slot < 0 || slot >= PAD_SLOTS || !PAD_MAPPABLE.includes(button) ? null : assignSlot(bindings, PAD_ACTIONS, action, slot, button, PAD_OPTIONAL);
 }
-export const clearKeySlot = (bindings: Bindings, action: Action, slot: number): Bindings | null => clearSlot(bindings, ACTIONS, action, slot);
+export const clearKeySlot = (bindings: Bindings, action: Action, slot: number): Bindings | null => clearSlot(bindings, ACTIONS, action, slot, OPTIONAL_KEYS);
 export const clearPadSlot = (bindings: PadBindings, action: PadAction, slot: number): PadBindings | null => clearSlot(bindings, PAD_ACTIONS, action, slot, PAD_OPTIONAL);
 
 /**
@@ -248,14 +253,15 @@ export function readPadLayout(pad: Gamepad): PadReading {
   const order = [PAD.X, PAD.A, PAD.B, PAD.Y, PAD.LB, PAD.RB, PAD.LT, PAD.RT, PAD.SELECT, PAD.START, 10, 11, 16];
   order.forEach((target, source) => set(target, !!rawPressed[source], rawValue[source] ?? 0));
   // Analog triggers on axes 3 (L2) and 4 (R2), resting at −1.
-  const trigger = (axis: number) => { const raw = pad.axes[axis]; return raw === undefined || raw === 0 ? 0 : Math.max(0, Math.min(1, (raw + 1) / 2)); };
+  const analogTriggers = pad.axes.length >= 6 && (pad.axes[3] !== 0 || pad.axes[4] !== 0);
+  const trigger = (axis: number) => { const raw = pad.axes[axis]; return !analogTriggers || raw === undefined ? 0 : Math.max(0, Math.min(1, (raw + 1) / 2)); };
   const l2 = trigger(3), r2 = trigger(4);
   set(PAD.LT, l2 > 0.5, l2);
   set(PAD.RT, r2 > 0.5, r2);
   // Hat switch: −1 up, then clockwise in steps of 2/7; anything above 1.05 is centred.
   const hat = pad.axes[9];
-  if (hat !== undefined && hat >= -1.05 && hat <= 1.05) {
-    const step = Math.round((hat + 1) / (2 / 7));
+  const step = hat === undefined ? -1 : Math.round((hat + 1) / (2 / 7));
+  if (hat !== undefined && step >= 0 && step <= 7 && Math.abs(hat - (step * (2 / 7) - 1)) < 0.09) {
     set(PAD.UP, step === 0 || step === 1 || step === 7);
     set(PAD.RIGHT, step >= 1 && step <= 3);
     set(PAD.DOWN, step >= 3 && step <= 5);
@@ -329,6 +335,9 @@ export interface InputController {
   readonly device: Device;
   /** Glyphs for hints: the last device used (keyboard, or the pad family). */
   readonly padStyle: PadStyle;
+  readonly rearView: boolean;
+  readonly wheelName: string;
+  readonly racingWheel: RacingWheelProfile | null;
   /** Continuous race input for this frame. */
   sample(dt: number, context: InputContext): GameInput;
   /** Discrete presses since the previous call (keyboard and gamepad). */
@@ -337,6 +346,7 @@ export interface InputController {
   /** Next key pressed becomes the only binding for `action` ("PRESS A KEY"); Escape cancels. */
   rebind(action: Action): Promise<string | null>;
   setPadBindings(bindings: PadBindings): void;
+  setRacingWheel(profile: RacingWheelProfile | null): void;
   /**
    * Next bindable pad button pressed becomes the only one for `action` ("PRESS A BUTTON"), and leaves the other
    * gear; START (or Escape on the keyboard) cancels. Resolves to the button index, or null.
@@ -369,6 +379,7 @@ export interface InputController {
 export interface InputOptions {
   bindings?: Bindings;
   padBindings?: Partial<PadBindings>;
+  racingWheel?: RacingWheelProfile | null;
   getGamepads?: () => ReadonlyArray<Gamepad | null>;
 }
 
@@ -380,18 +391,19 @@ const MENU_KEYS: Record<string, EdgeAction> = {
 
 export function createInput(options: InputOptions = {}): InputController {
   let bindings = mergeBindings(options.bindings ?? DEFAULT_BINDINGS);
-  const getGamepads = options.getGamepads ?? (() => {
-    try { return typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []; }
-    catch { return []; }
-  });
+  const getGamepads = options.getGamepads ?? browserGamepads;
   const keys = new Set<string>();
   const touch = new Set<TouchControl>();
   const edges: EdgeAction[] = [];
   let padButtons: boolean[] = [];
   let padStickDirection = 0;
+  let activePad: Gamepad | null = null;
   let digitalSteer = 0;
   let device: Device = 'keyboard';
   let sonyPad = false;
+  let wheelProfile = options.racingWheel ?? null;
+  let wheelName = '';
+  let wheelButtons: WheelAction[] = [];
   /** A key rebind (pause: `action` set, binds it) or a capture (CONTROLS: no action, only reports the key). */
   let pendingRebind: { action?: Action; resolve: (code: string | null) => void } | null = null;
   let padBindings = mergePadBindings(options.padBindings);
@@ -401,15 +413,36 @@ export function createInput(options: InputOptions = {}): InputController {
   const held = (action: Action) => bindings[action].some(code => keys.has(code));
   const pushEdge = (edge: EdgeAction) => { if (edges.length < 32) edges.push(edge); };
 
-  function firstPad(): Gamepad | null {
-    for (const pad of getGamepads()) if (pad && pad.connected !== false) return pad;
-    return null;
+  function connectedPads(): Gamepad[] {
+    return getGamepads().filter((pad): pad is Gamepad => !!pad && pad.connected !== false && !isWheelDevice(pad.id, wheelProfile));
+  }
+
+  function firstPad(pads = connectedPads()): Gamepad | null {
+    return pads.find(pad => pad.index === activePad?.index && pad.id === activePad.id) ?? pads[0] ?? null;
+  }
+
+  function padActivity(reading: PadReading): boolean {
+    return reading.pressed.some(Boolean) || Math.abs(reading.axisX) > 0.3 || Math.abs(reading.axisY) > 0.3 ||
+      reading.value[PAD.RT] > 0.15 || reading.value[PAD.LT] > 0.15;
   }
 
   function readPad(): { throttle: number; brake: number; analogSteer: number; digitalLeft: boolean; digitalRight: boolean; lean: boolean; leanDirection: number; handbrake: boolean } {
-    const pad = firstPad();
-    if (!pad) { padButtons = []; return { throttle: 0, brake: 0, analogSteer: 0, digitalLeft: false, digitalRight: false, lean: false, leanDirection: 0, handbrake: false }; }
-    const reading = readPadLayout(pad);
+    const pads = connectedPads();
+    let pad = firstPad(pads);
+    if (!pad) { padButtons = []; activePad = null; return { throttle: 0, brake: 0, analogSteer: 0, digitalLeft: false, digitalRight: false, lean: false, leanDirection: 0, handbrake: false }; }
+    let reading = readPadLayout(pad);
+    if (!padActivity(reading)) {
+      for (const candidate of pads) {
+        if (candidate === pad) continue;
+        const input = readPadLayout(candidate);
+        if (padActivity(input)) { pad = candidate; reading = input; break; }
+      }
+    }
+    if (pad.index !== activePad?.index || pad.id !== activePad.id) {
+      padButtons = [];
+      padStickDirection = 0;
+    }
+    activePad = pad;
     const pressed = reading.pressed;
     const value = (index: number) => reading.value[index] ?? 0;
     const edge = (index: number) => pressed[index] && !padButtons[index];
@@ -448,7 +481,9 @@ export function createInput(options: InputOptions = {}): InputController {
     const direction = Math.abs(axisX) > 0.6 ? (axisX > 0 ? 4 : 3) : Math.abs(axisY) > 0.6 ? (axisY > 0 ? 2 : 1) : 0;
     if (direction !== padStickDirection && direction) pushEdge((['up', 'down', 'left', 'right'] as const)[direction - 1]);
     padStickDirection = direction;
-    if (pressed.some(Boolean) || Math.abs(axisX) > 0.3) { device = 'gamepad'; sonyPad = reading.sony; }
+    if (padActivity(reading)) {
+      device = 'gamepad'; sonyPad = reading.sony; wheelName = '';
+    }
     if (pressed.some((down, index) => down && !padButtons[index])) pushEdge('anyButton');
     padButtons = pressed;
     // Two-wheel driving: the face buttons and shoulders are taken (gears, view, menu tabs), so the free right
@@ -478,15 +513,29 @@ export function createInput(options: InputOptions = {}): InputController {
     get padBindings() { return padBindings; },
     get device() { return device; },
     get padStyle(): PadStyle { return device === 'gamepad' ? (sonyPad ? 'playstation' : 'xbox') : 'keyboard'; },
+    get rearView() { return !controller.capturing && held('rearView'); },
+    get wheelName() { return device === 'gamepad' ? wheelName : ''; },
+    get racingWheel() { return wheelProfile; },
     sample(dt, context) {
       const pad = readPad();
+      const reading = wheelProfile && !controller.capturing ? readRacingWheel(wheelProfile, getGamepads()) : null;
+      const wheel = reading?.name ? reading : null;
+      if (wheel?.name && (wheel.throttle > 0.05 || wheel.brake > 0.05 || Math.abs(wheel.steer) > 0.08 || wheel.buttons.length)) {
+        device = 'gamepad'; sonyPad = false; wheelName = wheel.name;
+      } else if (!wheel?.name) wheelName = '';
+      for (const action of wheel?.buttons ?? []) if (!wheelButtons.includes(action)) {
+        pushEdge(action);
+        if (action === 'pause') pushEdge('start');
+        pushEdge('anyButton');
+      }
+      wheelButtons = wheel?.buttons ?? [];
       const left = held('steerLeft') || touch.has('left') || pad.digitalLeft;
       const right = held('steerRight') || touch.has('right') || pad.digitalRight;
       const limit = digitalSteerLimit(context.speedKmh, context.drifting);
       digitalSteer = rampDigital(digitalSteer, (Number(right) - Number(left)) * limit, Math.max(0, Math.min(dt, 0.1)));
-      output.steer = left || right || digitalSteer !== 0 ? digitalSteer : pad.analogSteer * (0.82 + 0.18 * limit);
-      output.throttle = Math.max(pad.throttle, held('throttle') || touch.has('throttle') ? 1 : 0);
-      output.brake = Math.max(pad.brake, held('brake') || touch.has('brake') ? 1 : 0);
+      output.steer = left || right || digitalSteer !== 0 ? digitalSteer : wheelName && wheel ? wheel.steer : pad.analogSteer * (0.82 + 0.18 * limit);
+      output.throttle = Math.max(pad.throttle, wheel?.throttle ?? 0, held('throttle') || touch.has('throttle') ? 1 : 0);
+      output.brake = Math.max(pad.brake, wheel?.brake ?? 0, held('brake') || touch.has('brake') ? 1 : 0);
       output.handbrake = held('driftTap') || touch.has('handbrake') || pad.handbrake;
       // Two-wheel lean: modifier held, and the direction keys (immediate, no ramp) or the pad's deliberate side.
       const keyLean = held('twoWheel');
@@ -501,6 +550,7 @@ export function createInput(options: InputOptions = {}): InputController {
     },
     setBindings(next) { bindings = mergeBindings(next); },
     setPadBindings(next) { padBindings = mergePadBindings(next); },
+    setRacingWheel(profile) { wheelProfile = profile; wheelName = ''; wheelButtons = []; },
     rebindPad(action) {
       pendingPadRebind?.resolve(null);
       // Buttons already held don't count: only a fresh press binds.
@@ -531,6 +581,7 @@ export function createInput(options: InputOptions = {}): InputController {
       return pad ? { id: pad.id, kind: padKind(pad.id) } : null;
     },
     preferDevice(next) {
+      wheelName = '';
       if (next === 'keyboard') { device = 'keyboard'; return; }
       device = 'gamepad';
       const pad = firstPad();
@@ -616,6 +667,12 @@ export function loadBindings(): Bindings {
       const kept = Array.isArray(codes) && codes.every(code => typeof code === 'string') ? codes.filter(code => !COIN_KEY.test(code)) : [];
       if (kept.length) result[action] = [...new Set(kept)].slice(0, KEY_SLOTS);
     }
+    const occupied = new Set(ACTIONS.filter(action => action !== 'rearView').flatMap(action => result[action]));
+    const rearView = parsed.rearView ?? ['KeyX', 'KeyV'];
+    result.rearView = Array.isArray(rearView)
+      ? [...new Set(rearView)].filter(code => typeof code === 'string' && !COIN_KEY.test(code) && !RESERVED_KEY.test(code) && !occupied.has(code))
+        .slice(0, parsed.rearView === undefined ? 1 : KEY_SLOTS)
+      : DEFAULT_BINDINGS.rearView.filter(code => !occupied.has(code));
     return result;
   } catch { return mergeBindings(DEFAULT_BINDINGS); }
 }
@@ -649,7 +706,7 @@ export function saveInputDevice(device: 'keyboard' | 'gamepad'): void {
 /** Human label for a KeyboardEvent.code, for HUD hints and the options screen. */
 export function keyLabel(code: string): string {
   const named: Record<string, string> = {
-    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'ESPAÇO', Escape: 'ESC', Enter: 'ENTER',
+    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'SPACE', Escape: 'ESC', Enter: 'ENTER',
     ShiftRight: 'SHIFT DIR.', ShiftLeft: 'SHIFT ESQ.', ControlRight: 'CTRL DIR.', ControlLeft: 'CTRL ESQ.', Backspace: '⌫',
   };
   if (named[code]) return named[code];

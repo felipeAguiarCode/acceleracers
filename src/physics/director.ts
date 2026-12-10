@@ -19,6 +19,8 @@ export interface DirectorInput {
   courseOffset: number;
   curvatureAhead: number;
   lateral: number;
+  /** The shared junction apron adds pavement outside the regular road. */
+  edgeExtra?: number;
   /** Smoothed wheel −1..1 (right-positive). */
   steering: number;
   throttle: number;
@@ -159,7 +161,8 @@ export function stepDirector(director: DirectorState, handling: HandlingConfig, 
 
   const againstCurve = side * Math.sign(input.curvatureAhead) < 0;
   const share = againstCurve ? COMMON.againstCurveShare : 1;
-  const edge = Math.abs(input.lateral) > COMMON.edgeStart ? -Math.sign(input.lateral) * COMMON.edgeGain * (Math.abs(input.lateral) - COMMON.edgeStart) : 0;
+  const edgeStart = COMMON.edgeStart + (input.edgeExtra ?? 0);
+  const edge = Math.abs(input.lateral) > edgeStart ? -Math.sign(input.lateral) * COMMON.edgeGain * (Math.abs(input.lateral) - edgeStart) : 0;
   // Line control while sliding: more wheel than the pivot tightens the line, less opens it; neutral holds it.
   const lineSteer = director.phase === 'recovery' || into < COMMON.neutralBand ? 0 : into - COMMON.carvePivot;
   const courseGoal = side * COMMON.carveSteerAngle * lineSteer + edge;

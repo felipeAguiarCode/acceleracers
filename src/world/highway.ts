@@ -176,12 +176,13 @@ function addCity(root: THREE.Group, material: THREE.Material, beaconMaterial: TH
   const towers = addInstances(root, new THREE.BoxGeometry(1, 1, 1), material, transforms);
   colors.forEach((color, index) => towers?.setColorAt(index, color));
   addInstances(root, new THREE.BoxGeometry(1, 1, 1), beaconMaterial, beacons);
-  // Street level: one plane before the harbour, one after, and the two far shores beside the channel.
+  // Street level stops at the road corridor. The terrain strips bridge the gap to the shoulder.
   const startPoint = getRoadSample(0).position;
   const along = getRoadSample(100).position.sub(startPoint).normalize();
   const across = new THREE.Vector3(along.z, 0, -along.x);
   const plane = (from: number, to: number, lateralFrom: number, lateralTo: number) => {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), ground);
+    mesh.name = 'highway city ground';
     mesh.rotation.x = -Math.PI / 2;
     mesh.rotation.z = Math.atan2(along.x, along.z);
     mesh.scale.set(Math.abs(lateralTo - lateralFrom), to - from, 1);
@@ -190,8 +191,11 @@ function addCity(root: THREE.Group, material: THREE.Material, beaconMaterial: TH
     mesh.receiveShadow = true;
     root.add(mesh);
   };
-  plane(-4000, HARBOR.start + 20, -6000, 6000);
-  plane(HARBOR.end - 20, TOTAL_LENGTH + 5000, -6000, 6000);
+  const streetEdge = SHOULDER_HALF_WIDTH + 2;
+  for (const [from, to] of [[-4000, HARBOR.start + 20], [HARBOR.end - 20, TOTAL_LENGTH + 5000]]) {
+    plane(from, to, -6000, -streetEdge);
+    plane(from, to, streetEdge, 6000);
+  }
   plane(HARBOR.start, HARBOR.end, HARBOR.halfWidth, 6000);
   plane(HARBOR.start, HARBOR.end, -6000, -HARBOR.halfWidth);
   // Street lights of the city, a grid of warm and cool points (only at night, not fogged).

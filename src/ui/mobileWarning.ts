@@ -63,12 +63,12 @@ export function createMobileWarning(parent: HTMLElement = document.body): Mobile
   element.setAttribute('aria-describedby', 'mw-text');
   element.hidden = true;
   element.innerHTML = `<section class="mw-card">
-      <p class="mw-over">モバイル非対応 · COMPATIBILIDADE</p>
-      <h2 id="mw-title">FEITO PARA COMPUTADOR</h2>
+      <p class="mw-over">モバイル非対応 · COMPATIBILITY</p>
+      <h2 id="mw-title">BUILT FOR DESKTOP</h2>
       ${ART}
-      <p id="mw-text" class="mw-text">Este jogo não é compatível com celular. Ele foi feito para computador, com <b>teclado</b> ou <b>controle</b> e uma tela maior: numa tela deste tamanho o menu, o HUD e os controles não funcionam direito.</p>
-      <p class="mw-hint">Abra num computador ou notebook, de preferência com um controle conectado.</p>
-      <button type="button" class="mw-go">CONTINUAR MESMO ASSIM</button>
+      <p id="mw-text" class="mw-text">This game is designed for a larger screen with a <b>keyboard</b> or <b>controller</b>. The menus, HUD, and controls may be hard to use on a phone.</p>
+      <p class="mw-hint">Open it on a desktop or laptop for the best experience.</p>
+      <button type="button" class="mw-go">CONTINUE ANYWAY</button>
     </section>`;
   parent.appendChild(element);
   const button = element.querySelector<HTMLButtonElement>('.mw-go')!;

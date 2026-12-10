@@ -190,7 +190,7 @@
           "bounds": {
             "min": [
               -0.01047320943325758,
-              8.891889251572138e-07,
+              8.891889251572138e-7,
               -0.022405918687582016
             ],
             "max": [
@@ -605,7 +605,7 @@
           "bounds": {
             "min": [
               -1.1285805702209473,
-              -4.707101055601015e-07,
+              -4.707101055601015e-7,
               -2.266798257827759
             ],
             "max": [
@@ -765,7 +765,7 @@
           "bounds": {
             "min": [
               -0.011301955208182335,
-              5.497084885064396e-06,
+              0.000005497084885064396,
               -0.021229058504104614
             ],
             "max": [
@@ -939,7 +939,7 @@
           "bounds": {
             "min": [
               -0.01152102928608656,
-              -5.737691992635519e-07,
+              -5.737691992635519e-7,
               -0.024215705692768097
             ],
             "max": [
@@ -1113,7 +1113,7 @@
           "bounds": {
             "min": [
               -0.010530353523790836,
-              1.5830715710762888e-05,
+              0.000015830715710762888,
               -0.02326715551316738
             ],
             "max": [
@@ -1133,7 +1133,7 @@
           "bounds": {
             "min": [
               -0.010530353523790836,
-              9.87863022601232e-05,
+              0.0000987863022601232,
               -0.02316218428313732
             ],
             "max": [
@@ -1153,7 +1153,7 @@
           "bounds": {
             "min": [
               -0.010530353523790836,
-              9.87863022601232e-05,
+              0.0000987863022601232,
               -0.02316218428313732
             ],
             "max": [
@@ -1355,7 +1355,7 @@
           "bounds": {
             "min": [
               -0.010635090060532093,
-              -8.160073048202321e-05,
+              -0.00008160073048202321,
               -0.020571330562233925
             ],
             "max": [
@@ -1375,7 +1375,7 @@
           "bounds": {
             "min": [
               -0.010608229786157608,
-              -8.160073048202321e-05,
+              -0.00008160073048202321,
               -0.02056027762591839
             ],
             "max": [
@@ -1395,7 +1395,7 @@
           "bounds": {
             "min": [
               -0.010608229786157608,
-              -8.160073048202321e-05,
+              -0.00008160073048202321,
               -0.02056027762591839
             ],
             "max": [
@@ -1617,7 +1617,7 @@
           "bounds": {
             "min": [
               -0.011336378753185272,
-              3.0784595992372488e-06,
+              0.0000030784595992372488,
               -0.02471161261200905
             ],
             "max": [
@@ -1878,7 +1878,7 @@
           "bounds": {
             "min": [
               -0.010477900505065918,
-              -6.596987077500671e-05,
+              -0.00006596987077500671,
               -0.021852491423487663
             ],
             "max": [
@@ -1898,7 +1898,7 @@
           "bounds": {
             "min": [
               -0.010382390581071377,
-              -4.9617141485214233e-05,
+              -0.000049617141485214233,
               -0.02179981768131256
             ],
             "max": [
@@ -1918,7 +1918,7 @@
           "bounds": {
             "min": [
               -0.010382390581071377,
-              -4.9617141485214233e-05,
+              -0.000049617141485214233,
               -0.02179981768131256
             ],
             "max": [
@@ -1965,7 +1965,7 @@
           "bounds": {
             "min": [
               -0.010518384166061878,
-              -1.2077945484634256e-05,
+              -0.000012077945484634256,
               -0.022870494052767754
             ],
             "max": [
@@ -3739,7 +3739,7 @@
           "bounds": {
             "min": [
               -0.9373288154602051,
-              -1.7088153470012912e-07,
+              -1.7088153470012912e-7,
               -2.654426336288452
             ],
             "max": [
@@ -3759,7 +3759,7 @@
           "bounds": {
             "min": [
               -0.9312067627906799,
-              -1.7088153470012912e-07,
+              -1.7088153470012912e-7,
               -2.6513941287994385
             ],
             "max": [
@@ -3779,7 +3779,7 @@
           "bounds": {
             "min": [
               -0.9312067627906799,
-              -1.7088153470012912e-07,
+              -1.7088153470012912e-7,
               -2.6513941287994385
             ],
             "max": [
@@ -3827,7 +3827,7 @@
           "bounds": {
             "min": [
               -1.043835163116455,
-              -1.1758980278386844e-07,
+              -1.1758980278386844e-7,
               -2.4954779148101807
             ],
             "max": [
@@ -3847,7 +3847,7 @@
           "bounds": {
             "min": [
               -1.0375444889068604,
-              -1.1758980278386844e-07,
+              -1.1758980278386844e-7,
               -2.4954779148101807
             ],
             "max": [
@@ -3867,7 +3867,7 @@
           "bounds": {
             "min": [
               -1.0375444889068604,
-              -1.1758980278386844e-07,
+              -1.1758980278386844e-7,
               -2.4954779148101807
             ],
             "max": [
@@ -4229,6 +4229,771 @@
             ]
           },
           "embeddedTextures": 4
+        }
+      ]
+    },
+    {
+      "id": "taxi-v12-express",
+      "title": "Miami Cab V12 Express",
+      "name": "mclaren-f1lm",
+      "artist": "Ajay Gawde",
+      "sourceUrl": "https://skfb.ly/oBRUy",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/mclaren/f1lm/license.txt",
+      "basedOn": "mclaren-f1lm",
+      "modifications": "In-game taxi conversion with a custom roof sign and a door marking. Gold livery.",
+      "files": []
+    },
+    {
+      "id": "taxi-pearl",
+      "title": "Miami Cab Pearl Executive",
+      "name": "honda-nsx",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attributionSource": "https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d",
+      "basedOn": "honda-nsx",
+      "modifications": "In-game taxi conversion with a custom roof sign and a door marking. Golden yellow livery.",
+      "files": []
+    },
+    {
+      "id": "taxi-fairlady",
+      "title": "Miami Cab Fairlady Z",
+      "name": "nissan-fairlady-240z",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-fairlady-z-s30240z-1978-0d9286ebb8cc426e993e1d398b874a34",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-fairlady-z-s30240z-1978-0d9286ebb8cc426e993e1d398b874a34",
+      "basedOn": "nissan-fairlady-240z",
+      "modifications": "In-game taxi conversion with yellow paint, a custom roof sign and door markings.",
+      "files": []
+    },
+    {
+      "id": "taxi-redline",
+      "title": "Miami Cab Redline 86",
+      "name": "toyota-ae86",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attributionSource": "https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea",
+      "basedOn": "toyota-ae86",
+      "modifications": "In-game taxi conversion with a custom roof sign and a door marking. Yellow livery.",
+      "files": []
+    },
+    {
+      "id": "taxi-f40",
+      "title": "Miami Cab F40",
+      "name": "ferrari-f40",
+      "artist": "Black Snow",
+      "authorUrl": "https://sketchfab.com/BlackSnow02",
+      "sourceUrl": "https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/ferrari/f40/license.txt",
+      "basedOn": "f40",
+      "modifications": "In-game taxi conversion with yellow paint, a custom roof sign and door markings.",
+      "files": []
+    },
+    {
+      "id": "bmw-m2",
+      "title": "BMW M2 G87",
+      "name": "bmw-m2",
+      "artist": "RES1N",
+      "sourceUrl": "https://skfb.ly/pANwU",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/bmw/m2/m2.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/bmw/m2/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.58,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 295,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/bmw-m2.glb",
+          "role": "player",
+          "bytes": 716576,
+          "sha256": "07faa96f49f6931442e7165aaa70c8df1433090a2443665c8ba98282b8d6d721",
+          "triangles": 72228,
+          "embeddedTextures": 30
+        },
+        {
+          "url": "/assets/models/bmw-m2-lod.glb",
+          "role": "lod",
+          "bytes": 136376,
+          "sha256": "017bda3b303299df2c250bc18db213659f1c232666d702db44d4c95b6c1c4adb",
+          "triangles": 9788,
+          "embeddedTextures": 16
+        }
+      ],
+      "modifications": "Adapted for the game: mesh and texture optimization, paint material, wheel pivots and a simplified LOD."
+    },
+    {
+      "id": "bmw-m4",
+      "title": "BMW M4 Competition",
+      "name": "bmw-m4",
+      "artist": "RES1N",
+      "sourceUrl": "https://skfb.ly/pANyt",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/bmw/m4/m4.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/bmw/m4/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.794,
+      "paintMaterial": "rc_paint",
+      "gears": 8,
+      "gameTopSpeed": 302,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/bmw-m4.glb",
+          "role": "player",
+          "bytes": 829696,
+          "sha256": "6c087c0432cc5543f56cea02d20e77414ffaebdd6204f4106c0a17cacbea233b",
+          "triangles": 71188,
+          "embeddedTextures": 36
+        },
+        {
+          "url": "/assets/models/bmw-m4-lod.glb",
+          "role": "lod",
+          "bytes": 172712,
+          "sha256": "f04239c3ec7e148643fac9d222e92ec60a9a4751b9b36338190bd9cd5616d37e",
+          "triangles": 9898,
+          "embeddedTextures": 21
+        }
+      ],
+      "modifications": "Adapted for the game: mesh and texture optimization, paint material, wheel pivots and a simplified LOD."
+    },
+    {
+      "id": "bmw-m5",
+      "title": "BMW M5 F90",
+      "name": "bmw-m5",
+      "artist": "RES1N",
+      "sourceUrl": "https://skfb.ly/pANNF",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/bmw/m5/m5.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/bmw/m5/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.966,
+      "paintMaterial": "rc_paint",
+      "gears": 8,
+      "gameTopSpeed": 312,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/bmw-m5.glb",
+          "role": "player",
+          "bytes": 1207348,
+          "sha256": "0ac568766eeda2ff93beeb35829e6cce25f577a0f3d12e57f16a2881fd3b621a",
+          "triangles": 72197,
+          "embeddedTextures": 57
+        },
+        {
+          "url": "/assets/models/bmw-m5-lod.glb",
+          "role": "lod",
+          "bytes": 366660,
+          "sha256": "d46eb23b3f962ba5b729701e010f23f7fd97a02971f62cf2d1aa412fc5de1baa",
+          "triangles": 42477,
+          "embeddedTextures": 23
+        }
+      ],
+      "modifications": "Adapted for the game: mesh and texture optimization, paint material, wheel pivots and a simplified LOD."
+    },
+    {
+      "id": "mclaren-artura",
+      "title": "McLaren Artura",
+      "name": "mclaren-artura",
+      "artist": "Ddiaz Design",
+      "sourceUrl": "https://skfb.ly/pqQZX",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/mclaren/artura-2023/artura-2023.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/mclaren/artura-2023/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.539,
+      "paintMaterial": "rc_paint",
+      "gears": 8,
+      "gameTopSpeed": 330,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/mclaren-artura.glb",
+          "role": "player",
+          "bytes": 656576,
+          "sha256": "cdf29a590ba11dc676b9478b559d4e40256a118c274e75acfbed0068171d93c8",
+          "triangles": 70429,
+          "embeddedTextures": 21
+        },
+        {
+          "url": "/assets/models/mclaren-artura-lod.glb",
+          "role": "lod",
+          "bytes": 84924,
+          "sha256": "e697992b764310405f5a70358c5228461602f881ab56b83257919f785414206c",
+          "triangles": 8975,
+          "embeddedTextures": 5
+        }
+      ],
+      "modifications": "Adapted for the game: mesh and texture optimization, paint material, wheel pivots and a simplified LOD."
+    },
+    {
+      "id": "mclaren-gt",
+      "title": "McLaren GT",
+      "name": "mclaren-gt",
+      "artist": "Ddiaz Design",
+      "sourceUrl": "https://skfb.ly/psILo",
+      "downloadUrl": "https://raw.githubusercontent.com/supercar3d/supercar_3D_asssets/main/basic/mclaren/gt-2020/gt-2020.glb",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/mclaren/gt-2020/license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.683,
+      "paintMaterial": "rc_paint",
+      "gears": 7,
+      "gameTopSpeed": 326,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/mclaren-gt.glb",
+          "role": "player",
+          "bytes": 664176,
+          "sha256": "89e757cf0c121d5d9644256c55327e16f1b935b66fb39d6c6cea4f4cb7f6b492",
+          "triangles": 73567,
+          "embeddedTextures": 18
+        },
+        {
+          "url": "/assets/models/mclaren-gt-lod.glb",
+          "role": "lod",
+          "bytes": 125056,
+          "sha256": "e09e5134606513e4780f7faa2b1bffbe894fcde75e81daa61e2fe8851507cc9c",
+          "triangles": 9113,
+          "embeddedTextures": 11
+        }
+      ],
+      "modifications": "Adapted for the game: mesh and texture optimization, paint material, wheel pivots and a simplified LOD."
+    },
+    {
+      "id": "ferrari-f50",
+      "title": "Ferrari F50",
+      "name": "ferrari-f50",
+      "artist": "vecarz",
+      "sourceUrl": "https://sketchfab.com/3d-models/ferrari-f50-1995-wwwvecarzcom-c75ea2ace6bb4b4fad40ef607d0044c7",
+      "downloadUrl": "https://github.com/Nissmo89/Supercar-Vault-3D/blob/main/models/1995_ferrari_f50.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/ferrari-f50-1995-wwwvecarzcom-c75ea2ace6bb4b4fad40ef607d0044c7",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.48,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 325,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/ferrari-f50.glb",
+          "role": "player",
+          "bytes": 1300376,
+          "sha256": "4fb952ea99d7938c468a7da656b77738985293cdc1cf93c9cc4fb99b613e0120",
+          "triangles": 74099,
+          "embeddedTextures": 20
+        },
+        {
+          "url": "/assets/models/ferrari-f50-lod.glb",
+          "role": "lod",
+          "bytes": 244084,
+          "sha256": "3404d9cc5d40e6cb6fb7d5f031d8384c11c9cfc528978b874273d0545ebbe16f",
+          "triangles": 23709,
+          "embeddedTextures": 7
+        }
+      ],
+      "modifications": "Adapted for the game: mesh and texture optimization, paint material, wheel pivots and a simplified LOD."
+    },
+    {
+      "id": "ferrari-360-spider",
+      "title": "Ferrari 360 Spider",
+      "name": "ferrari-360-spider",
+      "artist": "Midnight Miami Drift",
+      "sourceUrl": "./assets/VEHICLE_CREDITS.txt",
+      "attributionSource": null,
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.477,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 302,
+      "license": "Original game asset",
+      "licenseUrl": "./assets/VEHICLE_CREDITS.txt",
+      "files": [
+        {
+          "url": "/assets/models/ferrari-360-spider.glb",
+          "role": "player",
+          "bytes": 639604,
+          "sha256": "a2f7c429119cc3b9d21f09d9a6e97bef25dee643bd81c59eb44a7a2d510b5edc",
+          "triangles": 28092,
+          "embeddedTextures": 0
+        },
+        {
+          "url": "/assets/models/ferrari-360-spider-lod.glb",
+          "role": "lod",
+          "bytes": 226412,
+          "sha256": "420aced232b6f1b46c001e4f048fd2f7c98d25a4a7d687e6740f80a73fdf101a",
+          "triangles": 8180,
+          "embeddedTextures": 0
+        }
+      ],
+      "modifications": "Original in-game model with separate wheels and a simplified LOD."
+    },
+    {
+      "id": "nissan-skyline-r33",
+      "title": "Nissan Skyline GT-R (R33)",
+      "name": "nissan-skyline-r33",
+      "artist": "GReddy295",
+      "authorUrl": "https://sketchfab.com/greddy295",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-skyline-r33-gt-r-9107448c53f3452888f2ccf96acc3d3f",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-065/9107448c53f3452888f2ccf96acc3d3f.glb",
+      "attributionSource": "source-assets/models/nissan-skyline-r33.license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 4.675,
+      "paintMaterial": "Carcolor",
+      "gears": 5,
+      "gameTopSpeed": 291,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/nissan-skyline-r33.glb",
+          "role": "player",
+          "bytes": 309164,
+          "sha256": "ad9a2948e5e8bc42d9dd129204bbc10e1f6f4d9ef8607d019930d0ff7d6e00cb",
+          "triangles": 68454,
+          "bounds": {
+            "min": [
+              0.3113199770450592,
+              0.16252602636814117,
+              -5.7637200355529785
+            ],
+            "max": [
+              5.267810344696045,
+              3.6015539169311523,
+              5.903259754180908
+            ]
+          },
+          "embeddedTextures": 0
+        },
+        {
+          "url": "/assets/models/nissan-skyline-r33-lod.glb",
+          "role": "lod",
+          "bytes": 101364,
+          "sha256": "c64f6fd92a297faecbee5f4e02886a812717bb5943a2e0ff42eba703c9144f6e",
+          "triangles": 16215,
+          "bounds": {
+            "min": [
+              0.49122992157936096,
+              0.282908633351326,
+              -5.724279880523682
+            ],
+            "max": [
+              5.0884623527526855,
+              3.418637752532959,
+              5.748799800872803
+            ]
+          },
+          "embeddedTextures": 0
+        }
+      ],
+      "modifications": "Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Window and rim finish refined. Removed duplicate badges."
+    },
+    {
+      "id": "honda-civic-ek9",
+      "title": "Honda Civic Type R (EK9)",
+      "name": "honda-civic-ek9",
+      "artist": "LePoint_BAT",
+      "authorUrl": "https://sketchfab.com/LePointBAT",
+      "sourceUrl": "https://sketchfab.com/3d-models/honda-civic-type-r-ek9-9c16754471f64040af8661765549357f",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-130/9c16754471f64040af8661765549357f.glb",
+      "attributionSource": "source-assets/models/honda-civic-ek9.license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.18,
+      "paintMaterial": "White",
+      "gears": 5,
+      "gameTopSpeed": 249,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/honda-civic-ek9.glb",
+          "role": "player",
+          "bytes": 698784,
+          "sha256": "f25a3229d224912429d6cde09b5b126eb7cfe919028a592e48edccf8304ec1c6",
+          "triangles": 77514,
+          "bounds": {
+            "min": [
+              -4.012408256530762,
+              -3.718263864517212,
+              -8.80859375
+            ],
+            "max": [
+              3.989560127258301,
+              1.7262425422668457,
+              8.26123046875
+            ]
+          },
+          "embeddedTextures": 2
+        },
+        {
+          "url": "/assets/models/honda-civic-ek9-lod.glb",
+          "role": "lod",
+          "bytes": 307676,
+          "sha256": "a7854a390f70c42628bd2b0087e364579e6212fa1189a3712aaaba43622dbbe7",
+          "triangles": 35555,
+          "bounds": {
+            "min": [
+              -4.012408256530762,
+              -3.718263864517212,
+              -8.80859375
+            ],
+            "max": [
+              3.989560127258301,
+              1.7262425422668457,
+              8.26123046875
+            ]
+          },
+          "embeddedTextures": 1
+        },
+        {
+          "url": "/assets/models/honda-civic-ek9-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 309504,
+          "sha256": "028e81ff6bc9698cbe7644701873444e5a9fc6ff838d31175f91eb25f0602202",
+          "triangles": 35555,
+          "bounds": {
+            "min": [
+              -4.012408256530762,
+              -3.718263864517212,
+              -8.80859375
+            ],
+            "max": [
+              3.989560127258301,
+              1.7262425422668457,
+              8.26123046875
+            ]
+          },
+          "embeddedTextures": 1
+        }
+      ],
+      "modifications": "Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP."
+    },
+    {
+      "id": "honda-nsx-na2",
+      "title": "Honda NSX 3.2 (NA2)",
+      "name": "honda-nsx-na2",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-009/1cc15628a00a4739a6b6c01128927c8d.glb",
+      "attributionSource": "source-assets/models/honda-nsx-na2.license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.43,
+      "paintMaterial": "Material.003",
+      "gears": 6,
+      "gameTopSpeed": 296,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/honda-nsx-na2.glb",
+          "role": "player",
+          "bytes": 1212404,
+          "sha256": "2cc8f4becdcf6146bf876aa2ae7b9b857bbb379ac80a46eb376c60ab9b736bc0",
+          "triangles": 75602,
+          "bounds": {
+            "min": [
+              -0.6617805361747742,
+              0.5193433165550232,
+              -0.6231093406677246
+            ],
+            "max": [
+              0.6618484854698181,
+              1.3049863576889038,
+              2.3650264739990234
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/honda-nsx-na2-lod.glb",
+          "role": "lod",
+          "bytes": 124360,
+          "sha256": "84cb69343375849a8c6629140e951cd150baefb248eefdb5cd7fe75cd2f8cc0c",
+          "triangles": 9861,
+          "bounds": {
+            "min": [
+              -0.6608924269676208,
+              0.5193433165550232,
+              -0.6206173896789551
+            ],
+            "max": [
+              0.6597750782966614,
+              1.293715000152588,
+              2.3640172481536865
+            ]
+          },
+          "embeddedTextures": 3
+        },
+        {
+          "url": "/assets/models/honda-nsx-na2-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 227932,
+          "sha256": "80ba66b4ecf322bb3b09e8fffb10d500144072b009e4efbae917ded69ea5c004",
+          "triangles": 9861,
+          "bounds": {
+            "min": [
+              -0.6608924269676208,
+              0.5193433165550232,
+              -0.6206173896789551
+            ],
+            "max": [
+              0.6597750782966614,
+              1.293715000152588,
+              2.3640172481536865
+            ]
+          },
+          "embeddedTextures": 3
+        }
+      ],
+      "modifications": "Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. 1997 NA2 conversion of the 1990 NA1 with a revised front skirt and wheel finish."
+    },
+    {
+      "id": "ferrari-250gto",
+      "title": "Ferrari 250 GTO",
+      "name": "ferrari-250gto",
+      "artist": "dagtholander",
+      "authorUrl": "https://sketchfab.com/dagtholander",
+      "sourceUrl": "https://sketchfab.com/3d-models/1964-ferrari-250-gto-849c88c65911496d92363dc2980f6f4e",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-050/849c88c65911496d92363dc2980f6f4e.glb",
+      "attributionSource": "source-assets/models/ferrari-250gto.license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.325,
+      "paintMaterial": null,
+      "gears": 5,
+      "gameTopSpeed": 278,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/ferrari-250gto.glb",
+          "role": "player",
+          "bytes": 517432,
+          "sha256": "34a0f9a7571f087c60f6fce934e90faa1bc68623010e6727709ddc1ac988cf81",
+          "triangles": 72703,
+          "bounds": {
+            "min": [
+              -1.4600086212158203,
+              -0.02662575989961624,
+              -3.2136571407318115
+            ],
+            "max": [
+              1.4611945152282715,
+              1.9960730075836182,
+              4.048553466796875
+            ]
+          },
+          "embeddedTextures": 8
+        },
+        {
+          "url": "/assets/models/ferrari-250gto-lod.glb",
+          "role": "lod",
+          "bytes": 74516,
+          "sha256": "c1ea0ea03ed4313edfdb3de041feb20602baee3fcb41585bb55948265dfd2f2c",
+          "triangles": 9404,
+          "bounds": {
+            "min": [
+              -1.4594708681106567,
+              -0.02662575989961624,
+              -3.2128002643585205
+            ],
+            "max": [
+              1.4599113464355469,
+              1.9943246841430664,
+              4.048554420471191
+            ]
+          },
+          "embeddedTextures": 4
+        },
+        {
+          "url": "/assets/models/ferrari-250gto-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 182264,
+          "sha256": "96a2a12eccfabded08c91d273a65fa6e0de6073dbf44d40a4c9345a8eccdef2c",
+          "triangles": 9404,
+          "bounds": {
+            "min": [
+              -1.4594708681106567,
+              -0.02662575989961624,
+              -3.2128002643585205
+            ],
+            "max": [
+              1.4599113464355469,
+              1.9943246841430664,
+              4.048554420471191
+            ]
+          },
+          "embeddedTextures": 4
+        }
+      ],
+      "modifications": "Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Original race livery kept."
+    },
+    {
+      "id": "ferrari-enzo",
+      "title": "Ferrari Enzo",
+      "name": "ferrari-enzo",
+      "artist": "Carlos.Maciel",
+      "authorUrl": "https://sketchfab.com/Carlos.Maciel",
+      "sourceUrl": "https://sketchfab.com/3d-models/ferrari-enzo-96c16ea6d7704ad397a8f02bf0250bff",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-029/96c16ea6d7704ad397a8f02bf0250bff.glb",
+      "attributionSource": "source-assets/models/ferrari-enzo.license.txt",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.702,
+      "paintMaterial": "Carpaint_Flakes_Wine_Red",
+      "gears": 6,
+      "gameTopSpeed": 350,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/ferrari-enzo.glb",
+          "role": "player",
+          "bytes": 408744,
+          "sha256": "8d04d146de80ab6924f94890a9355aa2e4db3ccbd3f43e30ebbb39c1a1bb3218",
+          "triangles": 71177,
+          "bounds": {
+            "min": [
+              -5.068199157714844,
+              -0.2551708072423935,
+              -11.497896194458008
+            ],
+            "max": [
+              5.65694522857666,
+              5.394911289215088,
+              11.585174560546875
+            ]
+          },
+          "embeddedTextures": 6
+        },
+        {
+          "url": "/assets/models/ferrari-enzo-lod.glb",
+          "role": "lod",
+          "bytes": 148144,
+          "sha256": "b076fe34a05a0e0f6165c13ac89707c153278c627b8dccfb770daa833128783d",
+          "triangles": 9317,
+          "bounds": {
+            "min": [
+              -5.051857948303223,
+              -0.2551701217889786,
+              -11.316935539245605
+            ],
+            "max": [
+              5.638463020324707,
+              5.309939861297607,
+              11.244460105895996
+            ]
+          },
+          "embeddedTextures": 6
+        },
+        {
+          "url": "/assets/models/ferrari-enzo-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 188072,
+          "sha256": "292382aa2c8f39091aea5e73a7452c31d10ffd378c04067e91ff1ff22be65b61",
+          "triangles": 9317,
+          "bounds": {
+            "min": [
+              -5.051857948303223,
+              -0.2551701217889786,
+              -11.316935539245605
+            ],
+            "max": [
+              5.638463020324707,
+              5.309939861297607,
+              11.244460105895996
+            ]
+          },
+          "embeddedTextures": 6
+        }
+      ],
+      "modifications": "Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Removed the separate horse emblem."
+    },
+    {
+      "id": "taxi-f50",
+      "title": "Miami Cab F50",
+      "name": "ferrari-f50",
+      "artist": "vecarz",
+      "sourceUrl": "https://sketchfab.com/3d-models/ferrari-f50-1995-wwwvecarzcom-c75ea2ace6bb4b4fad40ef607d0044c7",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attributionSource": "https://sketchfab.com/3d-models/ferrari-f50-1995-wwwvecarzcom-c75ea2ace6bb4b4fad40ef607d0044c7",
+      "basedOn": "ferrari-f50",
+      "modifications": "In-game taxi conversion with yellow paint, a custom roof sign and door markings.",
+      "files": [
+        {
+          "url": "/assets/models/ferrari-f50.glb",
+          "role": "player",
+          "bytes": 1300376,
+          "sha256": "4fb952ea99d7938c468a7da656b77738985293cdc1cf93c9cc4fb99b613e0120",
+          "triangles": 74099,
+          "embeddedTextures": 20
+        },
+        {
+          "url": "/assets/models/ferrari-f50-lod.glb",
+          "role": "lod",
+          "bytes": 244084,
+          "sha256": "3404d9cc5d40e6cb6fb7d5f031d8384c11c9cfc528978b874273d0545ebbe16f",
+          "triangles": 23709,
+          "embeddedTextures": 7
+        }
+      ]
+    },
+    {
+      "id": "taxi-bmw-m5",
+      "title": "Miami Cab BMW M5",
+      "name": "bmw-m5",
+      "artist": "RES1N",
+      "sourceUrl": "https://skfb.ly/pANNF",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/bmw/m5/license.txt",
+      "basedOn": "bmw-m5",
+      "modifications": "In-game taxi conversion with yellow paint, a custom roof sign and door markings.",
+      "files": [
+        {
+          "url": "/assets/models/bmw-m5.glb",
+          "role": "player",
+          "bytes": 1207348,
+          "sha256": "0ac568766eeda2ff93beeb35829e6cce25f577a0f3d12e57f16a2881fd3b621a",
+          "triangles": 72197,
+          "embeddedTextures": 57
+        },
+        {
+          "url": "/assets/models/bmw-m5-lod.glb",
+          "role": "lod",
+          "bytes": 366660,
+          "sha256": "d46eb23b3f962ba5b729701e010f23f7fd97a02971f62cf2d1aa412fc5de1baa",
+          "triangles": 42477,
+          "embeddedTextures": 23
         }
       ]
     }

@@ -8,7 +8,8 @@
  * sounds) and for at least `LOADING.minimum` seconds, so the controls can be read, then it goes on by itself. The
  * steps drive the progress bar only: there is no list of them on screen (R203).
  */
-import type { Bindings, Device, PadBindings, PadStyle } from '../input';
+import { keyLabel, type Bindings, type Device, type PadBindings, type PadStyle } from '../input';
+import type { RacingWheelProfile, WheelAction } from '../racingWheel';
 import { keyLegend, keyboardArt, padCallouts, padDiagram } from './controlArt';
 
 export const LOADING = {
@@ -29,10 +30,16 @@ export interface LoadingContent {
   padBindings: PadBindings;
   circuit: string;
   circuitJp: string;
+  photo: string;
   course: string;
   car: string;
   tip: string;
 }
+
+type LoadingControls = Pick<LoadingContent, 'device' | 'padStyle' | 'bindings' | 'padBindings'> & {
+  wheel?: string;
+  wheelButtons?: RacingWheelProfile['buttons'];
+};
 
 export interface LoadingScreen {
   readonly active: boolean;
@@ -40,6 +47,7 @@ export interface LoadingScreen {
   readonly progress: number;
   readonly mode: 'keyboard' | 'gamepad' | 'none';
   show(content: LoadingContent, done: () => void): void;
+  setControls(content: LoadingControls): void;
   /** One preload step finished (ticked off in the footer, moves the bar). */
   stepDone(step: LoadingStep): void;
   /** Everything is loaded: the bar fills and the screen leaves once past `LOADING.minimum`. */
@@ -55,7 +63,7 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
   const element = document.createElement('section');
   element.className = 'ld-root';
   element.hidden = true;
-  element.setAttribute('aria-label', 'Carregando a corrida');
+  element.setAttribute('aria-label', 'Loading race');
   parent.appendChild(element);
   let active = false;
   let ready = false;
@@ -66,6 +74,7 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
   let mode: 'keyboard' | 'gamepad' | 'none' = 'none';
   let bar: HTMLElement | null = null;
   let percent: HTMLElement | null = null;
+  let shownControls: LoadingControls | undefined;
   const stepsDone = new Set<LoadingStep>();
 
   const elapsed = () => (performance.now() - started) / 1000;
@@ -101,27 +110,44 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
     get active() { return active; },
     get progress() { return progress; },
     get mode() { return mode; },
-    show(content, done) {
-      cancelAnimationFrame(frame);
+    setControls(content) {
+      if (shownControls?.device === content.device && shownControls.padStyle === content.padStyle &&
+          shownControls.bindings === content.bindings && shownControls.padBindings === content.padBindings &&
+          shownControls.wheel === content.wheel && shownControls.wheelButtons === content.wheelButtons) return;
+      const panel = element.querySelector('.ld-controls');
+      if (!panel) return;
+      shownControls = content;
       mode = content.device === 'gamepad' ? 'gamepad' : 'keyboard';
-      const diagram = mode === 'gamepad'
+      const wheelBinding = (action: WheelAction & keyof Bindings) => {
+        const button = content.wheelButtons?.[action];
+        return button ? `Wheel button ${button.index + 1}` : content.bindings[action].map(keyLabel).join(' / ');
+      };
+      const diagram = content.wheel
+        ? `<ul class="ld-wheel-guide"><li>STEER <b>Wheel</b></li><li>ACCELERATE / BRAKE <b>Pedals</b></li><li>SHIFT UP / DOWN <b>${escape(wheelBinding('shiftUp'))} · ${escape(wheelBinding('shiftDown'))}</b></li><li>PAUSE <b>${escape(wheelBinding('pause'))}</b></li></ul>`
+        : mode === 'gamepad'
         ? `<div class="ld-pad">${padDiagram(content.padStyle, padCallouts(content.padStyle, content.padBindings))}</div>`
         : `<div class="ld-keys">${keyboardArt(content.bindings)}<ul class="ld-legend">${keyLegend(content.bindings).map(row => `<li style="--tone:${row.tone}"><i></i><b>${escape(row.label)}</b><span>${escape(row.keys)}</span></li>`).join('')}</ul></div>`;
       element.dataset.mode = mode;
+      panel.innerHTML = `<h2 class="ld-caption">${content.wheel ? 'RACING WHEEL' : mode === 'gamepad' ? 'CONTROLLER · コントローラー' : 'KEYBOARD · キーボード'}<small>${escape(content.wheel ?? (mode === 'gamepad' ? 'Race buttons' : 'Race keys'))}</small></h2>${diagram}`;
+    },
+    show(content, done) {
+      cancelAnimationFrame(frame);
+      shownControls = undefined;
       element.innerHTML = `
         <div class="ld-frame">
           <header class="ld-head">
+            <img class="ld-race-art" src="${escape(content.photo)}" alt="" fetchpriority="high">
             <div class="ld-title"><b>NOW LOADING</b><em>ロード中</em></div>
             <div class="ld-race"><b>${escape(content.circuit)}</b><span>${escape(content.circuitJp)} · ${escape(content.course)}</span><small>${escape(content.car)}</small></div>
           </header>
-          <h2 class="ld-caption">${mode === 'gamepad' ? 'CONTROLE · コントローラー' : 'TECLADO · キーボード'}<small>${mode === 'gamepad' ? 'o que cada botão faz na corrida' : 'o que cada tecla faz na corrida'}</small></h2>
-          ${diagram}
-          <p class="ld-tip"><b>DICA</b>${escape(content.tip)}</p>
+          <section class="ld-controls"></section>
+          <p class="ld-tip"><b>TIP</b>${escape(content.tip)}</p>
           <footer class="ld-foot">
             <div class="ld-bar"><span data-bar></span></div>
             <span class="ld-percent" data-percent>0%</span>
           </footer>
         </div>`;
+      this.setControls(content);
       bar = element.querySelector<HTMLElement>('[data-bar]');
       percent = element.querySelector<HTMLElement>('[data-percent]');
       element.hidden = false;

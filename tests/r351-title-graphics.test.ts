@@ -10,7 +10,7 @@ const project = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'utf8');
 
 test('R351: three qualities, ALTA when nothing is saved', () => {
-  assert.deepEqual(QUALITIES.map(each => QUALITY_LABEL[each]), ['LEVE', 'ALTA', 'ULTRA']);
+  assert.deepEqual(QUALITIES.map(each => QUALITY_LABEL[each]), ['LOW', 'HIGH', 'ULTRA']);
   assert.equal(parseQuality(null as unknown as string), 'high');
   assert.equal(parseQuality('nonsense'), 'high');
   assert.match(read('src', 'main.ts'), /let quality: Quality = parseQuality\(getSaved\('rosso-quality', 'high'\)\);/);

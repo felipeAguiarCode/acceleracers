@@ -71,17 +71,17 @@ export function padCallouts(style: PadStyle, given: Partial<PadBindings>): Callo
   const brake = first(padBindings.brake, PAD.LT);
   const camera = first(padBindings.camera, PAD.SELECT);
   const list: Callout[] = [
-    { part: part(throttle), label: 'ACELERAR', keys: named(throttle) },
-    { part: part(brake), label: 'FREAR · TOQUE = DRIFT', keys: named(brake) },
-    { part: 'LS', label: 'VOLANTE', keys: 'ANALÓGICO / D-PAD' },
-    { part: part(up), label: 'SOBE MARCHA', keys: named(up) },
-    { part: part(down), label: 'REDUZ MARCHA', keys: named(down) },
-    { part: part(camera), label: 'CÂMERA', keys: named(camera) },
-    { part: 'MENU', label: 'PAUSA', keys: named(PAD.START) },
-    { part: 'RS', label: 'DUAS RODAS', keys: 'ANALÓGICO DIR.' },
+    { part: part(throttle), label: 'THROTTLE', keys: named(throttle) },
+    { part: part(brake), label: 'BRAKE · TAP TO DRIFT', keys: named(brake) },
+    { part: 'LS', label: 'STEER', keys: 'STICK / D-PAD' },
+    { part: part(up), label: 'SHIFT UP', keys: named(up) },
+    { part: part(down), label: 'SHIFT DOWN', keys: named(down) },
+    { part: part(camera), label: 'CAMERA', keys: named(camera) },
+    { part: 'MENU', label: 'PAUSE', keys: named(PAD.START) },
+    { part: 'RS', label: 'TWO WHEELS', keys: 'RIGHT STICK' },
   ];
   // The handbrake only when the player gave it a button (the pad has none by default).
-  if (padBindings.driftTap.length) list.splice(2, 0, { part: part(padBindings.driftTap[0]), label: 'FREIO DE MÃO', keys: named(padBindings.driftTap[0]) });
+  if (padBindings.driftTap.length) list.splice(2, 0, { part: part(padBindings.driftTap[0]), label: 'HANDBRAKE', keys: named(padBindings.driftTap[0]) });
   return list;
 }
 
@@ -135,14 +135,14 @@ const SHORT: Record<string, string> = {
 
 /** The actions on the loading screen's keyboard, grouped by colour (steering shares one entry). */
 export const KEY_GROUPS: { id: string; label: string; actions: Action[]; tone: string }[] = [
-  { id: 'throttle', label: 'ACELERAR', actions: ['throttle'], tone: '#3dff9a' },
-  { id: 'brake', label: 'FREAR · TOQUE = DRIFT', actions: ['brake'], tone: '#ff5b6e' },
-  { id: 'steer', label: 'VOLANTE', actions: ['steerLeft', 'steerRight'], tone: '#29e7ff' },
-  { id: 'shiftUp', label: 'SOBE MARCHA', actions: ['shiftUp'], tone: '#ffe14d' },
-  { id: 'shiftDown', label: 'REDUZ MARCHA', actions: ['shiftDown'], tone: '#ff9a3c' },
-  { id: 'camera', label: 'CÂMERA', actions: ['camera'], tone: '#b48cff' },
-  { id: 'pause', label: 'PAUSA', actions: ['pause'], tone: '#ffffff' },
-  { id: 'twoWheel', label: 'DUAS RODAS (SEGURE + DIREÇÃO)', actions: ['twoWheel'], tone: '#ff6fd0' },
+  { id: 'throttle', label: 'THROTTLE', actions: ['throttle'], tone: '#3dff9a' },
+  { id: 'brake', label: 'BRAKE · TAP TO DRIFT', actions: ['brake'], tone: '#ff5b6e' },
+  { id: 'steer', label: 'STEER', actions: ['steerLeft', 'steerRight'], tone: '#29e7ff' },
+  { id: 'shiftUp', label: 'SHIFT UP', actions: ['shiftUp'], tone: '#ffe14d' },
+  { id: 'shiftDown', label: 'SHIFT DOWN', actions: ['shiftDown'], tone: '#ff9a3c' },
+  { id: 'camera', label: 'CAMERA', actions: ['camera'], tone: '#b48cff' },
+  { id: 'pause', label: 'PAUSE', actions: ['pause'], tone: '#ffffff' },
+  { id: 'twoWheel', label: 'TWO WHEELS (HOLD + STEER)', actions: ['twoWheel'], tone: '#ff6fd0' },
 ];
 
 /** Which colour group each bound key belongs to (the first group that claims it). */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { resolve } from 'node:path';
 import { CARS } from '../src/game.ts';
-import { CAR_HEADLAMPS, headLamp } from '../src/carLights.ts';
+import { CAR_HEADLAMPS, flameHsl, headLamp, rearLayout } from '../src/carLights.ts';
 import { HEAD_BEAMS, poolBrightness, poolOnRoad } from '../src/render/headBeams.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -18,10 +18,12 @@ test('R253: every car has its own measured headlamp point, on the front of its m
     assert.ok(y > 0.3 && y < 0.95, `${car.id}: lamp ${y} m high`);
     assert.ok(z <= car.length / 2 && z > car.length / 2 - 0.7, `${car.id}: lamp at z ${z} (nose ${car.length / 2})`);
     assert.deepEqual(headLamp(car.id, car.length), lamp);
+    const donor = CARS.find(entry => entry.id === car.taxiBase);
+    if (donor?.modelPath === car.modelPath) assert.equal(lamp, CAR_HEADLAMPS[donor.id]);
   }
   // Measured, not one spot for all: the points differ from car to car.
   const distinct = new Set(Object.values(CAR_HEADLAMPS).map(point => point.join(',')));
-  assert.ok(distinct.size >= CARS.length - 4, `${distinct.size} distinct points`);
+  assert.ok(distinct.size >= CARS.filter(car => !car.taxiBase).length - 4, `${distinct.size} distinct points`);
   // A car with no measurement still gets a lamp, behind its nose.
   const [, , z] = headLamp('future-car', 4.4);
   assert.ok(z < 2.2);
@@ -42,6 +44,19 @@ test('R253: the glows, the spot lamp and the beams use the car\'s lamps, for the
   assert.match(renderer, /scene\.add\(rivalHeadBeams\.pool\)/);
   assert.match(renderer, /rivalHeadBeams\.update\(0, camera, null\)/);
   assert.match(renderer, /headBeams\.update\(0, camera, null\)/);
+});
+
+test('rear lenses follow the taxi donor, while flame tints are distinct across the roster', () => {
+  const colors = new Set<string>();
+  for (const car of CARS) {
+    const [x, y, width, outlets = []] = rearLayout(car);
+    assert.ok(x > 0.5 && x < 0.85 && y > 0.45 && y < 1.1 && width > 0.2 && width < 0.65, car.id);
+    assert.ok(outlets.length <= 4 && new Set(outlets).size === outlets.length && outlets.every(port => Math.abs(port) < 0.85), car.id);
+    const donor = CARS.find(entry => entry.id === car.taxiBase);
+    if (donor) assert.equal(rearLayout(car), rearLayout(donor));
+    colors.add(flameHsl(car.id).join(','));
+  }
+  assert.equal(colors.size, CARS.length);
 });
 
 test('R253: the light pool on the road — dark under the bumper, bright a few metres ahead, gone at the far end, on the tarmac only', () => {

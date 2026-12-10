@@ -29,12 +29,12 @@ test('R185/R187: the controller is line art only (no fills, no logo, no image) a
   assert.doesNotMatch(art, /<image|<img|href=|xbox/i);
   assert.equal((art.match(/class="hot"/g) ?? []).length, 2);
   const callouts = padCallouts('xbox', DEFAULT_PAD_BINDINGS);
-  assert.deepEqual(callouts.map(callout => callout.label), ['ACELERAR', 'FREAR · TOQUE = DRIFT', 'VOLANTE', 'SOBE MARCHA', 'REDUZ MARCHA', 'CÂMERA', 'PAUSA', 'DUAS RODAS']);
-  assert.equal(callouts.find(callout => callout.label === 'SOBE MARCHA')?.part, 'X');
-  assert.equal(callouts.find(callout => callout.label === 'REDUZ MARCHA')?.part, 'B');
+  assert.deepEqual(callouts.map(callout => callout.label), ['THROTTLE', 'BRAKE · TAP TO DRIFT', 'STEER', 'SHIFT UP', 'SHIFT DOWN', 'CAMERA', 'PAUSE', 'TWO WHEELS']);
+  assert.equal(callouts.find(callout => callout.label === 'SHIFT UP')?.part, 'X');
+  assert.equal(callouts.find(callout => callout.label === 'SHIFT DOWN')?.part, 'B');
   // Y made a gear button: the camera moves to VIEW.
   const yGear = padCallouts('xbox', { shiftUp: [PAD.Y], shiftDown: [PAD.B] });
-  assert.equal(yGear.find(callout => callout.label === 'CÂMERA')?.part, 'VIEW');
+  assert.equal(yGear.find(callout => callout.label === 'CAMERA')?.part, 'VIEW');
   const diagram = padDiagram('playstation', callouts);
   assert.equal((diagram.match(/class="lead"/g) ?? []).length, callouts.length);
   assert.equal((diagram.match(/class="call"/g) ?? []).length, callouts.length);
@@ -53,7 +53,7 @@ test('R187: the keyboard miniature lights the bound keys in their group colour a
   assert.equal(tones.get('KeyA'), 'steer');
   const legend = keyLegend(DEFAULT_BINDINGS);
   assert.ok(legend.length >= 6);
-  assert.match(legend.find(row => row.label === 'ACELERAR')!.keys, /W/);
+  assert.match(legend.find(row => row.label === 'THROTTLE')!.keys, /W/);
   // Rebinding moves the light.
   const rebound: Bindings = { ...DEFAULT_BINDINGS, throttle: ['KeyI'] };
   assert.equal(keyTones(rebound).get('KeyI'), 'throttle');

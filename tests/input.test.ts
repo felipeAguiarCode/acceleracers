@@ -1,8 +1,43 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, PAD, assignPadButton, createInput, digitalSteerLimit, mergePadBindings, padButtonLabel, padGears, rampDigital, shapeAnalog } from '../src/input.ts';
+import { captureWheelControl, isWheelDevice, type RacingWheelProfile } from '../src/racingWheel.ts';
+import { DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, KEYBOARD_PRESETS, PAD, assignPadButton, createInput, digitalSteerLimit, loadBindings, mergePadBindings, padButtonLabel, padGears, rampDigital, shapeAnalog } from '../src/input.ts';
 
 const CONTEXT = { speedKmh: 0, drifting: false };
+
+test('look back is held independently of the throttle and releases on keyup or input reset', () => {
+  const controls = createInput({ getGamepads: () => [] });
+  controls.handleKeyDown({ code: 'KeyX' });
+  assert.equal(controls.rearView, false);
+  controls.handleKeyDown({ code: 'KeyV' });
+  assert.equal(controls.rearView, true);
+  assert.equal(controls.sample(1 / 60, CONTEXT).throttle, 1);
+  controls.handleKeyUp({ code: 'KeyV' });
+  assert.equal(controls.rearView, false);
+  controls.handleKeyDown({ code: 'KeyV' });
+  controls.reset();
+  assert.equal(controls.rearView, false);
+  controls.setBindings(KEYBOARD_PRESETS.wasd);
+  controls.handleKeyDown({ code: 'KeyX' });
+  assert.equal(controls.rearView, true);
+  assert.equal(controls.sample(1 / 60, CONTEXT).throttle, 0);
+});
+
+test('old keyboard profiles get look back on X if it is free and on V when X is the throttle', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  let saved = '{"throttle":["KeyX"]}';
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => saved } });
+  try {
+    assert.deepEqual(loadBindings().rearView, ['KeyV']);
+    saved = '{"throttle":["KeyW"]}';
+    assert.deepEqual(loadBindings().rearView, ['KeyX']);
+    saved = '{"throttle":["KeyW"],"rearView":[]}';
+    assert.deepEqual(loadBindings().rearView, []);
+  } finally {
+    if (descriptor) Object.defineProperty(globalThis, 'localStorage', descriptor);
+    else Reflect.deleteProperty(globalThis, 'localStorage');
+  }
+});
 
 function fakePad(options: { axis?: number; pressed?: number[]; values?: Record<number, number> } = {}): Gamepad {
   const buttons = Array.from({ length: 17 }, (_, index) => {
@@ -120,6 +155,44 @@ test('gamepad: a DualSense without the standard mapping is remapped (□ ✕ ○
   controller.sample(1 / 60, CONTEXT);
   const edges = controller.poll();
   assert.deepEqual(edges.filter(edge => edge === 'shiftUp' || edge === 'right' || edge === 'confirm'), ['shiftUp', 'right', 'confirm']);
+});
+
+test('a standard DualShock 4 keeps Sony glyphs and analog triggers', () => {
+  const xbox = { ...fakePad(), id: 'Xbox Wireless Controller (Vendor: 045e Product: 0b13)', index: 0 };
+  const source = fakePad({ values: { [PAD.RT]: 0.4 }, pressed: [PAD.A] });
+  const pad = { ...source, buttons: [...source.buttons], id: 'Wireless Controller (Vendor: 054c Product: 09cc)', index: 1 };
+  const controller = createInput({ getGamepads: () => [xbox, pad] });
+  assert.equal(controller.sample(1 / 60, CONTEXT).throttle, 1);
+  assert.equal(controller.padStyle, 'playstation');
+  assert.ok(controller.poll().includes('confirm'));
+  pad.buttons[PAD.A] = { pressed: false, value: 0, touched: false };
+  assert.equal(controller.sample(1 / 60, CONTEXT).throttle, 0.4);
+});
+
+test('racing wheels calibrate inverted steering and combined or separate pedals', () => {
+  const wheel = 'Logitech G923 Racing Wheel';
+  const pedals = 'MOZA CRP Pedals';
+  const rest = [{ id: wheel, axes: [0, 0], buttons: [0] }, { id: pedals, axes: [1], buttons: [] }];
+  const steering = captureWheelControl(rest, [{ ...rest[0], axes: [-1, 0] }, rest[1]], 'steering')!;
+  const throttle = captureWheelControl(rest, [rest[0], { ...rest[1], axes: [-1] }], 'throttle')!;
+  const brake = captureWheelControl(rest, [{ ...rest[0], axes: [0, -1] }, rest[1]], 'brake')!;
+  const opposite = captureWheelControl(rest, [{ ...rest[0], axes: [0, 1] }, rest[1]], 'throttle')!;
+  assert.equal(opposite.index, brake.index);
+  assert.notEqual(opposite.end, brake.end);
+  assert.equal(throttle.device, pedals);
+  assert.ok(isWheelDevice('Thrustmaster T300 RS', null) && isWheelDevice('Fanatec CSL DD', null) && isWheelDevice('MOZA R5', null));
+  const profile: RacingWheelProfile = { axes: { steering, throttle, brake }, buttons: { shiftUp: { device: wheel, index: 0 } } };
+  const wheelPad = { ...fakePad({ pressed: [0] }), id: wheel, mapping: '' as GamepadMappingType, axes: [-0.7, -0.2] };
+  const pedalPad = { ...fakePad(), id: pedals, axes: [0], buttons: [] };
+  const controller = createInput({ racingWheel: profile, getGamepads: () => [wheelPad, pedalPad] });
+  const input = controller.sample(1 / 60, CONTEXT);
+  assert.equal(input.steer, 0.7);
+  assert.equal(input.throttle, 0.5);
+  assert.equal(input.brake, 0.2);
+  assert.ok(controller.poll().includes('shiftUp'));
+  assert.equal(controller.wheelName, wheel);
+  wheelPad.connected = false;
+  assert.equal(controller.sample(1 / 60, CONTEXT).throttle, 0);
 });
 
 test('keyboard steering ramps in and recentres faster than it builds', () => {

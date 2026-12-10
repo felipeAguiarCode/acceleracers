@@ -110,15 +110,19 @@ export async function facePhoto(id: string): Promise<string | null> {
 
 const preloaded = new Map<string, Promise<void>>();
 
-/** Fetch and decode every expression of a driver (during the loading screen), so changes show at once. */
+/** Decode the expressions or the fallback photo before the driver's first appearance. */
 export function preloadFaces(id: string): Promise<void> {
   let done = preloaded.get(id);
   if (!done) {
-    done = faceExpressions(id).then(list => Promise.all(list.map(expression => {
-      const image = new Image();
-      image.src = expressionUrl(id, expression);
-      return image.decode().catch(() => undefined);
-    }))).then(() => undefined);
+    done = faceExpressions(id).then(async list => {
+      const photo = list.length ? null : await facePhoto(id);
+      const urls = photo ? [photo] : list.map(expression => expressionUrl(id, expression));
+      await Promise.all(urls.map(url => {
+        const image = new Image();
+        image.src = url;
+        return image.decode().catch(() => undefined);
+      }));
+    });
     preloaded.set(id, done);
   }
   return done;

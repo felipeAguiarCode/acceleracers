@@ -4,6 +4,16 @@ O jogo usa assets gratuitos da internet, distribuídos junto com os arquivos da 
 
 ## Carros 3D
 
+### Skyline R33, Civic EK9, NSX NA2, 250 GTO e Enzo
+
+| Carro | Modelo e autor | Licen?a | Ajustes para o jogo |
+| --- | --- | --- | --- |
+| Nissan Skyline GT-R (R33) | [Nissan Skyline R33 GT-R](https://sketchfab.com/3d-models/nissan-skyline-r33-gt-r-9107448c53f3452888f2ccf96acc3d3f) ? GReddy295 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Rodas separadas, otimiza??o e LOD |
+| Honda Civic Type R (EK9) | [Honda Civic Type R (EK9)](https://sketchfab.com/3d-models/honda-civic-type-r-ek9-9c16754471f64040af8661765549357f) ? LePoint_BAT | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Rodas separadas, otimiza??o e LOD |
+| Honda NSX 3.2 (NA2) | [Honda NSX 1990](https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d) ? Lexyc16 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Derivado do NA1 de 1990, com saia dianteira e acabamento das rodas revisados para a vers?o 3.2 de 1997 |
+| Ferrari 250 GTO | [1964 Ferrari 250 GTO](https://sketchfab.com/3d-models/1964-ferrari-250-gto-849c88c65911496d92363dc2980f6f4e) ? dagtholander | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Rodas separadas, otimiza??o e LOD |
+| Ferrari Enzo | [Ferrari Enzo](https://sketchfab.com/3d-models/ferrari-enzo-96c16ea6d7704ad397a8f02bf0250bff) ? Carlos.Maciel | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Rodas separadas, otimiza??o e LOD |
+
 ### Ferrari F40
 
 **“Ferrari f40”, por Black Snow.**
@@ -150,6 +160,15 @@ Os arquivos SVG foram copiados sem alteração para `dist/assets/logos/` (origin
 As atribuições, hashes SHA-256, dimensões, contagens de triângulos e caminhos estão em [vehicle-credits.json](../dist/assets/vehicle-credits.json) e [assets.md](assets.md).
 
 ## Cenário 3D
+
+### Kurotake Downhill
+
+| Recurso | Autor e origem | Licença | Adaptação |
+|---|---|---|---|
+| `kurotake_mossy_rock.webp` | Rob Tuytel, [Mossy Rock](https://polyhaven.com/a/mossy_rock) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Mapa de cor 1K convertido para WebP e tonalizado no jogo |
+| `kurotake_forest_leaves_02.webp` | Rob Tuytel, [Forest Leaves 02](https://polyhaven.com/a/forest_leaves_02) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | Mapa de cor 1K convertido para WebP e tonalizado no jogo |
+
+Os mapas de cor originais e as informações de licença ficam em `source-assets/environment/kurotake/`. A imagem do cartão do circuito é uma captura do jogo.
 
 **Kenney** é o criador dos oito modelos de cenário abaixo. São oito arquivos provenientes de três famílias de packs, distribuídos sob **CC0 1.0**.
 

@@ -91,7 +91,7 @@ test('R346: no action can have the coin key: the pause\'s rebind waits past it, 
   assert.deepEqual(controller.bindings.throttle, ['KeyI']);
   // CONTROLS (R336) gets the key reported and refuses it with a note, as it does the browser's keys.
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  assert.match(menu, /if \(typeof value === 'string' && COIN_KEY\.test\(value\)\) \{ host\.playUi\('error'\); ctlNote\(`\$\{keyLabel\(value\)\} É A TECLA DA FICHA · ESCOLHA OUTRA TECLA`, 'warn'\);/);
+  assert.match(menu, /if \(typeof value === 'string' && COIN_KEY\.test\(value\)\) \{ host\.playUi\('error'\); ctlNote\(`\$\{keyLabel\(value\)\} INSERTS COINS · CHOOSE ANOTHER KEY`, 'warn'\);/);
   // A binding saved before R346 with the 1 key loses it; left with nothing, the action falls back to its default.
   const store = new Map<string, string>([['rosso-bindings', JSON.stringify({ throttle: ['Digit1', 'KeyI'], camera: ['Numpad1'] })]]);
   (globalThis as { localStorage?: unknown }).localStorage = { getItem: (name: string) => store.get(name) ?? null, setItem: (name: string, value: string) => void store.set(name, value) };

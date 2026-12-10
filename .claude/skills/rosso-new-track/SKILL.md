@@ -80,6 +80,8 @@ O gerador (`development/tracks/generator.ts`) já embute:
 
 ## 3. Verificar
 
+- Na pista finalizada, aplique [rosso-validate-track](../../../.agents/skills/rosso-validate-track/SKILL.md) antes da entrega.
+
 - **`npm test`:**
   - `tests/circuits.test.ts` cobre todo circuito: trechos encadeados, sem cruzar, `previewShare` com 5 valores;
   - `tests/skies.test.ts` pede pelo menos 3 trechos com céu próprio;

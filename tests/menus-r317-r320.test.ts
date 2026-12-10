@@ -42,7 +42,7 @@ test('R318 (R333): the MODE SELECT has the wheel and pedals of the ARCADE MODE; 
   const css = read('src', 'styles', 'wangan.css');
   assert.match(menu, /<ul class="cab-ring cab-modes">\$\{items\}<\/ul>\n\s*\$\{steeringWheelHtml\(\)\}\$\{pedalHtml\('brake'\)\}\$\{pedalHtml\('accel'\)\}`, 'cab-mode-body cab-wheel-body'\)/);
   assert.match(menu, /if \(onCockpit\(\)\) stepCockpit\(dt\);/);
-  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker';/);
+  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup';/);
   assert.match(menu, /\} else if \(screen === 'mode'\) \{\n[^\n]*\n\s*if \(vertical\) return;\n\s*cursor = \(cursor \+ step \+ MODES\.length\) % MODES\.length;\n\s*turnWheel\(step\);/);
   assert.doesNotMatch(css, /--lean/, 'R333: the ring stands still between the options');
 });

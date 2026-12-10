@@ -34,6 +34,17 @@ test('a prop on the road is blocked, a verge prop on its own stretch is not', ()
   }
 });
 
+test('scenery clearance preserves headroom under canopies and rejects low overhangs', () => {
+  const circuit = selectCircuit('sakura');
+  const clearance = createRoadClearance(SHOULDER_HALF_WIDTH);
+  const road = getRoadSample(7100);
+  const width = circuit.profile.roadHalfWidth;
+  const verge = sceneryPoint(road, -width - 2);
+  assert.ok(clearance.blocksAtHeight(verge.x, verge.z, 3, verge.y + 1, verge.y + 2.2, width));
+  assert.ok(!clearance.blocksAtHeight(verge.x, verge.z, 3, verge.y + 5, verge.y + 10, width));
+  assert.ok(!clearance.blocksAtHeight(verge.x, verge.z, 0.5, verge.y + 1, verge.y + 2.2, width));
+});
+
 test('R188: no forest pine of Tsukimi Touge stands on or over the road, in a tunnel or on the hill over it', () => {
   const circuit = selectCircuit('touge');
   setClearZones(tunnelClearZones(circuit));

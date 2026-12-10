@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#071d28">
-  <meta name="description" content="Arcade de drift no navegador: supercarros e clássicos japoneses, a costa italiana, a descida da serra e Miami à meia-noite. Jogue Midnight Miami Drift.">
+  <meta name="description" content="An arcade drift racer with supercars, Japanese classics, coastal roads, mountain passes, and midnight drives in Miami.">
   <title>MIDNIGHT MIAMI DRIFT · Drift Arcade</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff5b3a'/%3E%3Cpath d='M19 47V16h18q14 0 14 11 0 8-8 10l9 10H39L27 33v14zm8-22v6h10q4 0 4-3t-4-3z' fill='white'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./assets/fonts/fonts.css">
@@ -18,43 +18,43 @@
   <link rel="stylesheet" href="./styles/wangan.css">
 </head>
 <body>
-  <div id="viewport" aria-label="Jogo de corrida tridimensional"></div>
+  <div id="viewport" aria-label="3D racing game"></div>
   <div class="screen-grain" aria-hidden="true"></div>
   <div id="speed-vignette" aria-hidden="true"></div>
   <div id="collision-flash" aria-hidden="true"></div>
   <div id="impact-flash" aria-hidden="true"></div>
 
   <header class="topbar">
-    <a class="wordmark" href="#" id="home-link" aria-label="Midnight Miami Drift, voltar à garagem"><span class="brand-mark"><i></i><i></i><i></i></span> MIDNIGHT<span>MIAMI</span></a>
+    <a class="wordmark" href="#" id="home-link" aria-label="Midnight Miami Drift, return to garage"><span class="brand-mark"><i></i><i></i><i></i></span> MIDNIGHT<span>MIAMI</span></a>
     <div class="top-actions">
-      <button class="icon-button" id="sound-button" aria-label="Ativar som" title="Som"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
-      <button class="icon-button" id="quality-button" aria-label="Qualidade gráfica alta" title="Qualidade gráfica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 3 8l9 5 9-5-9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span id="quality-label">ALTA</span></button>
-      <button class="icon-button" id="fullscreen-button" aria-label="Tela cheia" title="Tela cheia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
-      <button class="icon-button race-only" id="pause-button" aria-label="Pausar corrida" title="Pausar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+      <button class="icon-button" id="sound-button" aria-label="Unmute" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
+      <button class="icon-button" id="quality-button" aria-label="High graphics quality" title="Graphics quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3 3 8l9 5 9-5-9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span id="quality-label">HIGH</span></button>
+      <button class="icon-button" id="fullscreen-button" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+      <button class="icon-button race-only" id="pause-button" aria-label="Pause race" title="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
     </div>
   </header>
 
-  <main id="garage" class="cab-root" aria-label="Menu principal"></main>
+  <main id="garage" class="cab-root" aria-label="Main menu"></main>
 
   <div id="sfx-layer" aria-hidden="true"></div>
   <section id="hud" class="rh hidden"></section>
 
-  <div id="race-banner" class="race-banner hidden" aria-live="polite"><span id="banner-overline">PREPARE-SE</span><strong id="banner-main">3</strong><span id="banner-caption">RIVIERA AZZURRA</span></div>
+  <div id="race-banner" class="race-banner hidden" aria-live="polite"><span id="banner-overline">GET READY</span><strong id="banner-main">3</strong><span id="banner-caption">RIVIERA AZZURRA</span></div>
   <div id="notification" class="notification" role="status"><span id="notification-title"></span><small id="notification-detail"></small></div>
 
-  <div id="touch-controls" class="touch-controls hidden" aria-label="Controles de toque"><div class="touch-steering"><button data-input="left" aria-label="Virar à esquerda">◁</button><button data-input="right" aria-label="Virar à direita">▷</button></div><div class="touch-shift"><button id="touch-down" aria-label="Reduzir marcha">Q −</button><button id="touch-up" aria-label="Subir marcha">E +</button></div><div class="touch-pedals"><button data-input="handbrake">DRIFT</button><button data-input="brake">FREIO</button><button class="touch-gas" data-input="throttle">GÁS</button></div></div>
+  <div id="touch-controls" class="touch-controls hidden" aria-label="Touch controls"><div class="touch-steering"><button data-input="left" aria-label="Steer left">◁</button><button data-input="right" aria-label="Steer right">▷</button></div><div class="touch-shift"><button id="touch-down" aria-label="Shift down">Q −</button><button id="touch-up" aria-label="Shift up">E +</button></div><div class="touch-pedals"><button data-input="handbrake">DRIFT</button><button data-input="brake">BRAKE</button><button class="touch-gas" data-input="throttle">GAS</button></div></div>
 
   <div id="pause-overlay" class="overlay cab-overlay hidden"></div>
 
-  <div id="cover-overlay" class="mc-root hidden" aria-label="Capa de revista"></div>
+  <div id="cover-overlay" class="mc-root hidden" aria-label="Magazine cover"></div>
 
-  <div id="result-overlay" class="rs-root hidden" aria-label="Resultado"></div>
-  <div id="versus-overlay" class="vs-root hidden" aria-label="Duelo"></div>
-  <div id="battle-result" class="br-root hidden" aria-label="Resultado do duelo"></div>
+  <div id="result-overlay" class="rs-root hidden" aria-label="Result"></div>
+  <div id="versus-overlay" class="vs-root hidden" aria-label="Duel"></div>
+  <div id="battle-result" class="br-root hidden" aria-label="Duel result"></div>
   <div id="continue-screen" class="ct-root hidden" aria-label="Continue"></div>
 
-  <dialog id="info-dialog" class="info-dialog"><button id="close-dialog" class="dialog-close" aria-label="Fechar">×</button><div id="dialog-content"></div></dialog>
-  <div id="error-overlay" class="overlay hidden"><section class="pause-card"><h2>UM PIT STOP.</h2><p id="error-message">Não foi possível iniciar o jogo.</p><button class="start-button" id="reload-button">TENTAR NOVAMENTE</button></section></div>
+  <dialog id="info-dialog" class="info-dialog"><button id="close-dialog" class="dialog-close" aria-label="Close">×</button><div id="dialog-content"></div></dialog>
+  <div id="error-overlay" class="overlay hidden"><section class="pause-card"><h2>PIT STOP</h2><p id="error-message">The game could not start.</p><button class="start-button" id="reload-button">TRY AGAIN</button></section></div>
   <script type="module" src="./game.js"></script>
 </body>
 </html>

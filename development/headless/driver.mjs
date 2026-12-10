@@ -191,8 +191,7 @@ export async function startRace(game, { circuit = 'coast', course = 'free', game
   }
   if (await game.screen() !== 'setup') throw new Error(`did not reach the setup screen (at ${await game.screen()})`);
   // The setup's last row is START.
-  await game.press('ArrowDown', 300);
-  await game.press('ArrowDown', 400);
+  await game.press('ArrowUp', 400);
   await game.press('Enter', 100);
   for (let i = 0; i < 300; i++) {
     const state = await game.getState();

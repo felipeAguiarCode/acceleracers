@@ -19,6 +19,7 @@
  * Every prop stands on the very surface the terrain strips draw (`roadsideRise`), so none floats or sinks.
  */
 import * as THREE from 'three';
+import { addStreetLampBeams } from './streetLamps';
 import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, createFlatSample, getRoadSample, sceneryPoint, type Track } from '../track';
 import { STAGES } from '../stages';
 import { CIRCUIT } from '../circuits';
@@ -29,6 +30,7 @@ import { arrowBoardTexture, cautionTexture, curveMirrorDisc, curveMirrorFrame, f
 
 export const LAKE_LEVEL = -3;
 const CELL = 20;
+export { CELL as MASSIF_CELL };
 /** Slope of the mountain falling away from the road (m per m). */
 const MOUNTAIN_SLOPE = 0.62;
 
@@ -163,7 +165,7 @@ export interface Massif { minX: number; minZ: number; nx: number; nz: number; he
  * road point), plus the plain distance to the road for placing the forest and the course distance of the nearest
  * road point (which stretch of the pass a slope belongs to).
  */
-export function buildMassif(options: { floor?: number; ridges?: number } = {}): Massif {
+export function buildMassif(options: { floor?: number; ridges?: number; carveRoad?: boolean } = {}): Massif {
   const floor = options.floor ?? LAKE_LEVEL - 14;
   const ridgeHeight = options.ridges ?? 7;
   const flat = createFlatSample();
@@ -209,6 +211,26 @@ export function buildMassif(options: { floor?: number; ridges?: number } = {}): 
     const ridges = (Math.sin(x / 140 + Math.sin(z / 230)) * Math.cos(z / 170) + 0.5 * Math.sin((x + z) / 63)) * ridgeHeight * ease(25, 90, distance[k]);
     height[k] = Math.max(floor, height[k] + ridges);
   }
+  if (options.carveRoad !== false) {
+    // At switchbacks a higher road leg can raise the terrain across the lower one.
+    // Lower all four vertices of each cell touched by the lower road corridor.
+    const corridor = SHOULDER_HALF_WIDTH + 1;
+    for (let s = -300; s <= TOTAL_LENGTH + 700; s += 4) {
+      const sample = getRoadSample(s);
+      for (let lane = -3; lane <= 3; lane++) {
+        const lateral = lane * corridor / 3;
+        const x = sample.position.x + sample.right.x * lateral;
+        const z = sample.position.z + sample.right.z * lateral;
+        const i = Math.floor((x - minX) / CELL);
+        const j = Math.floor((z - minZ) / CELL);
+        const k = j * nx + i;
+        const ceiling = sample.position.y - 0.45;
+        for (const vertex of [k, k + 1, k + nx, k + nx + 1]) {
+          height[vertex] = Math.min(height[vertex], ceiling);
+        }
+      }
+    }
+  }
   return { minX, minZ, nx, nz, height, distance, along };
 }
 
@@ -218,6 +240,35 @@ export function massifHeight(m: Massif, x: number, z: number): number {
   const k = j * m.nx + i;
   const h = m.height;
   return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + m.nx] * (1 - u) + h[k + m.nx + 1] * u) * v;
+}
+
+/** Vertical clearance probes only intersect the two triangles in their grid cell. */
+export function useMassifRaycast(mesh: THREE.Mesh, m: Massif): void {
+  const inverse = new THREE.Matrix4();
+  const ray = new THREE.Ray();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const point = new THREE.Vector3();
+  const positions = mesh.geometry.getAttribute('position');
+  const indices = mesh.geometry.getIndex()!;
+  const normalRaycast = mesh.raycast;
+  mesh.raycast = (caster, hits) => {
+    if (Math.abs(caster.ray.direction.y) !== 1) { normalRaycast.call(mesh, caster, hits); return; }
+    ray.copy(caster.ray).applyMatrix4(inverse.copy(mesh.matrixWorld).invert());
+    if (Math.abs(ray.direction.y) < 0.999999) { normalRaycast.call(mesh, caster, hits); return; }
+    const i = Math.floor((ray.origin.x - m.minX) / CELL);
+    const j = Math.floor((ray.origin.z - m.minZ) / CELL);
+    if (i < 0 || j < 0 || i >= m.nx - 1 || j >= m.nz - 1) return;
+    const first = (j * (m.nx - 1) + i) * 6;
+    for (let n = first; n < first + 6; n += 3) {
+      a.fromBufferAttribute(positions, indices.getX(n));
+      b.fromBufferAttribute(positions, indices.getX(n + 1));
+      c.fromBufferAttribute(positions, indices.getX(n + 2));
+      if (!ray.intersectTriangle(a, b, c, true, point)) continue;
+      point.applyMatrix4(mesh.matrixWorld);
+      const distance = point.distanceTo(caster.ray.origin);
+      if (distance >= caster.near && distance <= caster.far) hits.push({ distance, object: mesh, point: point.clone() });
+    }
+  };
 }
 
 function massifMesh(m: Massif, material: THREE.Material): THREE.Mesh {
@@ -245,6 +296,7 @@ function massifMesh(m: Massif, material: THREE.Material): THREE.Mesh {
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   const mesh = new THREE.Mesh(geometry, material);
+  useMassifRaycast(mesh, m);
   mesh.receiveShadow = true;
   mesh.name = 'touge-massif';
   return mesh;
@@ -691,6 +743,7 @@ export const TOUGE_THEME: WorldTheme = {
     }
     addInstances(chunk.group, cubes, materials.lampPost, lampPosts);
     addInstances(chunk.group, cubes, materials.lampHead, lampHeads);
+    addStreetLampBeams(chunk.group, materials.lampBeam, lampHeads, lampPools);
     const pools = addInstances(chunk.group, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), materials.lampPool, lampPools);
     if (pools) { pools.renderOrder = 2; pools.name = 'lamp-pools'; }
     addSkidMarks(chunk, materials);
@@ -825,8 +878,11 @@ export const TOUGE_THEME: WorldTheme = {
         getMatrix(lampAt, lamp.lateral, (lamp.height + top) / 2, new THREE.Vector3(0.2, top - lamp.height, 0.2)),
         getMatrix(lampAt, lamp.lateral - side * 0.9, top, new THREE.Vector3(1.9, 0.14, 0.14)),
       ]);
-      addInstances(chunk.group, cubes, materials.lampHead, [getMatrix(lampAt, lamp.lateral - side * 1.7, top - 0.14, new THREE.Vector3(0.9, 0.16, 0.45))]);
-      const pool = addInstances(chunk.group, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), materials.lampPool, [getMatrix(lampAt + 3, side * (VERGE_OFFSET + 1.8), lamp.height + 0.06, new THREE.Vector3(12, 1, 16))]);
+      const head = getMatrix(lampAt, lamp.lateral - side * 1.7, top - 0.14, new THREE.Vector3(0.9, 0.16, 0.45));
+      const target = getMatrix(lampAt + 3, side * (VERGE_OFFSET + 1.8), lamp.height + 0.06, new THREE.Vector3(12, 1, 16));
+      addInstances(chunk.group, cubes, materials.lampHead, [head]);
+      addStreetLampBeams(chunk.group, materials.lampBeam, [head], [target]);
+      const pool = addInstances(chunk.group, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), materials.lampPool, [target]);
       if (pool) pool.renderOrder = 2;
     }
     // At the water: cattails and reeds along the shore, a jetty with rowboats moored by it.

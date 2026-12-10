@@ -15,12 +15,13 @@
  * stands on the surface the terrain strips draw (`sakuraRise`), and the verge follows the live road width.
  */
 import * as THREE from 'three';
+import { addStreetLampBeams } from './streetLamps';
 import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint, type Track } from '../track';
 import { STAGES } from '../stages';
 import { CIRCUIT } from '../circuits';
 import { addInstances, canvasTexture, clamp, createWater, ease, getMatrix, getRibbon, getRoadClearance, getTerrainStrip, hash, isCleared, markGuardrails, raceCentre, setWaterAtmosphere, type Chunk, type Materials, type WorldTheme } from './common';
 import { nearTunnel } from './tunnels';
-import { addSkidMarks, alleyHairpins, buildMassif, hairpinSign, massifHeight, sharpBends, wallSide, type Massif } from './touge';
+import { addSkidMarks, alleyHairpins, buildMassif, hairpinSign, massifHeight, sharpBends, useMassifRaycast, wallSide, type Massif } from './touge';
 import { hairpinBoardTexture, skidTexture } from './tougeArt';
 
 /** Water in the valley at the foot of the mountain (m): the river widening into a lake. */
@@ -189,6 +190,7 @@ function massifMesh(m: Massif, material: THREE.Material): THREE.Mesh {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.receiveShadow = true;
   mesh.name = 'sakura-massif';
+  useMassifRaycast(mesh, m);
   return mesh;
 }
 
@@ -552,6 +554,7 @@ export const SAKURA_THEME: WorldTheme = {
     }
     addInstances(chunk.group, cubes, materials.lampPost, lampPosts);
     addInstances(chunk.group, cubes, materials.lampHead, lampHeads);
+    addStreetLampBeams(chunk.group, materials.lampBeam, lampHeads, lampPools);
     const pools = addInstances(chunk.group, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), materials.lampPool, lampPools);
     if (pools) { pools.renderOrder = 2; pools.name = 'lamp-pools'; }
     addSkidMarks(chunk, materials);

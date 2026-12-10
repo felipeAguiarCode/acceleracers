@@ -22,8 +22,8 @@ export async function pressStart(game, { circuit = 'coast', course = 'free', gam
     await game.press('Enter', screen === 'maker' ? 2800 : 2200);
   }
   if (await game.screen() !== 'setup') throw new Error(`did not reach the setup screen (at ${await game.screen()})`);
-  // START is the setup's last row: after AT/MT and the lights, and in a duel after DIFICULDADE and DISTÂNCIA too.
-  for (let i = 0; i < (gameType === 'challenge' ? 2 : 4); i++) await game.press('ArrowDown', 350);
+  // Transmission Select has two rows in every game mode.
+  await game.press('ArrowDown', 350);
   if (before) await before();
   await game.press('Enter', 0);
 }

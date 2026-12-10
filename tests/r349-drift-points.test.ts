@@ -59,12 +59,12 @@ test('R349: confirmed drifts add up in driftPoints; a drift lost in a crash does
 
 test('R349: shown on the TIME ATTACK result (first plate, across both columns, rolling up with the total) and on the duel sheet', () => {
   const screen = read('src', 'ui', 'resultScreen.ts');
-  assert.match(screen, /<div class="rs-wide" style="--i:0"><dt>DRIFT POINTS<small>PONTOS DE DRIFT · SÓ OS CONFIRMADOS<\/small><\/dt><dd><b data-r="drift-points">0<\/b> PTS<em>\$\{result\.drifts\}/);
-  assert.match(screen, /drift\.textContent = Math\.round\(data\.score > 0 \? data\.driftPoints \* Math\.min\(1, value \/ data\.score\) : data\.driftPoints\)\.toLocaleString\('pt-BR'\);/);
+  assert.match(screen, /<div class="rs-wide" style="--i:0"><dt>DRIFT POINTS<small>BANKED DRIFT POINTS<\/small><\/dt><dd><b data-r="drift-points">0<\/b> PTS<em>\$\{result\.drifts\}/);
+  assert.match(screen, /drift\.textContent = Math\.round\(data\.score > 0 \? data\.driftPoints \* Math\.min\(1, value \/ data\.score\) : data\.driftPoints\)\.toLocaleString\('en-US'\);/);
   const main = read('src', 'main.ts');
   assert.match(main, /driftPoints: state\.driftPoints,\n    drifts: state\.driftsBanked,/);
   assert.match(main, /driftPoints: state\.driftPoints, drifts: state\.driftsBanked, elapsed: battle\.elapsed,/);
-  assert.match(read('src', 'ui', 'battleResult.ts'), /single\('PONTOS DE DRIFT', `\$\{Math\.round\(data\.driftPoints\)\.toLocaleString\('pt-BR'\)\} pts · \$\{data\.drifts\}/);
+  assert.match(read('src', 'ui', 'battleResult.ts'), /single\('DRIFT POINTS', `\$\{Math\.round\(data\.driftPoints\)\.toLocaleString\('en-US'\)\} pts · \$\{data\.drifts\}/);
   const css = read('src', 'styles', 'cabinet.css');
   assert.match(css, /\.rs-stats \.rs-wide \{ grid-column: 1 \/ -1;/);
   assert.match(read('src', 'game.ts'), /if \(points >= 25\) \{ state\.driftsBanked \+= 1; state\.driftPoints \+= points; \}/);

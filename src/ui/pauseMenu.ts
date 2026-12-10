@@ -5,7 +5,7 @@
  * tabs along the top (GAME SETTINGS, CAMERA, CONTROLLER, SOUND, DISPLAY; Q/E or LB/RB, or a click), each group a grid
  * of dark cards with a line icon, a title, its Japanese caption, a short description and the current value. Opening a
  * card shows its choices (changed live with the arrows, closed with ENTER or ESC); a key or gamepad-button card waits
- * for the new key in place ("PRESS A KEY"); RESTAURAR PADRÃO runs at once. ESC goes back one level and, on the four
+ * for the new key in place ("PRESS A KEY"); RESTORE DEFAULTS runs at once. ESC goes back one level and, on the four
  * buttons, resumes the race. Keyboard, gamepad and mouse throughout. Original layout in the menus' palette (charcoal
  * glass, red for what is chosen, chrome, yellow and teal touches): src/styles/wangan.css, `.pz-`.
  */
@@ -41,7 +41,6 @@ export interface PauseMenuHost {
   cameraRoll: Setting<number> & { labels: string[] };
   /** Controller vibration (index into labels: off, weak, medium, strong). */
   rumble: Setting<number> & { labels: string[] };
-  headlights: Setting<boolean>;
   /** The stylish rank (D → SSS) on the race HUD: hidden by default to keep the screen clean (R183). */
   styleRank: Setting<boolean>;
   /** The car's own meter or the racing meter (R200). */
@@ -73,22 +72,23 @@ type Item =
   | BaseItem & { kind: 'page'; page: Page };
 
 const ACTION_LABELS: Record<Action, [string, string, MenuIcon]> = {
-  steerLeft: ['VIRAR À ESQUERDA', '左', 'steerLeft'],
-  steerRight: ['VIRAR À DIREITA', '右', 'steerRight'],
-  throttle: ['ACELERAR', 'アクセル', 'throttle'],
-  brake: ['FREAR · TOQUE = DRIFT', 'ブレーキ', 'brake'],
-  shiftDown: ['REDUZIR MARCHA', 'シフトダウン', 'shiftDown'],
-  shiftUp: ['SUBIR MARCHA', 'シフトアップ', 'shiftUp'],
-  camera: ['TROCAR CÂMERA', '視点', 'cameraKey'],
-  pause: ['PAUSA', 'ポーズ', 'resume'],
-  driftTap: ['ATALHO DE DRIFT', 'ドリフト', 'driftTap'],
-  twoWheel: ['DUAS RODAS (SEGURAR + DIREÇÃO)', '片輪走行', 'twoWheel'],
+  steerLeft: ['STEER LEFT', '左', 'steerLeft'],
+  steerRight: ['STEER RIGHT', '右', 'steerRight'],
+  throttle: ['THROTTLE', 'アクセル', 'throttle'],
+  brake: ['BRAKE · TAP TO DRIFT', 'ブレーキ', 'brake'],
+  shiftDown: ['SHIFT DOWN', 'シフトダウン', 'shiftDown'],
+  shiftUp: ['SHIFT UP', 'シフトアップ', 'shiftUp'],
+  camera: ['CHANGE CAMERA', '視点', 'cameraKey'],
+  pause: ['PAUSE', 'ポーズ', 'resume'],
+  driftTap: ['DRIFT SHORTCUT', 'ドリフト', 'driftTap'],
+  twoWheel: ['TWO WHEELS (HOLD + STEER)', '片輪走行', 'twoWheel'],
+  rearView: ['LOOK BACK (HOLD)', '視点', 'rearView'],
 };
-const PAD_HINT = ' ENTER ou A e depois o novo botão (B, X, Y, LB ou RB). START ou ESC cancela.';
+const PAD_HINT = ' Press ENTER or A, then the new button. Press START or ESC to cancel.';
 
 const PRESETS: { label: string; bindings: Bindings }[] = [
-  { label: 'SETAS + WASD', bindings: DEFAULT_BINDINGS },
-  { label: 'SETAS · ARCADE', bindings: KEYBOARD_PRESETS.arcade },
+  { label: 'ARROWS + WASD', bindings: DEFAULT_BINDINGS },
+  { label: 'ARROWS · ARCADE', bindings: KEYBOARD_PRESETS.arcade },
   { label: 'WASD', bindings: KEYBOARD_PRESETS.wasd },
 ];
 
@@ -133,24 +133,23 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     ({ kind: 'choice', id, ...OPTION_TEXT[key], options, index, choose });
   /** The settings shared with the front-end's OPTIONS (same names, captions and icons, menuOptions.ts). */
   const shared: Record<OptionKey, Item> = {
-    headlights: choice('headlights', 'headlights', () => ['DESLIGADOS', 'LIGADOS'], () => onOff(host.headlights.get()), index => host.headlights.set(index === 1)),
-    styleRank: choice('style-rank', 'styleRank', () => ['OCULTO', 'VISÍVEL'], () => onOff(host.styleRank.get()), index => host.styleRank.set(index === 1)),
+    styleRank: choice('style-rank', 'styleRank', () => ['HIDDEN', 'VISIBLE'], () => onOff(host.styleRank.get()), index => host.styleRank.set(index === 1)),
     meter: choice('meter', 'meter', () => METER_TYPES.map(type => METER_TYPE_LABELS[type]), () => Math.max(0, METER_TYPES.indexOf(host.meter.get())), index => host.meter.set(METER_TYPES[index])),
     carCamera: choice('camera', 'carCamera', () => host.camera.labels, () => host.camera.get(), index => host.camera.set(index)),
-    cinematic: choice('cinematic', 'cinematic', () => ['DESLIGADA', 'CINEMATOGRÁFICA'], () => onOff(host.cinematic.get()), index => host.cinematic.set(index === 1)),
+    cinematic: choice('cinematic', 'cinematic', () => ['OFF', 'CINEMATIC'], () => onOff(host.cinematic.get()), index => host.cinematic.set(index === 1)),
     cameraRoll: choice('camera-roll', 'cameraRoll', () => host.cameraRoll.labels, () => host.cameraRoll.get(), index => host.cameraRoll.set(index)),
     // The pause rebinds the gamepad gears by pressing the new button ("PRESS A BUTTON").
     padShiftUp: { kind: 'padbind', id: 'pad-shiftUp', action: 'shiftUp', ...OPTION_TEXT.padShiftUp, hint: OPTION_TEXT.padShiftUp.hint + PAD_HINT },
     padShiftDown: { kind: 'padbind', id: 'pad-shiftDown', action: 'shiftDown', ...OPTION_TEXT.padShiftDown, hint: OPTION_TEXT.padShiftDown.hint + PAD_HINT },
     rumble: choice('rumble', 'rumble', () => host.rumble.labels, () => host.rumble.get(), index => host.rumble.set(index)),
-    sound: choice('sound', 'sound', () => ['DESLIGADO', 'LIGADO'], () => onOff(host.sound.get()), index => host.sound.set(index === 1)),
-    radio: choice('radio', 'radio', () => ['DESLIGADA', 'LIGADA'], () => onOff(host.music.get()), index => host.music.set(index === 1)),
+    sound: choice('sound', 'sound', () => ['OFF', 'ON'], () => onOff(host.sound.get()), index => host.sound.set(index === 1)),
+    radio: choice('radio', 'radio', () => ['OFF', 'ON'], () => onOff(host.music.get()), index => host.music.set(index === 1)),
     music: volumeItem('music', OPTION_TEXT.music),
     cars: volumeItem('cars', OPTION_TEXT.cars),
     effects: volumeItem('effects', OPTION_TEXT.effects),
     // R335: three qualities, lightest first (LEVE, ALTA, ULTRA).
     quality: choice('quality', 'quality', () => QUALITIES.map(each => QUALITY_LABEL[each]), () => QUALITIES.indexOf(host.quality.get()), index => host.quality.set(QUALITIES[index] ?? 'high')),
-    fullscreen: choice('fullscreen', 'fullscreen', () => ['NÃO', 'SIM'], () => onOff(host.fullscreen.get()), () => host.fullscreen.toggle()),
+    fullscreen: choice('fullscreen', 'fullscreen', () => ['NO', 'YES'], () => onOff(host.fullscreen.get()), () => host.fullscreen.toggle()),
     // R344: the performance overlay (off, FPS, FPS + MS, COMPLETO) and its corner.
     perfOverlay: choice('perf-overlay', 'perfOverlay', () => [...PERF_LEVELS], () => host.perf.level.get(), index => host.perf.level.set(index)),
     perfCorner: choice('perf-corner', 'perfCorner', () => [...PERF_CORNERS], () => host.perf.corner.get(), index => host.perf.corner.set(index)),
@@ -158,10 +157,10 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   /** Keyboard cards of the pause's CONTROLLER tab: the preset and one card per action. */
   const keyboard: Item[] = [
     {
-      kind: 'choice', id: 'preset', label: 'PRESET DE TECLADO', jp: 'プリセット', icon: 'preset', hint: 'SETAS + WASD deixa as duas colunas ativas ao mesmo tempo.',
+      kind: 'choice', id: 'preset', label: 'KEYBOARD PRESET', jp: 'プリセット', icon: 'preset', hint: 'Use either the arrow keys or WASD.',
       options: () => {
         const labels = PRESETS.map(preset => preset.label);
-        return presetIndex() < 0 ? [...labels, 'PERSONALIZADO'] : labels;
+        return presetIndex() < 0 ? [...labels, 'CUSTOM'] : labels;
       },
       index: () => { const index = presetIndex(); return index < 0 ? PRESETS.length : index; },
       choose: index => {
@@ -170,13 +169,13 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
         host.saveBindings(host.controls.bindings);
       },
     },
-    ...(['throttle', 'brake', 'steerLeft', 'steerRight', 'shiftDown', 'shiftUp', 'camera', 'driftTap', 'twoWheel'] as Action[]).map((action): Item => ({
+    ...(['throttle', 'brake', 'steerLeft', 'steerRight', 'shiftDown', 'shiftUp', 'camera', 'rearView', 'driftTap', 'twoWheel'] as Action[]).map((action): Item => ({
       kind: 'bind', id: `bind-${action}`, action, label: ACTION_LABELS[action][0], jp: ACTION_LABELS[action][1], icon: ACTION_LABELS[action][2],
-      hint: 'ENTER e depois a nova tecla. ESC cancela. A tecla sai de qualquer outra ação.',
+      hint: 'Press ENTER, then the new key. ESC cancels. The key is unbound from any other action.',
     })),
   ];
   const defaults: Item = {
-    kind: 'action', id: 'defaults', label: 'RESTAURAR PADRÃO', jp: '初期設定', icon: 'defaults', hint: 'Setas + WASD, Q/E nas marchas, C câmera, ESC pausa; no controle, X sobe e B reduz a marcha.',
+    kind: 'action', id: 'defaults', label: 'RESTORE DEFAULTS', jp: '初期設定', icon: 'defaults', hint: 'Restore the default keyboard and controller bindings.',
     run: () => {
       host.controls.setBindings(DEFAULT_BINDINGS); host.saveBindings(host.controls.bindings);
       host.controls.setPadBindings(DEFAULT_PAD_BINDINGS); host.savePadBindings(host.controls.padBindings);
@@ -213,17 +212,17 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
           <h2 id="pz-title" data-race-title></h2>
           <p class="pz-sub"><span data-race-jp></span><b data-race-sub></b></p>
         </header>
-        <ol class="pz-buttons" data-buttons aria-label="Pausa"></ol>
+        <ol class="pz-buttons" data-buttons aria-label="Pause"></ol>
         <p class="pz-hint" data-hint aria-live="polite"></p>
         <dl class="pz-data" data-race-data></dl>
       </section>
       <section class="pz-options">
         <header class="pz-ohead">
           <span class="pz-kicker"><b>OPTIONS</b><em>オプション</em></span>
-          <nav class="pz-tabs" aria-label="Grupos de opções">
-            <button type="button" class="pz-tab-key" data-tab-step="-1" aria-label="Aba anterior"><kbd class="cab-k">Q</kbd><kbd class="cab-k">LB</kbd></button>
+          <nav class="pz-tabs" aria-label="Settings categories">
+            <button type="button" class="pz-tab-key" data-tab-step="-1" aria-label="Previous tab"><kbd class="cab-k">Q</kbd><kbd class="cab-k">LB</kbd></button>
             <ol data-tabs></ol>
-            <button type="button" class="pz-tab-key" data-tab-step="1" aria-label="Próxima aba"><kbd class="cab-k">E</kbd><kbd class="cab-k">RB</kbd></button>
+            <button type="button" class="pz-tab-key" data-tab-step="1" aria-label="Next tab"><kbd class="cab-k">E</kbd><kbd class="cab-k">RB</kbd></button>
           </nav>
           <p class="pz-tab-jp" data-tab-jp></p>
         </header>
@@ -262,8 +261,8 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
 
   function valueOf(item: Item): string {
     if (item.kind === 'choice') return item.options()[item.index()] ?? '';
-    if (item.kind === 'bind') return rebinding === item.action ? 'PRESSIONE UMA TECLA…' : host.controls.bindings[item.action].map(keyLabel).join(' / ');
-    if (item.kind === 'padbind') return padRebinding === item.action ? 'PRESSIONE UM BOTÃO…' : host.controls.padBindings[item.action].map(padButtonPair).join(' · ') || '—';
+    if (item.kind === 'bind') return rebinding === item.action ? 'PRESS A KEY…' : host.controls.bindings[item.action].map(keyLabel).join(' / ');
+    if (item.kind === 'padbind') return padRebinding === item.action ? 'PRESS A BUTTON…' : host.controls.padBindings[item.action].map(padButtonPair).join(' · ') || '—';
     return '';
   }
 
@@ -326,10 +325,10 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   let shownKeys = '';
   function renderKeys(): void {
     const html = page === 'main'
-      ? keyHint(['←→'], 'ESCOLHER') + keyHint(['ENTER'], 'DECIDIR', 'confirm') + keyHint(['ESC'], 'CONTINUAR', 'back')
+      ? keyHint(['←→'], 'SELECT') + keyHint(['ENTER'], 'CONFIRM', 'confirm') + keyHint(['ESC'], 'RESUME', 'back')
       : detail >= 0
-        ? keyHint(['↑↓'], 'MUDAR') + keyHint(['ENTER'], 'OK', 'confirm') + keyHint(['ESC'], 'FECHAR', 'back')
-        : keyHint(['Q', 'E'], 'ABA') + keyHint(['↑↓←→'], 'ITEM') + keyHint(['ENTER'], 'ABRIR', 'confirm') + keyHint(['ESC'], 'VOLTAR', 'back');
+        ? keyHint(['↑↓'], 'CHANGE') + keyHint(['ENTER'], 'OK', 'confirm') + keyHint(['ESC'], 'CLOSE', 'back')
+        : keyHint(['Q', 'E'], 'TAB') + keyHint(['↑↓←→'], 'ITEM') + keyHint(['ENTER'], 'OPEN', 'confirm') + keyHint(['ESC'], 'BACK', 'back');
     if (html === shownKeys) return;
     shownKeys = html;
     keys.innerHTML = html;

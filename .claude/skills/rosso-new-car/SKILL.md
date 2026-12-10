@@ -50,7 +50,7 @@ node development/models/summary.mjs <arquivo.glb>     # malhas com limites e pro
 | Arquivo | O quê |
 | --- | --- |
 | `src/game.ts` | Entrada em `CARS`: `id`, `name`, `brand`, `subtitle`, desempenho, marchas, `modelPath: 'assets/models/<id>.glb'`, `engineSound` (um kit existente) |
-| `src/carLights.ts` | Posição das lanternas e faróis `[x, y, z]` |
+| `src/carLights.ts` | Centros dos faróis e lanternas e bocas de escape no espaço normalizado do carro |
 | `src/physics/handling.ts` | Parâmetros de direção e drift. Comece de um carro parecido (`TWITCHY`…) e mantenha o handling arcade |
 | `src/ui/meters.ts` | Estilo do medidor por carro (escalas, agulha, varredura de largada) |
 | `src/main.ts` | Linha do cartão (`year`, `line`, `handling`) |
@@ -61,6 +61,12 @@ node development/models/summary.mjs <arquivo.glb>     # malhas com limites e pro
 | `src/battle/rivals.ts` | Opcional: carro de um rival |
 
 ## 4. Verificar
+
+### Refinamento do modelo
+
+- Confira as quatro rodas em cada GLB distribuído. Os nós `rc_wheel_FL`, `FR`, `RL` e `RR` devem conter as malhas giratórias, com pivô no cubo e eixo X. Teste rotação dos quatro pneus e esterço apenas na dianteira, em corrida.
+- Confira o modelo de frente e de trás à noite. Meça o centro das lentes em metros, com a frente em +Z, o carro centralizado e os pneus no chão. Alinhe as luzes às lentes visíveis, inclusive nos táxis derivados e nas versões LOD.
+- Localize cada boca de escape no modelo, incluindo saídas simples, centrais, duplas ou quádruplas. Registre a posição na configuração de luz e confira a chama na própria boca durante uma troca de marcha ou ao aliviar o acelerador em giro alto. Modelo com saídas ocultas fica sem emissor visível. Mantenha o efeito de escape independente das chamas dos pneus.
 
 - `npx tsc --noEmit -p .`, `npm test` e `npm run build`.
 - Headless (skill `rosso-headless-test`):

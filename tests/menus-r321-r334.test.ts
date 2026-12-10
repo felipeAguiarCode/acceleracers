@@ -30,7 +30,7 @@ test('R321/R333: the wheel screens do not shake: a critically damped wheel, no k
   assert.equal(crossed, false, 'never past the centre');
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.doesNotMatch(menu, /kickWheel/);
-  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker';/, 'the three wheel screens');
+  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup';/);
   const cabinet = read('src', 'styles', 'cabinet.css');
   assert.match(cabinet, /R333: the chevron on the side of a move only lights up/);
   assert.match(cabinet, /R321: the row stays still when the game changes/);
@@ -75,7 +75,7 @@ test('R328: LET\'S RACE closes, calls and opens on the NOW LOADING, with its own
 
 test('R331: the pause is four buttons over the frozen race and OPTIONS a tabbed grid of cards', () => {
   const pause = read('src', 'ui', 'pauseMenu.ts');
-  assert.match(pause, /<ol class="pz-buttons" data-buttons aria-label="Pausa"><\/ol>/);
+  assert.match(pause, /<ol class="pz-buttons" data-buttons aria-label="Pause"><\/ol>/);
   assert.match(pause, /<dl class="pz-data" data-race-data><\/dl>/);
   assert.match(pause, /<div class="pz-grid-wrap" data-grid-wrap><ol class="pz-grid" data-grid><\/ol><\/div>/);
   assert.match(pause, /export type MenuEdge = 'up' \| 'down' \| 'left' \| 'right' \| 'confirm' \| 'back' \| 'prevTab' \| 'nextTab';/);
@@ -86,7 +86,7 @@ test('R331: the pause is four buttons over the frozen race and OPTIONS a tabbed 
   assert.match(pause, /class="pz-card pz-card-\$\{item\.kind\}"/);
   const main = read('src', 'main.ts');
   assert.match(main, /info: pauseInfo/);
-  assert.match(main, /label: 'MELHOR DRIFT'/);
+  assert.match(main, /label: 'BEST DRIFT'/);
 });
 
 test('R332: the RIVAL SELECT shows the rival parked in a minimal car park, still and hi-res', () => {

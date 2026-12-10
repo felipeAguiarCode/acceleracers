@@ -11,7 +11,7 @@
 // Steered front wheels are straightened (axle from the spread of the wheel's vertices).
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { clearNodeTransform, compactPrimitive, dedup, dequantize, draco, flatten, getBounds, join, prune, simplify, textureCompress, transformMesh, weld } from '@gltf-transform/functions';
+import { clearNodeTransform, compactPrimitive, dedup, dequantize, draco, flatten, getBounds, join, joinPrimitives, prune, simplify, textureCompress, transformMesh, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import draco3d from 'draco3dgltf';
 import sharp from 'sharp';
@@ -45,6 +45,8 @@ function triangles(doc) {
 
 function prepareMaterials(doc, car, lod) {
   for (const mat of doc.getRoot().listMaterials()) {
+    const finish = car.materialFinishes?.[mat.getName()];
+    if (finish) mat.setBaseColorFactor(finish.color).setMetallicFactor(finish.metallic).setRoughnessFactor(finish.roughness);
     const transmission = mat.getExtension('KHR_materials_transmission');
     if (transmission && transmission.getTransmissionFactor() > 0.2) {
       mat.setAlphaMode('BLEND');
@@ -283,7 +285,22 @@ function extractWheels(doc, car) {
   const found = [];
   for (const zone of zones) {
     const mesh = doc.createMesh(`rc_wheel_${zone.key}`);
-    for (const prim of parts.get(zone.key)) mesh.addPrimitive(prim);
+    const primitives = parts.get(zone.key);
+    if (car.joinWheels) {
+      const batches = new Map();
+      for (const prim of primitives) {
+        const key = [prim.getMaterial()?.getName(), ...prim.listSemantics().sort()].join('|');
+        if (!batches.has(key)) batches.set(key, []);
+        batches.get(key).push(prim);
+      }
+      for (const batch of batches.values()) {
+        if (batch.length === 1) mesh.addPrimitive(batch[0]);
+        else {
+          mesh.addPrimitive(joinPrimitives(batch));
+          batch.forEach(prim => prim.dispose());
+        }
+      }
+    } else for (const prim of primitives) mesh.addPrimitive(prim);
     const steer = zone.key.startsWith('F') ? straighten(mesh) : 0; // only front wheels are ever exported steered
     const node = doc.createNode(`rc_wheel_${zone.key}`).setMesh(mesh);
     const wb = getBounds(node);
@@ -291,7 +308,7 @@ function extractWheels(doc, car) {
     transformMesh(mesh, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -centre[0], -centre[1], -centre[2], 1]);
     node.setTranslation(centre);
     scene.addChild(node);
-    found.push({ key: zone.key, centre: centre.map(x => +x.toFixed(3)), size: wb.max.map((x, a) => +(x - wb.min[a]).toFixed(3)), steer, prims: parts.get(zone.key).length });
+    found.push({ key: zone.key, centre: centre.map(x => +x.toFixed(3)), size: wb.max.map((x, a) => +(x - wb.min[a]).toFixed(3)), steer, prims: mesh.listPrimitives().length });
   }
   for (const { prim } of allPrimitives(doc)) if (prim.getExtras()?.rcWheel) { const { rcWheel, ...rest } = prim.getExtras(); prim.setExtras(rest); }
   // Empty meshes / nodes left behind.
@@ -362,6 +379,16 @@ async function build(car, lod) {
   });
   await doc.transform(flatten());
   bake(doc, car.yaw);
+  if (car.bodyHalfWidth) {
+    for (const { mesh, prim } of allPrimitives(doc)) {
+      const parts = components(prim, 1e-5);
+      const body = parts.filter(part => Math.abs(part.centre[0]) < car.bodyHalfWidth);
+      if (body.length === parts.length) continue;
+      if (body.length) mesh.addPrimitive(subPrimitive(doc, prim, body.flatMap(part => part.tris)));
+      mesh.removePrimitive(prim);
+      prim.dispose();
+    }
+  }
   const wheels = extractWheels(doc, car);
   const isWheel = node => node.getName().startsWith('rc_wheel_');
   await doc.transform(dedup({ keepUniqueNames: true, propertyTypes: ['Accessor', 'Material', 'Texture'] }), join({ keepNamed: false, filter: node => !isWheel(node) }), weld(), prune());

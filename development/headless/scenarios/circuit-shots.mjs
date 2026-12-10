@@ -13,9 +13,10 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { startRace } from '../driver.mjs';
 
-const ALL = ['coast', 'touge', 'sakura', 'shiosai', 'miami', 'highway', 'underground', 'ghostline'];
+const ALL = ['coast', 'touge', 'sakura', 'kurotake', 'shiosai', 'miami', 'highway', 'underground', 'ghostline'];
 /** The card's point (share of the race) where previewShare[1] does not show the circuit well. */
 const SHOT_SHARE = {
+  kurotake: 0.029, // the first sweep under the cedars with the moon visible
   sakura: 0.5, // the cherry trees, the lanterns and the hazy moon (the second course opens on a bare slope)
   shiosai: 0.62, // the suspension bridge with the moon on the sea (a chevron board filled the frame)
   miami: 0.22, // the palms, the sea and the skyline (the second course point is inside a tunnel)

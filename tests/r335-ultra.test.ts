@@ -14,7 +14,7 @@ const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'u
 
 test('R335: three qualities, saved and walked lightest first; ULTRA counts as the high one for the two-level parts', () => {
   assert.deepEqual(QUALITIES, ['low', 'high', 'ultra']);
-  assert.deepEqual(QUALITIES.map(quality => QUALITY_LABEL[quality]), ['LEVE', 'ALTA', 'ULTRA']);
+  assert.deepEqual(QUALITIES.map(quality => QUALITY_LABEL[quality]), ['LOW', 'HIGH', 'ULTRA']);
   assert.equal(parseQuality('ultra'), 'ultra');
   assert.equal(parseQuality('low'), 'low');
   assert.equal(parseQuality('high'), 'high');
