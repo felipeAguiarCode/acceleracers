@@ -83,3 +83,15 @@ Os componentes abaixo conservam suas licenças originais. Créditos completos e 
 Os textos integrais MIT, Apache (Draco e Rapier) e OFL foram copiados de suas fontes. As licenças Creative Commons são referenciadas pelos links canônicos acima. A distribuição registra os autores, as alterações dos modelos e as fontes para preservar a atribuição.
 
 As dependências de desenvolvimento têm suas próprias licenças, presentes nos pacotes instalados por npm. Este índice não atribui uma licença de software livre ao código original de MIDNIGHT MIAMI DRIFT; ele documenta as permissões e obrigações dos componentes de terceiros incluídos no projeto.
+
+
+## Frota de trânsito
+
+| Componente | Licença | Referência canônica | Cópia local |
+| --- | --- | --- | --- |
+| Compacto de trânsito | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Modelo de origem](https://sketchfab.com/3d-models/low-poly-small-car-ebe7c5e98a7448b5abb2eaf0cb22b766) | `source-assets/models/traffic-compact.license.txt` |
+| Sedã de trânsito | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Modelo de origem](https://sketchfab.com/3d-models/low-poly-sedan-car-aeb2699532b4402e8b75ec8888b800b9) | `source-assets/models/traffic-sedan.license.txt` |
+| Furgão de trânsito | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Modelo de origem](https://sketchfab.com/3d-models/van-low-poly-26fbad1f08ce454ba02ec6b0e7587303) | `source-assets/models/traffic-van.license.txt` |
+| Caminhão-baú de trânsito | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Modelo de origem](https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052) | `source-assets/models/traffic-box-truck.license.txt` |
+| Ambulância de trânsito | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Modelo de origem](https://sketchfab.com/3d-models/2007-baird-c-series-ambulance-fcc1aed5629849e6bc6d01bd1ca3c7e6) | `source-assets/models/traffic-ambulance.license.txt` |
+| Caminhão madeireiro de trânsito | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) para as toras | [Modelo de origem](https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052) · [Kenney Nature Kit](https://kenney.nl/assets/nature-kit) | `source-assets/models/traffic-logging-truck.license.txt` |

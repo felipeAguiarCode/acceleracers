@@ -209,8 +209,9 @@ function addTube(chunk: Chunk, circuit: CircuitConfig, materials: Materials): vo
         for (const side of [-1, 1]) washes[k].push(getMatrix(s, side * (TUBE.wall - 0.03), 2.9, new THREE.Vector3(TUBE.pool.spacing * 1.3, 4.6, 1), Math.PI / 2));
       }
     }
-    // Jet fans in pairs, hung from the ceiling.
+    // Keep the approach and sightline beneath the suspended checkpoint signs clear.
     for (let s = Math.ceil(from / TUBE.fan.spacing) * TUBE.fan.spacing + 100; s < to; s += TUBE.fan.spacing) {
+      if (STAGES.some(stage => Math.abs(s - stage.start) < 18)) continue;
       for (const side of [-1, 1]) {
         const y = TUBE.ceiling - 0.25 - TUBE.fan.radius;
         fans.push(getMatrix(s, side * TUBE.fan.lateral, y, new THREE.Vector3(1, 1, 1)));

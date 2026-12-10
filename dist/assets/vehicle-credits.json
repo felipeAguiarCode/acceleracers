@@ -4996,6 +4996,160 @@
           "embeddedTextures": 23
         }
       ]
+    },
+    {
+      "id": "traffic-compact",
+      "title": "Compacto de trânsito",
+      "name": "traffic-compact",
+      "artist": "scailman",
+      "authorUrl": "https://sketchfab.com/scailman",
+      "sourceUrl": "https://sketchfab.com/3d-models/low-poly-small-car-ebe7c5e98a7448b5abb2eaf0cb22b766",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-148/ebe7c5e98a7448b5abb2eaf0cb22b766.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 3.78,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/traffic-compact-lod.glb",
+          "role": "traffic",
+          "bytes": 44152,
+          "triangles": 4021,
+          "sha256": "44db305537821606ead1f3bf8a79102db2db86f885677453e8a65df80b077f01"
+        }
+      ],
+      "modifications": "Pintura variável e proporções ajustadas. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, vidro fumê, placa e fecho da tampa."
+    },
+    {
+      "id": "traffic-sedan",
+      "title": "Sedã de trânsito",
+      "name": "traffic-sedan",
+      "artist": "scailman",
+      "authorUrl": "https://sketchfab.com/scailman",
+      "sourceUrl": "https://sketchfab.com/3d-models/low-poly-sedan-car-aeb2699532b4402e8b75ec8888b800b9",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-138/aeb2699532b4402e8b75ec8888b800b9.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.62,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/traffic-sedan-lod.glb",
+          "role": "traffic",
+          "bytes": 39764,
+          "triangles": 3972,
+          "sha256": "278f3b8ee50c672ec278cef40cea0fc51b6b54a8846e0f41ab96678a5fad34b2"
+        }
+      ],
+      "modifications": "Pintura variável e proporções ajustadas. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, vidro fumê, placa e grade dianteira."
+    },
+    {
+      "id": "traffic-van",
+      "title": "Furgão de trânsito",
+      "name": "traffic-van",
+      "artist": "AFCM",
+      "authorUrl": "https://sketchfab.com/afcm.contact",
+      "sourceUrl": "https://sketchfab.com/3d-models/van-low-poly-26fbad1f08ce454ba02ec6b0e7587303",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-090/26fbad1f08ce454ba02ec6b0e7587303.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.86,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/traffic-van-lod.glb",
+          "role": "traffic",
+          "bytes": 35612,
+          "triangles": 3266,
+          "sha256": "5f888ed9ae1899d5bebda9b9066ccad97445669eed0290db8c84170e6801455b"
+        }
+      ],
+      "modifications": "Piso de apresentação removido. Cor da carroceria e dos vidros adaptada. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, vidro fumê, placas, frisos e ferragens das portas de carga."
+    },
+    {
+      "id": "traffic-box-truck",
+      "title": "Caminhão-baú de trânsito",
+      "name": "traffic-box-truck",
+      "artist": "Daniel Zhabotinsky",
+      "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+      "sourceUrl": "https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-149/3be03b6a43aa41898c9ca806b8787052.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 6.35,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/traffic-box-truck-lod.glb",
+          "role": "traffic",
+          "bytes": 75852,
+          "triangles": 5865,
+          "sha256": "fe3f137fbff5d50c18953420330895e09e27b1cd23d5bb9ffef37a77cc5f0cd1"
+        }
+      ],
+      "modifications": "Orientado para a pista e preparado para pintura variável. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, pintura independente da cabine, placas e faixas refletivas."
+    },
+    {
+      "id": "traffic-ambulance",
+      "title": "Ambulância de trânsito",
+      "name": "traffic-ambulance",
+      "artist": "Andrew Duong",
+      "authorUrl": "https://sketchfab.com/aduong278",
+      "sourceUrl": "https://sketchfab.com/3d-models/2007-baird-c-series-ambulance-fcc1aed5629849e6bc6d01bd1ca3c7e6",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-101/fcc1aed5629849e6bc6d01bd1ca3c7e6.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 180,
+      "realLengthMeters": 5.96,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/traffic-ambulance-lod.glb",
+          "role": "traffic",
+          "bytes": 74836,
+          "triangles": 6675,
+          "sha256": "4596fdd8d6485e205e24e466eff4e6ffa5a29a93019d22dad5ed92c571195ffc"
+        }
+      ],
+      "modifications": "Pintura original e acabamento fosco da carroceria. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, placas e ferragens das portas traseiras."
+    },
+    {
+      "id": "traffic-logging-truck",
+      "title": "Caminhão madeireiro de trânsito",
+      "name": "traffic-logging-truck",
+      "artist": "Daniel Zhabotinsky e Kenney",
+      "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+      "sourceUrl": "https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-149/3be03b6a43aa41898c9ca806b8787052.glb",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 7.65,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "components": [
+        {
+          "title": "Nature Kit 2.1 / log_stackLarge",
+          "artist": "Kenney",
+          "sourceUrl": "https://kenney.nl/assets/nature-kit",
+          "downloadUrl": "https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip",
+          "license": "CC0 1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        }
+      ],
+      "files": [
+        {
+          "url": "/assets/models/traffic-logging-truck-lod.glb",
+          "role": "traffic",
+          "bytes": 89772,
+          "triangles": 6097,
+          "sha256": "3bb7b61fd1fd3b26a6705fd8102d6565f6b835045aee18b7343c6b9d65b990c0"
+        }
+      ],
+      "modifications": "Caminhão adaptado para plataforma aberta, com toras do Nature Kit 2.1 de Kenney (CC0 1.0), recoloridas e fixadas com fueiros metálicos. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, placas, faixas refletivas, cintas e texturas de casca e anéis nas toras."
     }
   ],
   "logos": [

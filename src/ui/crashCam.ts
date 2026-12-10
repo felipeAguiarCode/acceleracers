@@ -1,6 +1,6 @@
 /**
- * Crash shot overlay (R199), in the spirit of Burnout 3's crash replays (original art): cinema letterbox bars slide
- * in, a white impact flash, and the CRASH title with the speed of the hit. The race HUD hides while it shows
+ * Crash shot overlay: letterbox bars, an impact flash and a stamped title with the speed of the hit.
+ * The race HUD hides while it shows
  * (`body.crash-shot` in controls.css).
  */
 export interface CrashOverlay {
@@ -18,10 +18,12 @@ export function createCrashOverlay(parent: HTMLElement): CrashOverlay {
   root.className = 'crash-cam';
   root.hidden = true;
   root.setAttribute('aria-live', 'polite');
-  root.innerHTML = `<div class="cc-bar cc-top"></div><div class="cc-bar cc-bottom"></div><div class="cc-flash"></div>
-    <div class="cc-title"><b></b><small></small></div>`;
+  root.innerHTML = `<div class="cc-bar cc-top" aria-hidden="true"></div><div class="cc-bar cc-bottom" aria-hidden="true"></div>
+    <div class="cc-sparks" aria-hidden="true"></div><div class="cc-flash" aria-hidden="true"></div>
+    <div class="cc-title"><b><span></span></b><small></small></div>`;
   parent.appendChild(root);
-  const title = root.querySelector('.cc-title b') as HTMLElement;
+  const stamp = root.querySelector('.cc-title b') as HTMLElement;
+  const title = stamp.querySelector('span')!;
   const detail = root.querySelector('.cc-title small') as HTMLElement;
   let visible = false;
   return {
@@ -29,6 +31,7 @@ export function createCrashOverlay(parent: HTMLElement): CrashOverlay {
     show(speedKmh) {
       const text = crashTitle(speedKmh);
       title.textContent = text.title;
+      stamp.dataset.text = text.title;
       detail.textContent = text.detail;
       root.hidden = false;
       // Restart the entry animations on every crash.

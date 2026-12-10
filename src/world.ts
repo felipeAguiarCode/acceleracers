@@ -32,6 +32,7 @@ import { addLagunaResorts, addLagunaViaduct, CASSINO_LAGUNA_THEME } from './worl
 import { addStreetLampBeams, streetLampBeamMaterial } from './world/streetLamps';
 import { geometryForInstances } from './render/instanceGeometry';
 import { ROAD_SURFACE } from './world/trackAudit';
+import { createRaceGates, type RaceGate } from './world/raceGates';
 
 export { ROAD_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, type RoadSample };
 
@@ -77,9 +78,9 @@ export interface RaceWorld {
   dispose(): void;
 }
 
-/** A stage gate: posts on both edges and the board on top, or (under a ceiling `roof` m over the road, R305) the board
+/** A route sign: posts on both edges and the board on top, or (under a ceiling `roof` m over the road, R305) the board
  * hung from the ceiling on two rods, its bottom 3.7 m over the road. */
-function addCheckpoint(group: THREE.Group, distance: number, title: string, subtitle: string, finish: boolean, materials: Materials, roof: number | null = null, widening = 0, heart?: HeartRoad): void {
+function addRouteGate(group: THREE.Group, distance: number, title: string, subtitle: string, materials: Materials, roof: number | null = null, widening = 0, heart?: HeartRoad): void {
   const sample = getRoadSample(distance);
   const gate = new THREE.Group();
   gate.position.copy(sample.position);
@@ -116,18 +117,6 @@ function addCheckpoint(group: THREE.Group, distance: number, title: string, subt
   sign.position.set(0, boardY, -0.29);
   sign.rotation.y = Math.PI;
   gate.add(sign);
-  if (finish) {
-    const squares = Math.round(ROAD_HALF_WIDTH * 2 / 1.025);
-    const size = ROAD_HALF_WIDTH * 2 / squares;
-    for (let row = 0; row < 2; row++) {
-      for (let col = 0; col < squares; col++) {
-        const square = new THREE.Mesh(new THREE.PlaneGeometry(size, 1.0), (row + col) % 2 ? materials.whiteMeshes : materials.dark);
-        square.rotation.x = -Math.PI / 2;
-        square.position.set(-ROAD_HALF_WIDTH + size / 2 + col * size, 0.028, row - 0.5);
-        gate.add(square);
-      }
-    }
-  }
   group.add(gate);
 }
 
@@ -465,18 +454,52 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   const clearance = circuit.heartRoad ? null : createRoadClearance(SHOULDER_HALF_WIDTH, circuit.track());
   setRoadClearance(clearance);
   const background: BackgroundHooks = theme.background(root, materials);
-  const gates: [number, string, string, boolean][] = [
-    [60, ...circuit.startBanner, false],
-    ...STAGES.slice(1).map((stage): [number, string, string, boolean] => [stage.start, 'CHECKPOINT', stage.name.toUpperCase(), false]),
-    [TOTAL_LENGTH - 35, ...circuit.finishBanner, true],
+  const routeGates: [number, string, string][] = [];
+  const timingGates: Pick<RaceGate, 'distance' | 'kind' | 'title' | 'subtitle' | 'lineDistance'>[] = [
+    // Leave the starting gantry ahead of the grid camera, with the illuminated stripe at the grid itself.
+    {
+      distance: 60, lineDistance: STAGES[0].start, kind: 'start', title: circuit.name.toUpperCase(),
+      subtitle: `START · ${circuit.heartRoad ? 'TAXI RUSH' : STAGES[0].name.toUpperCase()}`,
+    },
+    ...STAGES.slice(1).map((stage, index) => ({
+      distance: stage.start, kind: 'checkpoint' as const, title: 'CHECKPOINT', subtitle: `STAGE ${index + 2} · ${stage.name.toUpperCase()}`,
+    })),
+    { distance: TOTAL_LENGTH, kind: 'goal', title: 'GOAL', subtitle: circuit.finishBanner[1] },
   ];
+  const addTimingGate = createRaceGates(materials, circuit.accent, theme.roadPaint !== false);
   const heart = circuit.heartRoad;
   const laguna = circuit.id === 'cassino-laguna';
   const wildlife = heart ? createTaxiWildlife(root, heart, () => disposed) : null;
-  for (const fork of heart?.forks ?? []) gates.push([fork.chooseAt - 80, '← EASY   /   HARD →', 'ROUTE SPLIT', false]);
+  for (const fork of heart?.forks ?? []) routeGates.push([fork.chooseAt - 80, '← EASY   /   HARD →', 'ROUTE SPLIT']);
   const chunks: Chunk[] = [];
   const roads: Chunk[] = [];
   const branches: { surface: HeartSurface; road: Chunk }[] = [];
+  function drawGates(chunk: Chunk, surface?: HeartSurface): void {
+    const { start, end, group } = chunk;
+    for (const [distance, title, subtitle] of routeGates) {
+      if (distance < start || distance >= end) continue;
+      const widening = surface?.apron ? heartApronWidth(distance - surface.stage * HEART_STAGE_METRES) : 0;
+      addRouteGate(group, distance, title, subtitle, materials, theme.roofAt?.(distance) ?? null, widening, heart);
+    }
+    for (const gate of timingGates) {
+      const { distance } = gate;
+      if (distance < start || distance >= end) continue;
+      const area = surface && heart?.areas[surface.stage][surface.column];
+      const widening = surface?.apron ? heartApronWidth(distance - surface.stage * HEART_STAGE_METRES) : 0;
+      const postOffset = surface ? SHOULDER_HALF_WIDTH + 2 + widening
+        : Math.max(ROAD_HALF_WIDTH + 1.15, RAIL_OFFSET + (theme.guardrails === false ? -0.32 : 0.62));
+      addTimingGate(group, {
+        ...gate,
+        subtitle: gate.kind === 'goal' && area ? area.name.toUpperCase() : gate.subtitle,
+        roof: theme.roofAt?.(distance) ?? null,
+        postOffset,
+        foundationDepth: surface && !laguna ? 2.25 : 0.65,
+        clearPost: (x, z, radius, minY, maxY) => heart
+          ? heartRoadIsClear(heart, x, z, radius, SHOULDER_HALF_WIDTH)
+          : !(clearance?.blocksAtHeight(x, z, radius, minY, maxY, ROAD_HALF_WIDTH) ?? false),
+      });
+    }
+  }
   function drawRoad(chunk: Chunk, surface?: HeartSurface): void {
     const { start, end, group } = chunk;
     const edge = (offset: number) => surface?.apron
@@ -519,7 +542,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
           if (fork && surface.branch && start === fork.chooseAt) {
             const at = start + 190;
             const destination = heart.areas[surface.stage][surface.column].name.toUpperCase();
-            addCheckpoint(branch, at, destination, surface.branch === 'easy' ? '← EASY ROUTE' : 'HARD ROUTE →', false, materials, null, 0, heart);
+            addRouteGate(branch, at, destination, surface.branch === 'easy' ? '← EASY ROUTE' : 'HARD ROUTE →', materials, null, 0, heart);
             if (surface.branch === 'easy') {
               const opposite = surfaces.find(other => other.branch === 'hard' && other.parent === surface.parent);
               if (opposite) {
@@ -560,19 +583,14 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
           const areaStart = surface.stage * HEART_STAGE_METRES + HEART_CONNECTOR_END;
           if (surface.stage > 0 && start === areaStart) {
             const area = heart.areas[surface.stage][surface.column];
-            addCheckpoint(branch, start + 32, area.name.toUpperCase(), `AREA ${surface.stage + 1}`, false, materials, null, 0, heart);
+            addRouteGate(branch, start + 32, area.name.toUpperCase(), `AREA ${surface.stage + 1}`, materials, null, 0, heart);
           }
           if (!surface.apron && !surface.branch) {
             const area = heart.areas[surface.stage][surface.column];
             if (laguna) addLagunaResorts(road, area, materials, heart);
             else addHeartAreaScenery(road, area, materials, heart);
           }
-          for (const [distance, title, subtitle, finish] of gates) {
-            if (distance >= start && distance < end) {
-              const widening = surface.apron ? heartApronWidth(distance - surface.stage * HEART_STAGE_METRES) : 0;
-              addCheckpoint(branch, distance, title, finish ? heart.areas[surface.stage][surface.column].name.toUpperCase() : subtitle, finish, materials, null, widening, heart);
-            }
-          }
+          drawGates(road, surface);
           branches.push({ surface, road });
         }
       } finally { setActiveTrack(heart.track, circuit.profile); }
@@ -580,9 +598,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
       drawRoad(chunk);
       keepClear(() => theme.chunk(chunk, materials));
       (theme.tunnels ?? addTunnels)(chunk, circuit, materials);
-      for (const [distance, title, subtitle, finish] of gates) {
-        if (distance >= start && distance < end) addCheckpoint(group, distance, title, subtitle, finish, materials, theme.roofAt?.(distance) ?? null);
-      }
+      drawGates(chunk);
     }
     group.visible = start < 1500 && end > -150;
     root.add(group);

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { EFFECTS, createDriftEffects, type EffectsFrame } from '../src/render/effects';
+import { createExhaustFlames } from '../src/render/exhaustFlames';
 
 const STEP = 1 / 60;
 
@@ -78,6 +79,44 @@ test('OutRun emits smoke and flame from the two rear tyres and the outside front
     }
     effects.dispose();
   }
+});
+
+test('tyre plumes point against the velocity of a sliding car and submit only live flames', () => {
+  const scene = new THREE.Scene();
+  const effects = createDriftEffects(scene);
+  const frame = driftFrame({ velocity: new THREE.Vector3(30, 0, 42), multiplier: 5, styleRank: 6 });
+  run(effects, frame, 15, { t: 0 });
+  const flame = scene.children[1] as THREE.Mesh<THREE.InstancedBufferGeometry>;
+  const { instanceCount } = flame.geometry;
+  const trail = flame.geometry.getAttribute('iVel');
+  assert.ok(instanceCount > 0 && instanceCount === effects.stats().flames);
+  for (let i = 0; i < instanceCount; i++) {
+    assert.ok(trail.getX(i) < 0 && trail.getZ(i) < 0, 'flame points back along the slide');
+    assert.ok(trail.getY(i) > 0, 'flame lifts off the tyre contact patch');
+  }
+  effects.reset();
+  assert.equal(flame.geometry.instanceCount, 0);
+  effects.dispose();
+});
+
+test('the exhaust fires briefly from each configured outlet on a shift or high-rev throttle lift', () => {
+  const car = new THREE.Group();
+  const exhaust = createExhaustFlames(car);
+  const jets = car.getObjectByName('exhaust-flames')!;
+  const ports = [new THREE.Vector3(-0.6, 0.4, -2), new THREE.Vector3(0.6, 0.4, -2)];
+  exhaust.setPorts(ports, new THREE.Color('red'));
+  assert.equal(jets.visible, false);
+  exhaust.update(STEP, 0.1, 1, 0.8);
+  assert.equal(jets.visible, true);
+  assert.deepEqual(jets.children.map(jet => jet.position.toArray()), ports.map(port => port.toArray()));
+  for (let i = 0; i < 33; i++) exhaust.update(STEP, 0, 1, 0.8);
+  assert.equal(jets.visible, false);
+  exhaust.update(STEP, 0, 0, 0.8);
+  assert.equal(jets.visible, true);
+  exhaust.setPorts([], new THREE.Color('red'));
+  exhaust.update(STEP, 0.1, 1, 0.8);
+  assert.equal(jets.visible, false);
+  exhaust.dispose();
 });
 
 test('a long drift heats the tyres up: sparks first, then small flames, then full fire, slowly', () => {

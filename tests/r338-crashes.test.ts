@@ -127,6 +127,7 @@ test('R338 chain: a wreck sliding into a car knocks it one level deeper; the cha
   chainWrecks([c, d], more);
   assert.equal(more.length, 0);
   assert.equal(WRECK.chain.depth, 2);
+  assert.ok(d.distance - c.distance >= (c.length + d.length) / 2, 'a stopped chain still separates both footprints');
 });
 
 test('R338 the cars behind a wreck swerve to a free lane of their way, or brake when boxed in', () => {

@@ -6,7 +6,7 @@
  *   corridor); puffs fade softly where they meet the road instead of cutting a hard line into it;
  * - sparks: stretched additive streaks with gravity and bounces (Crazy Taxi style from the wheels, rail scrapes,
  *   crashes);
- * - flames: wheels on fire (NFS Nitro style), with embers and a flickering light;
+ * - flames: bright, tinted trails from the contact patches, with embers and a flickering light;
  * - wind streaks: NFS Underground-style white streaks in 3D around the camera that rush past at speed.
  * Everything builds up with time, smoothly: the smoke starts thin and thickens over the first seconds of a drift,
  * and a held (or linked) drift heats the rear wheels up: sparks first, then small licks of flame, then the full
@@ -14,6 +14,7 @@
  * down instead of vanishing.
  */
 import * as THREE from 'three';
+import { ARCADE_FLAME_FRAGMENT } from './arcadeFlame';
 import { SMOKE_ATLAS, SMOKE_VARIANTS, createSmokeAtlas } from './smokeAtlas';
 
 export interface EffectsFrame {
@@ -62,7 +63,7 @@ export interface EffectsFrame {
 const MAX = {
   smoke: { high: 1500, low: 520 },
   sparks: { high: 520, low: 180 },
-  flames: { high: 260, low: 110 },
+  flames: { high: 200, low: 90 },
   wind: { high: 160, low: 70 },
 };
 
@@ -79,7 +80,7 @@ export const EFFECTS = {
   smokeGrow: [4.0, 6.2] as const,
   /** Spark streaks and flame licks per second per rear wheel at full heat. */
   sparkRate: { high: 70, low: 30 },
-  flameRate: { high: 75, low: 34 },
+  flameRate: { high: 51, low: 27 },
   /** Smoke: share at the start of a drift and the seconds it takes to thicken fully (and to thin out again). */
   smokeStart: 0.22,
   smokeBuildTime: 3.5,
@@ -107,23 +108,29 @@ const smooth = (edge0: number, edge1: number, value: number) => {
   return t * t * (3 - 2 * t);
 };
 
-const BILLBOARD_VERTEX = /* glsl */`
+/** Plumes stretch away from the point of emission in world space and turn their width toward the camera. */
+const FLAME_VERTEX = /* glsl */`
 attribute vec3 iPos;
-attribute vec4 iData; // size, alpha, seed, shade
+attribute vec3 iVel; // vector from root to tip of the plume
+attribute vec4 iData; // width, opacity, phase, age
 varying vec2 vUv;
-varying float vAlpha;
-varying float vSeed;
-varying float vFade;
+varying float vOpacity;
+varying float vPhase;
+varying float vAge;
 void main() {
-  vUv = position.xy * 2.0;
-  vec4 mv = viewMatrix * vec4(iPos, 1.0);
-  mv.xy += position.xy * iData.x;
-  vFade = smoothstep(1.2, 5.5, -mv.z);
-  vAlpha = iData.y;
-  vSeed = iData.z;
+  vUv = vec2(position.x * 2.0, position.y + 0.5);
+  vec4 root = viewMatrix * vec4(iPos, 1.0);
+  vec3 axis = mat3(viewMatrix) * iVel;
+  vec2 side = vec2(axis.y, -axis.x);
+  float span = length(side);
+  side = span > 0.0001 ? side / span : vec2(1.0, 0.0);
+  vec4 mv = root + vec4(axis * vUv.y, 0.0);
+  mv.xy += side * position.x * iData.x;
+  vOpacity = iData.y * smoothstep(1.0, 3.5, -mv.z);
+  vPhase = iData.z;
+  vAge = iData.w;
   gl_Position = projectionMatrix * mv;
-  // Invisible (dead, or faded out against the camera): clipped whole, so it costs no pixels at all.
-  if (vAlpha * vFade < 0.004) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+  if (root.z > -0.5) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
 }`;
 
 /** Smoke puffs: billboards rotated per particle, sampling one cell of the procedural atlas. */
@@ -201,29 +208,6 @@ void main() {
   // Soft, fluffy edges from the puff's density, and a soft contact with the road.
   float alpha = vAlpha * vFade * smoothstep(0.02, 0.42, density) * smoothstep(-0.02, 0.32, vHeight);
   if (alpha < 0.01) discard;
-  gl_FragColor = vec4(color, alpha);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
-
-/** Flame tongue: pale core and a tinted, flickering edge. */
-const FLAME_FRAGMENT = /* glsl */`
-uniform vec3 uFlame;
-varying vec2 vUv;
-varying float vAlpha;
-varying float vSeed;
-varying float vFade;
-void main() {
-  float y = vUv.y * 0.5 + 0.5;
-  float width = mix(0.85, 0.04, pow(y, 0.75)) * (0.85 + 0.15 * sin(vSeed * 40.0 + y * 11.0));
-  float d = abs(vUv.x + sin(y * 6.0 + vSeed * 9.0) * 0.12 * y) / max(width, 0.001);
-  if (d > 1.0 || y > 1.0) discard;
-  float core = (1.0 - d) * (1.0 - y * 0.85);
-  vec3 color = uFlame * mix(0.65, 1.35, smoothstep(0.05, 0.4, core));
-  color = mix(color, vec3(1.0, 0.92, 0.74), smoothstep(0.44, 0.82, core));
-  // Ink rim at the flame edge (cel look).
-  color = mix(color, uFlame * 0.24, smoothstep(0.82, 0.98, d) * 0.6);
-  float alpha = smoothstep(0.0, 0.12, core) * vAlpha * vFade;
   gl_FragColor = vec4(color, alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -311,6 +295,7 @@ interface Particle {
   /** Smoke only: rotation, spin (rad/s), atlas variant, brightness, growth rate and swirl phase. */
   rot: number; spin: number; variant: number; shade: number; growRate: number; swirl: number;
 }
+interface FlameParticle extends Particle { trail: THREE.Vector3 }
 const makeParticles = (count: number): Particle[] => Array.from({ length: count }, () => ({
   alive: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 1, size: 1, grow: 1, alpha: 0, seed: 0, ground: 0, heat: 1,
   rot: 0, spin: 0, variant: 0, shade: 0, growRate: 2.4, swirl: 0,
@@ -369,8 +354,8 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
     },
   });
   const flameMaterial = new THREE.ShaderMaterial({
-    uniforms: { uFlame: { value: new THREE.Color('#ff7624') } },
-    vertexShader: BILLBOARD_VERTEX, fragmentShader: FLAME_FRAGMENT, transparent: true, depthWrite: false, toneMapped: false,
+    uniforms: { uFlame: { value: new THREE.Color('#ff7624') }, uJet: { value: 0 } },
+    vertexShader: FLAME_VERTEX, fragmentShader: ARCADE_FLAME_FRAGMENT, transparent: true, depthWrite: false, toneMapped: false,
   });
   const sparkMaterial = new THREE.ShaderMaterial({
     // Normal blending: additive sparks vanish over white smoke; these stay hot orange/yellow anywhere.
@@ -385,11 +370,13 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   const smokeGround = new Float32Array(MAX.smoke.high);
   const smokeGroundAttribute = new THREE.InstancedBufferAttribute(smokeGround, 1).setUsage(THREE.DynamicDrawUsage);
   smokePool.geometry.setAttribute('iGround', smokeGroundAttribute);
-  const flamePool = createPool(MAX.flames.high, 4, flameMaterial, false, 7);
+  const flamePool = createPool(MAX.flames.high, 4, flameMaterial, true, 7);
+  flamePool.geometry.name = 'tyre-flame-trails';
+  flamePool.geometry.instanceCount = 0;
   const sparkPool = createPool(MAX.sparks.high, 3, sparkMaterial, true, 8);
   const windPool = createPool(MAX.wind.high, 3, windMaterial, true, 9);
   const smoke = makeParticles(MAX.smoke.high);
-  const flames = makeParticles(MAX.flames.high);
+  const flames: FlameParticle[] = makeParticles(MAX.flames.high).map(particle => ({ ...particle, trail: new THREE.Vector3() }));
   const sparks = makeParticles(MAX.sparks.high);
   const wind = makeParticles(MAX.wind.high);
   scene.add(smokePool.mesh, flamePool.mesh, sparkPool.mesh, windPool.mesh);
@@ -399,6 +386,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   const lastWheels = Array.from({ length: 4 }, () => new THREE.Vector3());
   let lastWheelsValid = false;
   const along = new THREE.Vector3();
+  const flameFlow = new THREE.Vector3();
   const cameraPosition = new THREE.Vector3();
   const cameraForward = new THREE.Vector3();
   const tmp = new THREE.Vector3();
@@ -410,7 +398,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   let densityAlpha = 1;
 
   const limit = (kind: keyof typeof MAX) => MAX[kind][quality];
-  function take(list: Particle[], pool: Pool, kind: keyof typeof MAX): Particle {
+  function take<T extends Particle>(list: T[], pool: Pool, kind: keyof typeof MAX): T {
     const max = limit(kind);
     const particle = list[pool.cursor % max];
     pool.cursor = (pool.cursor + 1) % max;
@@ -504,19 +492,21 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   /** One flame; `level` 0..1 grows it from a small lick to a full tongue of fire. */
   function emitFlame(frame: EffectsFrame, wheel: THREE.Vector3, level = 1): void {
     const p = take(flames, flamePool, 'flames');
+    const length = rand(0.9, 1.4) * (0.39 + 0.61 * level) * (0.92 + 1.28 * smooth(50, 245, frame.speedKmh));
+    const spread = rand(-0.18, 0.18) * length;
     p.alive = true;
-    p.x = wheel.x + rand(-0.2, 0.2) * (0.5 + 0.5 * level);
-    p.y = wheel.y + rand(0.05, 0.3) * (0.4 + 0.6 * level);
-    p.z = wheel.z + rand(-0.2, 0.2) * (0.5 + 0.5 * level);
-    // Flames mostly ride with the wheel, so they lick upward and trail just behind it.
-    p.vx = frame.velocity.x * 0.86 + rand(-0.6, 0.6);
-    p.vy = rand(1.4, 3.0) * (0.55 + 0.45 * level);
-    p.vz = frame.velocity.z * 0.86 + rand(-0.6, 0.6);
+    p.x = wheel.x - flameFlow.x * 0.12 + rand(-0.12, 0.12);
+    p.y = wheel.y + rand(0.13, 0.27);
+    p.z = wheel.z - flameFlow.z * 0.12 + rand(-0.12, 0.12);
+    p.trail.set(-flameFlow.x * length + flameFlow.z * spread, rand(0.24, 0.58) + length * 0.14,
+      -flameFlow.z * length - flameFlow.x * spread);
+    p.vx = frame.velocity.x * 0.77 + rand(-0.4, 0.4);
+    p.vy = rand(0.9, 2.2) * (0.45 + 0.55 * level);
+    p.vz = frame.velocity.z * 0.77 + rand(-0.4, 0.4);
     p.age = 0;
-    p.life = rand(0.2, 0.38) * (0.5 + 0.5 * level);
-    p.size = rand(0.45, 0.75) * (0.3 + 0.7 * level);
-    p.grow = p.size * rand(1.2, 1.6);
-    p.alpha = 1;
+    p.life = rand(0.16, 0.27) * (0.62 + 0.38 * level);
+    p.size = rand(0.51, 0.91) * (0.43 + 0.57 * level);
+    p.alpha = 0.75 + 0.25 * level;
     p.seed = Math.random();
   }
 
@@ -545,32 +535,49 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
     p.alpha = rand(0.18, 0.42) * (0.4 + 0.6 * level);
   }
 
-  function writeBillboards(list: Particle[], pool: Pool, kind: 'smoke' | 'flames'): number {
-    const max = limit(kind);
+  function writeSmoke(): number {
+    const pool = smokePool;
+    const max = limit('smoke');
     let alive = 0;
     for (let i = 0; i < pool.count; i++) {
-      const p = list[i];
+      const p = smoke[i];
       const o3 = i * 3, o4 = i * 4;
       if (!p.alive || i >= max) { pool.data[o4] = 0; pool.data[o4 + 1] = 0; continue; }
       alive++;
       pool.pos[o3] = p.x; pool.pos[o3 + 1] = p.y; pool.pos[o3 + 2] = p.z;
       const t = p.age / p.life;
-      if (kind === 'smoke') {
-        smokeGround[i] = p.ground;
-        pool.data[o4] = p.size + (p.grow - p.size) * (1 - Math.exp(-p.growRate * p.age));
-        pool.data[o4 + 1] = p.alpha * Math.min(1, p.age / 0.05) * (1 - t) ** 1.35;
-        pool.data[o4 + 2] = p.rot;
-        pool.data[o4 + 3] = p.variant + Math.min(0.999, p.shade);
-      } else {
-        pool.data[o4] = p.size + (p.grow - p.size) * t;
-        pool.data[o4 + 1] = p.alpha * (1 - t) ** 0.8;
-        pool.data[o4 + 2] = p.seed;
-        pool.data[o4 + 3] = 1;
-      }
+      smokeGround[i] = p.ground;
+      pool.data[o4] = p.size + (p.grow - p.size) * (1 - Math.exp(-p.growRate * p.age));
+      pool.data[o4 + 1] = p.alpha * Math.min(1, p.age / 0.05) * (1 - t) ** 1.35;
+      pool.data[o4 + 2] = p.rot;
+      pool.data[o4 + 3] = p.variant + Math.min(0.999, p.shade);
     }
     pool.geometry.instanceCount = max;
     markDirty(pool);
-    if (kind === 'smoke') smokeGroundAttribute.needsUpdate = true;
+    smokeGroundAttribute.needsUpdate = true;
+    return alive;
+  }
+
+  function writeFlames(): number {
+    const pool = flamePool;
+    const max = limit('flames');
+    let alive = 0;
+    for (let i = 0; i < max; i++) {
+      const p = flames[i];
+      if (!p.alive) continue;
+      const o3 = alive * 3, o4 = alive * 4;
+      const t = p.age / p.life;
+      const reach = 0.66 + 0.76 * t;
+      pool.pos[o3] = p.x; pool.pos[o3 + 1] = p.y; pool.pos[o3 + 2] = p.z;
+      pool.vel![o3] = p.trail.x * reach; pool.vel![o3 + 1] = p.trail.y; pool.vel![o3 + 2] = p.trail.z * reach;
+      pool.data[o4] = p.size * (1 - t * 0.43);
+      pool.data[o4 + 1] = p.alpha * (1 - t * t) ** 1.1;
+      pool.data[o4 + 2] = p.seed;
+      pool.data[o4 + 3] = t;
+      alive++;
+    }
+    pool.geometry.instanceCount = alive;
+    if (alive > 0) markDirty(pool);
     return alive;
   }
 
@@ -697,12 +704,22 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
           });
         }
         if (flameLevel > 0.01) {
+          flameFlow.set(frame.velocity.x, 0, frame.velocity.z);
+          if (flameFlow.lengthSq() < 1) flameFlow.set(frame.forward.x, 0, frame.forward.z);
+          flameFlow.normalize();
           frame.wheels.forEach((wheel, index) => {
             const share = index < 2 ? 1 : index === frontDrift ? 0.63 * frontShare : 0;
             if (!share || lifted(index % 2 === 0 ? -1 : 1)) { carry.flames[index] = 0; return; }
-            // Few small licks at first, a dense fire at full heat; it keeps burning (smaller) while it cools.
-            carry.flames[index] += EFFECTS.flameRate[quality] * flameLevel ** 0.8 * share * dt;
-            while (carry.flames[index] >= 1) { emitFlame(frame, wheel, flameLevel * share); carry.flames[index] -= 1; }
+            // Fill the distance travelled this frame so the trails stay continuous at speed.
+            const before = carry.flames[index];
+            const emitted = EFFECTS.flameRate[quality] * flameLevel ** 0.8 * share * dt;
+            carry.flames[index] += emitted;
+            const count = Math.floor(carry.flames[index]);
+            for (let k = 0; k < count; k++) {
+              const fraction = Math.min(1, (k + 1 - before) / emitted);
+              emitFlame(frame, tmp.copy(lastWheels[index]).lerp(wheel, fraction), flameLevel * share);
+            }
+            carry.flames[index] -= count;
             // Embers drifting up out of the fire.
             if (Math.random() < 14 * flameLevel * share * dt) emitSpark(wheel.x, wheel.y + 0.4, wheel.z, frame.velocity.x * 0.7 + rand(-1, 1), rand(2, 4.5), frame.velocity.z * 0.7 + rand(-1, 1), wheel.y - 5, rand(0.5, 0.9), rand(0.025, 0.045), 0.6);
           });
@@ -800,8 +817,8 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
           if (p.age >= p.life || tmp.dot(cameraForward) < 0.5) p.alive = false;
         }
       }
-      counts.smoke = writeBillboards(smoke, smokePool, 'smoke');
-      counts.flames = writeBillboards(flames, flamePool, 'flames');
+      counts.smoke = writeSmoke();
+      counts.flames = writeFlames();
       counts.sparks = writeStreaks(sparks, sparkPool, 'sparks');
       counts.wind = writeStreaks(wind, windPool, 'wind');
     },
@@ -920,6 +937,8 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
       quality = next;
       for (const list of [smoke, sparks, flames, wind]) list.forEach(p => { p.alive = false; });
       smokePool.cursor = sparkPool.cursor = flamePool.cursor = windPool.cursor = 0;
+      carry.flames.fill(0);
+      flamePool.geometry.instanceCount = counts.flames = 0;
     },
     setDensity(next) {
       density = Math.max(0.4, Math.min(1, next));
@@ -928,6 +947,8 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
     },
     reset() {
       for (const list of [smoke, sparks, flames, wind]) list.forEach(p => { p.alive = false; });
+      carry.flames.fill(0);
+      flamePool.geometry.instanceCount = counts.flames = 0;
       light.intensity = 0;
       smokeBuild = 0;
       heat = 0;

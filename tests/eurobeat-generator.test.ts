@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -236,19 +236,26 @@ test('render: deterministic, finite, stereo, at the loudness of the game\'s song
   assert.ok(kick.left.some(value => value !== 0));
 });
 
-test("the game's songs (R289): one of each style, all different; the manifest and the files match the playlist, each played once through", () => {
-  assert.equal(GAME_PLAYLIST.length, STYLE_IDS.length);
+test('the race radio ships 30 original full-length tracks in all four styles, with the audio to stream them', () => {
+  assert.equal(GAME_PLAYLIST.length, 30);
   const used = new Set<string>();
   const plans = GAME_PLAYLIST.map(request => planSong(request, used));
-  assert.deepEqual(plans.map(plan => plan.style).sort(), [...STYLE_IDS].sort());
-  for (const key of ['title', 'bpm', 'key'] as const) assert.equal(new Set(plans.map(plan => plan[key])).size, plans.length, `different ${key}s`);
+  assert.deepEqual([...new Set(plans.map(plan => plan.style))].sort(), [...STYLE_IDS].sort());
+  for (const key of ['id', 'title', 'seed'] as const) assert.equal(new Set(plans.map(plan => plan[key])).size, plans.length, `unique ${key}s`);
+  assert.ok(new Set(plans.map(plan => plan.bpm)).size >= 12, 'varied tempos');
+  assert.ok(new Set(plans.map(plan => plan.key)).size >= 12, 'varied keys');
   plans.forEach((plan, index) => {
     assert.equal(plan.title, GAME_PLAYLIST[index].title, 'the pinned title');
     assert.ok(titleIsFree(plan.title));
+    assert.match(plan.jp, /[\u30A1-\u30FA]/u);
     assert.equal(plan.form, 'full');
   });
   const manifest = JSON.parse(readFileSync(new URL('../dist/assets/audio/music/eurobeat.json', import.meta.url), 'utf8')) as {
-    tracks: { id: string; file: string; title: string; jp: string; bpm: number; sampleRate: number; samples: number; duration: number; loopStart: number; passes: number }[];
+    tracks: {
+      id: string; file: string; title: string; jp: string; bpm: number; sampleRate: number; samples: number;
+      duration: number; loopStart: number; passes: number; bytes: number;
+      chunks: { count: number; pattern: string; step: number; bytes: number };
+    }[];
   };
   assert.equal(manifest.tracks.length, plans.length);
   manifest.tracks.forEach((entry, index) => {
@@ -262,11 +269,19 @@ test("the game's songs (R289): one of each style, all different; the manifest an
     assert.equal(entry.samples, Math.ceil(composed.duration * entry.sampleRate));
     assert.ok(Math.abs(entry.loopStart - composed.loopStart) < 1e-5);
     assert.ok(entry.duration > 170 && entry.duration < 210);
-    const file = new URL(`../dist/assets/audio/music/${entry.file}`, import.meta.url);
-    const master = new URL(`../source-assets/audio/music/${entry.id}.wav`, import.meta.url);
-    // Three minutes at 192 kbit/s: over 3 MB, so not a stub; the 16-bit WAV master beside it.
-    assert.ok(existsSync(file) && statSync(file).size > 3_000_000, entry.file);
-    assert.ok(existsSync(master) && statSync(master).size === 44 + entry.samples * 4, `${entry.id}.wav`);
+    const folder = new URL('../dist/assets/audio/music/', import.meta.url);
+    assert.equal(statSync(new URL(entry.file, folder)).size, entry.bytes, entry.file);
+    assert.ok(entry.bytes > 3_000_000, entry.file);
+    const { count, pattern, step, bytes } = entry.chunks;
+    assert.equal(count, Math.ceil(entry.samples / step), `${entry.id}: stream covers the entire song`);
+    let total = 0;
+    for (let piece = 0; piece < count; piece++) {
+      const path = pattern.replace('{n}', String(piece).padStart(2, '0'));
+      const size = statSync(new URL(path, folder)).size;
+      assert.ok(size > 1024, path);
+      total += size;
+    }
+    assert.equal(total, bytes, `${entry.id}: streaming files`);
   });
 });
 

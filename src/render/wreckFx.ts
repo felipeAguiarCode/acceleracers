@@ -51,7 +51,7 @@ const origin = new THREE.Vector3();
  * `facing` the pose a normal car would have. The wreck's tilt goes on top, turned about the body's centre, and the
  * body rests on whichever face is down (its wheels, a side, the roof) plus its height in the air.
  */
-export function poseWreck(out: THREE.Matrix4, position: THREE.Vector3, roadPitch: number, facing: number, wreck: Wreck, alpha: number, halfLength: number): THREE.Matrix4 {
+export function poseWreck(out: THREE.Matrix4, position: THREE.Vector3, roadPitch: number, facing: number, wreck: Wreck, alpha: number, halfLength: number, halfWidth: number = WRECK.halfWidth, halfHeight: number = WRECK.halfHeight): THREE.Matrix4 {
   const prev = wreck.prev;
   const yaw = lerpAngle(prev.yaw, wreck.yaw, alpha);
   const roll = lerpAngle(prev.roll, wreck.roll, alpha);
@@ -63,9 +63,9 @@ export function poseWreck(out: THREE.Matrix4, position: THREE.Vector3, roadPitch
   const e = rotation.elements;
   // The face it rests on, from its own tilt only (not the road's grade): row Y of Rx(pitch)·Rz(roll).
   const cosPitch = Math.cos(pitch);
-  const lift = height + supportHeight(cosPitch * Math.sin(roll), cosPitch * Math.cos(roll), -Math.sin(pitch), halfLength);
+  const lift = height + supportHeight(cosPitch * Math.sin(roll), cosPitch * Math.cos(roll), -Math.sin(pitch), halfLength, halfWidth, halfHeight);
   // The model's origin is under its centre on the ground: the centre goes up by `lift`, the origin hangs below it.
-  origin.set(position.x - e[4] * WRECK.halfHeight, position.y + lift - e[5] * WRECK.halfHeight, position.z - e[6] * WRECK.halfHeight);
+  origin.set(position.x - e[4] * halfHeight, position.y + lift - e[5] * halfHeight, position.z - e[6] * halfHeight);
   return out.compose(origin, quaternion, unit);
 }
 

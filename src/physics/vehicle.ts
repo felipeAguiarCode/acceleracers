@@ -28,7 +28,7 @@ import { COMMON, getHandling, type HandlingConfig } from './handling';
 import { contactBlame } from './contact';
 import type { Rapier } from './rapier';
 import { TRAFFIC_POOL, createTrafficPool, type TrafficEntity, type TrafficPool, type TrafficPoolStats, type TrafficZone } from './trafficPool';
-import { WRECK, contactsOn, kickFromImpact, trafficLateralVelocity, trafficVelocity } from '../wreck';
+import { contactsOn, kickFromImpact, trafficHalfWidth, trafficLateralVelocity, trafficVelocity } from '../wreck';
 import { ROAD_OBSTACLES, insideObstacle, type RoadObstacle } from '../obstacles';
 
 export const PHYSICS_STEP = 1 / 120;
@@ -135,7 +135,7 @@ export interface DuelModel {
 /** `filter`: the collision filter set on its collider now (R338: none while a wreck flies or right after a hit). */
 interface TrafficBody { body: RigidBody; collider: Collider; car: TrafficCar; filter?: number }
 /** R295: a pooled traffic body: its collider's half length now, where it parks when free, and its entity. */
-interface PoolBody { body: RigidBody; collider: Collider; halfLength: number; park: { x: number; y: number; z: number }; entity: TrafficEntity<PoolBody> | null; filter?: number }
+interface PoolBody { body: RigidBody; collider: Collider; model: TrafficCar | null; park: { x: number; y: number; z: number }; entity: TrafficEntity<PoolBody> | null; filter?: number }
 
 /** Everything one driven car carries between steps. */
 interface CarRig {
@@ -244,15 +244,15 @@ function createCarWorld(R: Rapier, track: Track) {
           .setFriction(0.08).setFrictionCombineRule(R.CoefficientCombineRule.Min)
           .setRestitution(0.1)
           .setCollisionGroups(groups(GROUP_TRAFFIC, 0)), body);
-        const handle: PoolBody = { body, collider, halfLength: 2.2, park, entity: null };
+        const handle: PoolBody = { body, collider, model: null, park, entity: null };
         poolBodies.set(collider.handle, handle);
         return handle;
       },
       bind(handle, car) {
-        // The car's own length (the models differ); the width and height are the same for every traffic car.
-        if (handle.halfLength !== car.length / 2) {
-          handle.halfLength = car.length / 2;
-          handle.collider.setHalfExtents({ x: 0.98, y: BODY_Y, z: handle.halfLength });
+        // Match the new vehicle's footprint in the planar contact simulation.
+        if (handle.model !== car) {
+          handle.collider.setHalfExtents({ x: trafficHalfWidth(car), y: BODY_Y, z: car.length / 2 });
+          handle.model = car;
         }
         handle.body.setEnabled(true);
         poseTraffic(handle.body, car, true);
@@ -313,7 +313,7 @@ function createCarWorld(R: Rapier, track: Track) {
     let filter = contactsOn(car) ? GROUP_PLAYER : 0;
     if (filter && entry.filter === 0) {
       for (const state of driven) {
-        if (Math.abs(state.distance - car.distance) < (state.car.length + car.length) / 2 + 0.4 && Math.abs(state.lateral - car.lateral) < 2.3) { filter = 0; break; }
+        if (Math.abs(state.distance - car.distance) < (state.car.length + car.length) / 2 + 0.4 && Math.abs(state.lateral - car.lateral) < 1.32 + trafficHalfWidth(car)) { filter = 0; break; }
       }
     }
     if (filter === entry.filter) return;
@@ -326,7 +326,7 @@ function createCarWorld(R: Rapier, track: Track) {
     const point = pointAt(car.distance, car.lateral);
     const translation = { x: point.x, y: BODY_Y, z: point.z };
     // Oncoming cars face back down the course; a hit car turns with its wreck (R338).
-    const rotation = yawQuaternion((car.direction < 0 ? point.heading + Math.PI : point.heading) + (car.wreck?.yaw ?? 0));
+    const rotation = yawQuaternion((car.direction < 0 ? point.heading + Math.PI : point.heading) + (car.wreck?.yaw ?? car.steerYaw ?? 0));
     if (teleport) {
       body.setTranslation(translation, true);
       body.setRotation(rotation, true);
@@ -493,7 +493,7 @@ function createCarWorld(R: Rapier, track: Track) {
     trafficByHandle.clear();
     trafficBodies = traffic.cars.map(car => {
       const trafficBody = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, BODY_Y, -1000 - car.index * 10));
-      const trafficCollider = world.createCollider(R.ColliderDesc.cuboid(0.98, BODY_Y, car.length / 2)
+      const trafficCollider = world.createCollider(R.ColliderDesc.cuboid(trafficHalfWidth(car), BODY_Y, car.length / 2)
         .setFriction(0.08).setFrictionCombineRule(R.CoefficientCombineRule.Min)
         .setRestitution(0.1)
         .setCollisionGroups(groups(GROUP_TRAFFIC, GROUP_PLAYER)), trafficBody);
@@ -824,7 +824,7 @@ function createCarWorld(R: Rapier, track: Track) {
         relAlong: relativeX * forwardX + relativeZ * forwardZ, relAcross: relativeX * rightX + relativeZ * rightZ,
         nAlong: normalX * forwardX + normalZ * forwardZ, nAcross: normalX * rightX + normalZ * rightZ,
         atAlong: clamp(backX * forwardX + backZ * forwardZ, -hit.car.length / 2, hit.car.length / 2),
-        atAcross: clamp(backX * rightX + backZ * rightZ, -WRECK.halfWidth, WRECK.halfWidth),
+        atAcross: clamp(backX * rightX + backZ * rightZ, -trafficHalfWidth(hit.car), trafficHalfWidth(hit.car)),
       });
       // And the player's car its own: an off-centre hit spins it (the force −n at the contact r: torque r × F, a
       // left turn positive), a hit on a side shoves it away sideways.
@@ -933,7 +933,7 @@ function createCarWorld(R: Rapier, track: Track) {
     const span = count > 1 ? { behind: Math.min(...states.map(s => s.distance)), ahead: Math.max(...states.map(s => s.distance)) } : undefined;
     const updateStart = now();
     driven = states;
-    const trafficEvents = stepTraffic(traffic, states[0], rigs[0].start?.dt ?? dt, false, span);
+    const trafficEvents = stepTraffic(traffic, states[0], rigs[0].start?.dt ?? dt, false, span, states);
     pool?.noteUpdate(now() - updateStart);
     updateTrafficBodies(traffic, states, rigs[0].start?.dt ?? dt, false);
     updateRailWindow(states.map(s => s.distance));

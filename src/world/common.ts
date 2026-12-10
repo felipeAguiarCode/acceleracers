@@ -387,6 +387,23 @@ export function getAsphaltTexture(base = 83, spread = 32): THREE.CanvasTexture {
   return sharpTexture(texture);
 }
 
+/** Fit a centred label using its glyph bounds, including overhangs from italic letters. */
+export function fitSignFont(ctx: CanvasRenderingContext2D, lines: readonly string[], style: string, size: number, maxWidth: number): number {
+  const setFont = () => { ctx.font = `${style} ${size}px Arial, sans-serif`; };
+  const width = () => Math.max(...lines.map(line => {
+    const glyphs = ctx.measureText(line);
+    return Math.max(glyphs.width, 2 * glyphs.actualBoundingBoxLeft, 2 * glyphs.actualBoundingBoxRight);
+  }));
+  setFont();
+  const preferredWidth = width();
+  if (preferredWidth > maxWidth) {
+    size = Math.max(1, Math.floor(size * maxWidth / preferredWidth));
+    setFont();
+    while (size > 1 && width() > maxWidth) { size -= 1; setFont(); }
+  }
+  return size;
+}
+
 export function getSignTexture(top: string, bottom: string, color = '#fd5b31', size = 1024, background = '#122c35'): THREE.CanvasTexture {
   // The logical size (the canvas itself is larger on the ULTRA detail, R335).
   const width = size, height = Math.round(size * 0.3);
@@ -398,10 +415,11 @@ export function getSignTexture(top: string, bottom: string, color = '#fd5b31', s
     context.fillRect(width - 18, 0, 18, height);
     context.textAlign = 'center';
     context.fillStyle = '#fff6e2';
-    context.font = `italic 900 ${size * 0.082}px Arial, sans-serif`;
+    const labelWidth = width - Math.max(48, width * 0.1);
+    fitSignFont(context, [top], 'italic 900', size * 0.082, labelWidth);
     context.fillText(top, size / 2, height * 0.48);
     context.fillStyle = color;
-    context.font = `700 ${size * 0.028}px Arial, sans-serif`;
+    fitSignFont(context, [bottom], '700', size * 0.028, labelWidth);
     context.fillText(bottom, size / 2, height * 0.78);
   });
 }

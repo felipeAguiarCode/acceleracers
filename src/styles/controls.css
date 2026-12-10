@@ -270,40 +270,69 @@
 .pad-toast-text em { font-style: normal; font-size: 12.5px; font-weight: 700; letter-spacing: 1.4px; }
 .pad-toast-text small { font-size: 12px; letter-spacing: .6px; color: rgba(240, 228, 214, .72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- crash shot (R199): letterbox, white impact flash, the CRASH title; the race HUD steps aside ---------- */
+/* ---------- crash replay: impact flash, sparks and a stamped title ---------- */
 .crash-cam { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
-.crash-cam .cc-bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; }
+.crash-cam .cc-bar { position: absolute; left: 0; right: 0; height: 10vh; background: #08070a; z-index: 1; }
 .crash-cam .cc-top { top: 0; transform: translateY(-100%); }
 .crash-cam .cc-bottom { bottom: 0; transform: translateY(100%); }
 .crash-cam.on .cc-top, .crash-cam.on .cc-bottom { animation: cc-bar-in .32s cubic-bezier(.2, .8, .25, 1) forwards; }
-.crash-cam .cc-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, #fff 0%, rgba(255, 240, 210, .85) 35%, rgba(255, 170, 90, .25) 70%, transparent 100%); opacity: 0; }
-.crash-cam.on .cc-flash { animation: cc-flash .45s ease-out forwards; }
-.crash-cam .cc-title {
-  position: absolute; left: 4.5vw; bottom: calc(11vh + 2.4vh); display: flex; flex-direction: column; gap: .5vh;
-  font-family: var(--cab-display, 'Saira', 'Barlow Condensed', sans-serif); color: #fff; opacity: 0;
+.crash-cam .cc-sparks {
+  position: absolute; inset: auto auto 9% 0; width: min(73vw, 1040px); height: 33vh; opacity: 0;
+  background: repeating-conic-gradient(from 42deg at 7% 88%, transparent 0deg 3deg, #ff661b 3.14deg 3.44deg, transparent 3.65deg 7deg);
+  mask-image: radial-gradient(ellipse at 20% 94%, #000 4%, transparent 69%);
 }
-.crash-cam.on .cc-title { animation: cc-title-in .4s .18s cubic-bezier(.2, .8, .25, 1) forwards; }
+.crash-cam.on .cc-sparks { animation: cc-sparks .78s .05s ease-out both; }
+.crash-cam .cc-flash { position: absolute; inset: 0; background: radial-gradient(ellipse at 49% 56%, #fff1dc 0%, #ff9b4aaa 30%, #ff472b30 64%, transparent 87%); opacity: 0; }
+.crash-cam.on .cc-flash { animation: cc-flash .39s ease-out forwards; }
+.crash-cam .cc-title {
+  position: absolute; left: max(20px, 5.4vw); bottom: 11.8vh; display: grid; justify-items: start; gap: clamp(8px, 1.3vh, 14px);
+  font-family: var(--cab-display, 'Saira', 'Barlow Condensed', sans-serif); color: #fff; opacity: 0; z-index: 2;
+}
+.crash-cam.on .cc-title { animation: cc-title-in .46s .06s cubic-bezier(.16, .83, .3, 1) forwards; }
+.crash-cam .cc-title::before {
+  content: ''; position: absolute; inset: 19% -7% 16% -13%; z-index: -1;
+  clip-path: polygon(0 16%, 86% 0, 100% 38%, 86% 88%, 0 100%);
+  background: linear-gradient(176deg, #ff5934 0 5%, transparent 5.6% 88%, #ca3824 89% 94%, transparent 95%),
+    repeating-linear-gradient(139deg, #ff805414 0 3px, transparent 3px 15px), linear-gradient(100deg, #180811ed 58%, #681b18cf);
+}
 .crash-cam .cc-title b {
-  font-size: clamp(42px, 7.2vw, 108px); font-style: italic; font-weight: 900; line-height: .9; letter-spacing: .02em;
-  color: #fff; -webkit-text-stroke: 2px #2a0400; paint-order: stroke fill;
-  text-shadow: 0 0 18px rgba(255, 90, 30, .85), 4px 4px 0 #b3180a;
+  position: relative; isolation: isolate; font-size: clamp(48px, min(11.9vw, 22vh), 178px);
+  font-style: italic; font-weight: 900; line-height: .91; letter-spacing: -.043em; padding: 0 .12em 0 .025em;
+}
+.crash-cam .cc-title b::before {
+  content: attr(data-text) / ''; position: absolute; inset: .025em 0 auto .05em; z-index: -1; color: #7c191b;
+  -webkit-text-stroke: .065em #2b0b12; paint-order: stroke fill;
+  text-shadow: 3px 4px #3f0d15, 4px 6px #180a12, 0 0 24px #ff532e91;
+}
+.crash-cam .cc-title b span {
+  color: transparent; background-clip: text;
+  background-image: repeating-linear-gradient(169deg, #43101527 0 1px, transparent 1px 7px),
+    linear-gradient(175deg, #fff 19%, #fff2d0 45%, #ffc777 59%, #ff803f 74%, #e43924 87%, #aa2122);
 }
 .crash-cam .cc-title small {
-  font-size: clamp(13px, 1.4vw, 21px); font-weight: 800; font-style: italic; letter-spacing: .22em; color: #ffd9a8;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, .8);
+  padding: .31em 1.6em .34em .8em; border-left: 3px solid #ffb36c; color: #ffe9d2;
+  background: linear-gradient(94deg, #201016f5 73%, #68251de6); clip-path: polygon(0 0, 100% 0, 93% 100%, 0 100%);
+  font-size: clamp(12px, 1.55vw, 22px); font-weight: 850; letter-spacing: .14em; line-height: 1.15;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 body.crash-shot #hud, body.crash-shot #sfx-layer, body.crash-shot #speed-vignette, body.crash-shot #touch-controls,
 body.crash-shot #notification, body.crash-shot #race-banner { opacity: 0 !important; transition: opacity .15s; }
 @keyframes cc-bar-in { to { transform: translateY(0); } }
-@keyframes cc-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes cc-title-in { 0% { opacity: 0; transform: translateX(-6vw) skewX(-12deg); } 100% { opacity: 1; transform: translateX(0) skewX(-12deg); } }
+@keyframes cc-flash { from { opacity: .88; } to { opacity: 0; } }
+@keyframes cc-sparks { from { opacity: .82; transform: scale(.83); } to { opacity: 0; transform: translate(4vw, -2vh) scale(1.2); } }
+@keyframes cc-title-in {
+  0% { opacity: 0; transform: translate(-6vw, 2vh) skewX(-9deg) scale(1.19); }
+  35% { opacity: 1; transform: translate(.8vw, -.7vh) skewX(-9deg) scale(1.03); }
+  61% { opacity: 1; transform: translate(-.35vw, .2vh) skewX(-9deg) scale(.984); }
+  100% { opacity: 1; transform: skewX(-9deg); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .pad-toast { transition: opacity .2s; transform: translate(-50%, 0); }
   .ld-title b { animation: none; }
   .crash-cam.on .cc-top, .crash-cam.on .cc-bottom { animation: none; transform: none; }
-  .crash-cam.on .cc-flash { animation: none; }
-  .crash-cam.on .cc-title { animation: none; opacity: 1; transform: skewX(-12deg); }
+  .crash-cam.on .cc-flash, .crash-cam.on .cc-sparks { animation: none; }
+  .crash-cam.on .cc-title { animation: none; opacity: 1; transform: skewX(-9deg); }
 }
 
 /* ---------- phone warning (R279): the game is for a computer; a cabinet-style notice over everything ---------- */

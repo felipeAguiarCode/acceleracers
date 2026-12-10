@@ -3,14 +3,15 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { addTaxiLivery, resizeOriginalTaxiSign } from './render/taxiLivery';
-import { CARS, LAUNCH, TRAFFIC_CARS, launchLiftAngle, type CarConfig, type GameEvent, type GameState } from './game';
+import { CARS, LAUNCH, launchLiftAngle, type CarConfig, type GameEvent, type GameState } from './game';
+import { TRAFFIC_CARS, trafficModelAt, type TrafficModel } from './trafficFleet';
 import { TWO_WHEEL, bodyAngle, instability, isLeaning, leanAmount } from './twoWheel';
 import { createWorld, type RaceWorld } from './world';
 import { auditRoad } from './world/trackAudit';
 import type { WildlifeCue } from './world/taxiWildlife';
 import { CIRCUIT, TUNNEL_RUSH, tunnelAt, tunnelRushAt } from './circuits';
 import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, createFlatSample, getRoadSample, roadPoint, type RoadSample } from './track';
-import { CAR_HEADLAMPS, CAR_SIRENS, flameHsl, hasCoolHeadlamps, headLamp, rearLayout } from './carLights';
+import { CAR_SIRENS, flameHsl, hasCoolHeadlamps, headLamp, rearLayout } from './carLights';
 import { createExhaustFlames } from './render/exhaustFlames';
 import { createSirenLights } from './render/sirenLights';
 import { createDraftStreaks } from './render/draftStreaks';
@@ -22,6 +23,7 @@ import { createChaseRig, CAMERA_PRESETS, CRASH_CAM, coverShotFor, crashShotFor, 
 import { createDriftEffects, type EffectsFrame } from './render/effects';
 import { createImpactEffects } from './render/impact';
 import { createJolt, createWreckFx, poseWreck, trafficLateralAt } from './render/wreckFx';
+import { trafficHalfHeight, trafficHalfWidth } from './wreck';
 import { createSkidMarks } from './render/skidMarks';
 import { HIGHLIGHTS, toonify, type Highlight } from './render/toon';
 import { createPost } from './render/post';
@@ -253,11 +255,11 @@ function wheelRadius(node: THREE.Object3D): number {
  * 812 Superfast and F1 LM have their paint baked into texture atlases, so they keep their factory colours.
  */
 const PAINT_MATERIAL: Record<string, string> = { f40: 'material', '458': 'Body_Color', aventador: 'Body' };
-const paintMaterialOf = (car: CarConfig) => car.taxiBase === 'mclaren-f1lm' ? 'Body' : PAINT_MATERIAL[car.taxiBase ?? car.id] ?? 'rc_paint';
+type PaintModel = Pick<CarConfig, 'id' | 'taxiBase'>;
+const paintMaterialOf = (car: PaintModel) => car.taxiBase === 'mclaren-f1lm' ? 'Body' : PAINT_MATERIAL[car.taxiBase ?? car.id] ?? 'rc_paint';
 /** Paint whose texture is a livery (white base with stripes): tinted instead of replaced. */
 const PAINT_KEEPS_MAP = new Set(['ferrari-488']);
-/** Yaw that turns each source model's nose to +Z (see docs/assets.md). */
-const TRAFFIC_COLORS = ['#f24533', '#ffdf5b', '#f3f1df', '#427cba', '#a3df63', '#d7dce2', '#42464a', '#f87c37'];
+const TRAFFIC_COLORS = ['#bdc2c7', '#344457', '#e3e0d6', '#6e3943', '#91846e', '#60696f', '#566453', '#d9dde0'];
 const UP = new THREE.Vector3(0, 1, 0);
 const SUN_OFFSET = new THREE.Vector3(-42, 74, -35);
 /** Direction of the sun disc drawn in the sky (glare, lens flare). */
@@ -344,10 +346,9 @@ const LIGHTS = {
   tail: new THREE.Color('#ff1d32').multiplyScalar(1.45),
   brake: new THREE.Color('#ff462d').multiplyScalar(2.15),
   head: new THREE.Color('#fff4e2').multiplyScalar(1.1),
-  trafficTail: new THREE.Color('#ff2420').multiplyScalar(1.5),
+  trafficTail: new THREE.Color('#ff2823').multiplyScalar(1.15),
   /** Oncoming traffic shows its headlights. */
-  trafficHead: new THREE.Color('#fff1d6').multiplyScalar(1.35),
-  trafficHeadCool: new THREE.Color('#e4efff').multiplyScalar(1.35),
+  trafficHead: new THREE.Color('#fff1d6').multiplyScalar(1.25),
   /** With linear falloff (decay 1): even light from a few metres ahead to ~40 m. */
   headlightIntensity: 10,
 };
@@ -447,14 +448,17 @@ function getGlowTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-function normalizeModel(source: THREE.Group, car: CarConfig): THREE.Group {
+function normalizeModel(source: THREE.Group, car: CarConfig | TrafficModel): THREE.Group {
   const object = source.clone(true);
   // Every car file faces +Z with its left at +X (the asset pipeline bakes the turn), so no per-model yaw here.
   object.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(object);
   const size = bounds.getSize(new THREE.Vector3());
   const scale = car.length / size.z;
-  object.scale.multiplyScalar(scale);
+  if ('width' in car) {
+    // Refined traffic GLBs already have their road dimensions and round wheel pivots baked in.
+    if (!source.userData.trafficRefined) object.scale.multiply(new THREE.Vector3(car.width / size.x, car.height / size.y, scale));
+  } else object.scale.multiplyScalar(scale);
   object.updateMatrixWorld(true);
   bounds.setFromObject(object);
   const center = bounds.getCenter(new THREE.Vector3());
@@ -462,17 +466,17 @@ function normalizeModel(source: THREE.Group, car: CarConfig): THREE.Group {
   object.position.z -= center.z;
   object.position.y -= bounds.min.y;
   const container = new THREE.Group();
-  container.name = `${car.brand} ${car.name}`;
+  container.name = 'brand' in car ? `${car.brand} ${car.name}` : car.name;
   container.userData.size = bounds.getSize(new THREE.Vector3());
   container.add(object);
   container.updateMatrixWorld(true);
-  if (car.taxiBase) {
+  if ('taxiBase' in car && car.taxiBase) {
     addTaxiLivery(container, paintMaterialOf(car), container.userData.size.y);
   } else if (car.id === 'miami-cab') resizeOriginalTaxiSign(container);
   return container;
 }
 
-function setModelMaterials(object: THREE.Group, car: CarConfig, color: string, player: boolean): THREE.MeshStandardMaterial[] {
+function setModelMaterials(object: THREE.Group, car: PaintModel, color: string, player: boolean): THREE.MeshStandardMaterial[] {
   const brakeMaterials: THREE.MeshStandardMaterial[] = [];
   const materials = new Map<THREE.Material, THREE.Material>();
   const prepare = (original: THREE.Material): THREE.Material => {
@@ -946,10 +950,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   const trafficLightPositions = new Float32Array(TRAFFIC_INSTANCES * 2 * 3);
   const trafficLightColors = new Float32Array(TRAFFIC_INSTANCES * 2 * 3);
   const trafficLightGeometry = new THREE.BufferGeometry();
-  const trafficOptics = new Map<string, { front: THREE.Vector3[]; rear: THREE.Vector3[]; headColor: THREE.Color }>();
+  const trafficOptics = new Map<string, { front: THREE.Vector3[]; rear: THREE.Vector3[] }>();
   trafficLightGeometry.setAttribute('position', new THREE.BufferAttribute(trafficLightPositions, 3).setUsage(THREE.DynamicDrawUsage));
   trafficLightGeometry.setAttribute('color', new THREE.BufferAttribute(trafficLightColors, 3).setUsage(THREE.DynamicDrawUsage));
-  const trafficLights = new THREE.Points(trafficLightGeometry, new THREE.PointsMaterial({ map: glowTexture, vertexColors: true, size: 0.88, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const trafficLights = new THREE.Points(trafficLightGeometry, new THREE.PointsMaterial({ map: glowTexture, vertexColors: true, size: 0.55, sizeAttenuation: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   trafficLights.frustumCulled = false;
   scene.add(trafficLights);
   // Tail light trails at very high speed under hard throttle (render/lightTrails.ts).
@@ -1844,21 +1848,21 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     flashClock = -1;
   }
 
-  /** Traffic batches: one InstancedMesh per model part, vehicle i uses TRAFFIC_CARS[i % TRAFFIC_CARS.length]. */
+  /** Traffic batches share the logical traffic's model assignment. */
   function buildTraffic(count: number): void {
     for (let i = 0; i < count; i++) trafficPoses.push(new THREE.Matrix4());
-    for (const [carIndex, car] of TRAFFIC_CARS.entries()) {
-      const template = (lodTemplates.get(car.id) ?? templates.get(car.id))!;
+    for (const car of TRAFFIC_CARS) {
+      const template = lodTemplates.get(car.id)!;
       const model = template.clone(true);
-      const lamp = CAR_HEADLAMPS[car.id];
+      const [frontX, frontY, frontZ] = car.headlights;
+      const [rearX, rearY, rearZ] = car.taillights;
       trafficOptics.set(car.id, {
-        front: [-lamp[0], lamp[0]].map(x => new THREE.Vector3(x, lamp[1], lamp[2] + HEAD_GLOW_AHEAD)),
-        rear: rearPoints(template, car).lenses,
-        headColor: hasCoolHeadlamps(car) ? LIGHTS.trafficHeadCool : LIGHTS.trafficHead,
+        front: [-frontX, frontX].map(x => new THREE.Vector3(x, frontY, frontZ + HEAD_GLOW_AHEAD)),
+        rear: [-rearX, rearX].map(x => new THREE.Vector3(x, rearY, rearZ - 0.027)),
       });
       setModelMaterials(model, car, '#ffffff', false);
       model.updateMatrixWorld(true);
-      const vehicles = Array.from({ length: count }, (_, index) => index).filter(index => index % TRAFFIC_CARS.length === carIndex);
+      const vehicles = Array.from({ length: count }, (_, index) => index).filter(index => trafficModelAt(index) === car);
       model.traverse(part => {
         if (!(part instanceof THREE.Mesh)) return;
         // A traffic model's wheels share one geometry: each batch a view of it, a VAO of its own (R293).
@@ -1867,10 +1871,11 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         const extent = part.geometry.boundingBox!.clone().applyMatrix4(part.matrixWorld).getSize(new THREE.Vector3()).length();
         instance.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         instance.frustumCulled = false;
-        instance.castShadow = true;
-        instance.receiveShadow = true;
         const materials = Array.isArray(part.material) ? part.material : [part.material];
         const paint = materials.some(material => material.name === paintMaterialOf(car));
+        const trim = materials.some(material => material.name === 'Traffic panel and hardware detail');
+        instance.castShadow = !trim;
+        instance.receiveShadow = true;
         const colors = paint ? Array.from({ length: count }, (_, vehicle) => new THREE.Color(TRAFFIC_COLORS[vehicle % TRAFFIC_COLORS.length])) : null;
         for (const [slot, vehicle] of vehicles.entries()) {
           instance.setMatrixAt(slot, zeroMatrix);
@@ -1884,7 +1889,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         // Wheel parts roll: each car's matrix becomes pose × hub × spin × part (see drawTraffic).
         const hub = wheelNodeOf(part, model);
         const wheel = hub ? { hub: hub.matrixWorld.clone(), part: hub.matrixWorld.clone().invert().multiply(part.matrixWorld), radius: wheelRadius(hub) } : undefined;
-        trafficBatches.push({ mesh: instance, vehicles, colors, reach: trafficPartReach(extent), localMatrix: part.matrixWorld.clone(), wheel });
+        trafficBatches.push({ mesh: instance, vehicles, colors, reach: trim ? TRAFFIC_DETAIL.near : trafficPartReach(extent), localMatrix: part.matrixWorld.clone(), wheel });
       });
     }
   }
@@ -2004,7 +2009,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
 
   const ready = (async () => {
     let loaded = 0;
-    const total = 8 + CARS.length + 1;
+    const total = 8 + CARS.length + TRAFFIC_CARS.length + 1;
     onProgress(0, total);
     const first = CARS.find(car => car.id === currentCarId) ?? CARS[0];
     const lodLoads = new Map<string, ReturnType<typeof loader.loadAsync>>();
@@ -2022,6 +2027,13 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         sharpenModel(gltf.scene);
         lodImages.set(car.id, texturesByImage(gltf as unknown as GltfImages));
         lodTemplates.set(car.id, normalizeModel(gltf.scene, car));
+        onProgress(++loaded, total);
+      }),
+      ...TRAFFIC_CARS.map(async car => {
+        const { scene } = await loader.loadAsync(`./${car.modelPath}`);
+        if (disposed) return;
+        sharpenModel(scene);
+        lodTemplates.set(car.id, normalizeModel(scene, car));
         onProgress(++loaded, total);
       }),
     ]);
@@ -2244,15 +2256,17 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       const facing = oncoming ? pose.heading + Math.PI : pose.heading;
       if (vehicle.wreck) {
         // R338: the hit car as the simulation threw it: spun, rolled, flipped, in the air or on its roof.
-        poseWreck(trafficPoses[vehicle.index], trafficPosition, oncoming ? -pitch : pitch, facing, vehicle.wreck, alpha, vehicle.length / 2);
+        poseWreck(trafficPoses[vehicle.index], trafficPosition, oncoming ? -pitch : pitch, facing, vehicle.wreck, alpha,
+          vehicle.length / 2, trafficHalfWidth(vehicle), trafficHalfHeight(vehicle));
       } else {
-        trafficEuler.set(oncoming ? -pitch : pitch, facing, 0, 'YXZ');
+        const turn = THREE.MathUtils.lerp(vehicle.previousSteerYaw ?? 0, vehicle.steerYaw ?? 0, alpha);
+        trafficEuler.set(oncoming ? -pitch : pitch, facing + turn, 0, 'YXZ');
         trafficQuaternion.setFromEuler(trafficEuler);
         trafficPoses[vehicle.index].compose(trafficPosition, trafficQuaternion, trafficScale);
       }
       const optics = lit ? trafficOptics.get(vehicle.carId) : undefined;
       if (optics) {
-        const color = oncoming ? optics.headColor : LIGHTS.trafficTail;
+        const color = oncoming ? LIGHTS.trafficHead : LIGHTS.trafficTail;
         for (const point of oncoming ? optics.front : optics.rear) {
           lampPoint.copy(point).applyMatrix4(trafficPoses[vehicle.index]);
           trafficLightPositions.set([lampPoint.x, lampPoint.y, lampPoint.z], lights * 3);

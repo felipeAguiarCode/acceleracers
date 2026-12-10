@@ -29,16 +29,44 @@ O lote sai em `development/output/music/batch-<seed>/` (pasta ignorada pelo git)
 
 ## As músicas do jogo
 
-Desde o R289, a rádio toca uma música de cada estilo:
+A rádio toca 30 faixas originais, de 149 a 167 BPM. A ordem alterna os quatro estilos e intercala as quatro faixas de estreia com 26 composições novas.
 
-| Música | カタカナ | Estilo | BPM | Tom → último refrão | Duração | Riff · baixo · ponte · cores | Seed |
+| # | Música | カタカナ | Estilo | BPM | Tom | Riff e baixo | Seed |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MIDNIGHT DRAGON | ミッドナイト・ドラゴン | classic | 151 | Eb menor → E menor | 3:17 | metais · oitavas · solo · harpa, piano | 1710082760 |
-| BLAZING CORNER | ブレイジング・コーナー | millennium | 158 | D menor → Eb menor | 3:08 | supersaw · oitavas · breakdown · sinos, piano | 1919018296 |
-| ROLLING VOLTAGE | ローリング・ボルテージ | hyper | 164 | E menor → F# menor | 3:01 | supersaw · galope · breakdown · orchestra hit, piano, pandeiro | 2326631550 |
-| TWILIGHT CITY | トワイライト・シティ | uplift | 154 | A maior → Bb maior | 3:13 | supersaw · oitavas · breakdown · orchestra hit, harpa, sinos, pandeiro | 2734244804 |
+| 1 | MIDNIGHT DRAGON | ミッドナイト・ドラゴン | Anos 90 | 151 | Eb menor | metais, oitavas | 1710082760 |
+| 2 | APEX AFTERGLOW | エイペックス・アフターグロー | Melódico | 155 | G menor | supersaw, sincopado | 3580652150 |
+| 3 | REARVIEW THUNDER | リアビュー・サンダー | Hyper | 165 | F# menor | supersaw, sincopado | 2045212897 |
+| 4 | SUNRISE OVER ASPHALT | サンライズ・オーバー・アスファルト | Tom maior | 160 | F maior | metais, contratempo | 4273143440 |
+| 5 | RUBY AFTER HOURS | ルビー・アフター・アワーズ | Anos 90 | 149 | F menor | metais, sincopado | 847205844 |
+| 6 | DIAMOND REDLINE | ダイヤモンド・レッドライン | Melódico | 154 | A menor | supersaw, oitavas | 620400317 |
+| 7 | SHOOTING STAR PARADE | シューティング・スター・パレード | Tom maior | 155 | Bb maior | supersaw, sincopado | 2514193760 |
+| 8 | FULL THROTTLE FEVER | フル・スロットル・フィーバー | Hyper | 166 | F menor | onda quadrada, oitavas | 715836480 |
+| 9 | CHROME HEARTBEAT | クローム・ハートビート | Anos 90 | 150 | G# menor | onda quadrada, sincopado | 496643126 |
+| 10 | BLAZING CORNER | ブレイジング・コーナー | Melódico | 158 | D menor | supersaw, oitavas | 1919018296 |
+| 11 | BRAKE LIGHT RIOT | ブレーキ・ライト・ライオット | Hyper | 167 | E menor | supersaw, sincopado | 3024026596 |
+| 12 | EVERY CURVE TOGETHER | エブリー・カーブ・トゥゲザー | Tom maior | 157 | A maior | metais, sincopado | 1658115279 |
+| 13 | NEON PILOT | ネオン・パイロット | Melódico | 159 | G# menor | metais, galope | 904256380 |
+| 14 | PARADISE IN MOTION | パラダイス・イン・モーション | Anos 90 | 153 | E menor | metais, oitavas | 1154043889 |
+| 15 | HEARTS ON THE OVERPASS | ハーツ・オン・ジ・オーバーパス | Melódico | 157 | G menor | supersaw, sincopado | 2280425515 |
+| 16 | ROLLING VOLTAGE | ローリング・ボルテージ | Hyper | 164 | E menor | supersaw, galope | 2326631550 |
+| 17 | DANCE ABOVE THE CITY | ダンス・アバブ・ザ・シティ | Tom maior | 159 | C maior | supersaw, oitavas | 3247537023 |
+| 18 | VELVET IGNITION | ベルベット・イグニッション | Anos 90 | 152 | F# menor | onda quadrada, oitavas | 1016733780 |
+| 19 | STRIKE THE HORIZON | ストライク・ザ・ホライズン | Melódico | 156 | A menor | metais, sincopado | 2891033560 |
+| 20 | BURNING THROUGH STATIC | バーニング・スルー・スタティック | Hyper | 162 | D menor | onda quadrada, oitavas | 2489361051 |
+| 21 | TWILIGHT CITY | トワイライト・シティ | Tom maior | 154 | A maior | supersaw, oitavas | 2734244804 |
+| 22 | NIGHTSHIFT COMET | ナイトシフト・コメット | Melódico | 154 | D menor | metais, galope | 4252627804 |
+| 23 | RADIO ON FIRE | レディオ・オン・ファイヤー | Anos 90 | 150 | F menor | metais, contratempo | 2223374979 |
+| 24 | HAIRPIN HERO | ヘアピン・ヒーロー | Hyper | 161 | A menor | supersaw, galope | 1127766807 |
+| 25 | KEEP THE DAWN ALIVE | キープ・ザ・ドーン・アライブ | Tom maior | 153 | Ab maior | supersaw, sincopado | 924772016 |
+| 26 | MIRROR AT MIDNIGHT | ミラー・アット・ミッドナイト | Melódico | 160 | F# menor | supersaw, oitavas | 658785944 |
+| 27 | LIGHTSPEED PARADOX | ライトスピード・パラドックス | Hyper | 160 | F# menor | supersaw, galope | 1504722104 |
+| 28 | VOLTAGE KISS | ボルテージ・キス | Melódico | 158 | Eb menor | supersaw, sincopado | 3595227041 |
+| 29 | RAINBOW ON THE RADIO | レインボー・オン・ザ・レディオ | Tom maior | 156 | G maior | metais, contratempo | 4027673004 |
+| 30 | TURBO AFTERIMAGE | ターボ・アフターイメージ | Melódico | 160 | G# menor | supersaw, oitavas | 2905608451 |
 
-Elas foram escolhidas em quatro lotes de 8 (`--generate=8 --style=<estilo> --seed=2891` a `2894`). Os critérios foram variedade de tom, BPM, sons e cores, e a melodia do refrão: notas diferentes, poucas repetições e uma extensão que dê para cantar.
+A seleção variou o tom, o BPM, o timbre do riff, a figura do baixo e o tipo de ponte. Os refrões das faixas novas têm de 8 a 11 notas diferentes. As melodias cantadas são sintetizadas em vogais.
+
+Os masters das faixas novas foram renderizados em `development/output/music-30/`. As sementes em `playlist.ts` permitem renderizar de novo os WAVs. A pasta local de renderização guarda os masters do lote, e a distribuição do jogo leva o MP3 e os blocos de cada faixa.
 
 **Onde ficam:**
 
@@ -61,6 +89,8 @@ Elas foram escolhidas em quatro lotes de 8 (`--generate=8 --style=<estilo> --see
 node development/audio-studio/eurobeat/chunk-music.mjs            # todas as músicas do manifesto
 node development/audio-studio/eurobeat/chunk-music.mjs --verify   # e confere cada bloco e a música remontada
 ```
+
+O comando de corte procura o WAV em `source-assets/audio/music/`. Se o master da faixa ainda não estiver nessa pasta, `npm run music -- --only=<id>` recompõe a faixa e gera o WAV, o MP3 e os blocos.
 
 Opções: `--only=id,id`, `--length=12`, `--overlap=0.5`, `--fade=0.1` e `--out=<pasta>`. O `--verify` decodifica com o ffmpeg e mostra:
 

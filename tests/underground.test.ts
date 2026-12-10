@@ -164,7 +164,7 @@ test('R305: the tube: kerb face on the physics rail, walls and ceiling clear of 
       assert.equal(theme.roofAt!(stage.start), TUBE.ceiling, `${stage.name}: hung under the ceiling`);
     }
     assert.equal(theme.roofAt!(60), null, 'the start gate stands in the open cut');
-    assert.equal(theme.roofAt!(TOTAL_LENGTH - 35), null, 'so does the goal');
+    assert.equal(theme.roofAt!(TOTAL_LENGTH), null, 'so does the goal');
     // The haze: its own colour per stage, closing in well before the draw distance.
     const air = UNDERGROUND_AIR;
     const colours = STAGES.map(stage => air.fog(stage.start + stage.length / 2, new THREE.Color()).getHexString());
@@ -187,6 +187,10 @@ test('R305: the tube: kerb face on the physics rail, walls and ceiling clear of 
     assert.ok(count(chunk.detail, 'tubeSos') >= 6, 'red SOS niches');
     assert.ok(count(chunk.group, 'tubeWall1') === 2 && count(chunk.group, 'tubeCeiling') === 1, 'the walls and the ceiling');
     assert.equal(count(chunk.group, 'cutWall'), 0, 'no open cut inside');
+
+    const checkpointChunk: Chunk = { group: new THREE.Group(), detail: new THREE.Group(), start: 3300, end: 3600, placements: {} };
+    theme.tunnels!(checkpointChunk, underground(), materials);
+    assert.equal(count(checkpointChunk.detail, 'tubeFan'), 0, 'the fan pair at 3500 m must leave the checkpoint sign visible');
   } finally {
     selectCircuit('coast');
   }

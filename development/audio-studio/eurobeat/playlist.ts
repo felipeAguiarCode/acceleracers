@@ -8,11 +8,37 @@
 import type { SongRequest } from './compose.ts';
 
 export const GAME_PLAYLIST: readonly SongRequest[] = [
-  // R289: one song of each style, picked from four batches (`--generate=8 --style=<style> --seed=2891..2894`).
+  // The radio alternates styles, mixing the original four with the newer compositions.
   { seed: 1710082760, title: 'MIDNIGHT DRAGON', jp: 'ミッドナイト・ドラゴン', style: 'classic' },
+  { seed: 3580652150, title: 'APEX AFTERGLOW', jp: 'エイペックス・アフターグロー', style: 'millennium' },
+  { seed: 2045212897, title: 'REARVIEW THUNDER', jp: 'リアビュー・サンダー', style: 'hyper' },
+  { seed: 4273143440, title: 'SUNRISE OVER ASPHALT', jp: 'サンライズ・オーバー・アスファルト', style: 'uplift' },
+  { seed: 847205844, title: 'RUBY AFTER HOURS', jp: 'ルビー・アフター・アワーズ', style: 'classic' },
+  { seed: 620400317, title: 'DIAMOND REDLINE', jp: 'ダイヤモンド・レッドライン', style: 'millennium' },
+  { seed: 2514193760, title: 'SHOOTING STAR PARADE', jp: 'シューティング・スター・パレード', style: 'uplift' },
+  { seed: 715836480, title: 'FULL THROTTLE FEVER', jp: 'フル・スロットル・フィーバー', style: 'hyper' },
+  { seed: 496643126, title: 'CHROME HEARTBEAT', jp: 'クローム・ハートビート', style: 'classic' },
   { seed: 1919018296, title: 'BLAZING CORNER', jp: 'ブレイジング・コーナー', style: 'millennium' },
+  { seed: 3024026596, title: 'BRAKE LIGHT RIOT', jp: 'ブレーキ・ライト・ライオット', style: 'hyper' },
+  { seed: 1658115279, title: 'EVERY CURVE TOGETHER', jp: 'エブリー・カーブ・トゥゲザー', style: 'uplift' },
+  { seed: 904256380, title: 'NEON PILOT', jp: 'ネオン・パイロット', style: 'millennium' },
+  { seed: 1154043889, title: 'PARADISE IN MOTION', jp: 'パラダイス・イン・モーション', style: 'classic' },
+  { seed: 2280425515, title: 'HEARTS ON THE OVERPASS', jp: 'ハーツ・オン・ジ・オーバーパス', style: 'millennium' },
   { seed: 2326631550, title: 'ROLLING VOLTAGE', jp: 'ローリング・ボルテージ', style: 'hyper' },
+  { seed: 3247537023, title: 'DANCE ABOVE THE CITY', jp: 'ダンス・アバブ・ザ・シティ', style: 'uplift' },
+  { seed: 1016733780, title: 'VELVET IGNITION', jp: 'ベルベット・イグニッション', style: 'classic' },
+  { seed: 2891033560, title: 'STRIKE THE HORIZON', jp: 'ストライク・ザ・ホライズン', style: 'millennium' },
+  { seed: 2489361051, title: 'BURNING THROUGH STATIC', jp: 'バーニング・スルー・スタティック', style: 'hyper' },
   { seed: 2734244804, title: 'TWILIGHT CITY', jp: 'トワイライト・シティ', style: 'uplift' },
+  { seed: 4252627804, title: 'NIGHTSHIFT COMET', jp: 'ナイトシフト・コメット', style: 'millennium' },
+  { seed: 2223374979, title: 'RADIO ON FIRE', jp: 'レディオ・オン・ファイヤー', style: 'classic' },
+  { seed: 1127766807, title: 'HAIRPIN HERO', jp: 'ヘアピン・ヒーロー', style: 'hyper' },
+  { seed: 924772016, title: 'KEEP THE DAWN ALIVE', jp: 'キープ・ザ・ドーン・アライブ', style: 'uplift' },
+  { seed: 658785944, title: 'MIRROR AT MIDNIGHT', jp: 'ミラー・アット・ミッドナイト', style: 'millennium' },
+  { seed: 1504722104, title: 'LIGHTSPEED PARADOX', jp: 'ライトスピード・パラドックス', style: 'hyper' },
+  { seed: 3595227041, title: 'VOLTAGE KISS', jp: 'ボルテージ・キス', style: 'millennium' },
+  { seed: 4027673004, title: 'RAINBOW ON THE RADIO', jp: 'レインボー・オン・ザ・レディオ', style: 'uplift' },
+  { seed: 2905608451, title: 'TURBO AFTERIMAGE', jp: 'ターボ・アフターイメージ', style: 'millennium' },
 ];
 
 /**

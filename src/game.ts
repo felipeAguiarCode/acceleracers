@@ -506,10 +506,6 @@ export function carForMode(id: string, taxi: boolean): CarConfig {
   return fleet.find(car => car.id === selection) ?? (taxi ? CARS.find(car => car.id === 'miami-cab')! : fleet[0]);
 }
 
-/** Car models used for traffic: a small set keeps the instanced draw calls in check. */
-export const TRAFFIC_CARS: CarConfig[] = ['f40', '458', 'aventador', 'ferrari-812', 'mclaren-f1lm', 'ferrari-roma', 'ferrari-sf90']
-  .map(id => CARS.find(car => car.id === id)!);
-
 /** "Brand Name" for titles, without repeating a word the two share ("Miami Cab" + "Cab 2001" → "Miami Cab 2001"). */
 export function carTitle(car: { brand: string; name: string }): string {
   const last = car.brand.split(' ').pop()!.toLowerCase();

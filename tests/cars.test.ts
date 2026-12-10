@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CARS, TRAFFIC_CARS, carTitle, createGame, engineSoundOf, type GameEvent } from '../src/game';
+import { CARS, carTitle, createGame, engineSoundOf, type GameEvent } from '../src/game';
+import { TRAFFIC_CARS } from '../src/trafficFleet';
+import { createTraffic } from '../src/traffic';
 import { HANDLING, getHandling } from '../src/physics/handling';
 import { ENGINE_PROFILES } from '../src/audio/engine';
 import { STYLE_RANKS, createSkillChain, stepSkills } from '../src/skills';
@@ -26,12 +28,21 @@ test('the garage has 68 cars from eleven makers, with unique ids and Ferrari fir
   assert.ok(CARS.some(car => car.id === 'toyota-ae86' && car.name === 'Sprinter Trueno GT-APEX'));
 });
 
-/** Node names of a binary glTF (JSON chunk only). */
-function glbNodeNames(file: string): string[] {
+/** Read the metadata of a binary glTF without unpacking its geometry. */
+function glbMetadata(file: string) {
   const bytes = fs.readFileSync(file);
   const length = bytes.readUInt32LE(12);
-  const json = JSON.parse(bytes.subarray(20, 20 + length).toString('utf8')) as { nodes?: { name?: string }[] };
-  return (json.nodes ?? []).map(node => node.name ?? '');
+  return JSON.parse(bytes.subarray(20, 20 + length).toString('utf8')) as {
+    nodes: { name?: string; mesh?: number; translation?: number[] }[];
+    scene?: number;
+    scenes: { extras?: { trafficRefined?: boolean } }[];
+    meshes: { primitives: { attributes: { POSITION: number } }[] }[];
+    accessors: { min: number[]; max: number[] }[];
+  };
+}
+
+function glbNodeNames(file: string): string[] {
+  return (glbMetadata(file).nodes ?? []).map(node => node.name ?? '');
 }
 
 test('the Japanese cars, the classics and the Objaverse batch ship four separate wheel nodes (they spin in game) and a repaintable body', () => {
@@ -85,9 +96,35 @@ test('every car has its own handling, an engine sound and both model files', () 
   }
 });
 
-test('traffic uses a small set of existing car models', () => {
-  assert.ok(TRAFFIC_CARS.length >= 3 && TRAFFIC_CARS.length <= 8);
-  for (const car of TRAFFIC_CARS) assert.ok(CARS.includes(car));
+test('traffic uses dedicated light models and their own dimensions, including large vehicles', () => {
+  const traffic = createTraffic(73451, 24);
+  assert.equal(new Set(traffic.cars.map(car => car.carId)).size, TRAFFIC_CARS.length);
+  const credits = JSON.parse(fs.readFileSync(path.join(DIST, 'assets/vehicle-credits.json'), 'utf8')) as { vehicles: { id: string; files: { url: string; role: string }[] }[] };
+  for (const car of TRAFFIC_CARS) {
+    assert.ok(!CARS.some(garage => garage.id === car.id || garage.modelPath === car.modelPath), car.id);
+    const file = path.join(DIST, car.modelPath);
+    const model = glbMetadata(file);
+    assert.ok(model.scenes[model.scene ?? 0]?.extras?.trafficRefined, `${car.id}: dimensions baked into the mesh`);
+    const trim = model.nodes.find(node => node.name === 'Traffic details');
+    assert.equal(model.meshes[trim?.mesh ?? -1]?.primitives.length, 1, `${car.id}: one batch for trim`);
+    for (const label of ['FL', 'FR', 'RL', 'RR']) {
+      const wheels = model.nodes.filter(node => node.name === `rc_wheel_${label}`);
+      assert.equal(wheels.length, 1, `${car.id}: ${label}`);
+      const wheel = wheels[0];
+      assert.ok(wheel.mesh !== undefined && wheel.translation, `${car.id}: ${label} hub`);
+      const bounds = model.meshes[wheel.mesh].primitives.map(primitive => model.accessors[primitive.attributes.POSITION]);
+      const bottom = Math.min(...bounds.map(box => box.min[1]));
+      const height = Math.max(...bounds.map(box => box.max[1])) - bottom;
+      const depth = Math.max(...bounds.map(box => box.max[2])) - Math.min(...bounds.map(box => box.min[2]));
+      assert.ok(Math.abs(height - depth) < 0.012, `${car.id}: ${label} circular tire`);
+      assert.ok(Math.abs(bottom + wheel.translation[1]) < 0.012, `${car.id}: ${label} road contact`);
+    }
+    assert.ok(fs.statSync(file).size < 200_000, `${car.id}: instanced mesh budget`);
+    assert.ok(credits.vehicles.find(entry => entry.id === car.id)?.files.some(asset => asset.url === `/${car.modelPath}` && asset.role === 'traffic'));
+    const logical = traffic.cars.find(vehicle => vehicle.carId === car.id)!;
+    assert.deepEqual([logical.width, logical.height, logical.length], [car.width, car.height, car.length]);
+  }
+  assert.ok(TRAFFIC_CARS.some(car => car.length >= 7 && car.width > 2.2));
 });
 
 test('the best style rank of the race survives the chain being lost', () => {
@@ -135,7 +172,7 @@ test('the Lexyc16 AE86 ships without the fictional shop lettering and with blank
   const gts = credits.vehicles.find(vehicle => vehicle.id === 'ferrari-dino-gts')!;
   assert.equal(gts.artist, 'Pajac14');
   assert.equal(gts.license, 'CC BY 4.0');
-  assert.equal(credits.vehicles.length, CARS.length);
+  assert.equal(credits.vehicles.filter(vehicle => CARS.some(car => car.id === vehicle.id)).length, CARS.length);
 });
 
 test('R246: the MX-5 NA (Lexyc16) and the street RX-7 FD (wallon) are realistic, credited, light enough and free of tyre-brand lettering', () => {

@@ -57,4 +57,19 @@ export const CARS = [
     lodTarget: 26000, sloppyMats: [[/^Interior(?:_2|_3)?$/, 1500], [/^(Metal|Mat_black)$/, 3600]] },
   { id: 'ferrari-250gto', src: 'ferrari-250gto.glb', yaw: 0, paint: /^$/, tyre: /^wheel$/, texSize: 1024, sloppyWheels: 900 },
   { id: 'ferrari-enzo', src: 'ferrari-enzo.glb', yaw: 0, paint: /^Carpaint_Flakes_Wine_Red$/, texSize: 1024, dropMats: /^horse$/, sloppyWheels: 1000 },
+
+  // NPCs ship only the instanced model. Flat paint and a small number of parts suit dense traffic.
+  { id: 'traffic-compact', src: 'traffic-compact.glb', traffic: true, yaw: 0, paint: /^Chassis$/, tyre: /^Tire$/, joinWheels: true, lodTarget: 3600, materialFinishes: { Windows: { color: [0.052, 0.077, 0.091, 1], metallic: 0.2, roughness: 0.23 } } },
+  { id: 'traffic-sedan', src: 'traffic-sedan.glb', traffic: true, yaw: 0, paint: /^Chassis$/, tyre: /^Tire$/, joinWheels: true, lodTarget: 3800, materialFinishes: { Windows: { color: [0.052, 0.077, 0.091, 1], metallic: 0.2, roughness: 0.23 } } },
+  { id: 'traffic-van', src: 'traffic-van.glb', traffic: true, yaw: 0, paint: /^(Body|Door)$/, tyre: /^Tire$/, dropMats: /^Ground$/,
+    lodTarget: 3000, sloppyWheels: 370, joinWheels: true,
+    materialFinishes: {
+      WindScreen: { color: [0.039, 0.063, 0.074, 1], metallic: 0.28, roughness: 0.24 },
+      FrontLights: { color: [0.89, 0.85, 0.70, 1], metallic: 0.1, roughness: 0.31 },
+    },
+  },
+  { id: 'traffic-box-truck', src: 'traffic-box-truck.glb', traffic: true, yaw: 90, paint: /^BODY$/, tyre: /^TIRE$/, joinWheels: true, lodTarget: 5200 },
+  { id: 'traffic-ambulance', src: 'traffic-ambulance.glb', traffic: true, yaw: 180, paint: /^$/, joinWheels: true, lodTarget: 6200, lodTexSize: 512,
+    materialFinishes: { initialShadingGroup: { color: [1, 1, 1, 1], metallic: 0.03, roughness: 0.49 } },
+  },
 ];

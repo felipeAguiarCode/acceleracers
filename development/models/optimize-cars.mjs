@@ -396,7 +396,7 @@ async function build(car, lod) {
   if (lod && car.sloppyMats) sloppyMaterials(doc, car.sloppyMats);
   await reduce(doc, lod ? (car.lodTarget ?? LOD_TARGET) : HI_TARGET);
   await doc.transform(
-    textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 82, resize: lod ? [128, 128] : [car.texSize, car.texSize], slots: /^(?!normalTexture).*$/ }),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 82, resize: lod ? [car.lodTexSize ?? 128, car.lodTexSize ?? 128] : [car.texSize, car.texSize], slots: /^(?!normalTexture).*$/ }),
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 80, resize: [256, 256], slots: /^normalTexture$/ }),
     prune(),
     draco({ method: 'edgebreaker', encodeSpeed: 5, decodeSpeed: 5, quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 }),
@@ -413,7 +413,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const results = [];
 for (const car of CARS) {
   if (only && !only.split(',').includes(car.id)) continue;
-  for (const lod of [false, true]) {
+  for (const lod of car.traffic ? [true] : [false, true]) {
     try {
       const r = await build(car, lod);
       results.push(r);

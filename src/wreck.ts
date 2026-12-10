@@ -56,7 +56,7 @@ export const WRECK = {
   /** Rail: share of the outward speed bounced back, and the speed kept along it. */
   railBounce: 0.3,
   railKeep: 0.92,
-  /** Traffic body: half width and half height (m), the same for every model. */
+  /** Fallback half extents (m) for traffic without a model envelope. */
   halfWidth: 0.98,
   halfHeight: 0.66,
   /** Wreck into traffic: deepest chain from the first hit, least approach (m/s), gains, and the speed it keeps. */
@@ -64,6 +64,9 @@ export const WRECK = {
   /** Seconds between two scrape events (sound) while a wreck grinds on its roof or a side. */
   scrapeTick: 0.18,
 } as const;
+
+export const trafficHalfWidth = (car: TrafficCar): number => car.width === undefined ? WRECK.halfWidth : car.width / 2;
+export const trafficHalfHeight = (car: TrafficCar): number => car.height === undefined ? WRECK.halfHeight : car.height / 2;
 
 export interface Wreck {
   /** 'nudge': knocked aside, still driven; 'wreck': out of control. */
@@ -122,7 +125,7 @@ export const cruiseVelocity = (car: TrafficCar) => car.direction * car.speed / 3
 /** Its velocity along the course now (m/s, signed): a wreck's own, or its cruise. */
 export const trafficVelocity = (car: TrafficCar) => (car.wreck ? car.wreck.vs : cruiseVelocity(car));
 /** Its velocity across the road now (m/s, right-positive). */
-export const trafficLateralVelocity = (car: TrafficCar) => (car.wreck ? car.wreck.vl : 0);
+export const trafficLateralVelocity = (car: TrafficCar) => car.wreck?.vl ?? car.lateralSpeed ?? 0;
 /** Out of control (not just knocked aside). */
 export const outOfControl = (car: TrafficCar) => car.wreck?.mode === 'wreck';
 /** May the driven cars touch it now: not right after a hit, not in the air. */
@@ -131,10 +134,11 @@ export const contactsOn = (car: TrafficCar) => !car.wreck || (car.wreck.immune <
 const facingOf = (car: TrafficCar, wreck: Wreck) => (car.direction < 0 ? PI : 0) + wreck.yaw;
 
 function createWreck(car: TrafficCar, depth: number): Wreck {
+  const yaw = car.steerYaw ?? 0;
   return {
-    mode: 'nudge', vs: cruiseVelocity(car), vl: 0, yaw: 0, yawRate: 0, height: 0, vy: 0, roll: 0, rollRate: 0, pitch: 0, pitchRate: 0,
+    mode: 'nudge', vs: cruiseVelocity(car), vl: car.lateralSpeed ?? 0, yaw, yawRate: 0, height: 0, vy: 0, roll: 0, rollRate: 0, pitch: 0, pitchRate: 0,
     time: 0, rest: 0, immune: 0, depth, bounces: 0, scrape: 0, skid: 0, tick: 0,
-    prev: { lateral: car.lateral, yaw: 0, roll: 0, pitch: 0, height: 0 },
+    prev: { lateral: car.lateral, yaw, roll: 0, pitch: 0, height: 0 },
   };
 }
 
@@ -163,7 +167,8 @@ export function kickTraffic(car: TrafficCar, dvAlong: number, dvAcross: number, 
   wreck.vs += dvAlong;
   wreck.vl += dvAcross;
   // Off-centre: the blow turns it (2D cross product, x across and y along: counter-clockwise is a left turn).
-  const lever = (clamp(atAcross, -WRECK.halfWidth, WRECK.halfWidth) * dvAlong - clamp(atAlong, -car.length / 2, car.length / 2) * dvAcross) / Math.max(1, car.length / 2);
+  const halfWidth = trafficHalfWidth(car);
+  const lever = (clamp(atAcross, -halfWidth, halfWidth) * dvAlong - clamp(atAlong, -car.length / 2, car.length / 2) * dvAcross) / Math.max(1, car.length / 2);
   wreck.yawRate = clamp(wreck.yawRate + lever * WRECK.spin.gain * (nudge ? WRECK.spin.nudge : 1), -WRECK.spin.max, WRECK.spin.max);
   if (!nudge && dv >= WRECK.launch) {
     // In the car's own frame: a blow across rolls it (the roof goes the way it is pushed), along it flips it.
@@ -317,7 +322,7 @@ export function stepWreck(car: TrafficCar, dt: number, lane: number, railFace: n
 
 /** Keep the car inside the rails: it bounces off them and grinds along. */
 function railClamp(car: TrafficCar, wreck: Wreck, railFace: number, out: WreckEvent[]): void {
-  const extent = WRECK.halfWidth * Math.abs(Math.cos(wreck.yaw)) + car.length / 2 * Math.abs(Math.sin(wreck.yaw));
+  const extent = trafficHalfWidth(car) * Math.abs(Math.cos(wreck.yaw)) + car.length / 2 * Math.abs(Math.sin(wreck.yaw));
   const limit = Math.max(0.5, railFace - extent);
   if (Math.abs(car.lateral) <= limit) return;
   const side = Math.sign(car.lateral);
@@ -331,35 +336,78 @@ function railClamp(car: TrafficCar, wreck: Wreck, railFace: number, out: WreckEv
   if (outward > 2) out.push({ kind: 'rail', severity: clamp(outward / 10, 0.2, 1.4) });
 }
 
+/** Shortest separating direction for the two rotated footprints on the road. */
+function wreckContact(a: TrafficCar, b: TrafficCar, along: number, across: number) {
+  const yawA = a.wreck?.yaw ?? a.steerYaw ?? 0;
+  const yawB = b.wreck?.yaw ?? b.steerYaw ?? 0;
+  let depth = Infinity;
+  let alongExit = Infinity;
+  let nAlong = 0;
+  let nAcross = 0;
+  for (const axis of [yawA, yawA + PI / 2, yawB, yawB + PI / 2]) {
+    const axisAlong = Math.cos(axis);
+    const axisAcross = -Math.sin(axis);
+    const offset = along * axisAlong + across * axisAcross;
+    const extentA = Math.abs(Math.cos(axis - yawA)) * a.length / 2 + Math.abs(Math.sin(axis - yawA)) * trafficHalfWidth(a);
+    const extentB = Math.abs(Math.cos(axis - yawB)) * b.length / 2 + Math.abs(Math.sin(axis - yawB)) * trafficHalfWidth(b);
+    const overlap = extentA + extentB - Math.abs(offset);
+    if (overlap <= 0) return null;
+    const exit = axisAlong * (Math.sign(along) || 1);
+    if (Math.abs(exit) > 0.001) alongExit = Math.min(alongExit, (extentA + extentB - offset * Math.sign(exit)) / Math.abs(exit));
+    if (overlap >= depth) continue;
+    depth = overlap;
+    const sign = offset < 0 ? -1 : 1;
+    nAlong = axisAlong * sign;
+    nAcross = axisAcross * sign;
+  }
+  return { nAlong, nAcross, depth, alongExit };
+}
+
 /**
  * Wrecks sliding into other traffic (road-space overlap of the two bodies): the car met takes a blow (one level
- * deeper in the chain, up to `WRECK.chain.depth`) and the wreck spends part of its speed. Returns the cars hit with
- * how hard (0..1.4).
+ * deeper in the chain, up to `WRECK.chain.depth`) and the wreck spends part of its speed. Grounded bodies separate
+ * even when the blow is too light to extend the chain.
  */
-export function chainWrecks(cars: readonly TrafficCar[], out: { index: number; severity: number }[]): void {
+export function chainWrecks(cars: readonly TrafficCar[], out: { index: number; severity: number }[], railFace = Infinity): void {
   for (const striker of cars) {
     const wreck = striker.wreck;
-    if (!wreck || wreck.mode !== 'wreck' || wreck.depth >= WRECK.chain.depth || wreck.height > 1.1) continue;
+    if (!wreck || wreck.height > 1.1) continue;
     for (const other of cars) {
-      if (other === striker) continue;
+      if (other === striker || (other.wreck?.height ?? 0) > 1.1) continue;
       const along = other.distance - striker.distance;
-      if (Math.abs(along) > (striker.length + other.length) / 2) continue;
       const across = other.lateral - striker.lateral;
-      if (Math.abs(across) > 2 * WRECK.halfWidth) continue;
-      if (other.wreck && (other.wreck.height > 1.1 || other.wreck.immune > 0)) continue;
-      const length = Math.hypot(along, across) || 1;
+      const otherHalfWidth = trafficHalfWidth(other);
+      const reach = (striker.length + other.length) / 2 + trafficHalfWidth(striker) + otherHalfWidth;
+      if (Math.abs(along) > reach || Math.abs(across) > reach) continue;
+      const contact = wreckContact(striker, other, along, across);
+      if (!contact) continue;
+      const { nAlong, nAcross, depth } = contact;
       const impact: TrafficImpact = {
         relAlong: wreck.vs - trafficVelocity(other), relAcross: wreck.vl - trafficLateralVelocity(other),
-        nAlong: along / length, nAcross: across / length,
-        atAlong: clamp(-along / 2, -other.length / 2, other.length / 2), atAcross: clamp(-across / 2, -WRECK.halfWidth, WRECK.halfWidth),
+        nAlong, nAcross,
+        atAlong: clamp(-along / 2, -other.length / 2, other.length / 2), atAcross: clamp(-across / 2, -otherHalfWidth, otherHalfWidth),
         depth: wreck.depth + 1,
       };
+      const extent = trafficHalfWidth(striker) * Math.abs(Math.cos(wreck.yaw)) + striker.length / 2 * Math.abs(Math.sin(wreck.yaw));
+      const side = Math.max(0.5, railFace - extent);
+      const lateral = striker.lateral - nAcross * (depth + 0.025);
+      if (Math.abs(lateral) <= side) {
+        striker.lateral = lateral;
+        striker.distance -= nAlong * (depth + 0.025);
+      } else {
+        // A rail can block the shortest exit. Move the wreck along the road until the two footprints clear.
+        striker.distance -= (Math.sign(along) || 1) * (contact.alongExit + 0.025);
+      }
       const kick = impactKick(impact, WRECK.chain.gain, WRECK.chain.tangent);
-      if (kick.approach < WRECK.chain.approach) continue;
-      kickTraffic(other, kick.along, kick.across, impact.atAlong, impact.atAcross, impact.depth);
-      wreck.vs -= impact.nAlong * kick.approach * WRECK.chain.spend;
-      wreck.vl -= impact.nAcross * kick.approach * WRECK.chain.spend;
-      out.push({ index: other.index, severity: clamp(kick.approach / 15, 0.2, 1.4) });
+      if (wreck.mode === 'wreck' && wreck.depth < WRECK.chain.depth && (other.wreck?.immune ?? 0) <= 0 && kick.approach >= WRECK.chain.approach) {
+        kickTraffic(other, kick.along, kick.across, impact.atAlong, impact.atAcross, impact.depth);
+        wreck.vs -= nAlong * kick.approach * WRECK.chain.spend;
+        wreck.vl -= nAcross * kick.approach * WRECK.chain.spend;
+        out.push({ index: other.index, severity: clamp(kick.approach / 15, 0.2, 1.4) });
+      } else {
+        wreck.vs -= nAlong * kick.approach;
+        wreck.vl -= nAcross * kick.approach;
+      }
     }
   }
 }
@@ -369,6 +417,6 @@ export function chainWrecks(cars: readonly TrafficCar[], out: { index: number; s
  * column-major elements 1, 5, 9): the half extents projected on the vertical, so a car on its side or its roof
  * rests on that face.
  */
-export function supportHeight(m1: number, m5: number, m9: number, halfLength: number): number {
-  return WRECK.halfWidth * Math.abs(m1) + WRECK.halfHeight * Math.abs(m5) + halfLength * Math.abs(m9) * 0.82;
+export function supportHeight(m1: number, m5: number, m9: number, halfLength: number, halfWidth: number = WRECK.halfWidth, halfHeight: number = WRECK.halfHeight): number {
+  return halfWidth * Math.abs(m1) + halfHeight * Math.abs(m5) + halfLength * Math.abs(m9) * 0.82;
 }

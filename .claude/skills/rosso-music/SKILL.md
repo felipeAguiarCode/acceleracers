@@ -11,7 +11,7 @@ Todas as músicas são compostas e sintetizadas pelo próprio projeto, sem sampl
 
 A documentação completa da ferramenta está em **`development/audio-studio/eurobeat/README.md`**. Leia antes de mexer, e atualize junto com o código.
 
-O jogo toca hoje (R289) uma música gerada de cada estilo, listadas em `development/audio-studio/eurobeat/playlist.ts`:
+A rádio toca 30 faixas, listadas em `development/audio-studio/eurobeat/playlist.ts`. Estas quatro faixas estrearam no R289. [Catálogo da rádio](../../../development/audio-studio/eurobeat/README.md#as-músicas-do-jogo)
 
 | Música | Estilo | BPM | Seed |
 | --- | --- | --- | --- |

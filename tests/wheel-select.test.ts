@@ -91,7 +91,7 @@ test('R303/R304/R306: the screen builds the card, the wheel and the pedals; the 
   assert.match(menu, /lastTurn = Math\.sign\(direction\);/);
   assert.match(menu, /card\.style\.setProperty\('--dir', String\(lastTurn \|\| 1\)\);/);
   assert.match(menu, /if \(slot === 0\) confirm\(\); else move\(slot < 0 \? 'left' : 'right'\);/);
-  assert.match(menu, /decide\('\.cab-game-info\.front', \(\) => goTo\('track'\)\);/);
+  assert.match(menu, /decide\('\.cab-game-info\.front', \(\) => goTo\(nextArcadeStep\(\)\)\);/);
   assert.match(menu, /if \(vertical\) return;\s*cursor = \(cursor \+ step \+ GAMES\.length\) % GAMES\.length;\s*turnWheel\(step\);/);
   // The pedals act once on the press, and only after being let go since the screen opened.
   assert.match(menu, /const down = value >= 0\.6;\s*if \(value < 0\.2\) state\.armed = true;/);

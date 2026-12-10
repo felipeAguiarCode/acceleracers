@@ -12,9 +12,9 @@
  *
  * Screens: title (PRESS ENTER TO INSERT A COIN: one coin, one credit since R352), driver licence with name entry, mode,
  * arcade game (TIME ATTACK, OUTRUN, POINT-TO-POINT: R204; a card per game, picked with the cabinet's steering wheel
- * and pedals, R303/R304/R307), circuit (in-game prints of each circuit over its map, R310), course (difficulty),
+ * and pedals, R303/R304/R307), rival (duels only), circuit (in-game prints of each circuit over its map, R310), course (difficulty),
  * manufacturer, car (the turntable garage, R311: maker tabs, stats card, the car turning, paint, a strip of every
- * car), rival (the duels only: R204/R211),
+ * car),
  * duel settings, transmission select, options, controls (R336: keyboard
  * or joystick, every action remapped by pressing the new key or button, SALVAR / PADRÃO / BACK; src/ui/controlsSetup.ts).
  *
@@ -284,8 +284,9 @@ const DISTANCE_TEXT: Record<BattleDistance, { label: string; note: string }> = {
 export const GAME_LABEL: Record<GameType, string> = { challenge: 'TIME ATTACK', sp: 'OUTRUN', race: 'POINT-TO-POINT', heart: 'TAXI RUSH' };
 
 const STEPS: { screen: MenuScreen; label: string }[] = [
-  { screen: 'mode', label: 'MODE' }, { screen: 'arcade', label: 'GAME' }, { screen: 'track', label: 'CIRCUIT' }, { screen: 'course', label: 'COURSE' }, { screen: 'maker', label: 'MAKER' },
-  { screen: 'car', label: 'CAR' }, { screen: 'rival', label: 'RIVAL' }, { screen: 'duel-settings', label: 'DUEL' }, { screen: 'setup', label: 'TRANSMISSION' },
+  { screen: 'mode', label: 'MODE' }, { screen: 'arcade', label: 'GAME' }, { screen: 'rival', label: 'RIVAL' },
+  { screen: 'track', label: 'CIRCUIT' }, { screen: 'course', label: 'COURSE' }, { screen: 'maker', label: 'MAKER' },
+  { screen: 'car', label: 'CAR' }, { screen: 'duel-settings', label: 'DUEL' }, { screen: 'setup', label: 'TRANSMISSION' },
 ];
 
 /** Heading per screen: Latin title and Japanese caption. */
@@ -435,6 +436,12 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   let rivalIndex = 0;
   /** Duels (R204): the RIVAL step and the two extra setup rows (DIFFICULTY, DISTANCE) come in. */
   const isBattle = () => isDuelGame(host.gameType.get()) && host.battleAvailable();
+  const arcadeSteps = () => STEPS.filter(item => (item.screen !== 'rival' && item.screen !== 'duel-settings') || isBattle())
+    .filter(item => item.screen !== 'maker' || !taxiMode());
+  function nextArcadeStep(): MenuScreen {
+    const steps = arcadeSteps();
+    return steps[steps.findIndex(item => item.screen === screen) + 1].screen;
+  }
   let rivalPoseTimer = 0;
   const rivalList = (): RivalProfile[] => selectableRivals(host.rivalWins());
   const startRow = 1;
@@ -564,8 +571,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const heading = group ? { title: group.label, jp: group.jp }
       : taxiSelect ? { title: 'TAXI SELECT', jp: HEADINGS.car.jp } : HEADINGS[screen];
     const prompt = PROMPTS[screen];
-    const visibleSteps = STEPS.filter(item => (item.screen !== 'rival' && item.screen !== 'duel-settings') || isBattle())
-      .filter(item => item.screen !== 'maker' || !taxiMode());
+    const visibleSteps = arcadeSteps();
     const step = visibleSteps.findIndex(item => item.screen === screen);
     // OPTIONS shows where it is instead of the arcade steps: OPTIONS › CAMERA (R301).
     const steps = screen === 'options'
@@ -2307,7 +2313,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     later(MENU_FX.decide, () => { locked = false; after(); });
   }
 
-  function enter(next: MenuScreen): void {
+  function enter(next: MenuScreen, back = false): void {
     screen = next;
     built = null;
     cursor = 0;
@@ -2321,7 +2327,10 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       const current = choices.findIndex(circuit => circuit.id === host.getCircuit());
       trackIndex = Math.max(0, current);
     }
-    if (next === 'course') { courseIndex = Math.max(0, circuitCourses().findIndex(course => course.id === host.getCourse())); previewed = null; }
+    if (next === 'course') {
+      if (!back) courseIndex = Math.max(0, circuitCourses().findIndex(course => course.id === host.getCourse()));
+      previewed = null;
+    }
     if (next === 'arcade') cursor = Math.max(0, GAMES.findIndex(game => game.id === host.gameType.get()));
     if (next === 'arcade' || next === 'mode' || next === 'maker' || next === 'setup') {
       // The wheel comes up still, on its centre (R333: no shake as it appears); the pedals wait to be let go.
@@ -2339,7 +2348,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
 
   function goTo(next: MenuScreen, back = false): void {
-    transition(() => enter(next), back);
+    transition(() => enter(next, back), back);
   }
 
   function saveName(): void {
@@ -2391,7 +2400,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         if (isDuelGame(game.id) && !host.battleAvailable()) { host.playUi('error'); return; }
         host.playUi('confirm');
         host.gameType.set(game.id);
-        decide('.cab-game-info.front', () => goTo('track'));
+        decide('.cab-game-info.front', () => goTo(nextArcadeStep()));
         return;
       }
       case 'rival': {
@@ -2399,7 +2408,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         if (!rival) return;
         host.playUi('confirm');
         host.rival.set(rival.id);
-        decide('.cab-rival-card.selected', () => goTo('duel-settings'));
+        decide('.cab-rival-card.selected', () => goTo(nextArcadeStep()));
         return;
       }
       case 'track':
@@ -2407,9 +2416,9 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         // The scenery is rebuilt while the shutter covers the screen.
         decide('.cab-track.selected', () => transition(() => { host.setCircuit(circuitChoices()[trackIndex].id); enter('course'); }));
         return;
-      case 'course': host.playUi('confirm'); decide('.cab-course.selected', () => goTo(taxiMode() ? 'car' : 'maker')); return;
+      case 'course': host.playUi('confirm'); decide('.cab-course.selected', () => goTo(nextArcadeStep())); return;
       case 'maker': host.playUi('confirm'); decide('.cab-maker.selected', () => { pickMakerCar(); goTo('car'); }); return;
-      case 'car': host.playUi('confirm'); host.playRev(host.getCar()); decide('.cab-strip-card.selected', () => goTo(isBattle() ? 'rival' : 'setup')); return;
+      case 'car': host.playUi('confirm'); host.playRev(host.getCar()); decide('.cab-strip-card.selected', () => goTo(nextArcadeStep())); return;
       case 'duel-settings':
         if (row === duelNextRow) { host.playUi('confirm'); decide('.cab-start', () => goTo('setup')); return; }
         host.playUi('confirm'); row += 1; render(); return;
@@ -2431,13 +2440,14 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
 
   function back(): void {
     if (locked) return;
-    const previous: Partial<Record<MenuScreen, MenuScreen>> = { license: 'mode', mode: 'title', arcade: 'mode', track: 'arcade', course: 'track', maker: 'course', car: taxiMode() ? 'course' : 'maker', rival: 'car', 'duel-settings': 'rival', setup: isBattle() ? 'duel-settings' : 'car', options: 'mode' };
     if (screen === 'license' && !localStorage.getItem(DRIVER_NAME_KEY)) { host.playUi('cancel'); goTo('title', true); return; }
     // ESC inside an OPTIONS group goes back to the list of groups, not to MODE SELECT (R301).
     if (screen === 'options' && optionsGroup >= 0) { host.playUi('cancel'); openOptionsGroup(-1); return; }
     // CONTROLS (R336): asks first when something is not saved.
     if (screen === 'controls') { if (!ctl.capturing) ctlLeave(); return; }
-    const target = previous[screen];
+    const steps = arcadeSteps();
+    const target = screen === 'mode' ? 'title' : screen === 'license' || screen === 'options' ? 'mode'
+      : steps[steps.findIndex(item => item.screen === screen) - 1]?.screen;
     if (!target) return;
     host.playUi('cancel');
     goTo(target, true);
@@ -2528,15 +2538,15 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       case 'arcade': {
         const game = GAMES[cursor];
         host.gameType.set(isDuelGame(game.id) && !host.battleAvailable() ? 'challenge' : game.id);
-        goTo('track');
+        goTo(nextArcadeStep());
         return;
       }
-      case 'rival': { const rival = rivalList()[rivalIndex]; if (rival) host.rival.set(rival.id); goTo('duel-settings'); return; }
+      case 'rival': { const rival = rivalList()[rivalIndex]; if (rival) host.rival.set(rival.id); goTo(nextArcadeStep()); return; }
       case 'duel-settings': goTo('setup'); return;
       case 'track': transition(() => { host.setCircuit(circuitChoices()[trackIndex].id); enter('course'); }); return;
-      case 'course': goTo(taxiMode() ? 'car' : 'maker'); return;
+      case 'course': goTo(nextArcadeStep()); return;
       case 'maker': pickMakerCar(); goTo('car'); return;
-      case 'car': host.playRev(host.getCar()); goTo(isBattle() ? 'rival' : 'setup'); return;
+      case 'car': host.playRev(host.getCar()); goTo(nextArcadeStep()); return;
       case 'setup':
         // No credit left: back to the attract screen, like a machine left alone.
         if (!credits.count) { goTo('title', true); return; }

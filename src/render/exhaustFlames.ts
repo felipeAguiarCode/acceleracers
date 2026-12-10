@@ -1,54 +1,49 @@
 import * as THREE from 'three';
+import { ARCADE_FLAME_FRAGMENT } from './arcadeFlame';
 
-const DURATION = 0.22;
-const fragmentShader = /* glsl */`
-  uniform vec3 tint;
-  uniform float age;
-  varying vec2 vUv;
-  void main() {
-    float t = vUv.y;
-    float sway = sin(t * 13.0 - age * 30.0) * t * 0.21;
-    float radius = mix(0.62, 0.03, pow(t, 1.7));
-    radius *= 0.9 + 0.1 * sin(t * 21.0 - age * 27.0);
-    float across = abs(vUv.x * 2.0 - 1.0 + sway) / radius;
-    float edge = 1.0 - smoothstep(0.38, 1.0, across);
-    float root = smoothstep(0.0, 0.03, t);
-    float core = (1.0 - smoothstep(0.0, 0.54, across)) * exp(-4.6 * t);
-    float tips = 0.86 + 0.14 * sin(t * 37.0 - age * 70.0);
-    vec3 color = mix(tint * 1.35, vec3(1.0, 0.96, 0.87) * 1.8, core * 0.92);
-    gl_FragColor = vec4(color, root * edge * tips * (1.0 - t * 0.78) * (1.0 - age));
-    #include <colorspace_fragment>
-  }`;
+const DURATION = 0.3;
 
 export function createExhaustFlames(parent: THREE.Group) {
   const geometry = new THREE.PlaneGeometry(1, 1);
   const positions = geometry.getAttribute('position');
-  const horizontal: number[] = [];
-  const vertical: number[] = [];
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i), z = -positions.getY(i) - 0.5;
-    horizontal.push(x, 0, z);
-    vertical.push(0, x, z);
+  const sourceUv = Array.from(geometry.getAttribute('uv').array);
+  const sourceIndex = Array.from(geometry.index!.array);
+  const vertices: number[] = [], uv: number[] = [], indices: number[] = [];
+  // Three crossed planes give the little jet a visible profile from overhead and both sides of the car.
+  for (let blade = 0; blade < 3; blade++) {
+    const angle = blade * Math.PI / 3;
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      vertices.push(x * Math.cos(angle), x * Math.sin(angle), -positions.getY(i) - 0.5);
+    }
+    uv.push(...sourceUv);
+    indices.push(...sourceIndex.map(i => i + positions.count * blade));
   }
   const crossed = new THREE.BufferGeometry();
-  crossed.setAttribute('position', new THREE.Float32BufferAttribute([...horizontal, ...vertical], 3));
-  const uv = Array.from(geometry.getAttribute('uv').array);
-  crossed.setAttribute('uv', new THREE.Float32BufferAttribute([...uv, ...uv], 2));
-  const index = Array.from(geometry.index!.array);
-  crossed.setIndex([...index, ...index.map(i => i + positions.count)]);
+  crossed.name = 'exhaust-flame-jet';
+  crossed.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  crossed.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  crossed.setIndex(indices);
   geometry.dispose();
 
   const material = new THREE.ShaderMaterial({
-    uniforms: { tint: { value: new THREE.Color() }, age: { value: 1 } },
+    uniforms: { uFlame: { value: new THREE.Color() }, uJet: { value: 1 }, age: { value: 1 } },
     vertexShader: /* glsl */`
+      uniform float age;
       varying vec2 vUv;
+      varying float vOpacity;
+      varying float vPhase;
+      varying float vAge;
       void main() {
-        vUv = uv;
+        vUv = vec2(uv.x * 2.0 - 1.0, uv.y);
+        vOpacity = (1.0 - age) * (1.0 + 0.5 * age);
+        vPhase = 0.32;
+        vAge = age;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
-    fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending, toneMapped: false, forceSinglePass: true,
+    fragmentShader: ARCADE_FLAME_FRAGMENT, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    toneMapped: false, forceSinglePass: true,
   });
   const group = new THREE.Group();
   group.name = 'exhaust-flames';
@@ -73,10 +68,11 @@ export function createExhaustFlames(parent: THREE.Group) {
 
   return {
     setPorts(ports: readonly THREE.Vector3[], tint: THREE.Color) {
-      material.uniforms.tint.value.copy(tint);
+      material.uniforms.uFlame.value.copy(tint);
       outlets = ports.length;
       while (tubes.length < outlets) {
         const tube = new THREE.Mesh(crossed, material);
+        tube.renderOrder = 7;
         tubes.push(tube);
         group.add(tube);
       }
@@ -104,15 +100,18 @@ export function createExhaustFlames(parent: THREE.Group) {
       const age = elapsed / DURATION;
       material.uniforms.age.value = age;
       tubes.forEach((tube, index) => {
-        const flicker = 0.92 + 0.08 * Math.cos(elapsed * 98 + index * 3);
-        const width = THREE.MathUtils.lerp(0.25, 0.08, age);
-        tube.scale.set(width, width, (0.82 - 0.69 * age) * flicker * power);
+        const flash = 0.56 + 0.44 * THREE.MathUtils.smoothstep(age, 0, 0.12);
+        const flicker = 0.91 + 0.09 * Math.cos(elapsed * 83 + index * 3);
+        const width = THREE.MathUtils.lerp(0.43, 0.13, age) * Math.sqrt(power);
+        const reach = (0.23 + 1.43 * (1 - age) ** 0.82) * flash * flicker * power;
+        tube.scale.set(width, width, reach);
       });
     },
     reset,
     dispose() {
       crossed.dispose();
       material.dispose();
+      group.removeFromParent();
     },
   };
 }

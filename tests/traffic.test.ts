@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createGame, getRpm, stepGame } from '../src/game.ts';
-import { configureTraffic, createTraffic, resetTraffic, stepTraffic } from '../src/traffic.ts';
+import { configureTraffic, createTraffic, LANES, lanesFor, resetTraffic, stepTraffic, type TrafficCar } from '../src/traffic.ts';
 import { COURSES, MAX_TRAFFIC } from '../src/courses.ts';
 
 const STEP = 1 / 120;
@@ -134,4 +134,81 @@ test('oncoming cars give near misses but never count as overtakes; a head-on hit
   }
   assert.ok(events.includes('collision'));
   assert.equal(crash.collisions, 1);
+});
+
+function place(car: TrafficCar, lane: number, distance: number, speed: number) {
+  car.lane = lane;
+  car.lateral = car.previousLateral = LANES[lane];
+  car.distance = car.previousDistance = distance;
+  car.speed = speed;
+  car.changeWait = Infinity;
+}
+
+test('faster traffic queues behind a long truck, then resumes its own speed once the lane is clear', () => {
+  const traffic = createTraffic(3, 12);
+  const truck = traffic.cars.find(car => car.carId === 'traffic-logging-truck')!;
+  const follower = traffic.cars.find(car => car !== truck)!;
+  for (const car of traffic.cars) place(car, 0, 600 + 100 * car.index, 105);
+  place(truck, 2, 360, 48);
+  place(follower, 2, 315, 125);
+  const state = createGame('458', 'auto', 2);
+  for (let tick = 0; tick < 8 / STEP; tick++) {
+    stepTraffic(traffic, state, STEP, false);
+    assert.ok(truck.distance - follower.distance > (truck.length + follower.length) / 2, 'bumper clearance');
+  }
+  assert.ok(Math.abs(follower.speed - truck.speed) < 2, `follower settled at ${follower.speed} km/h`);
+  place(truck, 3, truck.distance, 48);
+  for (let tick = 0; tick < 8 / STEP; tick++) stepTraffic(traffic, state, STEP, false);
+  assert.equal(follower.speed, 125);
+});
+
+test('two cars cannot claim the same merge gap, and a fast player approaching it from behind gets room', () => {
+  const traffic = createTraffic(7, 3);
+  const [beside, left, right] = traffic.cars;
+  const state = createGame('458', 'auto', 7);
+  state.distance = 440;
+  state.lateral = LANES[2];
+  state.speed = 240;
+  place(beside, 0, 505, 90);
+  place(left, 1, 500, 90);
+  place(right, 3, 500, 90);
+  left.changeWait = right.changeWait = 0;
+  stepTraffic(traffic, state, STEP, false);
+  assert.ok(!left.swerving && !right.swerving, 'fast driver closes the target gap');
+  state.distance = 200;
+  left.changeWait = right.changeWait = 0;
+  stepTraffic(traffic, state, STEP, false);
+  assert.equal(left.lane, 2);
+  assert.ok(left.swerving && !right.swerving, 'the first merge reserves the gap');
+  assert.ok(left.lateral > LANES[1] && left.lateral - LANES[1] < 0.025, 'the move eases away from the lane centre');
+  for (let tick = 0; tick < 3 / STEP; tick++) stepTraffic(traffic, state, STEP, false);
+  assert.equal(left.lateral, LANES[2]);
+  assert.equal(left.steerYaw, 0);
+});
+
+test('the seeded fleet keeps its lanes and avoids overlapping during long runs with recycling', () => {
+  const expert = COURSES[COURSES.length - 1].traffic;
+  for (const config of [COURSES[2].traffic, expert, { ...expert, wrongWay: true }]) {
+    const traffic = createTraffic(882, config);
+    const forward = lanesFor(config, 1);
+    const oncoming = lanesFor(config, -1);
+    const state = createGame('458', 'auto', 2);
+    state.speed = 175;
+    let changes = 0;
+    for (let tick = 0; tick < 36 / STEP; tick++) {
+      state.distance += state.speed / 3.6 * STEP;
+      stepTraffic(traffic, state, STEP, false);
+      for (const car of traffic.cars) {
+        if (car.swerving) changes++;
+        assert.ok((car.direction > 0 ? forward : oncoming).includes(car.lane));
+        for (let otherIndex = car.index + 1; otherIndex < traffic.cars.length; otherIndex++) {
+          const other = traffic.cars[otherIndex];
+          const along = Math.abs(car.distance - other.distance);
+          if (along >= (car.length + other.length) / 2) continue;
+          assert.ok(Math.abs(car.lateral - other.lateral) >= (car.width! + other.width!) / 2, `traffic ${car.index} and ${other.index} overlap at tick ${tick}`);
+        }
+      }
+    }
+    assert.ok(changes > 0, 'some cars change lanes on their own');
+  }
 });
