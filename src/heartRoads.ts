@@ -3,6 +3,8 @@ import { createFlatSample, type FlatSample, type Track } from './track';
 
 export type HeartRoadId = 'lunar-coast' | 'night-observatory' | 'cassino-laguna';
 export type HeartBranch = 'easy' | 'hard';
+import { content } from './content/catalog';
+
 export type NightEvent = 'clear' | 'meteors' | 'eclipse-in' | 'eclipse-out' | 'fog' | 'birds';
 export interface HeartWeather { event: NightEvent; intensity: number; eclipse: number; stage: number; offset: number }
 export interface HeartFork {
@@ -186,7 +188,16 @@ function makeTrack(
   };
 }
 
-export function createHeartRoad(id: HeartRoadId): HeartRoad {
+export function stageWeather(event: NightEvent, next: NightEvent | undefined, stage: number, offset: number, length: number): HeartWeather {
+  const intensity = event === 'eclipse-out' ? smooth((920 - offset) / 850)
+    : event === 'eclipse-in' ? smooth(offset / 590) * (next === 'eclipse-out' ? 1 : smooth((length - offset) / 300))
+    : smooth((offset + 35) / 180) * smooth((930 - offset) / 240);
+  const eclipse = event === 'eclipse-in' || event === 'eclipse-out' ? intensity
+    : next === 'eclipse-out' ? smooth((offset - (length - 420)) / 420) : 0;
+  return { event, intensity, eclipse, stage, offset };
+}
+
+export function createHeartRoad(id: HeartRoadId, authoredId: string = id, bends = content.tracks[authoredId]?.bends): HeartRoad {
   const coast = id === 'lunar-coast';
   const casino = id === 'cassino-laguna';
   const areas: HeartArea[][] = AREA_NAMES[id].map((names, stage) => names.map(([name, figure], column) => ({ name, figure, stage, column })));
@@ -222,7 +233,7 @@ export function createHeartRoad(id: HeartRoadId): HeartRoad {
     if (stage === 0) return 0;
     const local = s - stage * HEART_STAGE_METRES;
     const weight = ease((local - HEART_CONNECTOR_END) / 300) * ease((HEART_STAGE_METRES - local) / 240);
-    return weight * (12 + 17 * column / stage) * Math.sin(local / (99 - 25 * column / stage) + column * 1.4);
+    return weight * (bends?.[stage]?.[column] ?? 1) * (12 + 17 * column / stage) * Math.sin(local / (99 - 25 * column / stage) + column * 1.4);
   };
   const offset = (s: number, stage: number, column: number, parent: number) => {
     if (!stage) return 0;
@@ -315,15 +326,9 @@ export function createHeartRoad(id: HeartRoadId): HeartRoad {
     weather(distance) {
       const stage = stageAt(distance);
       const offset = distance - stage * HEART_STAGE_METRES;
-      const event = weather[stage];
-      const next = weather[stage + 1];
-      const intensity = event === 'eclipse-out' ? smooth((920 - offset) / 850)
-        : event === 'eclipse-in' ? smooth(offset / 590) * (next === 'eclipse-out' ? 1 : smooth((HEART_STAGE_METRES - offset) / 300))
-        : smooth((offset + 35) / 180) * smooth((930 - offset) / 240);
-      // An eclipse that clears at the next checkpoint is already visible on the approach.
-      const eclipse = event === 'eclipse-in' || event === 'eclipse-out' ? intensity
-        : next === 'eclipse-out' ? smooth((offset - (HEART_STAGE_METRES - 420)) / 420) : 0;
-      return { event, intensity, eclipse, stage, offset };
+      const event = content.environment[authoredId]?.weather?.[stage] ?? weather[stage];
+      const next = content.environment[authoredId]?.weather?.[stage + 1] ?? weather[stage + 1];
+      return stageWeather(event, next, stage, offset, HEART_STAGE_METRES);
     },
     advance(distance, lateral) {
       let result: { fork: HeartFork; branch: HeartBranch; area: HeartArea } | undefined;

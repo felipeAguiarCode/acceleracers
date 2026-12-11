@@ -17,6 +17,8 @@
  * dozen vertices updated per frame.
  */
 import * as THREE from 'three';
+import type { VehicleEdit } from '../content/catalog';
+import { mirrorLamp } from './vehicleOptics';
 import type { LampPoint } from '../carLights';
 
 export const HEAD_BEAMS = {
@@ -87,7 +89,7 @@ export interface HeadBeams {
   /** The road pool: add to the scene (world space). */
   readonly pool: THREE.Mesh;
   /** Place the shafts on the car's lamps and set where the pool starts (the nose, m ahead of the car's centre). */
-  setLamps(lamp: LampPoint, nose: number, cool: boolean): void;
+  setLamps(lamp: LampPoint, nose: number, cool: boolean, edit?: Pick<VehicleEdit, 'frontRight' | 'lighting'>): void;
   /** Strength 0..1 (night × lamps on); 0 hides everything. Without a pose (off the road) only the shafts show. */
   update(strength: number, camera: THREE.Camera, pose: BeamPose | null): void;
   dispose(): void;
@@ -95,7 +97,9 @@ export interface HeadBeams {
 
 const SHAFT_VERTEX = /* glsl */ `
   attribute vec3 beam; // x: 0 at the lamp .. 1 at the far end, y: -1..1 across, z: -1 right lamp / +1 left lamp
-  uniform vec3 lamp;   // the left lamp (x > 0); the right one mirrors it
+  uniform vec3 lamp;
+  uniform vec3 rightLamp;
+  uniform vec3 rightAxis;
   uniform vec3 axis;   // the left lamp's beam direction (unit); mirrored likewise
   uniform vec3 cameraLocal;
   uniform float beamLength;
@@ -103,8 +107,8 @@ const SHAFT_VERTEX = /* glsl */ `
   varying vec2 vBeam;
   varying float vDepth;
   void main() {
-    vec3 origin = vec3(lamp.x * beam.z, lamp.y, lamp.z);
-    vec3 direction = vec3(axis.x * beam.z, axis.y, axis.z);
+    vec3 origin = beam.z > 0.0 ? lamp : rightLamp;
+    vec3 direction = beam.z > 0.0 ? axis : rightAxis;
     vec3 p = origin + direction * beamLength * beam.x;
     // Turn about the axis to face the camera.
     vec3 across = cross(direction, cameraLocal - p);
@@ -179,6 +183,8 @@ export function createHeadBeams(): HeadBeams {
       color: { value: color },
       strength: { value: 0 },
       lamp: { value: new THREE.Vector3(0.6, 0.62, 2) },
+      rightLamp: { value: new THREE.Vector3(-0.6, 0.62, 2) },
+      rightAxis: { value: new THREE.Vector3(0, 0, 1) },
       axis: { value: new THREE.Vector3(0, 0, 1) },
       cameraLocal: { value: new THREE.Vector3() },
       beamLength: { value: HEAD_BEAMS.length },
@@ -237,13 +243,21 @@ export function createHeadBeams(): HeadBeams {
   let lampX = 0.6;
   let nose = 2.2;
 
-  function setLamps(lamp: LampPoint, noseAhead: number, cool: boolean): void {
-    lampX = lamp[0];
+  let gain = 1;
+  let poolOffset = 0;
+  function setLamps(lamp: LampPoint, noseAhead: number, cool: boolean, edit?: Pick<VehicleEdit, 'frontRight' | 'lighting'>): void {
+    const right = edit?.frontRight ?? mirrorLamp(lamp);
+    gain = (edit?.lighting?.frontIntensity ?? 1) * (edit?.lighting?.beamIntensity ?? 1);
+    poolOffset = (lamp[0] + right[0]) / 2;
+    lampX = (lamp[0] - right[0]) / 2;
     nose = noseAhead;
-    color.set(cool ? HEAD_BEAMS.color : '#fff0d9');
+    color.set(edit?.lighting?.frontColor ?? (cool ? HEAD_BEAMS.color : '#fff0d9'));
     shaftMaterial.uniforms.beamLength.value = HEAD_BEAMS.length * (cool ? 1 : 0.86);
     shaftMaterial.uniforms.widths.value.set(HEAD_BEAMS.width, HEAD_BEAMS.spread * (cool ? 0.9 : 1.12));
     shaftMaterial.uniforms.lamp.value.set(lamp[0], lamp[1], lamp[2] + 0.02);
+    shaftMaterial.uniforms.rightLamp.value.set(right[0], right[1], right[2]+0.02);
+    const rightPitch = Math.atan2(right[1], HEAD_BEAMS.aim);
+    shaftMaterial.uniforms.rightAxis.value.set(-Math.sin(HEAD_BEAMS.toe)*Math.cos(rightPitch), -Math.sin(rightPitch), Math.cos(HEAD_BEAMS.toe)*Math.cos(rightPitch));
     // Down at the road `aim` m ahead, toed out a touch, like a real low beam.
     const pitch = Math.atan2(lamp[1], HEAD_BEAMS.aim);
     shaftMaterial.uniforms.axis.value.set(Math.sin(HEAD_BEAMS.toe) * Math.cos(pitch), -Math.sin(pitch), Math.cos(HEAD_BEAMS.toe) * Math.cos(pitch)).normalize();
@@ -253,6 +267,7 @@ export function createHeadBeams(): HeadBeams {
   const roadForward = new THREE.Vector2();
   const roadRight = new THREE.Vector2();
   function update(strength: number, camera: THREE.Camera, pose: BeamPose | null): void {
+    strength *= gain;
     const on = strength > 0.01;
     cones.visible = on;
     pool.visible = on && pose !== null;
@@ -284,7 +299,7 @@ export function createHeadBeams(): HeadBeams {
         positions[i * 3 + 2] = pose.position.z + dz;
         // Symmetric lamps either side of the axis; the strip's own edges fade so it never shows a border.
         const edge = 1 - smooth(0.55, 1, Math.abs(across) / width);
-        glow[i] = poolBrightness(across, ahead, lampX) * edge * poolOnRoad(lateral, pose.roadHalfWidth, pose.shoulderHalfWidth);
+        glow[i] = poolBrightness(across + poolOffset, ahead, lampX) * edge * poolOnRoad(lateral, pose.roadHalfWidth, pose.shoulderHalfWidth);
       }
     }
     poolGeometry.attributes.position.needsUpdate = true;

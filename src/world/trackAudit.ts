@@ -88,9 +88,9 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
         }
         if (obstruction) {
           const object = obstruction.object.name || obstruction.object.parent?.name || obstruction.object.type;
-          const planned = /^ghost_(boxcar|subway_car|tank_car)(-lod)?$/.test(object) &&
-            CIRCUIT.obstacles?.some(wagon => s >= wagon.start - 0.2 && s <= wagon.end + 0.2 &&
-              Math.abs(lateral - wagon.lateral) <= wagon.halfWidth + 0.2);
+          const planned = CIRCUIT.obstacles?.some(wagon =>
+            (wagon.model ? object === wagon.model : /^ghost_(boxcar|subway_car|tank_car)(-lod)?$/.test(object)) &&
+            s >= wagon.start - 0.2 && s <= wagon.end + 0.2 && Math.abs(lateral - wagon.lateral) <= wagon.halfWidth + 0.2);
           findings.push({ distance: s, lateral, kind: 'intrusion', metres: obstruction.point.y - pavementY,
             object, ...(planned ? { planned: true } : {}) });
         }

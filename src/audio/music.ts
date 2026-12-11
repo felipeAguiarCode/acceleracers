@@ -49,6 +49,8 @@ export interface MusicManifestTrack {
   sampleRate?: number; samples?: number; chunks?: MusicChunks;
 }
 
+import { content } from '../content/catalog';
+
 const MANIFEST_URL = 'assets/audio/music/eurobeat.json';
 const BASE_URL = 'assets/audio/music/';
 /** Plays of each song (the intro pass, then loops from the riff) before the next song. */
@@ -124,7 +126,7 @@ export function createEurobeatRadio(context: AudioContext, bus: AudioNode, manif
 
   const manifest = (typeof fetch === 'function' ? fetch(manifestUrl) : Promise.reject(new Error('no fetch')))
     .then(response => { if (!response.ok) throw new Error(`${manifestUrl}: ${response.status}`); return response.json() as Promise<{ tracks: MusicManifestTrack[] }>; })
-    .then(data => { tracks = data.tracks ?? []; })
+    .then(data => { tracks = content.audio.playlist ?? data.tracks ?? []; })
     .catch(error => { console.warn('Eurobeat radio: no music manifest', error); });
 
   function request(song: number, piece = 0): void {
@@ -135,7 +137,7 @@ export function createEurobeatRadio(context: AudioContext, bus: AudioNode, manif
     if (pieces.has(id) || pending.has(id)) return;
     pending.add(id);
     const file = fileOf(song, piece);
-    fetch(BASE_URL + file)
+    fetch(file.startsWith('assets/mdk/') ? file : BASE_URL + file)
       .then(response => { if (!response.ok) throw new Error(`${file}: ${response.status}`); return response.arrayBuffer(); })
       .then(bytes => context.decodeAudioData(bytes))
       .then(buffer => {

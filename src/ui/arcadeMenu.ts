@@ -26,6 +26,7 @@ import { QUALITIES, QUALITY_LABEL, type Quality } from '../render/quality';
 import { CARS, TAXIS, STAGES, TOTAL_DISTANCE, byPower, carForMode, carTitle, type CarConfig, type Transmission } from '../game';
 import { METER_TYPES, METER_TYPE_LABELS, type MeterType } from './meters';
 import { COURSE_LEVELS } from '../courses';
+import { content } from '../content/catalog';
 import { CIRCUIT, circuitsForMode, circuitCourses, type CircuitConfig } from '../circuits';
 import { createFlatSample, getRoadSample } from '../track';
 import { LANES, oncomingLanesOf } from '../traffic';
@@ -284,9 +285,9 @@ const DISTANCE_TEXT: Record<BattleDistance, { label: string; note: string }> = {
 export const GAME_LABEL: Record<GameType, string> = { challenge: 'TIME ATTACK', sp: 'OUTRUN', race: 'POINT-TO-POINT', heart: 'TAXI RUSH' };
 
 const STEPS: { screen: MenuScreen; label: string }[] = [
-  { screen: 'mode', label: 'MODE' }, { screen: 'arcade', label: 'GAME' }, { screen: 'rival', label: 'RIVAL' },
-  { screen: 'track', label: 'CIRCUIT' }, { screen: 'course', label: 'COURSE' }, { screen: 'maker', label: 'MAKER' },
-  { screen: 'car', label: 'CAR' }, { screen: 'duel-settings', label: 'DUEL' }, { screen: 'setup', label: 'TRANSMISSION' },
+  { screen: 'mode', label: 'MODE' }, { screen: 'arcade', label: 'GAME' }, { screen: 'maker', label: 'MAKER' },
+  { screen: 'car', label: 'CAR' }, { screen: 'rival', label: 'RIVAL' }, { screen: 'track', label: 'CIRCUIT' },
+  { screen: 'course', label: 'COURSE' }, { screen: 'duel-settings', label: 'DUEL' }, { screen: 'setup', label: 'TRANSMISSION' },
 ];
 
 /** Heading per screen: Latin title and Japanese caption. */
@@ -324,7 +325,7 @@ const PROMPTS: Record<MenuScreen, { jp: string; en: string }> = {
 };
 
 /** R310: the picture on each circuit's card, a shot of its main stretch taken in the game (development/headless circuit-shots). */
-export const circuitShot = (id: string) => `assets/ui/circuits/${id}.webp`;
+export const circuitShot = (id: string) => `assets/ui/circuits/${content.tracks[id]?.base ?? id}.webp`;
 
 /** Driver portrait on the license card (R280): the project's own helmet sprite, white with pink stripes. */
 export const LICENSE_HELMET_FILE = 'assets/ui/license-helmet.webp';
@@ -1066,8 +1067,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         x: 78 + stage * ((canvas.width - 156) / (columns - 1)),
         y: 208 + (column - stage / 2) * 65,
       });
-      const coast = circuit.id === 'lunar-coast';
-      const casino = circuit.id === 'cassino-laguna';
+      const coast = circuit.heartRoad?.id === 'lunar-coast';
+      const casino = circuit.heartRoad?.id === 'cassino-laguna';
       const background = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
       background.addColorStop(0, casino ? '#371b45' : coast ? '#122e4b' : '#241d43');
       background.addColorStop(1, casino ? '#132e42' : coast ? '#223549' : '#16343c');

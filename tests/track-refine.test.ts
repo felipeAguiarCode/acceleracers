@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
+import { BIRCHES, PINES } from '../src/world/trees';
 import * as THREE from 'three';
 import { selectCircuit, type CircuitId } from '../src/circuits';
 import { SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample } from '../src/track';
@@ -131,7 +132,7 @@ test('R281: Tsukimi Touge gets cedars, ferns, the lit village and a halt on its 
     assert.equal(Math.sign(station.lateral), side);
     assert.ok(!nearTunnel(selectCircuit('touge'), station.distance, 40), 'clear of the Kohan tunnel');
     for (const d of [3, 8, 13, 18]) for (const ds of [-30, 0, 30]) assert.ok(Math.abs(roadsideRise(STATION.s + ds, side, d) - 0.15) < 0.02, `flat at ${ds}/${d}`);
-    for (const model of ['touge_pine_tall', 'touge_pine_dark', 'touge_birch', 'touge_maple', 'sakura_cedar', 'touge_house_a', 'touge_house_b', 'touge_fern']) {
+    for (const model of ['touge_pine_tall', ...PINES, ...BIRCHES, 'touge_birch', 'touge_maple', 'sakura_cedar', 'touge_house_a', 'touge_house_b', 'touge_fern']) {
       for (const p of placementsOf(chunks, model)) {
         const inside = Math.sign(p.lateral) === side && Math.abs(p.distance - STATION.s) < STATION.half && Math.abs(p.lateral) - VERGE_OFFSET < 20;
         assert.ok(!inside, `${model} at ${p.distance.toFixed(0)}: not on the halt's terrace`);

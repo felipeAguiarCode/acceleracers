@@ -4,7 +4,15 @@ import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promi
 await mkdir('dist', { recursive: true });
 // `--profile` (R293): readable names for CPU profiles (development/headless profile scenario); never ship it.
 const profile = process.argv.includes('--profile');
-await build({ entryPoints: ['src/main.ts'], bundle: true, format: 'esm', target: 'es2022', outfile: 'dist/game.js', minify: !profile, sourcemap: false, legalComments: 'eof' });
+// Resolve content before the modules construct their registries. Older deployments without a catalog use the built-in game.
+const catalogLoader = `try {
+  const response = await fetch('./assets/mdk/catalog.json', {cache:'no-store'});
+  if (response.ok) globalThis.midnightContent = await response.json();
+} catch (error) { console.warn('Midnight Studio: catálogo indisponível', error); }`;
+await build({
+  entryPoints: ['src/main.ts'], bundle: true, format: 'esm', target: 'es2022', outfile: 'dist/game.js',
+  minify: !profile, banner: { js: catalogLoader }, sourcemap: false, legalComments: 'eof'
+});
 // The eurobeat songs are pre-rendered files (dist/assets/audio/music/, made by `npm run music`); no worker anymore.
 await rm('dist/eurobeat-worker.js', { force: true });
 await copyFile('src/style.css', 'dist/style.css');

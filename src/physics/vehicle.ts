@@ -427,9 +427,9 @@ function createCarWorld(R: Rapier, track: Track) {
       if (wagon.end < track.start || wagon.start > track.end) continue;
       const a = pointAt(wagon.start, wagon.lateral);
       const b = pointAt(wagon.end, wagon.lateral);
-      const collider = world.createCollider(R.ColliderDesc.cuboid(wagon.halfWidth, BODY_Y, Math.hypot(b.x - a.x, b.z - a.z) / 2)
+      const collider = world.createCollider(R.ColliderDesc.cuboid(wagon.box ? wagon.box.width / 2 : wagon.halfWidth, BODY_Y, wagon.box ? wagon.box.length / 2 : Math.hypot(b.x - a.x, b.z - a.z) / 2)
         .setTranslation((a.x + b.x) / 2, BODY_Y, (a.z + b.z) / 2)
-        .setRotation(yawQuaternion(Math.atan2(b.x - a.x, b.z - a.z)))
+        .setRotation(yawQuaternion(Math.atan2(b.x - a.x, b.z - a.z) + (wagon.box?.angle ?? 0)))
         .setFriction(0.08).setFrictionCombineRule(R.CoefficientCombineRule.Min)
         .setRestitution(0.1)
         .setCollisionGroups(groups(GROUP_OBSTACLE, GROUP_PLAYER)));
@@ -788,6 +788,7 @@ function createCarWorld(R: Rapier, track: Track) {
         }
       }
     }
+    if (state.rules === 'heart' && rig.touchingRails.size) state.taxiRailContact = true;
     state.scraping = rig.touchingRails.size > 0 || rig.touchingObstacles.size > 0;
     if (state.scraping) { rig.sideVelocity = 0; rig.heldSteer = state.steering; }
     const hit = rig.trafficHit;
@@ -866,6 +867,7 @@ function createCarWorld(R: Rapier, track: Track) {
       body.setLinvel({ x: velocity.x - across * railSide * rightX, y: 0, z: velocity.z - across * railSide * rightZ }, true);
       state.lateral = lateral;
       state.speed = Math.min(Math.hypot(velocity.x - across * railSide * rightX, velocity.z - across * railSide * rightZ) * 3.6, topSpeed(state) + 5);
+      if (state.rules === 'heart') state.taxiRailContact = true;
       state.scraping = true;
     }
 

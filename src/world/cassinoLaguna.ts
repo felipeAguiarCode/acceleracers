@@ -8,6 +8,7 @@ import {
 
 export const LAGUNA_SEA_LEVEL = 0;
 const BOX = new THREE.BoxGeometry(1, 1, 1);
+const BUOY = new THREE.CylinderGeometry(0.52, 0.86, 1.3, 8);
 const CHIP = new THREE.CylinderGeometry(1, 1, 1, 32).rotateX(Math.PI / 2);
 const GOLD = '#ffc472';
 const PINK = '#ff629e';
@@ -121,23 +122,43 @@ function addLagunaBoats(chunk: Chunk, area: HeartArea, materials: Materials, roa
 export function addLagunaResorts(chunk: Chunk, area: HeartArea, materials: Materials, road: HeartRoad): void {
   addLagunaBoats(chunk, area, materials, road);
   const localStart = area.stage * HEART_STAGE_METRES;
-  const at = area.stage === 0 ? [132, 440, 2495] : [localStart + 1040, localStart + 2470];
+  const district = area.stage * 11 + area.column;
+  const at = area.stage === 0 ? [132, 440, 860, 1460, 2060, 2495]
+    : [1040, 1390, 1890, 2470].map((offset, i) => localStart + offset + hash(district + i) * 46);
+  const floats: THREE.Matrix4[] = [], lamps: THREE.Matrix4[] = [], red: THREE.Matrix4[] = [];
+  for (let s = Math.ceil(Math.max(chunk.start, 20) / 91) * 91; s < chunk.end; s += 91) {
+    const seed = s * 0.37 + district;
+    const side = hash(seed) < 0.5 ? -1 : 1;
+    const point = sceneryPoint(getRoadSample(s), side * (33 + hash(seed + 1) * 8));
+    if (!heartRoadIsClear(road, point.x, point.z, 1.6, SHOULDER_HALF_WIDTH)) continue;
+    const y = LAGUNA_SEA_LEVEL - point.y;
+    floats.push(getMatrix(s, side * (33 + hash(seed + 1) * 8), y + 0.35, new THREE.Vector3(1, 1, 1)));
+    (side > 0 ? lamps : red).push(getMatrix(s, side * (33 + hash(seed + 1) * 8), y + 1.22, new THREE.Vector3(.42, .65, .42)));
+  }
+  addInstances(chunk.detail, BUOY, materials.lagunaTrim, floats);
+  addInstances(chunk.detail, BUOY, materials.lagunaStarboardLight, lamps);
+  addInstances(chunk.detail, BUOY, materials.lagunaPortLight, red);
   for (const distance of at) {
     if (distance < chunk.start || distance >= chunk.end) continue;
     const sample = getRoadSample(distance);
-    const side = area.column > area.stage / 2 ? 1 : -1;
+    const index = at.indexOf(distance);
+    const side = (area.column > area.stage / 2 ? 1 : -1) * (index % 3 === 2 ? -1 : 1);
     const main = area.stage === 0 && distance === at[0];
-    const width = main ? 59 : 43;
-    const depth = main ? 44 : 32;
-    const height = main ? 21 : 15;
+    const marina = !main && index % 2 === 0;
+    const width = main ? 59 : marina ? 32 : 39 + 9 * hash(distance);
+    const depth = main ? 44 : marina ? 22 : 28;
+    const height = main ? 21 : marina ? 7.8 : 16 + 13 * hash(distance + 3);
     const radius = Math.hypot(width + 4, depth + 4) / 2;
     const lateral = side * (area.stage === 0 ? 49 : 54);
     const point = sceneryPoint(sample, lateral);
     if (!heartRoadIsClear(road, point.x, point.z, radius, SHOULDER_HALF_WIDTH)) continue;
     const trim = materials[area.column % 2 ? 'casinoCyan' : 'casinoPink'];
     const stone: THREE.Matrix4[] = [], glass: THREE.Matrix4[] = [], gold: THREE.Matrix4[] = [], neon: THREE.Matrix4[] = [];
-    const box = (list: THREE.Matrix4[], x: number, y: number, z: number, w: number, h: number, d: number) =>
-      list.push(getMatrix(distance + z, lateral - x, y, new THREE.Vector3(w, h, d)));
+    const frame = new THREE.Matrix4().makeRotationY(sample.heading).setPosition(point);
+    const box = (list: THREE.Matrix4[], x: number, y: number, z: number, w: number, h: number, d: number) => {
+      const local = new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z);
+      list.push(local.premultiply(frame));
+    };
     const foundation = point.y - LAGUNA_SEA_LEVEL;
     box(stone, 0, -foundation / 2 - 0.25, 0, width + 4, foundation + 0.5, depth + 4);
     box(glass, 0, height / 2, 0, width, height, depth);
@@ -151,14 +172,29 @@ export function addLagunaResorts(chunk: Chunk, area: HeartArea, materials: Mater
       box(stone, x * width, height / 2, -depth / 2, 0.85, height, 1.35);
       box(gold, x * width, height / 2, -depth / 2 - 0.71, 0.24, height, 0.12);
     }
+    if (marina) {
+      box(stone, 0, 2.9, -depth * 0.41, width * 0.84, 0.34, 6.5);
+      for (const x of [-0.36, 0, 0.36]) box(gold, width * x, 1.5, -depth * 0.5, 0.25, 3, 0.25);
+    } else {
+      box(glass, width * 0.13, height + 5.4, depth * 0.07, width * 0.50, 2.4, depth * 0.48);
+      box(neon, width * 0.13, height + 6.65, depth * 0.07, width * 0.51, .25, depth * 0.49);
+      for (let floor = 2.4; floor < height - 1; floor += 3.2) {
+        for (const x of [-0.36, -0.12, 0.12, 0.36]) {
+          if (hash(distance + floor + x * 91) > .28) box(gold, width * x, floor, -depth / 2 - .08, width * .095, .8, .18);
+        }
+      }
+    }
     for (const [transforms, material] of [[stone, materials.casinoStone], [glass, materials.casinoGlass],
       [gold, materials.casinoGold], [neon, trim]] as const) addInstances(chunk.detail, BOX, material, transforms);
 
     const label = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.7, width * 0.21), new THREE.MeshBasicMaterial({
-      map: getSignTexture(main ? 'CASSINO LAGUNA' : area.name.toUpperCase(), main ? '♠   ♥   ♦   ♣' : 'LAGUNA BAY', GOLD, 512, '#2b152d'),
+      map: getSignTexture(main ? 'CASSINO LAGUNA' : marina ? 'LAGUNA FERRY' : area.name.toUpperCase(), main ? '♠   ♥   ♦   ♣' : 'LAGUNA BAY', GOLD, 512, '#2b152d'),
     }));
-    label.applyMatrix4(getMatrix(distance - depth * 0.41, lateral, height + 3.6, new THREE.Vector3(1, 1, 1), Math.PI));
+    label.position.set(0, height + 3.6, -depth * 0.41);
+    label.rotation.y = Math.PI;
+    label.applyMatrix4(frame);
     chunk.detail.add(label);
+    if (marina) continue;
     const chip = new THREE.Mesh(CHIP, trim);
     chip.applyMatrix4(getMatrix(distance, lateral, height + 7, new THREE.Vector3(3.1, 3.1, 0.7), Math.PI / 4));
     chip.name = 'casino-chip';

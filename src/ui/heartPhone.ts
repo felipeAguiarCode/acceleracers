@@ -27,6 +27,7 @@ export function createHeartPhone(parent: HTMLElement) {
     <div class="rp-bubble hp-bubble">
       <div class="hp-message" aria-live="polite"><strong></strong><p></p></div>
       <small class="hp-detail"></small>
+      <small class="hp-trip"></small>
       <div class="taxi-stars hp-stars" role="progressbar" aria-label="Stars" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
         <span aria-hidden="true">${taxiStars(0)}</span>
       </div>
@@ -40,6 +41,7 @@ export function createHeartPhone(parent: HTMLElement) {
   const title = root.querySelector<HTMLElement>('.hp-message strong')!;
   const instruction = root.querySelector<HTMLElement>('.hp-message p')!;
   const detail = root.querySelector<HTMLElement>('.hp-detail')!;
+  const tripNote = root.querySelector<HTMLElement>('.hp-trip')!;
   const meter = root.querySelector<HTMLElement>('.hp-stars')!;
   const stars = [...meter.querySelectorAll<HTMLElement>('i')];
   const rating = root.querySelector<HTMLElement>('.hp-rating')!;
@@ -75,12 +77,18 @@ export function createHeartPhone(parent: HTMLElement) {
       parent.toggleAttribute('data-heart-phone', !!view);
       if (!view) return;
       if (!portrait.getAttribute('src')) setContact(FALLBACK_CONTACT.name, FALLBACK_CONTACT.portrait);
-      const route = fork && view.phase !== 'active' && view.phase !== 'ready';
+      const trip = view.trip;
+      const sms = !view.call && !fork && view.phase === 'waiting';
+      tripNote.hidden = !!view.call;
+      text(tripNote, trip.failed ? `Tip lost · ${trip.label}`
+        : `Tip +${trip.bonus.toLocaleString('en-US')} · ${trip.label}${trip.target ? ' ' + trip.banked.toLocaleString('en-US') + ' / ' + trip.target.toLocaleString('en-US') : ''}`);
+      tripNote.classList.toggle('lost', trip.failed);
+      const route = !view.call && fork && view.phase !== 'active' && view.phase !== 'ready';
       root.classList.toggle('penalty', view.penalty);
       root.classList.toggle('complete', !route && view.phase === 'result');
-      text(title, route ? 'Which route are we taking?' : view.phase === 'waiting' ? 'Keep the meter running.' : view.title);
-      text(instruction, route ? `← ${fork.easy}\n→ ${fork.hard}` : view.instruction);
-      text(detail, route ? `EASY LEFT · HARD RIGHT\nIN ${Math.ceil(fork.distance)} M`
+      text(title, view.call ? 'Incoming pickup call' : sms ? 'Message from your passenger' : route ? 'Which route are we taking?' : view.phase === 'waiting' ? 'Keep the meter running.' : view.title);
+      text(instruction, view.call ?? (sms ? trip.instruction : route ? `← ${fork.easy}\n→ ${fork.hard}` : view.instruction));
+      text(detail, view.call ? '' : route ? `EASY LEFT · HARD RIGHT\nIN ${Math.ceil(fork.distance)} M`
         : view.tier === 'NORMAL' ? view.detail : `${view.tier} · ${view.detail}`);
       meter.hidden = !!route || view.phase === 'waiting';
       if (shownRating !== view.stageRating) {

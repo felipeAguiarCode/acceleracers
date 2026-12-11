@@ -1,3 +1,4 @@
+import { content } from './content/catalog';
 import { CARS, LAUNCH, STAGES, TOTAL_DISTANCE, applyLaunch, carForMode, carTitle, createGame, getResultRank, revInPlace, shiftGear, type GameState, type GameEvent, type Transmission, type GameInput } from './game';
 import { paintColor } from './paints';
 import { createRaceRenderer, type RivalView, type ViewMode } from './renderer';
@@ -18,6 +19,7 @@ import { loadRacingWheel } from './racingWheel';
 import { showWheelSetup } from './ui/wheelSetup';
 import { createPauseMenu, type MenuEdge, type PauseInfo } from './ui/pauseMenu';
 import { DRIVER_NAME_KEY, GAME_LABEL, LICENSE_HELMET_FILE, circuitShot, createArcadeMenu, isDuelGame, licenseClass, type ArcadeMenu, type GameType, type MenuScreen } from './ui/arcadeMenu';
+import { CALL_AT, PICKUP_SECONDS, SMS_AT } from './taxiTrip';
 import { createTaxiRush, taxiFrame, type TaxiEvent } from './taxiRush';
 import { taxiRatingText } from './ui/taxiStars';
 import { ROAD_OBSTACLES } from './obstacles';
@@ -199,6 +201,7 @@ if (getSaved('rosso-camera-default', '') !== DEFAULT_CAMERA) {
 }
 let cameraMode = Math.max(0, CAMERA_PRESETS.findIndex(preset => preset.id === getSaved('rosso-camera-id', DEFAULT_CAMERA)));
 let assetReady = false;
+let previewSeed: number | undefined;
 let loadingFailed = false;
 let quality: Quality = parseQuality(getSaved('rosso-quality', 'high'));
 // R335: the first circuit is drawn with the saved quality's texture detail (no second build when ULTRA is applied).
@@ -718,15 +721,17 @@ async function startRace(requested = lastCourse, intro = false): Promise<void> {
   const raceTraffic = trafficFor(course);
   const noTraffic = raceTraffic.count === 0;
   const run = { straight: !!CIRCUIT.straight, wrongWay: !!course.traffic.wrongWay };
-  state = createGame(selectedCar, transmission, undefined, 0, circuitTime(CIRCUIT, course.time), noTraffic, {
+  state = createGame(selectedCar, transmission, previewSeed, 0, circuitTime(CIRCUIT, course.time), noTraffic, {
     ...run, rules: battleRun ? 'battle' : heartRun ? 'heart' : 'challenge',
   });
+  const grid = content.tracks[CIRCUIT.id]?.grid;
+  if (grid) { state.distance = state.courseStart = grid.distance; state.lateral = grid.solo; }
   taxiRush = heartRun ? createTaxiRush({
     stages: STAGES, curvature: distance => ROSSO_TRACK.curvature(distance), straight: run.straight,
     lanes: LANES, edgeLineOffset: CIRCUIT.profile.edgeLineOffset, obstacles: ROAD_OBSTACLES,
-    traffic: raceTraffic, maxSpeed: state.car.maxSpeed, branch: heartBranchFor,
+    traffic: raceTraffic, maxSpeed: state.car.maxSpeed, branch: heartBranchFor, forks: CIRCUIT.heartRoad?.forks,
     stageLead: stage => stage > 0 ? HEART_CONNECTOR_END : 0,
-    seed: Math.floor(Math.random() * 330),
+    seed: previewSeed ?? Math.floor(Math.random() * 330),
   }) : null;
   let rival: GameState | null = null;
   let rivalGrip = 1;
@@ -736,7 +741,7 @@ async function startRace(requested = lastCourse, intro = false): Promise<void> {
     rivalGrip = matched.grip;
     rival = createGame(profile.carId, profile.transmission, (state.rngState ^ 0x5bd1e995) >>> 0, 0, circuitTime(CIRCUIT, course.time), noTraffic, { ...run, rules: 'ai', car: matched.car });
     // R212: both cars stopped side by side at the start line, in two neighbouring lanes of our way.
-    placeOnGrid(state, rival, gridLanes(LANES, oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined)));
+    placeOnGrid(state, rival, grid ?? gridLanes(LANES, oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined)));
     rival.rpm = LAUNCH.idle;
   }
   applyCourseTraffic(course, state.rngState, state.distance);
@@ -799,6 +804,7 @@ async function startRace(requested = lastCourse, intro = false): Promise<void> {
     ]).then(() => loading.stepDone('car'));
     const soundReady = Promise.all([
       audio.prepareCar(selectedCar),
+      taxiRush ? audio.prepareTaxiCall(taxiRush.trip.call.id) : Promise.resolve(),
       session ? audio.prepareRival(profile.carId) : Promise.resolve(),
     ]).then(() => loading.stepDone('sound'));
     const prepared = await Promise.allSettled([
@@ -816,6 +822,7 @@ function setPaused(paused: boolean): void {
   if (paused && raceLoading) return;
   if (paused && (mode === 'race' || mode === 'countdown')) {
     pausedMode = mode;
+    if (taxiRush && mode === 'countdown') audio.stopTaxiCall();
     mode = 'paused';
     resetInputs();
     pauseMenu.open();
@@ -823,6 +830,7 @@ function setPaused(paused: boolean): void {
     audio.playUi('change');
   } else if (!paused && mode === 'paused') {
     mode = pausedMode;
+    if (taxiRush && mode === 'countdown' && startTime < 0 && PICKUP_SECONDS + startTime >= CALL_AT) audio.playTaxiCall(PICKUP_SECONDS + startTime - CALL_AT);
     resetInputs();
     accumulator = 0;
     setHidden('pause-overlay', true);
@@ -832,6 +840,7 @@ function setPaused(paused: boolean): void {
 
 function returnToGarage(screen: MenuScreen = 'mode'): void {
   clearBattle();
+  audio.stopTaxiCall();
   taxiRush = null;
   renderer.resetTaxiWildlife();
   CIRCUIT.heartRoad?.reset();
@@ -870,6 +879,7 @@ function finishRace(): void {
   setHidden('touch-controls', true);
   const finished = state.status === 'finished';
   const course = lastCourse;
+  taxiRush?.trip.settle(state);
   const taxi = taxiRush?.result();
   const destination = finished && taxi ? CIRCUIT.heartRoad?.area(STAGES.length - 1) : undefined;
   const score = taxi ? Math.round((taxi.average ?? 0) * 10) : Math.round(state.score);
@@ -890,6 +900,7 @@ function finishRace(): void {
     rank: getResultRank(state),
     score,
     taxi,
+    tripScore: taxi ? state.score : undefined,
     best: previousBest,
     record: isRecord,
     course: destination ? `FINISH ${String.fromCharCode(65 + destination.column)} · ${destination.name}` : course.name,
@@ -1602,7 +1613,7 @@ function updateHud(dt = 0): void {
   const nextArea = mode === 'race' && chosenFork && choice && state.elapsed - heartChosenAt < 1.45
     ? road.area(chosenFork.stage) : undefined;
   hud.update(state, skillChain, dt, {
-    countdown: mode === 'countdown', heart: taxiRush?.view(state.distance, state.elapsed),
+    countdown: mode === 'countdown', heart: taxiRush?.view(state.distance, state.elapsed, !raceLoading && startTime < SMS_AT - PICKUP_SECONDS),
     heartBranch: road && !nextArea ? heartBranchFor(state.stageIndex)?.name : undefined,
     fork: upcoming && options ? { easy: options.easy.name, hard: options.hard.name, distance: Math.max(0, upcoming.chooseAt - state.distance) } : undefined,
     heartPreview: nextArea ? { next: nextArea, side: choice === 'hard' ? 'right' : 'left' } : options,
@@ -1774,7 +1785,10 @@ function animate(timestamp: number): void {
     raceLoading = false;
     if (unannouncedTrack) { hud.nowPlaying(unannouncedTrack.title, unannouncedTrack.jp); unannouncedTrack = null; }
     if (session) startArrival();
-    else {
+    else if (taxiRush) {
+      startTime = -PICKUP_SECONDS;
+      audio.playBattle('phone');
+    } else {
       // The loading screen just left: the start lights come on from red.
       startTime = 0;
       shownLight = -1;
@@ -1785,7 +1799,14 @@ function animate(timestamp: number): void {
   }
   if (mode === 'versus') updateVersus(dt);
   if (mode === 'arrival') updateArrival(dt);
-  if (mode === 'countdown' && !raceLoading) {
+  if (mode === 'countdown' && !raceLoading && startTime < 0) {
+    const before = PICKUP_SECONDS + startTime;
+    startTime = Math.min(0, startTime + dt);
+    const elapsed = PICKUP_SECONDS + startTime;
+    if (before < CALL_AT && elapsed >= CALL_AT) audio.playTaxiCall();
+    if (before < SMS_AT && elapsed >= SMS_AT) audio.playBattle('message');
+    if (startTime === 0) { startLights.show(state.car); hud.sweep(); }
+  } else if (mode === 'countdown' && !raceLoading) {
     // Start lights (R180): red, yellow, green. The accelerator already works: the engine revs freely at the line
     // (the tachometer, the engine sound, the launch meter, the body shake and the camera zoom follow the revs).
     // In a duel (R212) the rival revs next to the player and holds the revs it picked for the green.
@@ -1888,6 +1909,14 @@ function animate(timestamp: number): void {
   }
   if (debugDraft !== null) state.draft = debugDraft;
   const view = mode === 'race' || mode === 'paused' ? getRenderState(interpolationAlpha) : getRenderState(1);
+  const pickup = !!taxiRush && startTime < 0 && !raceLoading && (mode === 'countdown' || mode === 'paused');
+  if (pickup) {
+    const remaining = Math.max(0, 1 - (PICKUP_SECONDS + startTime) / 4.1);
+    view.distance = state.distance - 35 * remaining * remaining;
+    view.speed = 2 * 35 / 4.1 * 3.6 * remaining;
+    view.lateral = state.lateral + 1.4 * remaining;
+    view.rpm = LAUNCH.idle + 1550 * remaining;
+  }
   const effectsDt = mode !== 'race' ? dt : crashLeft > 0 ? dt * CRASH_CAM.timeScale : performance.now() < impactSlowUntil ? dt * IMPACT_SLOW.scale : dt;
   // The rival as drawn and heard: its arrival pose in the arrival scene (R212), else its own state.
   // In the VS screen's roll-in (R220), both cars as they come up to the line.
@@ -1908,6 +1937,7 @@ function animate(timestamp: number): void {
     rearView: controls.rearView,
     outrun: gameType === 'sp',
     rival: rivalView, arrival: mode === 'arrival' && arrivalState ? { shot: arrivalShot } : null,
+    pickupLine: pickup ? state.distance : undefined, taxiCones: taxiRush?.cones,
     wildlifeCue: audio.playWildlifeSplash,
     line: mode === 'versus' ? state.distance : undefined, playerBrake: mode === 'versus' ? versusBrake : undefined,
   });
@@ -1969,7 +1999,7 @@ function animate(timestamp: number): void {
     state: heard, throttle: rivalPedals.throttle, distance: gap, across: heard.lateral - state.lateral,
     closing: Math.sign(gap) * (state.speed - heard.speed) / 3.6,
   } : null;
-  audio.update(rolling ?? state, mode === 'race' || mode === 'countdown' || mode === 'arrival' || mode === 'versus', dt, input, traffic.cars, rivalSound);
+  audio.update(rolling ?? (pickup ? view : state), mode === 'race' || mode === 'countdown' || mode === 'arrival' || mode === 'versus', dt, input, traffic.cars, rivalSound);
   // R347: the menus' song on the menu screens (title to setup); not under the LET'S RACE shutter nor the NOW LOADING.
   audio.updateMenuMusic(mode === 'garage' && !letsRace.active && !raceLoading);
   rumble.update(dt, {
@@ -2295,6 +2325,7 @@ Object.defineProperty(window, '__rossoCoast', { value: {
     // R295: the traffic pool (only with ?debug: counters, zones, timings and the world's bodies; null when off).
     trafficPool: DEBUG ? simulation.trafficPool(traffic.cars.length, !!session) : undefined,
     gameType, heart: taxiRush?.view(state.distance, state.elapsed) ?? null,
+    taxiCones: taxiRush?.cones.map(({ distance, lateral, height, tilt }) => ({ distance, lateral, height, tilt })),
     heartRoute: CIRCUIT.heartRoad?.forks.map(fork => ({ ...fork, choice: CIRCUIT.heartRoad?.choice(fork) ?? null })) ?? null,
     heartArea: CIRCUIT.heartRoad?.area(state.stageIndex) ?? null,
     wildlife: renderer.wildlifeStats(),
@@ -2323,6 +2354,10 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
    * R293: start a TIME ATTACK race on this circuit and course now, from wherever the game is (the benchmark goes round
    * every circuit without the menus); resolves once it is loading.
    */
+  studioSetup(seed: number, gear: Transmission, camera: number, quality: Quality) {
+    previewSeed = seed >>> 0;
+    setTransmission(gear); setCameraMode(camera); setQuality(quality);
+  },
   async race(options: { circuit?: string; course?: string; car?: string; game?: 'challenge' | 'heart' | 'taxi' } = {}) {
     gameType = options.game === 'taxi' ? 'heart' : options.game ?? 'challenge';
     if (options.car || gameType === 'heart') await setCar(carForMode(options.car ?? getSaved('rosso-taxi-car', 'miami-cab'), gameType === 'heart').id);
@@ -2537,7 +2572,8 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   },
   /** Traffic around the player: course, car count, oncoming cars and the nearest cars ahead (distance, lane, way). */
   traffic() {
-    const ahead = traffic.cars.map(car => ({ d: Math.round(car.distance - state.distance), lat: car.lateral, dir: car.direction }))
+    const zones = simulation.trafficPool(traffic.cars.length, !!session)?.zoneOf;
+    const ahead = traffic.cars.map(car => ({ d: Math.round(car.distance - state.distance), lat: car.lateral, dir: car.direction, zone: zones?.[car.index] }))
       .filter(car => car.d > -40 && car.d < 600).sort((a, b) => a.d - b.d);
     return { course: lastCourse.id, count: traffic.cars.length, oncoming: traffic.cars.filter(car => car.direction < 0).length, ahead };
   },
@@ -2574,6 +2610,11 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
     return { ...TRAFFIC_POOL, report: simulation.trafficPool(traffic.cars.length, !!session) };
   },
   /** R293 profiling: the three.js renderer, scene and camera (experiments in the page; never for the game itself). */
+  studioPlacement(x:number, y:number, z:number, hint:number, lamp:boolean) {
+    const track = lamp ? ROSSO_TRACK : (CIRCUIT.heartRoad?.base ?? ROSSO_TRACK);
+    const projected = track.project(x,z,hint);
+    return {distance:projected.distance,lateral:-projected.lateral,height:y-track.elevation(projected.distance)};
+  },
   three() { return renderer.debugThree(); },
   /** R294 (`?debug&meter`): geometries left on the GPU that nothing uses any more, grouped by kind. */
   leaks() { return renderer.debugLeaks(); },

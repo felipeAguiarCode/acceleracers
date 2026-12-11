@@ -13,6 +13,7 @@ export const WAGONS = {
   tank: { length: 12.05, halfWidth: 1.35 },
 } as const;
 export type WagonKind = keyof typeof WAGONS;
+export const wagonModel: Record<WagonKind, string> = { subway: 'ghost_subway_car', boxcar: 'ghost_boxcar', tank: 'ghost_tank_car' };
 /** Gap between two coupled wagons (m). */
 export const COUPLER = 0.9;
 
@@ -23,6 +24,9 @@ export interface RoadObstacle {
   lateral: number;
   halfWidth: number;
   kind: WagonKind;
+  /** Oriented collision box when the authored prop is rotated relative to the road. */
+  box?: { width: number; length: number; angle: number };
+  model?: string;
   /** Coupled wagons in the cut (1 or more). */
   cars: number;
 }

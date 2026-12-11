@@ -14,6 +14,7 @@ import { createDriftCallView, DRIFT_CALL_WORDS } from './driftCall';
 import { createOnomatopoeia } from './onomatopoeia';
 import { createRivalPhone, createTauntCutIn, type TalkSpeaker } from './rivalTalk';
 import { createStartLights } from './startLights';
+import { createTrip } from '../taxiTrip';
 import { createHeartPhone } from './heartPhone';
 import { createHeartRoutePreview, type HeartRoutePreview } from './heartRoutePreview';
 
@@ -46,7 +47,7 @@ export function warmOverlays(car: CarConfig, rival: TalkSpeaker | null, taxiRout
     createHeartPhone(hud).update({
       phase: 'active', title: 'DRIFT', instruction: 'Bank drift points through this zone.',
       detail: '300 m LEFT', progress: 0.6, average: 4, stageRating: { stage: 1, stars: 4 },
-      tier: 'NORMAL', penalty: false,
+      tier: 'NORMAL', penalty: false, trip: createTrip(0).view(),
     });
     createHeartRoutePreview(hud)(taxiRoutes);
   }

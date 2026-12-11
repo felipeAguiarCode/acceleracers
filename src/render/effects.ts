@@ -100,6 +100,13 @@ export const EFFECTS = {
   windStretch: 0.07,
 };
 
+import { content } from '../content/catalog';
+for (const tier of ['high', 'low'] as const) {
+  EFFECTS.smokeRate[tier] *= content.effects.smoke ?? 1;
+  EFFECTS.sparkRate[tier] *= content.effects.sparks ?? 1;
+  EFFECTS.flameRate[tier] *= content.effects.fire ?? 1;
+}
+
 const SMOKE_SHADE = new THREE.Color('#9fb0cc');
 const DUST = new THREE.Color('#d9c29a');
 const rand = (min: number, max: number) => min + Math.random() * (max - min);

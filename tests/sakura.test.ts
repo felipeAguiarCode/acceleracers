@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { PINES } from '../src/world/trees';
 import * as THREE from 'three';
 import { CIRCUITS, SAKURA_BUMPS, circuitCourses, circuitTime, selectCircuit } from '../src/circuits';
 import { COURSES } from '../src/courses';
@@ -221,7 +222,7 @@ test('R273: varied trees: weeping cherries by the shrines, the terraces and alon
     assert.ok(maples.every(p => p.scale >= 5 && p.scale <= 8), 'maples 5–8 m');
     // Cedars down the switchbacks (with the pines) and far up the slope elsewhere, taller than the cherries.
     const cedars = all('sakura_cedar');
-    const pines = [...all('touge_pine_tall'), ...all('touge_pine_dark')];
+    const pines = [...all('touge_pine_tall'), ...PINES.flatMap(all)];
     assert.ok(cedars.length > 80 && pines.length > 80, `${cedars.length} cedars, ${pines.length} pines`);
     assert.ok(cedars.filter(p => sakuraZone(p.distance) === 1).length > cedars.length / 2, 'mostly down the switchbacks');
     assert.ok(cedars.every(p => p.scale >= 12 && p.scale <= 20), 'cedars 12–20 m');

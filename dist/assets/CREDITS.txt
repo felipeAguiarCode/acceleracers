@@ -309,8 +309,12 @@ of their respective owners.
 
 SCENARIO
 
-Eight downloaded Kenney 3D models, CC0 1.0 Universal:
-tree_palm.glb, tree_pine.glb, tree_oak.glb, rock_large.glb,
+Quaternius, Ultimate Nature Pack (CC0 1.0 Universal):
+woodland_palm_1/2/4, woodland_pine_1/2/4, woodland_birch_1/3 and woodland_broadleaf_2/4.
+https://quaternius.com/packs/ultimatenature.html
+
+Five downloaded Kenney 3D models, CC0 1.0 Universal:
+rock_large.glb,
 rock_medium.glb, rock_small.glb (Nature Kit);
 building_house.glb (City Kit); building_tower.glb (Tower Defense Kit).
 Creator: https://kenney.nl
@@ -328,7 +332,7 @@ Twenty-five more models for the mountain pass (Tsukimi Touge) and Midnight Miami
 in environment/ (originals and license notes in the source repository):
 
 Kenney, CC0 1.0 Universal (https://kenney.nl):
-touge_pine_tall.glb, touge_pine_dark.glb, touge_rock_tall.glb, touge_boulder.glb,
+touge_pine_tall.glb, touge_rock_tall.glb, touge_boulder.glb,
 miami_palm.glb (Nature Kit 2.1, https://kenney.nl/assets/nature-kit);
 touge_house_a.glb, touge_house_b.glb (City Kit Suburban 2.0,
 https://kenney.nl/assets/city-kit-suburban);

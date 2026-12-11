@@ -23,7 +23,7 @@ export const hash = (value: number) => {
 };
 
 /** A GLB scenery model placed along the road (scenery lateral: positive = screen-left). */
-export type Placement = { distance: number; lateral: number; height: number; angle: number; scale: number };
+export type Placement = { id?: string; solid?: boolean; width?: number; length?: number; distance: number; lateral: number; height: number; angle: number; scale: number };
 
 export interface Chunk {
   group: THREE.Group;

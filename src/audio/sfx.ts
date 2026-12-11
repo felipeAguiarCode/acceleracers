@@ -44,6 +44,8 @@ export const SPEED_OF_SOUND = 343;
 export const PASS_BY = { lead: 0.6, maxGap: 9, minClosing: 7 };
 
 /** Tire squeal amount 0..1: drift angle × speed, hard braking, or a grip corner near the limit. */
+import { content } from '../content/catalog';
+
 export function squealAmount(state: GameState, input: SfxInput): number {
   const speedFactor = clamp(state.speed / 140, 0, 1);
   const slide = clamp((Math.abs(state.slip) - 0.06) / 0.55, 0, 1) * speedFactor;
@@ -235,7 +237,8 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
   function playSample(id: string, options: { offset?: number; duration?: number; volume?: number; rate?: number; pan?: number; panTo?: number; delay?: number } = {}): boolean {
     const buffer = library.peek(id);
     if (!buffer || pool.full) return false;
-    const { offset = 0, volume = 1, rate = 1, delay = 0 } = options;
+    const { offset = 0, rate = 1, delay = 0 } = options;
+    const volume = (options.volume ?? 1) * (id.startsWith('sfx-crash') ? content.audio.crash ?? 1 : 1);
     const duration = Math.min(options.duration ?? buffer.duration - offset, buffer.duration - offset);
     const start = context.currentTime + delay;
     const source = context.createBufferSource();
@@ -367,7 +370,7 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
       const now = context.currentTime;
       if (!audible) { audible = true; setSmooth(out.gain, 1, context, 0.05); }
       const step = clamp(dt, 0, 0.1);
-      const target = squealAmount(state, input);
+      const target = squealAmount(state, input) * (content.audio.skid ?? 1);
       squeal += (target - squeal) * (1 - Math.exp(-(target > squeal ? 14 : 6) * step));
       const speedRatio = clamp(state.speed / 330, 0, 1);
       setSmooth(tires.gain.gain, squeal * 0.85, context, 0.04);

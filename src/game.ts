@@ -1,4 +1,5 @@
 /** Deterministic arcade simulation. Distances are metres, speed is km/h. */
+import { content, installCars } from './content/catalog';
 import { createTwoWheel, type TwoWheelEvent, type TwoWheelState } from './twoWheel';
 import { REFERENCE_DISTANCE, STAGES, TOTAL_DISTANCE } from './stages';
 import { DEFAULT_COURSE, type CourseTime } from './courses';
@@ -495,8 +496,10 @@ for (const { base, ...conversion } of TAXI_CONVERSIONS) {
   });
 }
 
+installCars(CARS);
+
 export const byPower = (a: CarConfig, b: CarConfig): number => a.powerPs - b.powerPs;
-export const TAXIS = CARS.filter(car => car.id === 'miami-cab' || car.taxiBase !== undefined).sort(byPower);
+export const TAXIS = CARS.filter(car => car.id === 'miami-cab' || content.cars[car.id]?.base === 'miami-cab' || car.taxiBase !== undefined).sort(byPower);
 const TAXI_SAVE_ALIASES: Readonly<Record<string, string>> = {
   'taxi-boulevard': 'taxi-fairlady', 'taxi-fastback': 'taxi-fairlady', 'taxi-diablo': 'taxi-f40',
 };
@@ -671,6 +674,9 @@ export interface GameState {
   offRoad: boolean;
   /** Body touching a guard rail this step (sparks, scrape sound). */
   scraping: boolean;
+  /** Whole-fare contacts, including soft touches during crash cooldown. */
+  taxiRailContact?: boolean;
+  taxiTrafficContact?: boolean;
   /** Counters for missions. */
   driftsBanked: number;
   /** R349: the points of the confirmed drifts only (DRIFT CONFIRMADO, 25 points and more); a drift lost in a crash
@@ -995,6 +1001,7 @@ function bankDrift(state: GameState): GameEvent | null {
  * from the approach speed along the contact normal. Time penalty and combo loss are fixed.
  */
 export function collide(state: GameState, kind: 'traffic' | 'wall' | 'car', severity = 1, blame?: number): GameEvent[] {
+  if (state.rules === 'heart' && (kind === 'traffic' || kind === 'car')) state.taxiTrafficContact = true;
   if (state.status !== 'running' || state.collisionCooldown > 0) return [];
   const level = clamp(finite(severity, 1), 0, 1.6);
   const impactSpeed = state.speed;
@@ -1423,6 +1430,7 @@ export function stepGame(state: GameState, rawInput: GameInput, delta: number, r
   updateSteering(state, input, road, dt);
   if (Math.abs(state.lateral) > road.halfWidth) {
     state.lateral = Math.sign(state.lateral) * (road.halfWidth - 0.18);
+    if (state.rules === 'heart') state.taxiRailContact = true;
     events.push(...collide(state, 'wall'));
   }
   const distanceStep = state.speed / 3.6 * dt * (state.drifting ? 0.985 : 1);

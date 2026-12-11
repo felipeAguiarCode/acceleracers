@@ -1,0 +1,4 @@
+# The regression suite reads the browser sources directly, including multiline CSS and TypeScript.
+src/**/*.ts text eol=lf
+src/**/*.css text eol=lf
+src/**/*.html text eol=lf

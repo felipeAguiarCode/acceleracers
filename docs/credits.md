@@ -170,13 +170,12 @@ As atribuições, hashes SHA-256, dimensões, contagens de triângulos e caminho
 
 Os mapas de cor originais e as informações de licença ficam em `source-assets/environment/kurotake/`. A imagem do cartão do circuito é uma captura do jogo.
 
-**Kenney** é o criador dos oito modelos de cenário abaixo. São oito arquivos provenientes de três famílias de packs, distribuídos sob **CC0 1.0**.
+As dez árvores `woodland_*` são do [Ultimate Nature Pack, de Quaternius](https://quaternius.com/packs/ultimatenature.html), distribuído sob CC0 1.0. Os nomes dos modelos originais e a versão baixada constam na [licença local](../source-assets/environment/quaternius-woodland.license.txt).
+
+**Kenney** é o criador dos cinco modelos de cenário abaixo, distribuídos sob **CC0 1.0**.
 
 | Arquivo | Pack identificado na fonte | Aplicação no jogo |
 | --- | --- | --- |
-| `tree_palm.glb` | Nature Kit | Palmeiras costeiras |
-| `tree_pine.glb` | Nature Kit | Pinheiros |
-| `tree_oak.glb` | Nature Kit | Vegetação |
 | `rock_large.glb` | Nature Kit | Rochas grandes e falésias |
 | `rock_medium.glb` | Nature Kit | Formações à margem da estrada |
 | `rock_small.glb` | Nature Kit | Pedras menores |
@@ -197,7 +196,7 @@ Vinte e cinco modelos a mais, em `dist/assets/environment/` (originais e notas d
 
 | Arquivo | Origem | Licença |
 | --- | --- | --- |
-| `touge_pine_tall.glb`, `touge_pine_dark.glb`, `touge_rock_tall.glb`, `touge_boulder.glb`, `miami_palm.glb` | Kenney, [Nature Kit](https://kenney.nl/assets/nature-kit) 2.1 | CC0 1.0 |
+| `touge_pine_tall.glb`, `touge_rock_tall.glb`, `touge_boulder.glb`, `miami_palm.glb` | Kenney, [Nature Kit](https://kenney.nl/assets/nature-kit) 2.1 | CC0 1.0 |
 | `touge_house_a.glb`, `touge_house_b.glb` | Kenney, [City Kit Suburban](https://kenney.nl/assets/city-kit-suburban) 2.0 | CC0 1.0 |
 | `miami_deco_a.glb`, `miami_deco_b.glb`, `miami_tower_a.glb`, `miami_tower_b.glb` | Kenney, [City Kit Commercial](https://kenney.nl/assets/city-kit-commercial) 2.1 | CC0 1.0 |
 | `touge_bush.glb`, `miami_palm_curved.glb` | Quaternius, via [Poly Pizza](https://poly.pizza/u/Quaternius) | CC0 1.0 |

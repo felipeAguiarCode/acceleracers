@@ -13,6 +13,8 @@
  * director, so the rules, the physics, the scenery and the HUD all follow the selected circuit.
  * DOM-free: the tests and the simulation can use it.
  */
+import { installTracks } from './content/roads';
+import { content } from './content/catalog';
 import { COAST_STAGES, setStages, type Stage } from './stages';
 import { COAST_PROFILE, COAST_TRACK, createTrack, setActiveTrack, type RoadProfile, type Track } from './track';
 import { gradeElevation, pieceHeading, smoothstep, stagesByLength, stagesOf, type Piece } from './trackPieces';
@@ -668,7 +670,7 @@ function heartCircuit(id: HeartRoadId): CircuitConfig {
   };
 }
 
-export const CIRCUITS: readonly CircuitConfig[] = [
+export const CIRCUITS: readonly CircuitConfig[] = installTracks([
   {
     id: 'coast', name: 'COSTA ROSSA', jp: 'コスタ・ロッサ', tag: 'SEASIDE · 海岸線', place: 'RIVIERA · ITALIA', accent: '#29e7ff',
     text: 'Follow 17.5 km of fast coastal turns through a mountain pass, sea cliffs, and the red cape.',
@@ -832,7 +834,7 @@ export const CIRCUITS: readonly CircuitConfig[] = [
   heartCircuit('lunar-coast'),
   heartCircuit('night-observatory'),
   heartCircuit('cassino-laguna'),
-];
+]);
 
 export let CIRCUIT: CircuitConfig = CIRCUITS[0];
 
@@ -897,6 +899,7 @@ export function circuitCourses(circuit: CircuitConfig = CIRCUIT): readonly Cours
   if (!list) {
     // A course the circuit does not run (null) is left out (R305).
     list = COURSES.filter(course => circuit.courses?.[course.id] !== null).map(course => variantCourse(course, circuit.courses?.[course.id] ?? undefined));
+    list = list.map(course => content.traffic.courses?.[course.id] ? { ...course, traffic: { ...course.traffic, ...content.traffic.courses[course.id] } } : course);
     circuitCourseCache.set(circuit.id, list);
   }
   return list;

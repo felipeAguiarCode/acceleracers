@@ -4,6 +4,8 @@ import { TAXIS } from '../game';
  * Per-car handling for the physics model. Every tunable of the drift director lives here so it can be tweaked
  * in the browser with the `?debug` overlay. Angles in radians, SI units.
  */
+import { content } from '../content/catalog';
+
 const DEG = Math.PI / 180;
 
 export interface PhaseGains { omega: number; zeta: number }
@@ -128,6 +130,10 @@ for (const taxi of TAXIS) {
   if (taxi.taxiBase) HANDLING[taxi.id] = HANDLING[taxi.taxiBase];
 }
 
+for (const [id,edit] of Object.entries(content.cars)) {
+  HANDLING[id] = { ...(HANDLING[edit.base] ?? HANDLING['458']), ...edit.drift };
+}
+
 /** Shared constants of the control laws. */
 export const COMMON = {
   maxSteerAngle: 0.52,
@@ -192,5 +198,5 @@ export const COMMON = {
 };
 
 export function getHandling(carId: string): HandlingConfig {
-  return HANDLING[carId] ?? HANDLING['458'];
+  return HANDLING[carId] ?? HANDLING[content.cars[carId]?.base] ?? HANDLING['458'];
 }

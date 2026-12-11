@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monitor de câmera</title>
+    <style>
+      html,
+      body,
+      #stage {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #141e27;
+      }
+      canvas {
+        display: block;
+        outline: none;
+        touch-action: none;
+      }
+      canvas.fly {
+        cursor: grab;
+      }
+      canvas.fly:active {
+        cursor: grabbing;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage"></main>
+    <script type="module">
+      try {
+        const response = await fetch('./assets/mdk/catalog.json', { cache: 'no-store' });
+        if (!response.ok) throw Error('A prévia expirou. Reabra o editor.');
+        globalThis.midnightContent = { ...(await response.json()), cameras: {} };
+        const { openStage } = await import('/camera-stage.js');
+        window.cameraStage = await openStage();
+        frameElement.dispatchEvent(new Event('camera-ready'));
+      } catch (error) {
+        frameElement?.dispatchEvent(new CustomEvent('camera-error', { detail: error.message }));
+      }
+    </script>
+  </body>
+</html>

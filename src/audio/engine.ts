@@ -25,6 +25,8 @@ const LOOKAHEAD = 0.09;
 const HANN = hannCurve(33);
 
 /** Turbo whistle, flutter and transmission whine tuning. */
+import { content } from '../content/catalog';
+
 export const TURBO = { whistleFrom: 2300, whistleRange: 4300, whistleGain: 0.07, spoolUp: 2.4, spoolDown: 3.2, flutterMin: 5, flutterMax: 10 };
 export const WHINE = { teeth: 21, gain: 0.032, finalDrive: 7.2, finalGain: 0.02 };
 
@@ -367,7 +369,8 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
       const step = clamp(dt, 0, 0.1);
       const throttle = clamp(input.throttle, 0, 1);
       load += (throttle - load) * (1 - Math.exp(-9 * step));
-      const rpm = clamp(state.rpm, 700, 10000);
+      const tuning = content.audio.profiles?.[state.car.id];
+      const rpm = clamp(state.rpm * (tuning?.pitch ?? 1), 700, 10000);
       const rpmRatio = clamp(rpm / state.car.redline, 0, 1);
       const cut = state.shiftCut > 0;
       const limiter = rpm >= state.car.redline * 0.985 && throttle > 0.5;
@@ -398,7 +401,7 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
       setSmooth(breathGain.gain, load * (0.02 + rpmRatio * 0.05), context, 0.08);
 
       // Shift cut dip and limiter stutter.
-      setSmooth(level.gain, cut ? 0.34 : limiter ? 0.72 : 1, context, cut ? 0.012 : 0.03);
+      setSmooth(level.gain, (cut ? 0.34 : limiter ? 0.72 : 1) * (tuning?.gain ?? 1), context, cut ? 0.012 : 0.03);
       setSmooth(stutter.gain, limiter ? 0.3 : 0, context, 0.01);
 
       // Overrun crackle when lifting at high RPM.

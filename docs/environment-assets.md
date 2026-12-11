@@ -1,14 +1,15 @@
 # Environment assets
 
-The coast (Costa Rossa) combines original procedural road, terrain, sea, signs, guardrails, dry-stone walls, kilometre stones and sailboats with eight real downloaded Kenney GLB assets and, since R281, the models listed under "Refined Costa Rossa and Tsukimi Touge" below.
+The coast (Costa Rossa) combines original procedural road, terrain, sea, signs, guardrails, dry-stone walls, kilometre stones and sailboats with five downloaded Kenney GLB assets and, since R281, the models listed under "Refined Costa Rossa and Tsukimi Touge" below.
 
 ## Downloaded meshes
 
 | Local file under `dist/assets/environment/` | Creator / original pack | License | Use |
 | --- | --- | --- | --- |
-| `tree_palm.glb` | Kenney / Nature Kit | CC0 1.0 | Coastal palms |
-| `tree_pine.glb` | Kenney / Nature Kit | CC0 1.0 | Mountain trees |
-| `tree_oak.glb` | Kenney / Nature Kit | CC0 1.0 | Hillside foliage |
+| `woodland_palm_1.glb`, `woodland_palm_2.glb`, `woodland_palm_4.glb` | Quaternius, [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) | CC0 1.0 | Palms on the coast and in Miami |
+| `woodland_pine_1.glb`, `woodland_pine_2.glb`, `woodland_pine_4.glb` | Quaternius, [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) | CC0 1.0 | Coastal, island and mountain forests |
+| `woodland_birch_1.glb`, `woodland_birch_3.glb` | Quaternius, [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) | CC0 1.0 | Birch stands on mountain descents |
+| `woodland_broadleaf_2.glb`, `woodland_broadleaf_4.glb` | Quaternius, [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) | CC0 1.0 | Hillsides and wooded taxi routes |
 | `rock_large.glb` | Kenney / Nature Kit | CC0 1.0 | Cliffs and large rocks |
 | `rock_medium.glb` | Kenney / Nature Kit | CC0 1.0 | Roadside rock formations |
 | `rock_small.glb` | Kenney / Nature Kit | CC0 1.0 | Coastal rocks |
@@ -21,11 +22,15 @@ Original nature pack: https://kenney.nl/assets/nature-kit
 
 Source mirror with explicit provenance and CC0 declaration: https://github.com/syuhei176/ai-game-assets
 
-Downloaded from the versioned mirror: `https://cdn.jsdelivr.net/gh/syuhei176/ai-game-assets@v1/models/environment/<filename>`.
+The five Kenney files were downloaded from the versioned mirror: `https://cdn.jsdelivr.net/gh/syuhei176/ai-game-assets@v1/models/environment/<filename>`.
 
 License reference: https://creativecommons.org/publicdomain/zero/1.0/
 
-Meshes are normalized by original bounds, scaled, rotated and GPU-instanced. The six nature meshes preserve the downloaded bytes. `building_house.glb` was repainted in R281 (see below). Both building meshes were repaired to eliminate missing external texture dependencies. No external asset requests are necessary at runtime; files ship with the game.
+Meshes are normalized by original bounds, scaled, rotated and GPU-instanced. The three rock meshes preserve the downloaded bytes. `building_house.glb` was repainted in R281 (see below). Both building meshes were repaired to eliminate missing external texture dependencies. No external asset requests are necessary at runtime; files ship with the game.
+
+### Roadside trees
+
+Costa Rossa, Miami, the mountain and island circuits and the wooded Taxi Rush routes use ten Quaternius trees from the [Ultimate Nature Pack](https://quaternius.com/packs/ultimatenature.html) (CC0). The three palm, three pine, two birch and two broadleaf meshes have separate silhouettes. Source filenames and the pinned download are recorded in [the asset license](../source-assets/environment/quaternius-woodland.license.txt). Run `node development/models/prepare-trees.mjs` to rebuild the local single-material meshes.
 
 ### Building texture repairs
 

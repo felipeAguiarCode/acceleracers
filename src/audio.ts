@@ -14,7 +14,8 @@
  * The AudioContext is created only by start() (a user gesture).
  */
 import { engineSoundOf, type GameEvent, type GameState } from './game';
-import { tunnelAt } from './circuits';
+import { createAmbientZones } from './audio/zones';
+import { CIRCUIT, tunnelAt } from './circuits';
 import { createAudioLibrary, type AudioLibrary } from './audio/assets';
 import { createArcadeSounds, ARCADE_SAMPLE_IDS, GO_VOICE, type ArcadeSounds, type BattleCue, type ResultCue, type UiCue } from './audio/arcade';
 import { createNoise, playFm, playNoise, playTone, setSmooth, VoicePool, type SynthKit } from './audio/core';
@@ -78,6 +79,9 @@ export interface RaceAudio {
   prepareRival(carId: string | null): Promise<void>;
   /** OUTRUN cues (relay click, arrival screech, license card, VS impact, win/lose, low SP, lead). */
   playBattle(cue: BattleCue): void;
+  prepareTaxiCall(id: string): Promise<void>;
+  playTaxiCall(offset?: number): void;
+  stopTaxiCall(): void;
   /** The rival's anime sting (R226). */
   playAnime(sting: AnimeSting): void;
   playEvent(event: GameEvent): void;
@@ -117,6 +121,7 @@ interface Graph {
   library: AudioLibrary;
   raceSamples: Promise<void>;
   mixer: Mixer;
+  zones: ReturnType<typeof createAmbientZones>;
   engine: EngineSound;
   sfx: SfxPlayer;
   arcade: ArcadeSounds;
@@ -149,6 +154,13 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
   let cameraMode = 'outrun';
   let currentGear = 1;
   const sfxInput: SfxInput = { throttle: 0, brake: 0, traffic: undefined };
+  let callVoice: AudioBufferSourceNode | null = null;
+  let callBuffer: AudioBuffer | null = null;
+  let callId = '';
+  function stopTaxiCall() {
+    callVoice?.stop();
+    callVoice = null;
+  }
   let rivalVoice: RivalVoice | null = null;
   let rivalWanted: string | null = null;
 
@@ -204,7 +216,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     library.pin(revIds);
     void library.preload([...ARCADE_SAMPLE_IDS, ...revIds]);
     const raceSamples = library.preload([...SFX_IDS, GO_VOICE.id]);
-    return { context, kit, library, raceSamples, mixer, engine, sfx, arcade, continueMusic, music, menuMusic, wildlifePan };
+    return { context, kit, library, raceSamples, zones: createAmbientZones(context, mixer.buses.sfx), mixer, engine, sfx, arcade, continueMusic, music, menuMusic, wildlifePan };
   }
 
   const running = () => !!graph && !disposed && graph.context.state === 'running';
@@ -224,6 +236,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
 
   function silenceDriving(): void {
     if (!graph) return;
+    graph.zones.stop();
     graph.engine.silence();
     graph.sfx.silence();
     silenceRival();
@@ -262,6 +275,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
         return;
       }
       lastActive = true;
+      g.zones.update(CIRCUIT.id, state.distance);
       g.engine.setCar(state.car.id);
       g.engine.update(state, input, dt);
       sfxInput.throttle = input.throttle;
@@ -350,6 +364,31 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       playNoise(kit, mixer.buses.ui, time, .048, .19, 1900, 'bandpass', 650, 1.1);
       playTone(kit, mixer.buses.ui, 660 + index * 90, time + .012, .13, .15, 'triangle');
     },
+    async prepareTaxiCall(id) {
+      stopTaxiCall();
+      callId = id;
+      callBuffer = null;
+      if (!graph) return;
+      const response = await fetch(`./assets/audio/taxi/${id}.wav`);
+      if (!response.ok) throw new Error(`Passenger recording ${id}: ${response.status}`);
+      const buffer = await graph.context.decodeAudioData(await response.arrayBuffer());
+      if (id === callId && !disposed) callBuffer = buffer;
+    },
+    playTaxiCall(offset = 0) {
+      if (!enabled || !running() || !callBuffer || offset >= callBuffer.duration) return;
+      stopTaxiCall();
+      const source = graph!.context.createBufferSource();
+      const filter = graph!.context.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1550;
+      filter.Q.value = 0.62;
+      source.buffer = callBuffer;
+      source.connect(filter).connect(graph!.mixer.buses.ui);
+      source.onended = () => { source.disconnect(); filter.disconnect(); if (callVoice === source) callVoice = null; };
+      callVoice = source;
+      source.start(0, Math.max(0, offset));
+    },
+    stopTaxiCall,
     prepareCar(carId) {
       if (!graph || disposed) return Promise.resolve();
       return Promise.all([graph.engine.setCar(carId), graph.raceSamples]).then(() => undefined);
@@ -397,6 +436,8 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     },
 
     dispose() {
+      stopTaxiCall();
+      callBuffer = null;
       disposed = true;
       if (!graph) return;
       graph.kit.pool.stopAll();
@@ -406,6 +447,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       graph.music.dispose();
       graph.menuMusic.dispose();
       graph.sfx.dispose();
+      graph.zones.dispose();
       graph.mixer.dispose();
       void graph.context.close().catch(() => undefined);
       graph = undefined;

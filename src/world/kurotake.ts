@@ -7,20 +7,16 @@ import {
   addInstances, blocksRoad, ease, getMatrix, getRoadClearance, getSignTexture, getTerrainStrip, hash, isCleared,
   type Chunk, type Materials, type WorldTheme,
 } from './common';
+import { BELT_BIRCH, BELT_PINES, BIRCHES, PINES, distantPine, treeAt } from './trees';
 import { addSkidMarks, buildMassif, MASSIF_CELL, massifHeight, type Massif } from './touge';
 
-const MODELS = ['sakura_cedar', 'touge_pine_tall', 'touge_fern', 'touge_bush', 'touge_boulder', 'touge_torii', 'touge_house_a'] as const;
+const MODELS = ['sakura_cedar', 'touge_pine_tall', ...PINES, ...BIRCHES, ...BELT_PINES, BELT_BIRCH, 'touge_fern', 'touge_bush', 'touge_boulder', 'touge_torii', 'touge_house_a'] as const;
 const groundColors = ['#788583', '#637767', '#778376', '#557263', '#758571'].map(hex => new THREE.Color(hex));
 const MASSIFS = new WeakMap<Materials, Massif>();
 const LOADS = new WeakMap<THREE.Material, Promise<THREE.Texture>>();
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const SIGN = new THREE.PlaneGeometry(3.8, 1.2);
-const FAR_CEDAR = new THREE.ConeGeometry(1, 1, 7, 1);
-const TRUNK = new THREE.CylinderGeometry(0.65, 1, 1, 6);
-const CEDAR_LAYERS = [0.42, 0.59, 0.75, 0.88].map((y, i) =>
-  new THREE.ConeGeometry(1 - i * 0.2, i === 3 ? 0.29 : 0.35, 8).rotateY(i * 0.61).translate(0, y, 0));
-const CEDAR_CROWN = mergeGeometries(CEDAR_LAYERS)!;
-CEDAR_LAYERS.forEach(geometry => geometry.dispose());
+const FAR_CEDAR = distantPine();
 const BRUSH = new THREE.IcosahedronGeometry(1, 1);
 const SHADE = new THREE.Color('#223b35');
 const GREEN = new THREE.Color('#4c6556');
@@ -176,7 +172,10 @@ function addPlants(chunk: Chunk, m: Massif): void {
       const spread = s < 150 ? 6 : 0;
       const lateral = side * (RAIL_OFFSET + 4.9 + hash(seed + 3.2) * 5.4 + spread);
       if (hash(seed + 2.8) > 0.07) {
-        add(hash(seed + 7.3) > 0.31 ? 'sakura_cedar' : 'touge_pine_tall', s, lateral,
+        const pick = hash(seed + 7.3);
+        const kind = z >= 2 && pick < 0.22 ? treeAt(BIRCHES, seed + 5) : pick > 0.58 ? 'sakura_cedar'
+          : pick > 0.42 ? 'touge_pine_tall' : treeAt(PINES, seed + 8);
+        add(kind, s, lateral,
           12 + hash(seed + 3.71) * 7.5 + (z === 1 || z === 3 ? 2 : 0), hash(seed + 1.4) * 6.28);
       }
       add('touge_fern', base + 1.1, side * (RAIL_OFFSET + 1.6 + hash(seed + 18.1) * 3), 1 + hash(seed + 9.2) * 1.1, seed);
@@ -193,7 +192,7 @@ function addPlants(chunk: Chunk, m: Massif): void {
 }
 
 function addCedarBelt(chunk: Chunk, m: Massif, materials: Materials): void {
-  const crowns: THREE.Matrix4[] = [], trunks: THREE.Matrix4[] = [], brush: THREE.Matrix4[] = [];
+  const brush: THREE.Matrix4[] = [];
   for (let s = Math.ceil(chunk.start / 7.5) * 7.5; s < chunk.end - 4; s += 7.5) for (const side of [-1, 1]) {
     const seed = s * 0.941 + side * 34.1;
     const at = s + hash(seed) * 4;
@@ -205,8 +204,8 @@ function addCedarBelt(chunk: Chunk, m: Massif, materials: Materials): void {
       const height = 10 + row * 2 + 7 * hash(seed + 3.2 + row * 2.19);
       if (isCleared(at, lateral, height) || blocksRoad(at, lateral, radius)) continue;
       const y = terrainHeight(m, at, lateral, roadY) - roadY;
-      crowns.push(getMatrix(at, lateral, y - 0.32, new THREE.Vector3(radius, height, radius), yaw));
-      trunks.push(getMatrix(at, lateral, y + height * 0.26 - 0.28, new THREE.Vector3(radius * 0.072, height * 0.57, radius * 0.072), yaw));
+      const kind = stageAt(at) >= 2 && hash(seed + row + 15) < 0.26 ? BELT_BIRCH : treeAt(BELT_PINES, seed + row);
+      chunk.placements[kind].push({ distance: at, lateral, height: y - 0.18, scale: height, angle: yaw });
     }
     const undergrowth = side * (RAIL_OFFSET + 3.6 + 8.3 * hash(seed + 4.6));
     const radius = 1.65 + hash(seed + 12.4) * 1.1;
@@ -215,11 +214,8 @@ function addCedarBelt(chunk: Chunk, m: Massif, materials: Materials): void {
       brush.push(getMatrix(at, undergrowth, y + radius * 0.21, new THREE.Vector3(radius, radius * 0.59, radius * 0.76), yaw));
     }
   }
-  for (const [geometry, material, transforms] of [[CEDAR_CROWN, materials.farCedars, crowns], [TRUNK, materials.cedarBark, trunks],
-    [BRUSH, materials.forestBrush, brush]] as const) {
-    const mesh = addInstances(chunk.group, geometry, material, transforms);
-    if (mesh) mesh.name = 'kurotake-understory';
-  }
+  const mesh = addInstances(chunk.group, BRUSH, materials.forestBrush, brush);
+  if (mesh) mesh.name = 'kurotake-understory';
 }
 
 function addRoadside(chunk: Chunk, m: Massif, materials: Materials): void {
@@ -278,7 +274,6 @@ export const KUROTAKE_THEME: WorldTheme = {
       forestShoulder: new THREE.MeshStandardMaterial({ color: '#535951', roughness: 0.97 }),
       forestMountain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }),
       farCedars: new THREE.MeshStandardMaterial({ color: '#2c5145', roughness: 1, flatShading: true }),
-      cedarBark: new THREE.MeshStandardMaterial({ color: '#473d35', roughness: 1 }),
       forestBrush: new THREE.MeshStandardMaterial({ color: '#3b6043', roughness: 0.95, flatShading: true }),
       forestPosts: new THREE.MeshStandardMaterial({ color: '#57645e', roughness: 0.65, metalness: 0.25 }),
       ravineDrain: new THREE.MeshStandardMaterial({ color: '#4a5653', roughness: 0.47 }),

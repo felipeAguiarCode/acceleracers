@@ -125,6 +125,8 @@ export function twoWheelRoll(tipped: number, unstable: number, speedKmh: number)
   return tipped * (TWO_WHEEL_CAMERA.roll + TWO_WHEEL_CAMERA.speedRoll * fast + TWO_WHEEL_CAMERA.unstableRoll * THREE.MathUtils.clamp(unstable, 0, 1));
 }
 
+import { content } from '../content/catalog';
+
 export const CAMERA_PRESETS: CameraPreset[] = [
   {
     id: 'outrun', label: 'OUTRUN', distance: 5.2, height: 2.0, approach: 0.45, sink: 0.12, surge: 0.05, rumble: 0.022,
@@ -164,6 +166,8 @@ export const CAMERA_PRESETS: CameraPreset[] = [
 ];
 
 /** 0..1 speed-feel curve (see SPEED_FEEL). */
+for (const preset of CAMERA_PRESETS) Object.assign(preset, content.cameras[preset.id]?.props);
+
 export function speedFeel(speedKmh: number): number {
   const t = Math.min(1, Math.max(0, (speedKmh - SPEED_FEEL.startKmh) / (SPEED_FEEL.fullKmh - SPEED_FEEL.startKmh)));
   return t ** SPEED_FEEL.curve;
@@ -286,8 +290,10 @@ export function createChaseRig() {
       kickVelocity += SHIFT_KICK.impulse * (up ? (perfect ? SHIFT_KICK.perfect : 1) : SHIFT_KICK.down);
     },
     get shiftKick() { return kick; },
-    update(camera: THREE.PerspectiveCamera, input: ChaseInput, dt: number): void {
-      const preset = CAMERA_PRESETS[presetIndex];
+    update(camera: THREE.PerspectiveCamera, input: ChaseInput, dt: number, vehicle?: string): void {
+      const global = CAMERA_PRESETS[presetIndex];
+      const overrides = vehicle && content.cameras[global.id + '/' + vehicle]?.props;
+      const preset = overrides ? { ...global, ...overrides } : global;
       const speedRatio = THREE.MathUtils.clamp(input.speedKmh / 350, 0, 1.1);
       const feel = speedFeel(input.speedKmh);
       const rev = THREE.MathUtils.clamp(input.launchRev ?? 0, 0, 1);

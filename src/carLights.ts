@@ -1,3 +1,4 @@
+import { content } from './content/catalog';
 import { CARS, TAXIS, type CarConfig } from './game';
 
 /**
@@ -87,7 +88,7 @@ export const CAR_HEADLAMPS: Readonly<Record<string, LampPoint>> = {
 
 /** A car without a measured lamp (a future car): a typical spot, a little behind the nose. */
 export function headLamp(carId: string, length: number): LampPoint {
-  return CAR_HEADLAMPS[carId] ?? [0.6, 0.62, length / 2 - 0.2];
+  return content.cars[carId]?.front ?? CAR_HEADLAMPS[carId] ?? CAR_HEADLAMPS[content.cars[carId]?.base] ?? [0.6, 0.62, length / 2 - 0.2];
 }
 
 /** Rear lens centres (metres), horizontal glow width and optional single/paired exhaust outlets. */
@@ -157,7 +158,7 @@ const REAR_LAYOUTS: Readonly<Record<string, RearLayout>> = {
 };
 
 export function rearLayout(car: CarConfig): RearLayout {
-  return REAR_LAYOUTS[car.taxiBase ?? car.id] ?? [0.65, 0.65, 0.46];
+  return REAR_LAYOUTS[car.taxiBase ?? car.id] ?? REAR_LAYOUTS[content.cars[car.id]?.base] ?? [0.65, 0.65, 0.46];
 }
 
 const COOL_HEADLAMPS = new Set([
@@ -168,7 +169,7 @@ const COOL_HEADLAMPS = new Set([
 ]);
 
 export function hasCoolHeadlamps(car: CarConfig): boolean {
-  return COOL_HEADLAMPS.has(car.taxiBase ?? car.id);
+  return COOL_HEADLAMPS.has(car.taxiBase ?? content.cars[car.id]?.base ?? car.id);
 }
 
 const FLAME_HUES = [0.015, 0.57, 0.36, 0.755];

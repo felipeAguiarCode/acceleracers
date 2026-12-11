@@ -31,6 +31,9 @@ export const POST = {
   draftBlur: { amount: 0.045, inner: 0.12, outer: 0.62, cool: 0.55, darken: 0.22 },
 };
 
+import { content } from '../content/catalog';
+POST.speedBlur.amount *= content.effects.blur ?? 1;
+
 const VERTEX = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
 const InkShader = {

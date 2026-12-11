@@ -12,6 +12,8 @@ import { chainWrecks, contactsOn, kickFromImpact, stepWreck, trafficHalfWidth, t
 import { ROAD_OBSTACLES, obstacleBetween } from './obstacles';
 
 /** Right-positive lane centres in metres: four lanes on the coast road; live binding (see `setLanes`). */
+import { content } from './content/catalog';
+
 export const COAST_LANES: readonly number[] = [-6.15, -2.05, 2.05, 6.15];
 export let LANES: readonly number[] = COAST_LANES;
 
@@ -245,7 +247,7 @@ export function stepTraffic(traffic: TrafficState, state: GameState, dt: number,
   for (const vehicle of traffic.cars) furthest = Math.max(furthest, vehicle.distance);
   for (const vehicle of traffic.cars) {
     if (vehicle.distance < behind - 75) {
-      vehicle.distance = furthest + 42 + random(traffic) * 30;
+      vehicle.distance = furthest + (42 + random(traffic) * 30) / (content.traffic.frequency ?? 1);
       const lanes = lanesFor(traffic.config, vehicle.direction);
       const position = Math.max(0, lanes.indexOf(vehicle.lane));
       vehicle.lane = lanes[(position + 1 + vehicle.index % 2) % lanes.length];

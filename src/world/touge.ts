@@ -19,6 +19,7 @@
  * Every prop stands on the very surface the terrain strips draw (`roadsideRise`), so none floats or sinks.
  */
 import * as THREE from 'three';
+import { BIRCHES, PINES, treeAt, distantPine } from './trees';
 import { addStreetLampBeams } from './streetLamps';
 import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, createFlatSample, getRoadSample, sceneryPoint, type Track } from '../track';
 import { STAGES } from '../stages';
@@ -310,7 +311,7 @@ export const PINE_ROAD_ROOM = 2.5;
 export interface Pine { x: number; y: number; z: number; height: number; kind: 'pine' | 'birch' | 'maple' }
 
 /**
- * The forest over the mountain (16–260 m from the road): cone pines, broadleaf birches down the slopes of the
+ * The forest over the mountain (16–260 m from the road): tiered pines, broadleaf birches down the slopes of the
  * birch forest and maples near the lake. The massif's distance field only knows the road to within a cell (20 m),
  * so each tree is checked against the exact centreline (R188: a pine used to stand on the road at the way into
  * Shirakaba Forest); none stands in a tunnel or on the hill over it either.
@@ -340,7 +341,7 @@ export function forestPines(m: Massif, clearance: RoadClearance | null): Pine[] 
   return pines;
 }
 
-/** The mountain's forest: cone pines and broadleaf canopies (birches with a white trunk), in tiles so the far ones are culled. */
+/** The mountain's forest: tiered pines and broadleaf canopies (birches with a white trunk), in tiles so the far ones are culled. */
 function addForest(root: THREE.Group, m: Massif, materials: Materials): void {
   const tile = 420;
   const tiles = new Map<string, Record<'pine' | 'birch' | 'maple' | 'trunk', THREE.Matrix4[]>>();
@@ -358,11 +359,11 @@ function addForest(root: THREE.Group, m: Massif, materials: Materials): void {
       group.trunk.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h * 0.3 - 0.4, z), quaternion, new THREE.Vector3(0.22, h * 0.6, 0.22)));
     }
   }
-  const cone = new THREE.ConeGeometry(1, 1, 6);
+  const pine = distantPine();
   const canopy = new THREE.IcosahedronGeometry(1, 0);
   const trunk = new THREE.CylinderGeometry(0.5, 0.5, 1, 5);
   for (const group of tiles.values()) {
-    addInstances(root, cone, materials.pine, group.pine);
+    addInstances(root, pine, materials.pine, group.pine);
     addInstances(root, canopy, materials.birchLeaf, group.birch);
     addInstances(root, canopy, materials.mapleLeaf, group.maple);
     addInstances(root, trunk, materials.birchTrunk, group.trunk);
@@ -555,7 +556,7 @@ function shoreAt(s: number): { side: 1 | -1; d: number } | null {
 
 export const TOUGE_THEME: WorldTheme = {
   models: [
-    'touge_pine_tall', 'touge_pine_dark', 'touge_rock_tall', 'touge_boulder', 'touge_bush', 'touge_pole', 'touge_lantern', 'touge_torii', 'touge_vending', 'touge_house_a', 'touge_house_b',
+    'touge_pine_tall', ...PINES, ...BIRCHES, 'touge_rock_tall', 'touge_boulder', 'touge_bush', 'touge_pole', 'touge_lantern', 'touge_torii', 'touge_vending', 'touge_house_a', 'touge_house_b',
     'touge_birch', 'touge_maple', 'touge_susuki', 'touge_reeds', 'touge_cattail', 'touge_dock', 'touge_boat',
     'sakura_cedar', 'touge_fern', 'touge_station',
   ],
@@ -767,9 +768,12 @@ export const TOUGE_THEME: WorldTheme = {
       const zone = tougeZone(s);
       const pick = hash(s * 0.3 + side * 1.9);
       const cedar = zone <= 1 && hash(s * 0.53 + side * 4.7) < 0.32;
-      const kind = cedar ? 'sakura_cedar' : zone === 2 ? (pick < 0.78 ? 'touge_birch' : 'touge_pine_tall') : zone === 3 && pick < 0.3 ? 'touge_maple' : pick < 0.55 ? 'touge_pine_tall' : 'touge_pine_dark';
+      const birch = zone === 2 && pick < 0.78;
+      const pine = pick < 0.44 ? 'touge_pine_tall' : treeAt(PINES, s + side * 17);
+      const kind = cedar ? 'sakura_cedar' : birch ? (pick < 0.34 ? 'touge_birch' : treeAt(BIRCHES, s + side))
+        : zone === 3 && pick < 0.3 ? 'touge_maple' : pine;
       const at = spot(s, side, d, 0.4);
-      const size = kind === 'sakura_cedar' ? 15 + n * 9 : kind === 'touge_birch' ? 9 + n * 6 : kind === 'touge_maple' ? 6 + n * 3 : 10 + n * 9;
+      const size = kind === 'sakura_cedar' ? 15 + n * 9 : birch ? 9 + n * 6 : kind === 'touge_maple' ? 6 + n * 3 : 10 + n * 9;
       chunk.placements[kind].push({ distance: s, lateral: at.lateral, height: at.height, angle: n * 6, scale: size });
     };
     for (let s = Math.ceil(chunk.start / 19) * 19; s < chunk.end; s += 19) {

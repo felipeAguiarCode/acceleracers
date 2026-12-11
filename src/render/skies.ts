@@ -10,6 +10,7 @@
  * data; `assets/sky/`); stars, clouds, haze and lightning are drawn by the shader.
  */
 import * as THREE from 'three';
+import { content } from '../content/catalog';
 import { CIRCUITS, type CircuitId } from '../circuits';
 
 /** Linear RGB, as the sky shader takes it. */
@@ -381,8 +382,9 @@ function blendInto(out: SkyLook, a: SkyLookSpec, b: SkyLookSpec, t: number): Sky
 
 /** The look of `circuit` at course distance `distance`, blended across stage boundaries, written into `out`. */
 export function skyLookAt(circuit: CircuitId, distance: number, out: SkyLook = createSkyLook()): SkyLook {
-  const sky = SKIES[circuit];
-  const specs = STAGE_SPECS.get(circuit)!;
+  const base = (content.tracks[circuit]?.base ?? circuit) as CircuitId;
+  const sky = SKIES[base];
+  const specs = STAGE_SPECS.get(base)!;
   const stages = CIRCUITS.find(item => item.id === circuit)?.stages ?? [];
   const half = STAGE_BLEND / 2;
   for (let i = 1; i < stages.length; i++) {
@@ -407,7 +409,7 @@ export function skyDirection(azimuth: number, elevation: number, target = new TH
 }
 
 export function moonDirection(circuit: CircuitId, target = new THREE.Vector3()): THREE.Vector3 {
-  const { azimuth, elevation } = SKIES[circuit].placement.moon;
+  const { azimuth, elevation } = SKIES[(content.tracks[circuit]?.base ?? circuit) as CircuitId].placement.moon;
   return skyDirection(azimuth, elevation, target);
 }
 
@@ -416,7 +418,7 @@ export function moonDirection(circuit: CircuitId, target = new THREE.Vector3()):
  * Milky Way texture up by galactic longitude and latitude. The band is turned `tilt` degrees about its centre.
  */
 export function galaxyMatrix(circuit: CircuitId, target = new THREE.Matrix3()): THREE.Matrix3 {
-  const { azimuth, elevation, tilt } = SKIES[circuit].placement.galaxy;
+  const { azimuth, elevation, tilt } = SKIES[(content.tracks[circuit]?.base ?? circuit) as CircuitId].placement.galaxy;
   const centre = skyDirection(azimuth, elevation);
   const up = new THREE.Vector3(0, 1, 0);
   const north0 = up.clone().addScaledVector(centre, -up.dot(centre)).normalize();

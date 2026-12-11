@@ -18,6 +18,7 @@ import {
   KENNEY_HOUSE_WINDOWS, UP, addInstances, canvasTexture, createWater, ease, getMatrix, getPoolTexture, getRoadClearance, getSignTexture, hash,
   markGuardrails, raceCentre, setWaterAtmosphere, type Chunk, type Materials, type WorldTheme,
 } from './common';
+import { PINES, treeAt } from './trees';
 import { speedLimitTexture } from './tougeArt';
 import { TUNNEL, sweep } from './tunnels';
 
@@ -226,7 +227,7 @@ function islandProps(chunk: Chunk, island: Island, from: number, to: number): vo
         const lateral = side * (inner + 6 + n * 52);
         const ground = islandGround(island, s, lateral);
         if (ground < SEA_LEVEL + 4 || hash(s * 1.7 + k + side) < 0.25) continue;
-        place(n < 0.55 ? 'touge_pine_tall' : 'touge_pine_dark', { distance: s, lateral, height: ground - road - 0.5, angle: n * 9, scale: 7 + hash(s + k * 3.3) * 6 });
+        place(n < 0.32 ? 'touge_pine_tall' : treeAt(PINES, s + k * 11 + side), { distance: s, lateral, height: ground - road - 0.5, angle: n * 9, scale: 7 + hash(s + k * 3.3) * 6 });
       }
       // Rocks along the cliff foot and the shore.
       if (hash(s * 2.9 + side) < 0.3) {
@@ -596,7 +597,7 @@ const GUIDES: readonly (readonly [number, readonly (readonly [string, string, st
 // ------------------------------------------------------------------ theme
 
 export const SHIOSAI_THEME: WorldTheme = {
-  models: ['touge_pine_tall', 'touge_pine_dark', 'touge_rock_tall', 'touge_house_a', 'touge_house_b', 'touge_dock', 'touge_boat', 'touge_torii'],
+  models: ['touge_pine_tall', ...PINES, 'touge_rock_tall', 'touge_house_a', 'touge_house_b', 'touge_dock', 'touge_boat', 'touge_torii'],
   // The hamlet's windows lit at night.
   modelGlow: { touge_house_a: KENNEY_HOUSE_WINDOWS, touge_house_b: KENNEY_HOUSE_WINDOWS },
   lamps: { spacing: 36, layout: 'alternate' },

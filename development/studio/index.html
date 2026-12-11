@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Editor</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23171a1d'/%3E%3Cpath fill='%23ff672b' d='M3 30 12 10h7L10 30zm11 0 9-20h7l-9 20zm11 0 9-20h4l-9 20z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/studio.css" />
+  </head>
+  <body data-panel="workspace">
+    <header class="masthead">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <a id="project" href="/play/" target="_blank" rel="noopener" title="Jogar a revisão aplicada"
+        >Abrir jogo <span aria-hidden="true">↗</span></a
+      >
+      <div class="actions">
+        <div class="history">
+          <button id="undo" data-icon="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)"></button
+          ><button id="redo" data-icon="redo" aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)"></button>
+        </div>
+        <button id="save">Salvar rascunho</button
+        ><button id="apply" class="publish">Aplicar ao jogo</button>
+      </div>
+    </header>
+    <div class="shell">
+      <nav id="editors" aria-label="Editores"></nav>
+      <div class="paneSwitch" aria-label="Painéis da oficina">
+        <button data-panel-button="library">Acervo</button
+        ><button data-panel-button="workspace">Monitor</button
+        ><button data-panel-button="inspector">Inspetor</button>
+      </div>
+      <main>
+        <aside class="library">
+          <div class="paneHead">
+            <h2 id="listTitle">Veículos</h2>
+            <output id="count"></output>
+          </div>
+          <label class="searchBox"
+            ><span data-icon="search" aria-hidden="true"></span
+            ><input
+              id="search"
+              type="search"
+              placeholder="Buscar no acervo"
+              aria-label="Buscar no catálogo"
+          /></label>
+          <div id="list"></div>
+          <div id="libraryActions"></div>
+        </aside>
+        <section class="workspace" aria-labelledby="title">
+          <div class="workTitle">
+            <div class="workName">
+              <small id="context"></small>
+              <h1 id="title">Carregando…</h1>
+            </div>
+            <button id="driveTest" class="ignition" disabled>
+              <span data-icon="drive"></span><span id="driveLabel">Testar no jogo</span>
+            </button>
+          </div>
+          <div class="stage">
+            <div id="viewport"></div>
+            <div id="motionGuide" aria-hidden="true" hidden></div>
+            <div id="map" hidden></div>
+            <iframe id="race" title="Corrida de teste jogável" allow="autoplay; gamepad" hidden></iframe>
+            <iframe id="cameraMonitor" title="Monitor da câmera na pista" hidden></iframe>
+            <div class="monitorHead">
+              <span id="quality"></span
+              ><button
+                id="focusMonitor"
+                data-icon="expand"
+                aria-label="Ampliar monitor"
+                title="Ampliar monitor"
+              ></button>
+            </div>
+            <div id="viewMessage" role="status"></div>
+            <div id="bubble" hidden></div>
+          </div>
+          <dl id="readouts" aria-label="Dados da seleção"></dl>
+          <div id="viewTools" class="tools"></div>
+          <div id="cameraTransport" hidden>
+            <button id="playClip">Reproduzir</button
+            ><input
+              id="cameraTime"
+              aria-label="Tempo da animação"
+              type="range"
+              min="0"
+              max="0"
+              step="0.01"
+              value="0"
+            /><output id="cameraClock">0.00 / 0.00 s</output>
+          </div>
+          <div id="workControls" class="workControls"></div>
+        </section>
+        <aside class="inspector">
+          <div class="paneHead">
+            <h2>Inspetor</h2>
+            <button id="discard" class="quiet">Descartar</button>
+          </div>
+          <div id="fields"></div>
+        </aside>
+      </main>
+    </div>
+    <footer>
+      <span class="statusLamp" aria-hidden="true"></span
+      ><output id="status" aria-live="polite">Carregando projeto…</output
+      ><span class="saveHint"><kbd>Ctrl</kbd> + <kbd>S</kbd> Salvar rascunho</span>
+    </footer>
+    <dialog id="dialog">
+      <form method="dialog">
+        <h2 id="dialogTitle"></h2>
+        <div id="dialogBody"></div>
+        <div class="dialogButtons">
+          <button value="cancel">Cancelar</button
+          ><button id="confirm" value="ok" class="ignition">Confirmar</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="/studio.js"></script>
+  </body>
+</html>

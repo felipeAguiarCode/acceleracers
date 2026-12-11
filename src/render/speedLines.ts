@@ -41,6 +41,8 @@ export interface SpeedLines {
   dispose(): void;
 }
 
+import { content } from '../content/catalog';
+
 interface Streak { active: boolean; angle: number; tip: number; speed: number; width: number; alpha: number; age: number; life: number }
 
 const smoothstep = (edge0: number, edge1: number, value: number) => {
@@ -62,7 +64,7 @@ export const SPEED_LINES = {
   /** How far in the points reach: at low level they stay near the edges, at full speed they get long. */
   tipNear: 0.4,
   tipFar: 0.82,
-  maxAlpha: 0.62,
+  maxAlpha: 0.62 * (content.effects.lines ?? 1),
   /** Outer (thick) end width in px at 1280 wide. */
   width: [0.7, 2.4] as const,
   /** Chance a streak comes with a near-parallel sibling (anime bundles). */

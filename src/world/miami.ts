@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { RAIL_OFFSET, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint } from '../track';
+import { PALMS, treeAt } from './trees';
 import { UP, addInstances, markGuardrails, canvasTexture, createWater, ease, getMatrix, getTerrainStrip, hash, raceCentre, setWaterAtmosphere, type Chunk, type Materials, type WorldTheme } from './common';
 
 const WATER = -1.5;
@@ -165,6 +166,7 @@ export function guideSign(top: string, bottom: string): THREE.CanvasTexture {
   });
 }
 
+const MIAMI_PALMS = ['miami_palm', 'miami_palm_curved', ...PALMS] as const;
 const SIGN_WORDS: [string, string][] = [['HOTEL', '#ff2d95'], ['CAFE', '#29e7ff'], ['DINER', '#ffe14d'], ['MOTEL', '#b45cff'], ['CLUB', '#3dff9a'], ['PALMS', '#ff7a2d']];
 const GUIDES: [number, string, string][] = [
   [1400, 'OCEAN DR', 'SOUTH BEACH'], [3200, 'I-395 WEST', 'MACARTHUR CSWY'], [5800, 'DOWNTOWN', 'BRICKELL AVE'],
@@ -216,7 +218,7 @@ function addSkyline(root: THREE.Group, material: THREE.Material, tops: THREE.Mat
 export const MIAMI_LIGHT = { windows: { towers: 0.55, deco: 0.62, vary: 0.5 }, signs: 1.1 };
 
 export const MIAMI_THEME: WorldTheme = {
-  models: ['miami_palm', 'miami_palm_curved', 'miami_deco_a', 'miami_deco_b', 'miami_tower_a', 'miami_tower_b', 'miami_lifeguard'],
+  models: [...MIAMI_PALMS, 'miami_deco_a', 'miami_deco_b', 'miami_tower_a', 'miami_tower_b', 'miami_lifeguard'],
   lamps: { spacing: 40, layout: 'both' },
   kerbs: false,
   materials: () => ({
@@ -322,8 +324,8 @@ export const MIAMI_THEME: WorldTheme = {
       const sample = getRoadSample(s);
       const bridge = sample.position.y > WATER + 7.5;
       if (zone === 'city' || zone === 'bridge' || (zone === 'causeway' && (bridge || Math.floor(s / 18) % 2))) continue;
-      chunk.placements[n < 0.6 ? 'miami_palm' : 'miami_palm_curved'].push({ distance: s, lateral: 12.4 + n * 0.8, height: -0.1, angle: n * 6, scale: 10 + n * 5 });
-      if (zone !== 'beach' || Math.floor(s / 18) % 2 === 0) chunk.placements[n > 0.4 ? 'miami_palm' : 'miami_palm_curved'].push({ distance: s + 9, lateral: -(12.6 + n), height: zone === 'beach' ? -0.3 : -0.2, angle: n * 4, scale: 9 + n * 6 });
+      chunk.placements[treeAt(MIAMI_PALMS, s + 5)].push({ distance: s, lateral: 12.4 + n * 0.8, height: -0.1, angle: n * 6, scale: 10 + n * 5 });
+      if (zone !== 'beach' || Math.floor(s / 18) % 2 === 0) chunk.placements[treeAt(MIAMI_PALMS, s + 37)].push({ distance: s + 9, lateral: -(12.6 + n), height: zone === 'beach' ? -0.3 : -0.2, angle: n * 4, scale: 9 + n * 6 });
     }
     // Lifeguard huts on the beach.
     for (let s = Math.ceil(chunk.start / 260) * 260; s < chunk.end; s += 260) {

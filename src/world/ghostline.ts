@@ -1045,7 +1045,10 @@ export const GHOSTLINE_THEME: WorldTheme = {
         const centre = wagon.start + k * (length + COUPLER) + length / 2;
         if (centre < chunk.start || centre >= chunk.end) continue;
         const model = MODEL[wagon.kind];
-        placeModel(model.hi, centre, -wagon.lateral, RAILBED.railTop, model.height, hash(centre * 0.71) < 0.5 ? 0 : Math.PI);
+        chunk.placements[model.hi]?.push({
+          id: 'wagon:' + wagon.start + ':' + k, distance: centre, lateral: -wagon.lateral, height: RAILBED.railTop,
+          scale: model.height, angle: hash(centre * 0.71) < 0.5 ? 0 : Math.PI, solid: true, width: 2 * wagon.halfWidth, length
+        });
       }
     }
 

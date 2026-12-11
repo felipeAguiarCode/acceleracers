@@ -18,7 +18,9 @@ export const LEGACY_VOLUMES: Volumes = { master: 0.8, engine: 0.85, sfx: 0.85, m
 /** Version of the saved volumes (`rosso-volumes`): 2 since the R266 mix. */
 export const VOLUMES_VERSION = 2;
 
+import { content } from '../content/catalog';
 const BUS_TRIM = { engine: 0.45, sfx: 0.58, music: 0.59, ui: 0.55 } as const;
+const mixTrim = (name: BusName) => BUS_TRIM[name] * (name === 'ui' ? 1 : content.audio[name] ?? 1);
 /**
  * The on-screen effects (fanfares, the GO! voice, calls and stings) go into the effects channel with the ui sounds
  * (R265), lifted to the level they had on the car effects bus before.
@@ -135,7 +137,7 @@ export function createMixer(context: AudioContext, initial: Volumes = DEFAULT_VO
 
   const bus = (name: BusName) => {
     const node = context.createGain();
-    node.gain.value = BUS_TRIM[name] * volumes[name];
+    node.gain.value = mixTrim(name) * volumes[name];
     return node;
   };
   const buses = { engine: bus('engine'), sfx: bus('sfx'), music: bus('music'), ui: bus('ui') };
@@ -167,7 +169,7 @@ export function createMixer(context: AudioContext, initial: Volumes = DEFAULT_VO
   buses.sfx.connect(sfxSend).connect(convolver);
   let tunnel = 0;
 
-  const busLevel = (name: BusName) => BUS_TRIM[name] * clamp(volumes[name], 0, 1);
+  const busLevel = (name: BusName) => mixTrim(name) * clamp(volumes[name], 0, 1);
   const applyMaster = () => setSmooth(master.gain, on ? clamp(volumes.master, 0, 1) : 0, context, 0.04);
   let duckUntil = 0;
   let busAnalysers: Record<BusName, AnalyserNode> | null = null;

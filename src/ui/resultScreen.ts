@@ -20,6 +20,7 @@ export interface ResultData {
   best: number;
   record: boolean;
   taxi?: TaxiResult;
+  tripScore?: number;
   course: string;
   courseJp: string;
   car: string;
@@ -123,7 +124,8 @@ export function createResultScreen(root: HTMLElement, host: ResultHost): ResultS
       `STAGE ${index + 1} · ${escape(stage.name)}`,
       stage.stars === null ? 'UNRATED' : 'PASSENGER RATING',
       stage.stars === null ? '—' : `<span class="taxi-stage-stars"><span class="taxi-stars" aria-hidden="true">${taxiStars(stage.stars)}</span> ${taxiRatingText(stage.stars)}</span>`,
-    ])] : stats;
+    ]), ['PASSENGER TIP', escape(taxi.trip.label), taxi.trip.earned ? `+${taxi.trip.earned.toLocaleString('en-US')} PTS` : 'MISSED'],
+      ['TRIP SCORE', 'INCLUDING TIP', `${Math.round(result.tripScore ?? 0).toLocaleString('en-US')} PTS`]] : stats;
     root.dataset.rank = rank;
     root.innerHTML = `
       <div class="rs-splash ${result.finished ? 'goal' : 'timeup'}" aria-live="assertive">

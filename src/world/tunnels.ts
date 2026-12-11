@@ -7,6 +7,7 @@
  * them through the clear zones (world/common.ts).
  */
 import * as THREE from 'three';
+import { content } from '../content/catalog';
 import type { CircuitConfig, Tunnel } from '../circuits';
 import { RAIL_OFFSET, getRoadSample, sceneryPoint } from '../track';
 import { addInstances, canvasTexture, ease, getMatrix, getPoolTexture, getSignTexture, getTerrainStrip, hash, type Chunk, type ClearZone, type Materials } from './common';
@@ -119,7 +120,7 @@ export function tunnelMaterials(circuit: CircuitConfig): Materials {
     tunnelWash: new THREE.MeshBasicMaterial({ map: getPoolTexture(), color: TUNNEL.pool, transparent: true, opacity: TUNNEL.washOpacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 }),
     tunnelCatEye: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffa41e').multiplyScalar(1.8), toneMapped: false }),
     portal: new THREE.MeshStandardMaterial({ color: 0x9b958a, roughness: 0.92 }),
-    portalRock: new THREE.MeshStandardMaterial({ color: circuit.id === 'touge' ? 0x34402c : 0x5a5a48, roughness: 1, flatShading: true }),
+    portalRock: new THREE.MeshStandardMaterial({ color: (content.tracks[circuit.id]?.base ?? circuit.id) === 'touge' ? 0x34402c : 0x5a5a48, roughness: 1, flatShading: true }),
   };
 }
 
@@ -200,7 +201,7 @@ export function addTunnels(chunk: Chunk, circuit: CircuitConfig, materials: Mate
     if (circuit.tunnelHill) {
       const offsets = hillOffsets(w);
       const rock = new THREE.Color('#5d5850');
-      const scrub = new THREE.Color(circuit.id === 'touge' ? '#22361f' : '#4a5a2c');
+      const scrub = new THREE.Color((content.tracks[circuit.id]?.base ?? circuit.id) === 'touge' ? '#22361f' : '#4a5a2c');
       const strip = getTerrainStrip(start, end, offsets, (s, _offset, index, roadY) => {
         const edge = index === 0 || index === offsets.length - 1;
         return { y: roadY + hillHeight(tunnel, s, offsets, index, w, crown), color: edge ? rock.clone() : rock.clone().lerp(scrub, 0.35 + 0.5 * hash(s * 0.13 + index * 1.7)) };

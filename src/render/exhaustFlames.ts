@@ -3,6 +3,8 @@ import { ARCADE_FLAME_FRAGMENT } from './arcadeFlame';
 
 const DURATION = 0.3;
 
+import { content } from '../content/catalog';
+
 export function createExhaustFlames(parent: THREE.Group) {
   const geometry = new THREE.PlaneGeometry(1, 1);
   const positions = geometry.getAttribute('position');
@@ -104,7 +106,7 @@ export function createExhaustFlames(parent: THREE.Group) {
         const flicker = 0.91 + 0.09 * Math.cos(elapsed * 83 + index * 3);
         const width = THREE.MathUtils.lerp(0.43, 0.13, age) * Math.sqrt(power);
         const reach = (0.23 + 1.43 * (1 - age) ** 0.82) * flash * flicker * power;
-        tube.scale.set(width, width, reach);
+        tube.scale.set(width, width, reach).multiplyScalar(content.effects.exhaust ?? 1);
       });
     },
     reset,

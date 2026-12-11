@@ -15,6 +15,7 @@
  * stands on the surface the terrain strips draw (`sakuraRise`), and the verge follows the live road width.
  */
 import * as THREE from 'three';
+import { PINES, treeAt, distantPine } from './trees';
 import { addStreetLampBeams } from './streetLamps';
 import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint, type Track } from '../track';
 import { STAGES } from '../stages';
@@ -248,11 +249,11 @@ function addForest(root: THREE.Group, m: Massif, pagoda: Pagoda | null, material
       group.trunk.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h * 0.24 - 0.4, z), quaternion, new THREE.Vector3(0.3, h * 0.48, 0.3)));
     }
   }
-  const cone = new THREE.ConeGeometry(1, 1, 6);
+  const pine = distantPine();
   const canopy = new THREE.IcosahedronGeometry(1, 1);
   const trunk = new THREE.CylinderGeometry(0.5, 0.5, 1, 5);
   for (const group of tiles.values()) {
-    addInstances(root, cone, materials.pine, group.pine);
+    addInstances(root, pine, materials.pine, group.pine);
     addInstances(root, canopy, materials.blossom, group.blossom);
     addInstances(root, trunk, materials.blossomTrunk, group.trunk);
   }
@@ -372,7 +373,7 @@ const CEDAR = 'sakura_cedar';
 export const SAKURA_THEME: WorldTheme = {
   models: [
     ...CHERRY_MODELS, WEEPING, ...MAPLES, CEDAR, 'sakura_lantern', 'sakura_pagoda',
-    'touge_pine_tall', 'touge_pine_dark', 'touge_rock_tall', 'touge_boulder', 'touge_bush', 'touge_lantern', 'touge_torii', 'touge_house_a', 'touge_house_b', 'touge_reeds',
+    'touge_pine_tall', ...PINES, 'touge_rock_tall', 'touge_boulder', 'touge_bush', 'touge_lantern', 'touge_torii', 'touge_house_a', 'touge_house_b', 'touge_reeds',
   ],
   modelAnchors: Object.fromEntries([...CHERRY_MODELS, WEEPING, ...MAPLES, CEDAR].map(name => [name, 'trunk' as const])),
   // Petals fall from every blossom crown (R273): the middle of the crown two thirds up a cherry, lower on the
@@ -382,7 +383,6 @@ export const SAKURA_THEME: WorldTheme = {
   // The kit's teal pines and rocks would glow blue under the night sky: a deep pine green and a dark stone grey.
   modelTints: {
     touge_pine_tall: { leafsDark: 0x24402e, woodBarkDark: 0x4a3328 },
-    touge_pine_dark: { leafsDark: 0x1d3626, woodBarkDark: 0x4a3328 },
     touge_rock_tall: { dirt: 0x75706a, grass: 0x5a6155 },
     touge_boulder: { dirt: 0x75706a, grass: 0x5a6155 },
   },
@@ -598,7 +598,7 @@ export const SAKURA_THEME: WorldTheme = {
           } else if (zone === 1 || (d > 14 && hash(s * 8.3 + side) < 0.3)) {
             const at = spot(s + 5, side, d, 0.4);
             if (pick < 0.42) chunk.placements[CEDAR].push({ distance: s + 5, lateral: at.lateral, height: at.height, angle: n * 6, scale: 12 + hash(s * 4.9 + side) * 8 });
-            else chunk.placements[pick < 0.71 ? 'touge_pine_tall' : 'touge_pine_dark'].push({ distance: s + 5, lateral: at.lateral, height: at.height, angle: n * 6, scale: 10 + n * 8 });
+            else chunk.placements[pick < 0.65 ? 'touge_pine_tall' : treeAt(PINES, s + side * 21)].push({ distance: s + 5, lateral: at.lateral, height: at.height, angle: n * 6, scale: 10 + n * 8 });
           } else cherry(s + 5, side, d, hash(s * 7.1 + side), false);
         }
         if (hash(s * 2.1 + side) < 0.18) {

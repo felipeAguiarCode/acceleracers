@@ -1,3 +1,5 @@
+import { content } from './content/catalog';
+
 type Lamp = readonly [x: number, y: number, z: number];
 
 export interface TrafficModel {
@@ -41,6 +43,9 @@ export const TRAFFIC_CARS: readonly TrafficModel[] = [
 // Common vehicles make up most of the traffic. A busy course shows the full mix.
 const DISTRIBUTION = [0, 1, 2, 0, 3, 1, 4, 2, 0, 5, 1, 2];
 
+const authoredMix = content.traffic.fleet?.map(id => TRAFFIC_CARS.find(model => model.id === id)!);
+
 export function trafficModelAt(index: number): TrafficModel {
+  if (authoredMix?.length) return authoredMix[index % authoredMix.length];
   return TRAFFIC_CARS[DISTRIBUTION[index % DISTRIBUTION.length]];
 }

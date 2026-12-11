@@ -11,6 +11,7 @@
     "music": "node --import tsx development/audio-studio/eurobeat/render-music.mjs",
     "noir": "node --import tsx development/audio-studio/noir-jazz/render-noir.mjs",
     "track": "node --import tsx development/tracks/generate.ts",
+    "studio": "node --import tsx development/studio/server.mjs",
     "bench": "node development/headless/run.mjs bench --serve --w=1920 --h=1080"
   },
   "dependencies": {

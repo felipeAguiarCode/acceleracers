@@ -1,3 +1,6 @@
+import { createTaxiCones, stepTaxiCones } from './taxiCones';
+import type { HeartFork } from './heartRoads';
+import { createTrip, type TripView } from './taxiTrip';
 import type { TrafficConfig } from './courses';
 import type { GameEvent, GameState } from './game';
 import { obstacleBetween, type RoadObstacle } from './obstacles';
@@ -22,8 +25,10 @@ interface Request {
 }
 
 interface StageResult { name: string; tier: Tier; stars: number | null; requests: number[]; damage: number }
-export interface TaxiResult { average: number | null; stages: readonly StageResult[] }
+export interface TaxiResult { trip: TripView; average: number | null; stages: readonly StageResult[] }
 export interface TaxiView {
+  trip: TripView;
+  call?: string;
   phase: 'waiting' | 'ready' | 'active' | 'result';
   title: string;
   instruction: string;
@@ -36,8 +41,8 @@ export interface TaxiView {
 }
 
 export type TaxiEvent = 'announce' | 'start' | 'complete' | 'penalty' | 'rating';
-type TaxiFrame = Pick<GameState, 'distance' | 'carsPassed' | 'nearMisses' | 'driftTransfers' | 'comboScore'>;
-type TaxiTelemetry = TaxiFrame & Pick<GameState, 'speed' | 'lateral' | 'yawOffset' | 'slip' | 'drifting' | 'scraping' | 'collisionCooldown' | 'elapsed' | 'status'>;
+type TaxiFrame = Pick<GameState, 'lateral' | 'distance' | 'carsPassed' | 'nearMisses' | 'driftTransfers' | 'comboScore'>;
+type TaxiTelemetry = TaxiFrame & Pick<GameState, 'speed' | 'lateral' | 'yawOffset' | 'slip' | 'drifting' | 'scraping' | 'collisionCooldown' | 'elapsed' | 'status' | 'driftPoints' | 'taxiRailContact' | 'taxiTrafficContact' | 'car'>;
 
 interface Route {
   stages: readonly Stage[];
@@ -49,12 +54,13 @@ interface Route {
   traffic: TrafficConfig;
   maxSpeed: number;
   seed?: number;
+  forks?: readonly HeartFork[];
   branch?(stage: number): { name: string; hard: boolean } | undefined;
   stageLead?(stage: number): number;
 }
 
-export function taxiFrame({ distance, carsPassed, nearMisses, driftTransfers, comboScore }: TaxiFrame): TaxiFrame {
-  return { distance, carsPassed, nearMisses, driftTransfers, comboScore };
+export function taxiFrame({ lateral, distance, carsPassed, nearMisses, driftTransfers, comboScore }: TaxiFrame): TaxiFrame {
+  return { lateral, distance, carsPassed, nearMisses, driftTransfers, comboScore };
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
@@ -144,6 +150,8 @@ function planStage(route: Route, index: number, tier: Tier, used: Set<RequestKin
 
 export function createTaxiRush(route: Route) {
   const stages: StageResult[] = route.stages.map(stage => ({ name: stage.name, tier: 'NORMAL', stars: null, requests: [], damage: 0 }));
+  const cones = createTaxiCones(route.forks ?? []);
+  const trip = createTrip(route.seed ?? 0, route.traffic.count > 0);
   const used = new Set<RequestKind>();
   let stage = 0;
   let index = 0;
@@ -222,7 +230,10 @@ export function createTaxiRush(route: Route) {
   }
 
   return {
+    cones, trip,
     step(before: TaxiFrame, after: TaxiTelemetry, dt: number, events: readonly GameEvent[], notify: (event: TaxiEvent) => void): void {
+      stepTaxiCones(cones, before, after, dt);
+      trip.update(after, events);
       const impact = events.reduce((peak, event) => event.type === 'collision' ? Math.max(peak, event.severity ?? 1) : peak, 0);
       const from = Math.max(furthest, before.distance);
       const to = after.distance;
@@ -283,11 +294,11 @@ export function createTaxiRush(route: Route) {
       if (impactPending && stage < stages.length) penalize(false);
       furthest = Math.max(from, to);
     },
-    view(distance: number, elapsed: number): TaxiView {
+    view(distance: number, elapsed: number, calling = false): TaxiView {
       const request = stage < stages.length ? requests?.[index] : undefined;
       const tier = stages[Math.min(stage, stages.length - 1)].tier;
       const stageRating = lastRating && elapsed < lastRating.until ? lastRating : null;
-      const base = { average: average(), stageRating, tier, penalty: elapsed < penaltyUntil };
+      const base = { average: average(), stageRating, tier, penalty: elapsed < penaltyUntil, trip: trip.view(), call: calling ? trip.call.line : undefined };
       if (request && furthest >= request.start) {
         const score = cleanFailed ? ' · COLLISION: REQUEST FAILED' : SCORE_REQUESTS.includes(request.kind)
           ? ` · ${number(Math.round(Math.min(1, points) * request.target))} / ${number(request.target)} PTS` : '';
@@ -306,7 +317,7 @@ export function createTaxiRush(route: Route) {
       return { ...base, phase: 'waiting', title: 'READY FOR THE NEXT REQUEST', instruction: '', detail, progress: 0 };
     },
     result(): TaxiResult {
-      return { average: average(), stages: stages.map((entry, index) => ({
+      return { trip: trip.view(), average: average(), stages: stages.map((entry, index) => ({
         ...entry, requests: [...entry.requests], name: route.branch?.(index)?.name ?? entry.name,
       })) };
     },

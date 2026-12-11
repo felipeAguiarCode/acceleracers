@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { BIRCHES } from '../src/world/trees';
 import * as THREE from 'three';
 import { CIRCUITS, circuitCourses, circuitTime, selectCircuit } from '../src/circuits';
 import { COURSES } from '../src/courses';
@@ -139,14 +140,17 @@ test('R244: no new roadside piece stands on the asphalt, and the downloaded scen
       const ok = placements.filter(p => !isCleared(p.distance, p.lateral, p.height) && !blocksRoad(p.distance, p.lateral, 0.2 * p.scale));
       kept.set(model, (kept.get(model) ?? 0) + ok.length);
     }
-    assert.ok((kept.get('touge_birch') ?? 0) > 150, `a birch forest (${kept.get('touge_birch')})`);
+    const birchModels = ['touge_birch', ...BIRCHES];
+    for (const id of birchModels) assert.ok((kept.get(id) ?? 0) > 0, `${id} placed`);
+    const birchCount = birchModels.reduce((sum, id) => sum + (kept.get(id) ?? 0), 0);
+    assert.ok(birchCount > 150, `a birch forest (${birchCount})`);
     for (const model of ['touge_maple', 'touge_susuki', 'touge_reeds', 'touge_cattail', 'touge_dock', 'touge_boat']) assert.ok((kept.get(model) ?? 0) > 0, `${model} placed`);
     // The birches stand in the forest stage.
-    const birches = chunks.flatMap(chunk => chunk.placements.touge_birch);
+    const birches = chunks.flatMap(chunk => birchModels.flatMap(id => chunk.placements[id]));
     const inForest = birches.filter(p => tougeZone(p.distance) === 2).length;
     assert.ok(inForest / birches.length > 0.7, `${inForest} of ${birches.length} birches in Shirakaba Forest`);
     // Trees and grass stand on the ground they are drawn on (the verge rise), never floating over a drop.
-    for (const chunk of chunks) for (const model of ['touge_birch', 'touge_maple', 'touge_susuki']) for (const p of chunk.placements[model]) {
+    for (const chunk of chunks) for (const model of [...birchModels, 'touge_maple', 'touge_susuki']) for (const p of chunk.placements[model]) {
       const side: 1 | -1 = p.lateral > 0 ? 1 : -1;
       const d = Math.abs(p.lateral) - VERGE_OFFSET;
       assert.ok(Math.abs(p.height - roadsideRise(p.distance, side, d)) < 1.5, `${model} at ${p.distance.toFixed(0)} floats`);

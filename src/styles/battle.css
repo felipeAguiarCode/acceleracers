@@ -841,6 +841,9 @@
 .hp-message p { margin: 3px 0; font: 650 14px/1.18 'Barlow', sans-serif; white-space: pre-line; }
 .hp-message p:empty { display: none; }
 .hp-detail { display: block; font: 700 10px/1.22 'Saira', sans-serif; color: #e5efff; margin-top: 6px; white-space: pre-line; }
+.hp-trip { display: block; margin-top: 6px; padding-top: 5px; border-top: 1px solid #8197b3; color: #ffe19a; font: 700 12px/1.2 'Barlow', sans-serif; }
+.hp-trip[hidden] { display: none; }
+.hp-trip.lost { color: #ffaba5; }
 .hp-stars { margin-top: 8px; }
 .taxi-stars, .hp-stars > span { display: inline-flex; gap: .16em; }
 .taxi-stars i {

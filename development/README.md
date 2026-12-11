@@ -14,6 +14,7 @@ Para cada tipo de pedido há uma skill em `.claude/skills/` que diz qual ferrame
 
 | Pasta | Ferramenta | Skill |
 | --- | --- | --- |
+| [studio/](studio/README.md) | Midnight Studio, os oito editores internos e a corrida de teste (`npm run studio`) | `rosso-validate-track` para pistas finalizadas |
 | `tracks/` | Gerador de trajetos base (`npm run track`) | `rosso-new-track` |
 | `audio-studio/eurobeat/` | Compositor, gerador em lote e renderizador do eurobeat (`npm run music`) | `rosso-music` |
 | `audio-studio/noir-jazz/` | Gerador de jazz neo noir calmo, para os menus no futuro (`npm run noir`) | `rosso-noir-jazz` |

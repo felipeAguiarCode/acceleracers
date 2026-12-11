@@ -4,7 +4,7 @@
  *
  * Refined in R281 with models that were already downloaded:
  * - tall Italian cypresses (rows by the road, pairs at the villas, clumps on the hills) instead of plain cones;
- * - queen palms on the seafront and by the road, the Kenney palm in the gardens;
+ * - queen palms on the seafront and by the road, smaller palms in the gardens;
  * - hill villages (borghi) of tall coloured townhouses in terraces up the slope, and the Capo Rosso town on both
  *   sides of the road with its harbour row, many windows lit at night;
  * - Mediterranean villas (terracotta roofs, ochre and salmon walls) scattered on the hills;
@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { TOTAL_LENGTH, getRoadSample, sceneryPoint } from '../track';
 import { CIRCUIT } from '../circuits';
 import { UP, addInstances, clamp, createWater, ease, getMatrix, getSignTexture, getTerrainStrip, hash, KENNEY_HOUSE_WINDOWS, raceCentre, setWaterAtmosphere, type Chunk, type Materials, type ModelGlow, type WorldTheme } from './common';
+import { PALMS, PINES, BROADLEAVES, treeAt } from './trees';
 import { nearTunnel } from './tunnels';
 
 type Zone = 'coast' | 'mountain' | 'cliffs' | 'cape';
@@ -167,7 +168,7 @@ function laybyRibbon(start: number, end: number, left: number, right: number): T
 
 export const COAST_THEME: WorldTheme = {
   models: [
-    'tree_palm', 'tree_pine', 'tree_oak', 'rock_large', 'rock_medium', 'rock_small', 'building_house', 'building_tower',
+    ...PALMS, ...PINES, ...BROADLEAVES, 'rock_large', 'rock_medium', 'rock_small', 'building_house', 'building_tower',
     'coast_cypress', 'coast_palm', 'miami_palm_curved', ...TOWNHOUSES, 'coast_villa_a', 'coast_villa_b',
     'coast_agave', 'coast_bougainvillea', 'touge_bush', 'touge_boat', 'road_barrier',
   ],
@@ -221,15 +222,15 @@ export const COAST_THEME: WorldTheme = {
       const zone = zoneAt(s);
       const slot = Math.floor(s / 31);
       const coastal = zone === 'coast' || zone === 'cape' || (zone === 'cliffs' && n > 0.62);
-      if (coastal) place(n > 0.78 ? 'tree_palm' : 'coast_palm', s, 12.6 + n * 2.5, n > 0.78 ? 7 + n * 3 : 9 + n * 4, n * Math.PI * 2, 0.2);
-      else place('tree_pine', s, 12.6 + n * 2.5, 8 + n * 9, n * Math.PI * 2, 0.3);
+      if (coastal) place(n > 0.48 ? treeAt(PALMS, s + 17) : 'coast_palm', s, 12.6 + n * 2.5, n > 0.78 ? 7 + n * 3 : 9 + n * 4, n * Math.PI * 2, 0.2);
+      else place(treeAt(PINES, s + 19), s, 12.6 + n * 2.5, 8 + n * 9, n * Math.PI * 2, 0.3);
       // Seafront: queen palms (and now and then a leaning one) on the sand, closer together in the villages.
       if (zone !== 'mountain' && (slot % 3 === 0 || (borgoAt(s) && slot % 3 === 1))) {
         place(n > 0.7 ? 'miami_palm_curved' : 'coast_palm', s + 8, -12.6 - n * 1.4, n > 0.7 ? 9 + n * 3 : 10 + n * 4, n * 5, 0.2);
       }
-      if (zone === 'mountain' || zone === 'cliffs') place('tree_pine', s + 12, 24 + n * 20, 13 + n * 8, n, 0.4);
+      if (zone === 'mountain' || zone === 'cliffs') place(treeAt(PINES, s + 11), s + 12, 24 + n * 20, 13 + n * 8, n, 0.4);
       if (slot % 2 === 0 && !borgoAt(s + 8)) place('coast_cypress', s + 8, 18.7 + n * 1.5, 10 + n * 4, n * 6, 0.2);
-      if (slot % 4 === 0) place('tree_oak', s + 6, 34 + n * 19, 8 + n * 5, n, 0.3);
+      if (slot % 4 === 0) place(treeAt(BROADLEAVES, s + 13), s + 6, 34 + n * 19, 8 + n * 5, n, 0.3);
       // Clumps of cypresses on the hills of the pass and the coast (two or three together).
       if (hash(s * 1.9) < (zone === 'mountain' ? 0.45 : 0.22) && !borgoAt(s)) {
         const lateral = 38 + hash(s * 2.7) * 40;
@@ -293,7 +294,7 @@ export const COAST_THEME: WorldTheme = {
       place(villa, s + 12, lateral, 7.5 + n * 4, Math.PI * 0.5, 0.4);
       place('coast_cypress', s + 3, lateral - 5.5, 9 + n * 3, 0, 0.2);
       place('coast_cypress', s + 21, lateral - 5.5, 9.5 + n * 3, 1, 0.2);
-      place('tree_palm', s + 12, lateral - 7, 5 + n * 2, n * 4, 0.2);
+      place(treeAt(PALMS, s + 33), s + 12, lateral - 7, 5 + n * 2, n * 4, 0.2);
       if (Math.floor(s / 105) % 2 === 0) {
         const far = 49 + n * 24;
         place(VILLAS[Math.floor(hash(s * 2.9) * VILLAS.length)], s + 35, far, 7 + n * 5, -0.25, 0.5);

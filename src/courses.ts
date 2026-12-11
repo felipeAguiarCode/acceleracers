@@ -4,6 +4,8 @@
  * DOM-free and dependency-free, so the rules, the traffic and the tests can share it.
  */
 
+import { content } from './content/catalog';
+
 export interface TrafficConfig {
   /** Cars on the road (recycled ahead of the player). */
   count: number;
@@ -111,7 +113,7 @@ export const COURSES: readonly CourseConfig[] = [
 ];
 
 /** Upper bound of `TrafficConfig.count` over every course (the renderer sizes its instances with it). */
-export const MAX_TRAFFIC = Math.max(...COURSES.map(course => course.traffic.count));
+export const MAX_TRAFFIC = Math.max(...COURSES.map(course => course.traffic.count), ...Object.values(content.traffic.courses ?? {}).map(course => course.count ?? 0));
 
 /** Course used when none was picked (tests, the menu backdrop). */
 export const DEFAULT_COURSE = COURSES[2];

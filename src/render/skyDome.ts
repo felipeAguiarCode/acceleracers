@@ -9,6 +9,7 @@
  */
 import * as THREE from 'three';
 import type { CircuitId } from '../circuits';
+import { content } from '../content/catalog';
 import type { HeartWeather, NightEvent } from '../heartRoads';
 import type { Atmosphere } from './atmosphere';
 import { MOON_RADIUS, SKIES, cloudNoise, createSkyLook, galaxyMatrix, lightningAt, moonDirection, skyDirection, skyLookAt } from './skies';
@@ -241,7 +242,8 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
   const place = (circuit: CircuitId) => {
     if (placed === circuit) return;
     placed = circuit;
-    const sky = SKIES[circuit].placement;
+    const base = (content.tracks[circuit]?.base ?? circuit) as CircuitId;
+    const sky = SKIES[base].placement;
     moonDirection(circuit, moon);
     uniforms.uMoonRight.value.crossVectors(moon, UP).normalize();
     uniforms.uMoonUp.value.crossVectors(uniforms.uMoonRight.value, moon).normalize();
@@ -284,6 +286,10 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
       uniforms.uTop.value.copy(atmo.skyTop).lerp(look.top, night);
       uniforms.uMid.value.copy(atmo.skyHorizon).lerp(atmo.skyTop, 0.5).lerp(look.mid, night);
       uniforms.uHorizon.value.copy(atmo.skyHorizon).lerp(look.horizon, night);
+      const editedSky = content.environment[circuit];
+      if (editedSky?.skyTop) uniforms.uTop.value.copy(atmo.skyTop);
+      if (editedSky?.skyHorizon) uniforms.uHorizon.value.copy(atmo.skyHorizon);
+      if (editedSky?.skyTop || editedSky?.skyHorizon) uniforms.uMid.value.copy(atmo.skyTop).lerp(atmo.skyHorizon, 0.5);
       uniforms.uGlowColor.value.copy(atmo.skyGlow).lerp(look.glow, night);
       uniforms.uGlow.value = lerp(atmo.glow, look.glowStrength, night);
       uniforms.uGlowHeight.value = lerp(11, look.glowHeight, night);
@@ -310,7 +316,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
       uniforms.uCloudWind.value.addScaledVector(wind, look.cloudSpeed * dt);
       uniforms.uHaze.value = look.haze * night + (event === 'fog' ? 0.85 * eventIntensity : 0);
       uniforms.uHazeColor.value.copy(look.hazeColor);
-      const flash = lightningAt(time, look.lightning * night, SEEDS[circuit]);
+      const flash = lightningAt(time, look.lightning * night, SEEDS[(content.tracks[circuit]?.base ?? circuit) as CircuitId]);
       uniforms.uFlash.value = flash.amount * (1 - inTunnel);
       if (flash.amount > 0) skyDirection(flash.azimuth, 5, uniforms.uFlashDir.value);
       uniforms.uTime.value = time;

@@ -162,7 +162,7 @@ function makeSpray(parent: THREE.Group, count: number, scale: number) {
   };
 }
 
-function makeFlock(parent: THREE.Group) {
+export function makeFlock(parent: THREE.Group) {
   const shape = new THREE.BufferGeometry();
   shape.setAttribute('position', new THREE.Float32BufferAttribute([
     0, 0, .24, .9, 0, -.12, .4, 0, -.35,
