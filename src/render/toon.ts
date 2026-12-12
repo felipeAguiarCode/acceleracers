@@ -7,13 +7,23 @@
  */
 import * as THREE from 'three';
 import { addCarSurface } from './carSurface';
+import type { VehicleReflections } from './vehicleReflections';
 
 let ramp: THREE.DataTexture | null = null;
+const tones = [92, 168, 236, 255] as const;
+
+// The same nearest-filtered texels as the scene ramp, evaluated directly so the coat can use its sampler slot.
+const paintedDiffuseRamp = /* glsl */`
+  vec3 getGradientIrradiance(vec3 n, vec3 direction) {
+    float cosine = dot(n, direction);
+    float tone = ${tones[0]}.0 + dot(step(vec3(-.5, 0., .5), vec3(cosine)),
+      vec3(${tones[1] - tones[0]}.0, ${tones[2] - tones[1]}.0, ${tones[3] - tones[2]}.0));
+    return vec3(tone / 255.0);
+  }`;
 
 /** Three tones: shadow, mid, lit (nearest filtering keeps the steps hard). */
 export function getToonRamp(): THREE.DataTexture {
   if (ramp) return ramp;
-  const tones = [92, 168, 236, 255];
   const data = new Uint8Array(tones.length * 4);
   tones.forEach((tone, index) => data.set([tone, tone, tone, 255], index * 4));
   ramp = new THREE.DataTexture(data, tones.length, 1, THREE.RGBAFormat);
@@ -40,9 +50,11 @@ export const HIGHLIGHTS: Record<'paint' | 'livery' | 'glass' | 'chrome', Highlig
   chrome: { specular: 0.38, threshold: 0.87, rim: 0.18, rimColor: '#ffffff' },
 };
 
-function addHighlight(material: THREE.MeshToonMaterial, highlight: Highlight): void {
+function addHighlight(material: THREE.MeshToonMaterial, highlight: Highlight, coated: boolean): void {
   const rimColor = new THREE.Color(highlight.rimColor);
+  if (coated) material.gradientMap = null;
   material.onBeforeCompile = shader => {
+    if (coated) shader.fragmentShader = shader.fragmentShader.replace('#include <gradientmap_pars_fragment>', paintedDiffuseRamp);
     shader.uniforms.uSpec = { value: highlight.specular };
     shader.uniforms.uSpecThreshold = { value: highlight.threshold };
     shader.uniforms.uRim = { value: highlight.rim };
@@ -55,9 +67,10 @@ function addHighlight(material: THREE.MeshToonMaterial, highlight: Highlight): v
         RE_Direct_Toon(light, position, n, view, coat, surface, result);
         float nl = saturate(dot(n, light.direction));
         float nh = saturate(dot(n, normalize(light.direction + view)));
-        float edge = pow(1.0 - saturate(dot(n, view)), 3.0);
+        float edge = 1.0 - saturate(dot(n, view));
+        edge = edge * edge * edge;
         float band = smoothstep(uSpecThreshold - 0.06, uSpecThreshold + 0.01, nh);
-        float gloss = 0.30 * band + 1.35 * pow(nh, 88.0);
+        float gloss = ${coated ? '0.35 * band + 1.18 * smoothstep(.973, .995, nh)' : '0.30 * band + 1.35 * pow(nh, 88.0)'};
         result.directSpecular += light.color * nl * (
           uSpec * gloss * (0.72 + 0.65 * edge) + uRimColor * uRim * edge * 0.28);
       }
@@ -65,17 +78,17 @@ function addHighlight(material: THREE.MeshToonMaterial, highlight: Highlight): v
       #define RE_Direct vehicleLight
     `).replace('#include <opaque_fragment>', `
       outgoingLight += reflectedLight.directSpecular;
-      #if NUM_HEMI_LIGHTS > 0
-        // Sky reflected in the clearcoat and windows, coloured by the active sky or tunnel fill.
+      ${coated ? '' : `#if NUM_HEMI_LIGHTS > 0
+        // Uncoated trim keeps the simple sky and ground reflection.
         vec3 reflection = reflect(-normalize(vViewPosition), normal);
         float sky = smoothstep(-0.18, 0.36, dot(reflection, hemisphereLights[0].direction));
         float fresnel = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5);
         outgoingLight += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, sky)
           * uRim * (0.06 + 0.62 * fresnel);
-      #endif
+      #endif`}
       #include <opaque_fragment>`);
   };
-  material.customProgramCacheKey = () => `toon-highlight-${highlight.specular}-${highlight.threshold}-${highlight.rim}`;
+  material.customProgramCacheKey = () => `toon-highlight-${highlight.specular}-${highlight.threshold}-${highlight.rim}-${coated}`;
 }
 
 /** One clock for the moving patches of light over near and distant leaf clusters. */
@@ -134,6 +147,7 @@ function addFoliage(material: THREE.MeshToonMaterial): void {
 export interface ToonOptions {
   /** Which highlight, if any, a material gets (by its name). */
   highlight?: (material: THREE.Material) => Highlight | null;
+  vehicleReflections?: VehicleReflections;
 }
 
 /** Keep the stepped diffuse shading. Each real light contributes a reflection with its own colour,
@@ -197,8 +211,8 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
   const finish = source.userData.surfaceFinish;
   const highlight = !finish && options.highlight?.(source);
   if (source.userData.foliage) addFoliage(toon);
-  else if (highlight) addHighlight(toon, highlight);
-  if (source.userData.carSurface) addCarSurface(toon, source.userData.carSurface);
+  else if (highlight) addHighlight(toon, highlight, !!options.vehicleReflections && (source.userData.carSurface === 'paint' || source.userData.carSurface === 'glass'));
+  if (source.userData.carSurface && options.vehicleReflections) addCarSurface(toon, source.userData.carSurface, options.vehicleReflections);
   if (source.userData.raceWear) {
     toon.customProgramCacheKey = () => 'toon-race-asphalt';
     toon.onBeforeCompile = shader => {

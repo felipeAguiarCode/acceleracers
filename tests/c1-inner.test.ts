@@ -10,7 +10,7 @@ import { rivalById } from '../src/battle/rivals';
 import { initPhysics } from '../src/physics/rapier';
 import { createDuelModel } from '../src/physics/vehicle';
 import { getHandling } from '../src/physics/handling';
-import { createBattleSession, gridLanes, placeOnGrid } from '../src/battle/session';
+import { ROLLING_START, createBattleSession, gridLanes, placeOnGrid } from '../src/battle/session';
 
 test('C1 Inner follows the inward carriageway past the Tokyo districts to a distinct finish', () => {
   assert.ok(circuitsForMode(circuitGroup('race')).includes(C1_INNER));
@@ -44,7 +44,7 @@ for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run']) te
   const model = createDuelModel(await initPhysics(), circuit.track());
   try {
     const profile = rivalById('nana-f');
-    const player = createGame('458', 'auto', 1, 0, undefined, true, { rules: 'battle' });
+    const player = createGame('458', id === 'c1-inner' ? 'manual' : 'auto', 1, 0, undefined, true, { rules: 'battle' });
     const rival = createGame(profile.carId, profile.transmission, 2, 0, undefined, true, { rules: 'ai' });
     const traffic = createTraffic(2, 0);
     placeOnGrid(player, rival, gridLanes(circuit.lanes, []));
@@ -66,7 +66,36 @@ for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run']) te
         seed: 3,
       },
     );
+    // A three-message thread may take longer than this road's run-up at 120 km/h.
+    const conversation = 12;
+    const total = conversation + ROLLING_START.countdown;
+    session.rollToLine(total, conversation);
+    let approach = player.distance;
+    assert.ok(approach >= circuit.track().start && player.speed > 0);
+    for (let left = total - .25; left >= ROLLING_START.countdown; left -= .25) {
+      const priorSpeed = player.speed;
+      session.rollToLine(left, conversation);
+      assert.ok(player.distance > approach);
+      assert.ok(Math.abs(player.distance - approach - (priorSpeed + player.speed) / 2 / 3.6 * .25) < .001);
+      assert.equal(rival.speed, player.speed);
+      approach = player.distance;
+    }
+    assert.equal(player.speed, ROLLING_START.speed);
+    session.rollToLine(1);
+    assert.ok(player.distance > approach && player.distance < 0);
+    assert.equal(session.battle, null);
+    assert.equal(player.elapsed, 0);
+    for (const car of [player, rival]) {
+      assert.equal(car.speed, ROLLING_START.speed);
+      assert.ok(car.gear > 1 && car.rpm > 1100);
+    }
     session.go();
+    assert.equal(session.battle!.start, 0);
+    assert.equal(session.battle!.leader, 1);
+    assert.ok(Math.abs(rival.distance - player.distance - ROLLING_START.rivalLead) < .002);
+    session.step({ throttle: 0, brake: 0, steer: 0, handbrake: false }, 1 / 120);
+    assert.ok(player.distance > 0 && rival.distance > ROLLING_START.rivalLead);
+    assert.ok(player.speed > 115 && rival.speed > 115);
     const goal = session.battle!.start + session.battle!.length;
     assert.ok(Math.abs(circuit.profile.length - goal) <= 10);
     const held = { throttle: 0, brake: 1, steer: 0, handbrake: false };

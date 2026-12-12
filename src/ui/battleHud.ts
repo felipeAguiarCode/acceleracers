@@ -58,6 +58,8 @@ export interface BattleHudView {
   phase: PhaseState;
   /** Rival distance − player distance (m). */
   gap: number;
+  /** Metres to the actual finish while both cars drive up to the start line. */
+  approachLeft?: number;
   marker: RivalMarker | null;
 }
 
@@ -238,10 +240,11 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
     const battle = view.battle;
     const duel = view.phase.phase === 'duel' || view.phase.phase === 'result';
     // The rules' leader already changes only past 0.5 m, so the position does not flicker side by side.
-    const position = battle && duel ? (battle.leader === 0 ? '1' : '2') : '-';
+    const position = battle && duel ? (battle.leader === 0 ? '1' : '2')
+      : view.approachLeft !== undefined ? (view.gap > .5 ? '2' : '1') : '-';
     text('posValue', position);
     if (el.posRank.dataset.pos !== position) el.posRank.dataset.pos = position;
-    const left = battle ? Math.max(0, battle.remain + Math.max(0, battle.gap)) : null; // the rival ahead: its gap more to go
+    const left = battle ? Math.max(0, battle.remain + Math.max(0, battle.gap)) : view.approachLeft ?? null;
     if (rule === 'laps') {
       const lap = battle ? raceLap(battle.previous[0] - battle.start, battle.length / RACE_LAPS) : 1;
       text('posKm', `${lap}/${RACE_LAPS}`);
@@ -253,7 +256,7 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
     setVar(el.posBar, '--left', battle && battle.length > 0 ? Math.min(1, (left ?? 0) / battle.length).toFixed(3) : '1');
     text('posTime', raceTime(battle?.elapsed ?? 0));
     text('advValue', pad(Math.min(rule === 'laps' ? 9999 : 999, Math.abs(view.gap)), 3));
-    const lead = duel ? (view.gap < -0.5 ? '1' : view.gap > 0.5 ? '0' : '') : '';
+    const lead = duel || view.approachLeft !== undefined ? (view.gap < -0.5 ? '1' : view.gap > 0.5 ? '0' : '') : '';
     text('advArrow', lead === '1' ? '▲' : lead === '0' ? '▼' : '');
     if (el.adv.dataset.lead !== lead) el.adv.dataset.lead = lead;
   };

@@ -23,7 +23,7 @@ import { CALL_AT, PICKUP_SECONDS, SMS_AT } from './taxiTrip';
 import { createTaxiRush, taxiFrame, type TaxiEvent } from './taxiRush';
 import { taxiRatingText } from './ui/taxiStars';
 import { ROAD_OBSTACLES } from './obstacles';
-import { BATTLE_DISTANCES, DISTANCE_METERS, createBattleSession, gridLanes, placeOnGrid, type BattleDistance, type BattleSession, type BattleStepResult } from './battle/session';
+import { BATTLE_DISTANCES, DISTANCE_METERS, ROLLING_START, createBattleSession, gridLanes, placeOnGrid, type BattleDistance, type BattleSession, type BattleStepResult } from './battle/session';
 import { ARRIVAL, VERSUS_ROLL, arrivalPose, launchSpread, rivalLaunchPedal, rivalLaunchShare, versusRoll, type ArrivalShot } from './battle/arrival';
 import { createRivalCard } from './ui/rivalCard';
 import { createTalk, createTalkMemory, introSeconds, passStyle, phoneTimeline, sayIntro, sayLine, sayMessage, stepTalk, talkFace, typeSeconds, type PhoneKind, type TalkEvent, type TalkState } from './battle/talk';
@@ -32,7 +32,7 @@ import { createMood, stepMood, type LaunchGrade as MoodLaunch, type MoodEvent, t
 import { faceExpressions, preloadFaces } from './battle/faces';
 import { matchCar } from './battle/match';
 import { DIFFICULTIES, type Difficulty } from './battle/rubberBand';
-import { settleOutcome, spShare, type BattleReason } from './battle/rules';
+import { battleLength, settleOutcome, spShare, type BattleReason } from './battle/rules';
 import type { MistakeKind } from './ai/mistakes';
 import { createBattleHud, type BattleHudDriver } from './ui/battleHud';
 import { VERSUS, createVersusScreen } from './ui/versusScreen';
@@ -341,6 +341,7 @@ const talkMemory = createTalkMemory();
  * landed (R239); the scene waits for the message to be read. */
 const ARRIVAL_TALK_AT = 0.8;
 let arrivalLines: string[] = [];
+let rollingTalkEnd = 0;
 /** The rival was showing off last step (its phone texts as a show starts, R240). */
 let rivalShowing = false;
 let arrivalEnd: number = ARRIVAL.length;
@@ -653,7 +654,11 @@ const LOADING_TIPS = {
   ],
 };
 
-function showLoading(course: CourseConfig, duel?: string, heart = false): void {
+function pointToPointLength(start: number): number {
+  return battleLength(DISTANCE_METERS[battleDistance], start, TOTAL_DISTANCE);
+}
+
+function showLoading(course: CourseConfig, duel?: string, heart = false, opponent?: RivalProfile): void {
   const tips = CIRCUIT.straight ? LOADING_TIPS.straight : LOADING_TIPS.road;
   const car = CARS.find(candidate => candidate.id === selectedCar) ?? CARS[0];
   raceLoading = true;
@@ -666,6 +671,11 @@ function showLoading(course: CourseConfig, duel?: string, heart = false): void {
     circuit: CIRCUIT.name,
     circuitJp: CIRCUIT.jp,
     photo: circuitTimeShot(CIRCUIT.id, lightingSetting.get()),
+    opponent: opponent && {
+      id: opponent.id, name: opponent.name, nick: opponent.nick, quote: opponent.quote,
+      car: carTitle(rivalCar(opponent)), paint: rivalPaint(opponent), photo: renderer.thumbnail(opponent.carId),
+      km: (pointToPointLength(content.tracks[CIRCUIT.id]?.grid?.distance ?? 0) / 1000).toFixed(1),
+    },
     course: CIRCUIT.lapLength && duel ? `${duel} · 3 LAPS` : duel ? `${course.name} · ${duel}` : heart ? `${course.name} · TAXI RUSH` : course.name,
     car: `${car.brand.toUpperCase()} ${car.name.toUpperCase()} · ${transmission === 'manual' ? 'MT' : 'AT'}`,
     tip: duel ? 'Hold your revs in the PERFECT zone until green. Your rival is aiming for a perfect launch too.'
@@ -706,7 +716,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   const battleRun = isDuelGame(gameType) && simulation.model !== 'legacy';
   const heartRun = gameType === 'heart';
   const profile = rivalById(rivalChoice);
-  showLoading(course, battleRun ? `${GAME_LABEL[gameType]} VS ${profile.nick}` : undefined, heartRun);
+  showLoading(course, battleRun ? `${GAME_LABEL[gameType]} VS ${profile.nick}` : undefined, heartRun, battleRun && gameType === 'race' ? profile : undefined);
   const facesReady = battleRun ? preloadFaces(profile.id) : heartRun ? hud.prepareHeartPhone() : Promise.resolve();
   simulation.setTrack(ROSSO_TRACK);
   try {
@@ -980,6 +990,8 @@ const confirmGlyph = () => (controls.padStyle === 'xbox' ? 'A' : controls.padSty
 /** Leave any duel: the rival's car, engine, HUD, VS screen and result go away. */
 function clearBattle(): void {
   session = null;
+  rollingTalkEnd = 0;
+  arrivalLines = [];
   battleCaller.reset();
   battleCallView.clear();
   rivalMood = null;
@@ -1196,6 +1208,50 @@ function endArrival(): void {
   arrivalState = null;
   session.rival.rpm = LAUNCH.idle;
   startVersus();
+}
+
+/** The rival texts during the tracking shot. The last bubble stays up to be read before the countdown. */
+function beginRollingStart(): void {
+  arrivalLines = rivalTalk ? sayIntro(rivalTalk) : [];
+  rollingTalkEnd = arrivalLines.length ? introSeconds(arrivalLines) : 0;
+  startTime = 0;
+  rivalInput = { throttle: .28, brake: 0, steer: 0, handbrake: false };
+  setHidden('hud', true);
+  setHidden('touch-controls', true);
+  if (arrivalLines.length) rivalCard.rolling(rivalSpeaker(), arrivalLines);
+}
+
+function updateRollingStart(duel: BattleSession, dt: number): void {
+  const green = rollingTalkEnd + ROLLING_START.countdown;
+  const before = startTime;
+  startTime = Math.min(green, startTime + dt);
+  const left = green - startTime;
+  duel.rollToLine(left, rollingTalkEnd);
+  if (startTime < rollingTalkEnd) {
+    if (before < ARRIVAL.skipAfter && startTime >= ARRIVAL.skipAfter) rivalCard.skippable(true, confirmGlyph());
+    rivalCard.update(dt);
+    return;
+  }
+  const digit = Math.ceil(left);
+  if (digit <= 3 && digit !== shownLight) {
+    if (shownLight === -1) {
+      rivalCard.hide();
+      setHidden('hud', false);
+      setHidden('touch-controls', false);
+    }
+    shownLight = digit;
+    startLights.rollingCue(digit ? String(digit) : 'GO!');
+    audio.playEvent({ type: 'shift', message: digit ? String(digit) : 'VAI!', value: digit ? 2 : 5 });
+  }
+  if (left > 0) return;
+  duel.go();
+  greenAt = leadCalloutAt = performance.now();
+  battleCaller.hold(START_LIGHTS.goTime);
+  capturePreviousPose();
+  captureRivalPose();
+  accumulator = 0;
+  interpolationAlpha = 0;
+  mode = 'race';
 }
 
 /** The VS screen is over (or skipped): the HUD and the start lights; the rival picks the revs it will hold. */
@@ -1461,7 +1517,7 @@ function updateInput(dt: number): void {
   renderer.setDriverInput(input.throttle, input.brake);
   renderer.setStyleRank(mode === 'race' ? skillChain.rank : -1);
   const edges = controls.poll();
-  if (loading.active) loading.setControls({
+  if (loading.active && loading.mode !== 'none') loading.setControls({
     device: controls.device, padStyle: controls.padStyle, bindings: controls.bindings, padBindings: controls.padBindings, wheel: controls.wheelName || undefined,
     wheelButtons: controls.racingWheel?.buttons,
   });
@@ -1494,6 +1550,11 @@ function updateInput(dt: number): void {
   }
   if (mode === 'arrival') {
     if ((edges.includes('confirm') || edges.includes('start')) && arrivalTime >= ARRIVAL.skipAfter) { audio.playUi('confirm'); endArrival(); }
+    return;
+  }
+  if (mode === 'countdown' && session?.setup.rule === 'race' && startTime >= ARRIVAL.skipAfter && startTime < rollingTalkEnd && edges.includes('confirm')) {
+    audio.playUi('confirm');
+    startTime = rollingTalkEnd;
     return;
   }
   if (mode === 'result') {
@@ -1786,7 +1847,9 @@ function animate(timestamp: number): void {
   if (mode === 'countdown' && raceLoading && !loading.active) {
     raceLoading = false;
     if (unannouncedTrack) { hud.nowPlaying(unannouncedTrack.title, unannouncedTrack.jp); unannouncedTrack = null; }
-    if (session) startArrival();
+    if (session?.setup.rule === 'race') {
+      beginRollingStart();
+    } else if (session) startArrival();
     else if (taxiRush) {
       startTime = -PICKUP_SECONDS;
       audio.playBattle('phone');
@@ -1801,7 +1864,9 @@ function animate(timestamp: number): void {
   }
   if (mode === 'versus') updateVersus(dt);
   if (mode === 'arrival') updateArrival(dt);
-  if (mode === 'countdown' && !raceLoading && startTime < 0) {
+  if (mode === 'countdown' && !raceLoading && session?.setup.rule === 'race') {
+    updateRollingStart(session, dt);
+  } else if (mode === 'countdown' && !raceLoading && startTime < 0) {
     const before = PICKUP_SECONDS + startTime;
     startTime = Math.min(0, startTime + dt);
     const elapsed = PICKUP_SECONDS + startTime;
@@ -1938,6 +2003,7 @@ function animate(timestamp: number): void {
     rearView: controls.rearView,
     outrun: gameType === 'sp',
     rival: rivalView, arrival: mode === 'arrival' && arrivalState ? { shot: arrivalShot } : null,
+    rollingShot: !raceLoading && session?.setup.rule === 'race' && (mode === 'countdown' || (mode === 'paused' && pausedMode === 'countdown')) && startTime < rollingTalkEnd,
     pickupLine: pickup ? state.distance : undefined, taxiCones: taxiRush?.cones,
     wildlifeCue: audio.playWildlifeSplash,
     line: mode === 'versus' ? state.distance : undefined, playerBrake: mode === 'versus' ? versusBrake : undefined,
@@ -1989,7 +2055,8 @@ function animate(timestamp: number): void {
   }
   if (session && mode !== 'result') battleHud.talk(mode === 'race' && crashLeft === 0 ? dt : 0);
   if (session && mode !== 'result') {
-    battleHud.update({ battle: session.battle, phase: session.phase, gap: session.rival.distance - state.distance, marker: renderer.rivalMarker() }, dt);
+    const approachLeft = session.setup.rule === 'race' && !session.battle ? pointToPointLength(state.courseStart) + state.courseStart - state.distance : undefined;
+    battleHud.update({ battle: session.battle, phase: session.phase, gap: session.rival.distance - state.distance, approachLeft, marker: renderer.rivalMarker() }, dt);
     if (moodView) battleHud.mood(moodView);
   }
   sfx.update();
@@ -2450,7 +2517,7 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
       ai: { show: { ...session.driver.show }, showLead: session.driver.showLead, showAct: session.driver.showAct, debug: { ...session.driver.debug }, stats: { ...session.driver.stats }, hazard: session.driver.hazard },
       mood: moodView && rivalMood ? { ...moodView, time: rivalMood.time, anger: rivalMood.anger } : null,
       talk: rivalTalk ? {
-        intro: arrivalLines, arrivalEnd, card: rivalCard.line, time: rivalTalk.time, crashes: rivalTalk.crashes, phones: rivalTalk.phones,
+        intro: arrivalLines, arrivalEnd: session.setup.rule === 'race' ? rollingTalkEnd : arrivalEnd, card: rivalCard.line, time: rivalTalk.time, crashes: rivalTalk.crashes, phones: rivalTalk.phones,
         nextChat: rivalTalk.nextChat, phoneEnd: rivalTalk.phoneEnd, last: rivalTalk.last, showing: battleHud.talking, result: battleResult.line,
       } : null,
       versus: mode === 'versus' ? { time: versus.time, line: state.distance, player: versusPlayer?.distance ?? null, rival: versusRival?.distance ?? null, playerSpeed: versusPlayer?.speed ?? 0, rivalSpeed: versusRival?.speed ?? 0 } : null,

@@ -29,6 +29,7 @@ export interface StartLights {
   update(phase: LightPhase, rpm: number): void;
   /** The green: the grade of the start, shown for a moment before the panel leaves. */
   result(grade: LaunchGrade): void;
+  rollingCue(word: string): void;
   hide(): void;
 }
 
@@ -68,7 +69,14 @@ export function createStartLights(parent: HTMLElement, gradientId = 'rh-go-gold'
     + '<stop offset=".55" stop-color="#ffae00"/><stop offset=".63" stop-color="#fff0a0"/><stop offset=".78" stop-color="#f0a000"/><stop offset="1" stop-color="#b86a00"/>'
     + `</linearGradient></defs><text x="280" y="178" fill="url(#${gradientId})">GO!</text></svg>`;
   parent.append(go);
+  const word = go.querySelector('text')!;
   let goTimer = 0;
+  function showGoWord(value: string): void {
+    word.textContent = value;
+    go.classList.remove('on'); void go.offsetWidth; go.classList.add('on');
+    window.clearTimeout(goTimer);
+    goTimer = window.setTimeout(() => go.classList.remove('on'), START_LIGHTS.goTime * 1000);
+  }
   const part = (key: string) => root.querySelector<HTMLElement>(`[data-s="${key}"]`)!;
   const lamps = Array.from(root.querySelectorAll<HTMLElement>('.rh-lamp'));
   let car: CarConfig | null = null;
@@ -121,10 +129,9 @@ export function createStartLights(parent: HTMLElement, gradientId = 'rh-go-gold'
       root.classList.add('done');
       window.clearTimeout(hideTimer);
       hideTimer = window.setTimeout(() => { root.hidden = true; }, START_LIGHTS.resultTime * 1000);
-      go.classList.remove('on'); void go.offsetWidth; go.classList.add('on');
-      window.clearTimeout(goTimer);
-      goTimer = window.setTimeout(() => go.classList.remove('on'), START_LIGHTS.goTime * 1000);
+      showGoWord('GO!');
     },
+    rollingCue: showGoWord,
     hide() {
       window.clearTimeout(hideTimer);
       window.clearTimeout(goTimer);

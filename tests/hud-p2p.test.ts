@@ -51,9 +51,10 @@ test('R300: the position block sits at the top left: big slanted numerals, the k
 
 test('R300: the position follows the rules\' leader, which changes only past 0.5 m (no flicker side by side)', () => {
   const hud = read('src', 'ui', 'battleHud.ts');
-  assert.match(hud, /const position = battle && duel \? \(battle\.leader === 0 \? '1' : '2'\) : '-';/);
+  assert.match(hud, /const position = battle && duel \? \(battle\.leader === 0 \? '1' : '2'\)/);
+  assert.match(hud, /view\.approachLeft !== undefined \? \(view\.gap > \.5 \? '2' : '1'\) : '-'/);
   // The distance left is the player's own: the rival ahead adds its gap.
-  assert.match(hud, /const left = battle \? Math\.max\(0, battle\.remain \+ Math\.max\(0, battle\.gap\)\) : null;/);
+  assert.match(hud, /const left = battle \? Math\.max\(0, battle\.remain \+ Math\.max\(0, battle\.gap\)\) : view\.approachLeft \?\? null;/);
   assert.match(hud, /text\('posTime', raceTime\(battle\?\.elapsed \?\? 0\)\);/);
   assert.match(hud, /if \(rule !== 'sp'\) pointToPoint\(view\);/);
   const battle = createBattle({ rule: 'race', length: 5000, start: 0, spMax: [100, 100] });

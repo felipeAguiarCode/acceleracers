@@ -4360,6 +4360,54 @@
     "Três percursos urbanos distintos e exclusivos do modo Point to Point, com referências identificadas, miniaturas e validação de superfície e espaço livre."
    ],
    "note": "Wangan West (22,94 km), Yokohane Down (16,03 km) e Hanshin Osaka (7,37 km) seguem as vias reais do OpenStreetMap. As referências da Bandai Namco, o importador e os créditos da base ODbL estão em docs/credits.md. Cada circuito tem cinco setores, fluxo de mão única e fotos próprias para as três opções de horário. A IA completou todas as provas. A varredura do asfalto e do espaço de circulação fez 24.745 sondagens sem obstruções e com diferença máxima de 1,47 mm. Foram inspecionadas capturas da ponte Tsurumi Tsubasa, dos portais duplos, do pedágio, dos canais e do viaduto urbano."
+  },
+  {
+   "id": 373,
+   "ts": "2026-12-12T17:13:57.376Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "deixe a tela de escolher o circuito algo mais no estilo C:\\apps\\coast\\rosso-coast\\.inspo, mas dentro da nossa ui, o circuito deve ser animado e mostrar um triangulo percorrendo",
+   "criteria": [
+    "Destacar a foto da pista selecionada e o mapa em relevo dentro da interface do jogo.",
+    "Animar um triângulo que siga o trajeto e o sentido da pista selecionada."
+   ],
+   "note": "A seleção destaca a foto da pista entre setas vermelhas e exibe o percurso sobre uma maquete ilustrada. Um triângulo orientado pela linha central percorre a rota em oito segundos. Nos circuitos fechados ele completa uma volta e no Taxi Rush segue uma sequência válida de bifurcações. O mapa é desenhado ao selecionar a pista, e a garagem 3D fica suspensa nessa tela. O cenário headless circuit-select verificou movimento, direção, navegação e leitura em 16:9 e 4:3."
+  },
+  {
+   "id": 374,
+   "ts": "2026-12-12T17:27:25.554Z",
+   "theme": "09-carros",
+   "status": "feito",
+   "text": "sem prejudicar performance e sem abrir mão da nossa estetica de carro estilo automodelista, de uma olhada em como são os efeitos na pintura de carro e efeitos de reflexos nos vidros dos carros de wangan maximum tune 3, se inspire nele para implementar essas coisas nos nossos modelos de carro sem abrir mão do nosso estilo [Image #1]",
+   "criteria": [
+    "Dar à pintura e aos vidros reflexos que respondam à luz e ao movimento, preservando o cel shading, a tinta e os grafismos dos carros.",
+    "Conferir os efeitos em corrida e comparar o custo por quadro antes e depois."
+   ],
+   "note": "A pintura recebe reflexos recortados sobre os vincos e os vidros mostram silhuetas e luzes em movimento. Uma textura original de 128 × 64 é compartilhada pela frota. O material usa os mesmos tons do cel shading e a mesma passagem de desenho. O ambiente muda entre estrada aberta, cidade, túnel e garagem. As capturas comparam F40, Supra e Porsche 911 e verificam Skyline R34, AE86 e Diablo. Na RTX 3060, em qualidade alta e buffer de 1600 × 900, a tomada controlada da F40 manteve 59,8 FPS de dia e de noite antes e depois. O benchmark final marcou 59,4 FPS em Miami e 59,8 FPS no duelo. A suíte passou em 674 testes. Referência visual adicional nas [capturas oficiais de Maximum Tune 3](https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3/about/)."
+  },
+  {
+   "id": 375,
+   "ts": "2026-12-12T17:49:55.778Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "aberto aqui tambem esta o 'SUPER3DX+' que é o wangan midnight maximum tune 3, quero que você veja como é a tela de loading dele e adapate a nossa, a corrida point to point igual do modo historia dele inicia com os carros ja correndo, tire prints e grave do jogo aberto e se baseie para alterarmos o modo point-to-point",
+   "criteria": [
+    "Registrar em imagens e vídeo a apresentação do jogo aberto e adaptar a tela de carregamento do Point-to-Point com a arte do Rosso Coast.",
+    "Largar com os dois carros em movimento e transferir o controle ao jogador sem interromper a corrida."
+   ],
+   "note": "A abertura do Point-to-Point foi baseada na gravação do capítulo de Reina no SUPER3DX+. A tela usa a fotografia do circuito e do horário escolhidos, o retrato, o carro e a fala do rival. Os dois carros se aproximam a 120 km/h. A câmera acompanha o rival e volta à vista de pilotagem para a contagem 3–2–1. No GO, a física assume a velocidade e a marcha dos dois carros e o cronômetro começa na linha de largada. O registro da referência e a demonstração no C1 Inner estão em development/output/story-start/."
+  },
+  {
+   "id": 376,
+   "ts": "2026-12-12T18:15:27.371Z",
+   "theme": "06-hud-e-pontuacao",
+   "status": "feito",
+   "text": "quero que naquele momento que os carros estão automaticamente vindo no inicio, volte o sistema inicial de celular e mensagens iniciais com efeito 3D estilo whatsapp sendo exibidas, como eram antes",
+   "criteria": [
+    "Mostrar o toque e as mensagens de apresentação do rival nos balões 3D originais enquanto os dois carros percorrem a aproximação automática do Point-to-Point.",
+    "Permitir ler a sequência e passar à contagem com os carros em movimento."
+   ],
+   "note": "O celular toca enquanto os dois carros se aproximam no Point-to-Point. A conversa usa as falas originais de cada rival, os balões em perspectiva, os pontos de digitação e o som de cada mensagem. A última fica na tela para leitura antes do 3–2–1. É possível pular a conversa com o botão de confirmar. Nas conversas longas, os carros ajustam a velocidade da aproximação para chegar à contagem a 120 km/h. Pausa, retomada e reinício foram conferidos no C1 Inner com três mensagens da Nana F."
   }
  ]
 }

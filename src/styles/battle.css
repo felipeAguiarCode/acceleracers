@@ -591,6 +591,12 @@
 @keyframes rc-bars { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .rc-skip { position: absolute; z-index: 1; top: 3vh; right: 3vw; font: 800 italic 12px/1 'Saira', sans-serif; letter-spacing: 4px; color: rgba(255, 255, 255, .72); }
 .rc-slot { position: absolute; right: 4vw; bottom: 12vh; }
+.rc-rolling .rc-slot { left: 5vw; right: auto; bottom: 13vh; }
+.rc-rolling .sms { left: 0; bottom: 0; translate: none; width: min(430px, 47vw); }
+body:has(#pause-overlay:not(.hidden)) .rc-rolling { visibility: hidden; }
+@media (max-width: 640px) {
+  .rc-rolling .sms { width: min(370px, 78vw); }
+}
 .rc-card {
   position: relative; width: min(540px, 46vw); padding: 14px 18px 12px 24px; overflow: hidden;
   background: linear-gradient(150deg, rgba(30, 36, 52, .97), rgba(10, 13, 20, .97));

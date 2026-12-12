@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { VehicleReflections } from './vehicleReflections';
 
 type CarSurface = 'paint' | 'glass' | 'carbon';
 
@@ -8,11 +9,29 @@ export const sharedBodyAtlas: Readonly<Record<string, string | undefined>> = {
   'traffic-ambulance': 'initialShadingGroup',
 };
 
+// These imports kept the exporter's numbered material names. The same names refer to different parts on other cars.
+const cabinGlass: Readonly<Record<string, readonly string[] | undefined>> = {
+  'toyota-ae86': ['Material.011'],
+  'honda-nsx': ['Material.004'],
+  'honda-nsx-na2': ['Material.004'],
+  'mazda-mx5-na': ['Material.004', 'Material.010'],
+  'mazda-rx7-fc': ['Material.002'],
+  'nissan-180sx': ['Material.015'],
+  'nissan-300zx': ['Material.003'],
+  'nissan-fairlady-240z': ['Material'],
+  'nissan-sileighty': ['Material.015'],
+  'nissan-silvia-s14': ['Material.006'],
+  'nissan-skyline-r34': ['Material.006'],
+  'porsche-930': ['Material.014'],
+};
+
 /** Several factory liveries share one atlas across the body, trim and wheels. Keep the atlas
  * and use the same ink treatment as editable paint, without changing the factory colour. */
-export function carSurface(name: string, paintName: string, atlas: string | undefined): CarSurface | undefined {
-  if (name === paintName || name === atlas) return 'paint';
+export function carSurface(name: string, paintName: string, model: string): CarSurface | undefined {
+  if (name === paintName || name === sharedBodyAtlas[model]) return 'paint';
   if (/carbon/i.test(name)) return 'carbon';
+  if (cabinGlass[model]?.includes(name)) return 'glass';
+  if (model === 'honda-civic-ek9' && name === 'glass') return undefined; // Red taillight, distinct from "Glass".
   if (/window|windscreen|windshield|glass|^Glas_MAT$/i.test(name) && !/light|lamp|projector|red|orange|lens/i.test(name)) return 'glass';
   if (/(?:^|_)body(?:mat|color)?$|carpaint_base|^main_frame$|_ext_rosso_scuderia|_exterior_mm_ext1/i.test(name)) return 'paint';
   return undefined;
@@ -55,25 +74,39 @@ const carbonWeave = /* glsl */`
   diffuseColor.rgb *= 1.0 + closeUp * (0.28 * tow + 0.18 * (over - 0.5));
 `;
 
-function skyRibbon(glass: boolean): string {
+function coatReflection(glass: boolean): string {
   return /* glsl */`
     #if NUM_HEMI_LIGHTS > 0
-      // Reflect the lit sky as two cut shapes, a broad ribbon with a narrow glint above it.
       vec3 eye = normalize(vViewPosition);
-      float height = dot(reflect(-eye, normal), hemisphereLights[0].direction);
-      float edge = max(0.012, fwidth(height));
-      float ribbon = smoothstep(-0.10 - edge, -0.10 + edge, height)
-                   - smoothstep(0.17 - edge, 0.17 + edge, height);
-      float glint = 1.0 - smoothstep(0.018, 0.018 + edge, abs(height - 0.24));
+      vec3 ray = reflect(-eye, normal) * mat3(viewMatrix);
+      // A continuous horizontal projection avoids a longitude seam across windscreens and bonnets.
+      vec2 uv = vec2(dot(ray.xz, vec2(.42, .29)) + vCoatTravel, .5 + .5 * ray.y);
+      vec4 mask = texture2D(uCoatStrip, uv);
+      float horizon = mix(mask.r, mask.g, uCoatLight.x);
+      vec3 sky = hemisphereLights[0].skyColor;
+      vec3 fill = hemisphereLights[0].groundColor;
+      vec3 reflected = uCoatLight.y * (sky * horizon + fill * .09 * (1.0 - horizon));
+      vec3 glints = vec3(1.0, .72, .43) * (mask.b * uCoatLight.z);
+      glints += (.34 * sky + vec3(.68, .76, .84)) * mask.a * (.24 * uCoatLight.y + .45 * uCoatLight.z + uCoatLight.w);
       float grazing = 1.0 - saturate(dot(normal, eye));
-      float strength = ${glass ? '0.10 + 0.25 * grazing' : '0.014 + 0.064 * grazing'};
-      outgoingLight += hemisphereLights[0].skyColor * strength * (0.60 * ribbon + glint);
+      ${glass ? `
+        // The centre stays smoked and lets the cockpit show through. The edges catch the brighter sky.
+        outgoingLight *= 1.0 - .34 * uCoatLight.y * (1.0 - horizon);
+        outgoingLight += (reflected + glints) * (.095 + .47 * grazing * grazing);
+      ` : `
+        float coat = .058 + .24 * grazing * grazing;
+        #ifdef USE_MAP
+          // Protect lettering, tyres and black trim baked onto the same sheet as the bodywork.
+          coat *= .19 + .55 * smoothstep(.018, .19, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b));
+        #endif
+        outgoingLight += coat * (reflected * mix(vec3(.56), vec3(1.0), diffuseColor.rgb) + 1.5 * glints);
+      `}
     #endif
   `;
 }
 
 /** Layer detail over the existing toon lighting. Material variants share programs across models. */
-export function addCarSurface(material: THREE.MeshToonMaterial, surface: CarSurface): void {
+export function addCarSurface(material: THREE.MeshToonMaterial, surface: CarSurface, reflections: VehicleReflections): void {
   const compile = material.onBeforeCompile.bind(material);
   const baseKey = material.customProgramCacheKey();
   material.customProgramCacheKey = () => baseKey + '-car-' + surface;
@@ -87,8 +120,16 @@ export function addCarSurface(material: THREE.MeshToonMaterial, surface: CarSurf
     if (surface === 'carbon') {
       shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + carbonWeave);
     } else {
+      shader.uniforms.uCoatStrip = { value: reflections.texture };
+      shader.uniforms.uCoatTravel = reflections.travel;
+      shader.uniforms.uCoatLight = reflections.light;
+      shader.vertexShader = 'uniform vec3 uCoatTravel; varying float vCoatTravel;\n' + shader.vertexShader.replace(
+        '#include <project_vertex>', `#include <project_vertex>
+        vec3 alongRoad = mat3(viewMatrix) * vec3(uCoatTravel.x, 0.0, uCoatTravel.y);
+        vCoatTravel = uCoatTravel.z + dot(mvPosition.xyz, alongRoad);`);
+      shader.fragmentShader = 'uniform sampler2D uCoatStrip; uniform vec4 uCoatLight; varying float vCoatTravel;\n' + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
-        (surface === 'paint' ? paintInk : '') + skyRibbon(surface === 'glass') + '\n#include <opaque_fragment>');
+        (surface === 'paint' ? paintInk : '') + coatReflection(surface === 'glass') + '\n#include <opaque_fragment>');
     }
   };
 }

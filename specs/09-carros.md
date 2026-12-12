@@ -243,3 +243,13 @@ Testes: `tests/menus-r321-r334.test.ts` (largura dos mapas nos GLB, registro do 
 - [x] Substituir a Diablo SV por outro modelo baixado, com licença, rodas, versão de corrida e miniatura verificadas.
 
 **Como ficou:** A Diablo antiga foi substituída pela Diablo SV 1995 de tiedtke, disponível no Zenodo sob CC BY 4.0. A pintura amarela mantém o grafismo SV. Os quatro cubos de roda, os vidros, os pontos de luz e as saídas de escape acompanham a carroceria nova. O arquivo de pilotagem tem 69.993 triângulos e 939.628 bytes. A versão usada na miniatura tem 20.646 triângulos e 179.556 bytes. A variante Ultra usa a mesma geometria e mapas de maior resolução. O teste dos três arquivos verifica a presença dos vidros e o material de cada roda.
+
+## R374 · 2026-12-12 17:27 · ✅ Feito
+
+> sem prejudicar performance e sem abrir mão da nossa estetica de carro estilo automodelista, de uma olhada em como são os efeitos na pintura de carro e efeitos de reflexos nos vidros dos carros de wangan maximum tune 3, se inspire nele para implementar essas coisas nos nossos modelos de carro sem abrir mão do nosso estilo [Image #1]
+
+**Critérios de aceite:**
+- [x] Dar à pintura e aos vidros reflexos que respondam à luz e ao movimento, preservando o cel shading, a tinta e os grafismos dos carros.
+- [x] Conferir os efeitos em corrida e comparar o custo por quadro antes e depois.
+
+**Como ficou:** A pintura recebe reflexos recortados sobre os vincos e os vidros mostram silhuetas e luzes em movimento. Uma textura original de 128 × 64 é compartilhada pela frota. O material usa os mesmos tons do cel shading e a mesma passagem de desenho. O ambiente muda entre estrada aberta, cidade, túnel e garagem. As capturas comparam F40, Supra e Porsche 911 e verificam Skyline R34, AE86 e Diablo. Na RTX 3060, em qualidade alta e buffer de 1600 × 900, a tomada controlada da F40 manteve 59,8 FPS de dia e de noite antes e depois. O benchmark final marcou 59,4 FPS em Miami e 59,8 FPS no duelo. A suíte passou em 674 testes. Referência visual adicional nas [capturas oficiais de Maximum Tune 3](https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3/about/).

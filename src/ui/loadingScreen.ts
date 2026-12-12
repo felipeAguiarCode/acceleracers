@@ -11,6 +11,7 @@
 import { keyLabel, type Bindings, type Device, type PadBindings, type PadStyle } from '../input';
 import type { RacingWheelProfile, WheelAction } from '../racingWheel';
 import { keyLegend, keyboardArt, padCallouts, padDiagram } from './controlArt';
+import { faceBox } from '../battle/faces';
 
 export const LOADING = {
   /** Shortest time on screen (s): it leaves once loaded and past this, never earlier (no skipping). */
@@ -34,6 +35,7 @@ export interface LoadingContent {
   course: string;
   car: string;
   tip: string;
+  opponent?: { id: string; name: string; nick: string; quote: string; car: string; paint: string; photo: string | null; km: string };
 }
 
 type LoadingControls = Pick<LoadingContent, 'device' | 'padStyle' | 'bindings' | 'padBindings'> & {
@@ -133,7 +135,27 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
     show(content, done) {
       cancelAnimationFrame(frame);
       shownControls = undefined;
-      element.innerHTML = `
+      mode = 'none';
+      const opponent = content.opponent;
+      element.classList.toggle('ld-story', !!opponent);
+      element.innerHTML = opponent ? `
+        <img class="ld-story-road" src="${escape(content.photo)}" alt="" fetchpriority="high">
+        <div class="ld-story-frame">
+          <header class="ld-story-heading">
+            <span class="ld-story-mode">POINT-TO-POINT</span>
+            <h1>${escape(opponent.nick)}</h1>
+            <p>${escape(content.circuit)} <span lang="ja">${escape(content.circuitJp)}</span></p>
+            <b>${escape(opponent.km)} KM</b>
+          </header>
+          <section class="ld-story-entry">
+            <div class="ld-story-driver"></div>
+            <h2>${escape(opponent.name)}</h2>
+            ${opponent.photo ? '<div class="ld-story-car" aria-hidden="true"></div>' : ''}
+            <small>${escape(opponent.car)}</small>
+            <blockquote lang="pt-BR">“${escape(opponent.quote)}”</blockquote>
+          </section>
+          <footer class="ld-story-foot"><strong>NOW LOADING</strong><div class="ld-bar"><span data-bar></span></div><span class="ld-percent" data-percent>0%</span></footer>
+        </div>` : `
         <div class="ld-frame">
           <header class="ld-head">
             <img class="ld-race-art" src="${escape(content.photo)}" alt="" fetchpriority="high">
@@ -147,7 +169,15 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
             <span class="ld-percent" data-percent>0%</span>
           </footer>
         </div>`;
-      this.setControls(content);
+      if (opponent) {
+        element.querySelector('.ld-story-driver')!.append(faceBox(opponent.id, opponent.name, { label: false, expression: 'focus' }));
+        const car = element.querySelector<HTMLElement>('.ld-story-car');
+        if (car && opponent.photo) {
+          const imageUrl = new URL(opponent.photo, document.baseURI).href;
+          car.style.setProperty('--car-art', `url(${JSON.stringify(imageUrl)})`);
+          car.style.setProperty('--paint', opponent.paint);
+        }
+      } else this.setControls(content);
       bar = element.querySelector<HTMLElement>('[data-bar]');
       percent = element.querySelector<HTMLElement>('[data-percent]');
       element.hidden = false;

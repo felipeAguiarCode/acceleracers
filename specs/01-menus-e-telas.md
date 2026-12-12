@@ -1983,3 +1983,23 @@ A nota técnica é `.docs/technical/title-video-cover.md`.
 - [x] Medir a carga de entrada e adiar recursos que só aparecem em outras telas ou na corrida.
 
 **Como ficou:** Na comparação em Chrome com perfil limpo, o título passou de 68 arquivos de veículos para 0 e de 27.2 para 13.4 MB. O cenário 3D só é montado na primeira tela que o exibe. As miniaturas dos veículos de fábrica são WebP capturados do jogo. Os seletores pedem as fotos dos cartões visíveis, e o fluxo da corrida prepara os veículos de tráfego quando o percurso os usa. O cenário headless menu-load verifica essas requisições na navegação.
+
+## R373 · 2026-12-12 17:13 · ✅ Feito
+
+> deixe a tela de escolher o circuito algo mais no estilo C:\apps\coast\rosso-coast\.inspo, mas dentro da nossa ui, o circuito deve ser animado e mostrar um triangulo percorrendo
+
+**Critérios de aceite:**
+- [x] Destacar a foto da pista selecionada e o mapa em relevo dentro da interface do jogo.
+- [x] Animar um triângulo que siga o trajeto e o sentido da pista selecionada.
+
+**Como ficou:** A seleção destaca a foto da pista entre setas vermelhas e exibe o percurso sobre uma maquete ilustrada. Um triângulo orientado pela linha central percorre a rota em oito segundos. Nos circuitos fechados ele completa uma volta e no Taxi Rush segue uma sequência válida de bifurcações. O mapa é desenhado ao selecionar a pista, e a garagem 3D fica suspensa nessa tela. O cenário headless circuit-select verificou movimento, direção, navegação e leitura em 16:9 e 4:3.
+
+## R375 · 2026-12-12 17:49 · ✅ Feito
+
+> aberto aqui tambem esta o 'SUPER3DX+' que é o wangan midnight maximum tune 3, quero que você veja como é a tela de loading dele e adapate a nossa, a corrida point to point igual do modo historia dele inicia com os carros ja correndo, tire prints e grave do jogo aberto e se baseie para alterarmos o modo point-to-point
+
+**Critérios de aceite:**
+- [x] Registrar em imagens e vídeo a apresentação do jogo aberto e adaptar a tela de carregamento do Point-to-Point com a arte do Rosso Coast.
+- [x] Largar com os dois carros em movimento e transferir o controle ao jogador sem interromper a corrida.
+
+**Como ficou:** A abertura do Point-to-Point foi baseada na gravação do capítulo de Reina no SUPER3DX+. A tela usa a fotografia do circuito e do horário escolhidos, o retrato, o carro e a fala do rival. Os dois carros se aproximam a 120 km/h. A câmera acompanha o rival e volta à vista de pilotagem para a contagem 3–2–1. No GO, a física assume a velocidade e a marcha dos dois carros e o cronômetro começa na linha de largada. O registro da referência e a demonstração no C1 Inner estão em development/output/story-start/.

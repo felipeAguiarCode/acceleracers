@@ -29,7 +29,8 @@ import { METER_TYPES, METER_TYPE_LABELS, type MeterType } from './meters';
 import { COURSE_LEVELS } from '../courses';
 import { content } from '../content/catalog';
 import { CIRCUIT, circuitGroup, circuitsForMode, circuitCourses, type CircuitConfig } from '../circuits';
-import { createFlatSample, getRoadSample } from '../track';
+import { getRoadSample } from '../track';
+import { drawCircuitMap, MAP_WIDTH, MAP_HEIGHT } from './circuitMap';
 import { LANES, oncomingLanesOf } from '../traffic';
 import { PAINT_VISIBLE, paintChoices, paintWindow, type Paint } from '../paints';
 import { stripLayout } from './stripLayout';
@@ -154,7 +155,7 @@ export interface ArcadeMenu {
   update(dt: number): void;
   setLoading(progress: number, ready: boolean, failed?: boolean): void;
   refresh(): void;
-  /** The title or time picker covers the 3D viewport with an opaque picture. */
+  /** Whether the menu covers the entire 3D viewport. */
   coversScene(): boolean;
 }
 
@@ -1020,22 +1021,24 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     return facts;
   }
 
-  /**
-   * CIRCUIT SELECT (R310), laid out like the area select of a highway racing cabinet: a row of picture cards on top
-   * (the Japanese name, a shot of the circuit's main stretch taken in the game itself, the length), the chosen one
-   * bigger between ≪ ≫; under them the circuit's name, its facts and its map on a light plate, tilted like a 3D map.
-   */
   function buildTrack(): string {
-    const plates = circuitChoices().map((circuit, index) => `<li class="cab-plate cab-track cab-cc" data-i="${index}" data-confirm="1" data-circuit="${circuit.id}" style="--accent:${circuit.accent};--i:${index}">
+    const plates = circuitChoices().map((circuit, index) => `<li class="cab-plate cab-track cab-cc" data-i="${index}" data-confirm="1" data-circuit="${circuit.id}">
         <span class="cab-cc-art"><img class="cab-track-shot" data-shot="${circuitShot(circuit.id)}" alt="" draggable="false" decoding="async"></span>
-        <span class="cab-cc-tag">${escape(circuit.tag.split(' · ')[0])}</span>
-        <span class="cab-cc-label" title="${escape(circuit.name)}"><em>${km(circuit.lapLength ?? circuit.profile.length)} KM</em><b>${escape(circuit.jp)}</b></span>
+        <span class="cab-cc-label"><b>${escape(circuit.name)}</b></span>
       </li>`).join('');
     return frame(`<ul class="cab-ring cab-list">${plates}</ul>
-      <section class="cab-board cab-track-board${host.gameType.get() === 'heart' ? ' heart-map' : ''}">
-        <header class="cab-board-head"><b data-r="trackName"></b><em data-r="trackPlace"></em></header>
-        <div class="cab-track-side"><p class="cab-track-text" data-r="trackText"></p><dl class="cab-facts" data-r="trackFacts"></dl></div>
-        <div class="cab-track-map"><canvas width="900" height="420" data-r="trackMap"></canvas></div>
+      <button class="cab-track-arrow prev" type="button" data-track-step="-1" aria-label="Circuito anterior"></button>
+      <button class="cab-track-arrow next" type="button" data-track-step="1" aria-label="Próximo circuito"></button>
+      <section class="cab-track-board" aria-live="polite">
+        <div class="cab-track-info">
+          <div class="cab-track-category"><span data-r="trackTag"></span><span data-r="trackIndex"></span></div>
+          <h3 data-r="trackName"></h3><p class="cab-track-place" data-r="trackPlace"></p>
+          <p class="cab-track-text" data-r="trackText"></p>
+          <dl class="cab-facts" data-r="trackFacts"></dl>
+          <div class="cab-track-profile" role="img" aria-label="Perfil de elevação"><svg viewBox="0 0 240 30" preserveAspectRatio="none" aria-hidden="true"><path data-r="trackElevation"/></svg></div>
+        </div>
+        <div class="cab-track-map" role="img" data-r="mapFigure"><canvas width="${MAP_WIDTH}" height="${MAP_HEIGHT}" aria-hidden="true"></canvas>
+          <svg viewBox="0 0 ${MAP_WIDTH} ${MAP_HEIGHT}" aria-hidden="true"></svg></div>
       </section>`, 'cab-track-body');
   }
 
@@ -1047,168 +1050,6 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       <div class="cab-time-choices">${TIMES_OF_DAY.map((time, index) =>
         `<button type="button" data-i="${index}" data-lighting="${time}"><img src="${circuitTimeShot(circuit.id, time)}" alt="" draggable="false"><span>${TIME_OF_DAY_LABELS[time]}</span></button>`).join('')}</div>
     </section>`);
-  }
-
-  /**
-   * Circuit board map: the centreline seen from above, stage boundaries, start and finish, and the elevation strip.
-   * R310: drawn like the cabinets' grey 3D maps (the plate is light grey and the canvas is tilted back in CSS): the route
-   * in red over a white and charcoal casing, its stages in two reds, yellow marks between them.
-   */
-  function drawTrackMap(index: number): void {
-    const canvas = q<HTMLCanvasElement>('[data-r="trackMap"]');
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    drawnMap = index;
-    const circuit = circuitChoices()[index];
-    if (circuit.heartRoad) {
-      const road = circuit.heartRoad;
-      const columns = road.areas.length;
-      const point = (stage: number, column: number) => ({
-        x: 78 + stage * ((canvas.width - 156) / (columns - 1)),
-        y: 208 + (column - stage / 2) * 65,
-      });
-      const coast = circuit.heartRoad?.id === 'lunar-coast';
-      const casino = circuit.heartRoad?.id === 'cassino-laguna';
-      const background = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-      background.addColorStop(0, casino ? '#371b45' : coast ? '#122e4b' : '#241d43');
-      background.addColorStop(1, casino ? '#132e42' : coast ? '#223549' : '#16343c');
-      ctx.fillStyle = background;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      // Layered relief gives both circuits a landscape silhouette underneath the route.
-      for (let layer = 0; layer < 4; layer++) {
-        ctx.beginPath();
-        ctx.moveTo(0, canvas.height);
-        for (let x = 0; x <= canvas.width; x += 18) {
-          const ridge = Math.sin(x / (115 - layer * 14) + layer * 1.3) * 18 + Math.cos(x / 53 - layer) * (coast ? 6 : 14);
-          ctx.lineTo(x, (coast ? 129 : 84) + layer * 34 + ridge);
-        }
-        ctx.lineTo(canvas.width, canvas.height);
-        ctx.closePath();
-        ctx.fillStyle = coast ? `rgba(72, 132, 148, ${0.14 + layer * 0.035})` : `rgba(112, 121, 157, ${0.12 + layer * 0.038})`;
-        ctx.fill();
-      }
-      ctx.font = '800 15px Saira, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.lineCap = 'round';
-      for (let stage = 0; stage < columns; stage++) {
-        const { x } = point(stage, 0);
-        ctx.fillStyle = '#d1dff6';
-        ctx.fillText(`STAGE ${stage + 1}`, x, 26);
-      }
-      for (const link of road.connections) {
-        const from = point(link.from.stage, link.from.column);
-        const to = point(link.to.stage, link.to.column);
-        const roadPath = new Path2D();
-        roadPath.moveTo(from.x, from.y);
-        roadPath.bezierCurveTo(from.x + 104, from.y, to.x - 108, to.y, to.x, to.y);
-        ctx.strokeStyle = '#142232';
-        ctx.lineWidth = 14;
-        ctx.stroke(roadPath);
-        ctx.strokeStyle = link.branch === 'easy' ? '#77d7d9' : '#f39a82';
-        ctx.lineWidth = 9;
-        ctx.stroke(roadPath);
-        ctx.strokeStyle = '#f9eac8';
-        ctx.lineWidth = 1.4;
-        ctx.setLineDash([5, 4]);
-        ctx.stroke(roadPath);
-        ctx.setLineDash([]);
-      }
-      for (const block of road.areas) for (const area of block) {
-        const { x, y } = point(area.stage, area.column);
-        ctx.fillStyle = '#0c1829';
-        ctx.beginPath();
-        ctx.roundRect(x - 72, y - 16, 144, 32, 7);
-        ctx.fill();
-        ctx.strokeStyle = '#6f8ca8';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        ctx.fillStyle = '#f1f5ff';
-        ctx.font = '800 17px Saira, sans-serif';
-        ctx.fillText(area.name, x, y + 5, 128);
-        if (area.stage === columns - 1 || area.stage === 0) {
-          ctx.font = '800 14px Saira, sans-serif';
-          ctx.fillStyle = '#ffdfa1';
-          const label = area.stage === 0 ? 'START' : `FINISH ${String.fromCharCode(65 + area.column)}`;
-          ctx.fillText(label, x, y - 21);
-        }
-      }
-      ctx.font = '700 14px Saira, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#69e2e5';
-      ctx.fillText('← EASY', 25, canvas.height - 20);
-      ctx.fillStyle = '#f39a82';
-      ctx.fillText('HARD →', 112, canvas.height - 20);
-      return;
-    }
-    const track = circuit.track();
-    const sample = createFlatSample();
-    const points: { x: number; z: number; y: number; d: number }[] = [];
-    const length = circuit.lapLength ?? circuit.profile.length;
-    const segments = Math.ceil(length / (circuit.lapLength ? 4 : 25));
-    for (let i = 0; i <= segments; i++) {
-      const d = length * i / segments;
-      track.sampleInto(d, sample); points.push({ x: sample.x, z: sample.z, y: sample.y, d });
-    }
-    const w = canvas.width, h = canvas.height, m = 34, profileH = 62;
-    const minX = Math.min(...points.map(p => p.x)), maxX = Math.max(...points.map(p => p.x));
-    const minZ = Math.min(...points.map(p => p.z)), maxZ = Math.max(...points.map(p => p.z));
-    // Lay the map along its longer side (the canvas is wide), start on the left.
-    const turn = !circuit.lapLength && maxZ - minZ > (maxX - minX) * 1.2;
-    const spanU = turn ? maxZ - minZ : maxX - minX, spanV = turn ? maxX - minX : maxZ - minZ;
-    const scale = Math.min((w - m * 2) / Math.max(1, spanU), (h - profileH - m * 2) / Math.max(1, spanV));
-    const ou = (w - spanU * scale) / 2, ov = (h - profileH - spanV * scale) / 2;
-    const px = (p: { x: number; z: number }) => turn
-      ? [ou + (p.z - minZ) * scale, ov + (p.x - minX) * scale] as const
-      : [w - (ou + (p.x - minX) * scale), h - profileH - (ov + (p.z - minZ) * scale)] as const;
-    ctx.clearRect(0, 0, w, h);
-    // A faint street grid on the plate.
-    ctx.strokeStyle = 'rgba(40, 44, 50, .08)'; ctx.lineWidth = 1;
-    for (let x = 0; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, h - profileH); ctx.stroke(); }
-    for (let y = 0; y < h - profileH; y += 30) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(w, y + 0.5); ctx.stroke(); }
-    ctx.lineCap = ctx.lineJoin = 'round';
-    const stroke = (from: number, to: number, width: number, color: string, glow = 0) => {
-      ctx.beginPath();
-      points.filter(p => p.d >= from && p.d <= to).forEach((p, i) => { const [x, y] = px(p); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
-      ctx.lineWidth = width; ctx.strokeStyle = color;
-      ctx.shadowColor = glow ? 'rgba(255, 30, 60, .8)' : 'transparent'; ctx.shadowBlur = glow;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-    };
-    stroke(0, circuit.profile.length, 20, 'rgba(30, 32, 36, .85)');
-    stroke(0, circuit.profile.length, 13, '#ffffff');
-    circuit.stages.forEach((stage, i) => stroke(stage.start, stage.end, 7, i % 2 ? '#c4001c' : '#ff2a44', 14));
-    for (const stage of circuit.lapLength ? [] : circuit.stages.slice(1)) {
-      const p = points.reduce((best, point) => Math.abs(point.d - stage.start) < Math.abs(best.d - stage.start) ? point : best, points[0]);
-      const [x, y] = px(p);
-      ctx.fillStyle = '#16171a'; ctx.fillRect(x - 8, y - 8, 16, 16);
-      ctx.fillStyle = '#ffd200'; ctx.fillRect(x - 5, y - 5, 10, 10);
-    }
-    const [sx, sy] = px(points[0]);
-    const [fx, fy] = px(points[points.length - 1]);
-    ctx.font = 'italic 900 20px Saira, sans-serif';
-    ctx.lineWidth = 4; ctx.strokeStyle = '#16171a';
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx, sy, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    const lineLabel = circuit.lapLength ? 'START / FINISH' : 'START';
-    const labelX = Math.min(sx + 14, w - 8 - ctx.measureText(lineLabel).width);
-    ctx.strokeText(lineLabel, labelX, sy - 12); ctx.fillText(lineLabel, labelX, sy - 12);
-    if (!circuit.lapLength) {
-    ctx.fillStyle = '#ff2a44'; ctx.beginPath(); ctx.arc(fx, fy, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.textAlign = 'right'; ctx.strokeText('GOAL', fx - 6, fy - 16); ctx.fillText('GOAL', fx - 6, fy - 16); ctx.textAlign = 'left';
-    }
-    // Elevation profile along the bottom, on a charcoal strip.
-    ctx.fillStyle = 'rgba(24, 26, 30, .82)'; ctx.fillRect(0, h - profileH, w, profileH);
-    const minY = Math.min(...points.map(p => p.y)), maxY = Math.max(...points.map(p => p.y));
-    ctx.beginPath();
-    points.forEach((p, i) => {
-      const x = m + (p.d / length) * (w - m * 2);
-      const y = h - 8 - ((p.y - minY) / Math.max(20, maxY - minY)) * (profileH - 18);
-      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-    });
-    ctx.lineTo(w - m, h - 2); ctx.lineTo(m, h - 2); ctx.closePath();
-    const fill = ctx.createLinearGradient(0, h - profileH, 0, h);
-    fill.addColorStop(0, 'rgba(255, 42, 68, .55)'); fill.addColorStop(1, 'rgba(255, 42, 68, .05)');
-    ctx.fillStyle = fill; ctx.fill();
-    ctx.strokeStyle = '#ff2a44'; ctx.lineWidth = 2.5; ctx.stroke();
   }
 
   // ---------- course ----------
@@ -1947,6 +1788,9 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     root.innerHTML = BUILDERS[screen]();
     built = screen;
     drawnMap = -1;
+    if (screen === 'track') for (const button of qa('[data-track-step]')) {
+      button.addEventListener('click', () => move(button.dataset.trackStep === '-1' ? 'left' : 'right'));
+    }
     if (screen === 'course') { drawRoute(); drawLanes(); }
     if (screen === 'controls') bindControls();
     if (screen === 'title') playTitleVideo();
@@ -2192,19 +2036,22 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       flashSelected('.cab-track.selected');
       const circuit = circuitChoices()[trackIndex];
       const facts = circuitFacts(circuit);
+      setText('trackTag', circuit.tag);
+      setText('trackIndex', `${String(trackIndex + 1).padStart(2, '0')} / ${String(circuitChoices().length).padStart(2, '0')}`);
       setText('trackName', circuit.name);
       setText('trackPlace', `${circuit.jp} · ${circuit.place}`);
       setText('trackText', circuit.text);
-      setHtml('trackFacts', `<div><dt>${circuit.lapLength ? 'LAP LENGTH' : 'DISTANCE'}</dt><dd>${km(circuit.lapLength ?? circuit.profile.length)} KM</dd></div><div><dt>${circuit.lapLength ? 'LAPS' : 'TRECHOS'}</dt><dd>${circuit.stages.length}</dd></div>
-        <div><dt>PISTA</dt><dd>${facts.lanes} FAIXAS · ${(circuit.profile.roadHalfWidth * 2).toFixed(0)} M</dd></div>
+      setHtml('trackFacts', `<div><dt>${circuit.lapLength ? 'LAP LENGTH' : 'DISTANCE'}</dt><dd>${km(circuit.lapLength ?? circuit.profile.length)} KM</dd></div><div><dt>${circuit.lapLength ? 'LAPS' : 'SECTORS'}</dt><dd>${circuit.stages.length}</dd></div>
+        <div><dt>ROAD</dt><dd>${facts.lanes} LANES · ${(circuit.profile.roadHalfWidth * 2).toFixed(0)} M</dd></div>
         ${circuit.streetLevel !== undefined ? `<div><dt>DEPTH</dt><dd>UP TO ${facts.deep} M BELOW STREET LEVEL</dd></div>`
           : circuit.seaLevel === undefined ? `<div><dt>ELEVATION CHANGE</dt><dd>${facts.drop} M${circuit.profile.gradeShare && !circuit.track().lapLength ? ' · DOWNHILL' : ''}</dd></div>`
           : `<div><dt>ELEVATION</dt><dd>UP TO ${facts.top} M ABOVE SEA LEVEL</dd></div>`}
         ${circuit.lapLength ? '<div><dt>GRID</dt><dd>1 VS 1</dd></div>' : circuit.trafficScale === 0 ? '<div><dt>TRAFFIC</dt><dd>ZERO · DRIFT ONLY</dd></div>' : ''}`);
       if (drawnMap !== trackIndex) {
-        drawTrackMap(trackIndex);
-        const board = q('.cab-track-board');
-        board?.classList.remove('swap'); void board?.offsetWidth; board?.classList.add('swap');
+        const map = q('[data-r="mapFigure"]')!;
+        map.setAttribute('aria-label', `Mapa de ${circuit.name} com o sentido da corrida`);
+        drawCircuitMap(circuit, map.querySelector('canvas')!, map.querySelector('svg')!, q<SVGPathElement>('[data-r="trackElevation"]')!);
+        drawnMap = trackIndex;
       }
     } else if (screen === 'time') {
       const choice = TIMES_OF_DAY[cursor];
@@ -2267,10 +2114,9 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       flashSelected('.cab-row.selected');
     }
     // Title: only the logo, over a slow glide down the empty night road. Licence, mode and options: two cars
-    // battling sideways behind the panels. The circuit select shows the scenery.
+    // battling sideways behind the panels. The circuit selector has its own opaque map.
     if (screen === 'title') host.setView({ shot: 'scenery' });
     else if (screen === 'license' || screen === 'mode' || screen === 'arcade' || screen === 'options' || screen === 'controls') host.setView({ shot: 'battle' });
-    else if (screen === 'track') host.setView({ shot: 'title' });
     if (screen !== 'title') renderFrame();
     updateKeys();
     renderTimer();
@@ -2617,7 +2463,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
 
   return {
     get screen() { return screen; },
-    coversScene: () => built === screen && !root.classList.contains('hidden') && (screen === 'time' || screen === 'title'),
+    coversScene: () => built === screen && !root.classList.contains('hidden') && (screen === 'time' || screen === 'title' || screen === 'track'),
     open(next = 'title') {
       if (next === 'time') trackIndex = Math.max(0, circuitChoices().findIndex(circuit => circuit.id === host.getCircuit()));
       root.classList.remove('hidden');

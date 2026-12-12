@@ -6,7 +6,7 @@ Pedidos enviados enquanto um trabalho estava em andamento também entram (eles f
 
 | Status | Quantidade |
 | --- | ---: |
-| ✅ Feito | 358 |
+| ✅ Feito | 362 |
 | 🟡 Parcial | 1 |
 | ⏳ Pendente | 0 |
 | ↪️ Substituído | 9 |
@@ -17,15 +17,15 @@ Pedidos enviados enquanto um trabalho estava em andamento também entram (eles f
 
 | Spec | Pedidos | Abertos |
 | --- | ---: | ---: |
-| [Menus e telas (título, licença, montadora, car select, setup, pausa)](01-menus-e-telas.md) | 120 | — |
+| [Menus e telas (título, licença, montadora, car select, setup, pausa)](01-menus-e-telas.md) | 122 | — |
 | [Direção, física, drift e controles](02-direcao-fisica-controles.md) | 17 | — |
 | [Câmera e sensação de velocidade](03-camera-e-velocidade.md) | 22 | — |
 | [Efeitos de drift, fumaça, faíscas, fogo e colisões](04-efeitos-drift-e-colisao.md) | 24 | — |
 | [Iluminação, sol e horário das fases](05-iluminacao-e-horario.md) | 10 | — |
-| [HUD, pontuação, skill chain e ranking](06-hud-e-pontuacao.md) | 76 | — |
+| [HUD, pontuação, skill chain e ranking](06-hud-e-pontuacao.md) | 77 | — |
 | [Onomatopeias de mangá e foto de capa no goal](07-onomatopeias-e-capa.md) | 13 | — |
 | [Áudio: motor, efeitos, menus e rádio](08-audio.md) | 18 | — |
-| [Carros e modelos 3D](09-carros.md) | 23 | — |
+| [Carros e modelos 3D](09-carros.md) | 24 | — |
 | [Pistas, cenários, cursos e objetivos](10-pistas-e-fases.md) | 30 | — |
 | [Sistema, desempenho e regras gerais](11-sistema.md) | 19 | R294 |
 

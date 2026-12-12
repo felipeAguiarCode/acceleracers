@@ -33,6 +33,8 @@ export interface RivalCard {
   skippable(on: boolean, confirmKey: string): void;
   /** The rival's pre-race line (R228): the phone rings over the card, then the messages land (R238, R239, R243). */
   say(speaker: TalkSpeaker, lines: readonly string[]): void;
+  /** Use the same ringing phone and floating messages over the moving cars. */
+  rolling(speaker: TalkSpeaker, lines: readonly string[]): void;
   /** Runs the ring and the message on the scene's clock. */
   update(dt: number): void;
   /** The line being said (debug and tests). */
@@ -94,11 +96,17 @@ export function createRivalCard(parent: HTMLElement, sound?: (cue: PhoneSound) =
       if (!sms.root.isConnected) slot.append(sms.root);
       sms.say(speaker, lines);
     },
+    rolling(speaker, lines) {
+      root.classList.remove('hidden');
+      root.classList.add('rc-rolling');
+      slot.replaceChildren(sms.root);
+      sms.say(speaker, lines);
+    },
     update(dt) { sms.update(dt); },
     get line() { return sms.line; },
     hide() {
       root.classList.add('hidden');
-      root.classList.remove('can-skip');
+      root.classList.remove('can-skip', 'rc-rolling');
       sms.clear();
       slot.replaceChildren();
       skip.textContent = '';

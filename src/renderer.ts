@@ -36,6 +36,7 @@ import { trafficHalfHeight, trafficHalfWidth } from './wreck';
 import { createSkidMarks } from './render/skidMarks';
 import { HIGHLIGHTS, toonify, type Highlight } from './render/toon';
 import { carSurface, sharedBodyAtlas } from './render/carSurface';
+import { VehicleReflections } from './render/vehicleReflections';
 import { createPost } from './render/post';
 import { attachShadowProxy, disposeShadowProxy } from './render/shadowProxy';
 import { geometryForInstances } from './render/instanceGeometry';
@@ -76,6 +77,8 @@ export interface RenderExtras {
   outrun?: boolean;
   rival?: RivalView | null;
   arrival?: ArrivalView | null;
+  /** Track the moving opponent from the front quarter before the driving countdown. */
+  rollingShot?: boolean;
   /** The start line (course distance) the arrival and VS cameras hold on while the cars roll in (R220). */
   line?: number;
   /** The player's brake pedal while its car is shown rolling in (VS screen, R220): lights the brake lamps. */
@@ -465,7 +468,8 @@ function setModelMaterials(object: THREE.Group, car: PaintModel, color: string, 
   const materials = new Map<THREE.Material, THREE.Material>();
   const base = content.cars[car.id]?.base ?? car.id;
   const paintName = paintMaterialOf(car, base);
-  const atlas = sharedBodyAtlas[car.taxiBase ?? base];
+  const surfaceModel = car.taxiBase ?? base;
+  const atlas = sharedBodyAtlas[surfaceModel];
   const wheelMaterials = new Map<THREE.Material, THREE.Material>();
   const prepare = (original: THREE.Material, wheel: boolean): THREE.Material => {
     // On a single-atlas car the tyres use the same source material as the painted panels.
@@ -475,7 +479,7 @@ function setModelMaterials(object: THREE.Group, car: PaintModel, color: string, 
     const material = original.clone();
     cache.set(original, material);
     if (!(material instanceof THREE.MeshStandardMaterial)) return material;
-    material.userData.carSurface = atlasWheel ? undefined : carSurface(material.name, paintName, atlas);
+    material.userData.carSurface = atlasWheel ? undefined : carSurface(material.name, paintName, surfaceModel);
     material.envMapIntensity = player ? 0.95 : 0.65;
     if (material.name === paintName) {
       material.color.set(color);
@@ -783,6 +787,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   let currentCarId = options.previewCar ?? options.initialCar ?? CARS[0].id;
   let carRequestSequence = 0;
   let brakeMaterials: { emissiveIntensity: number }[] = [];
+  const vehicleReflections = new VehicleReflections();
+  const toonOptions = { highlight: highlightFor, vehicleReflections };
   const toonCache = new Map<THREE.Material, THREE.Material>();
   let post: ReturnType<typeof createPost> | null = null;
   /** Daytime lens flare (three's Lensflare addon) and sun glints on the player's car. */
@@ -1145,7 +1151,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     clearRivalBody();
     const model = template.clone(true);
     setModelMaterials(model, car, paint, false);
-    toonify(model, toonCache, { highlight: highlightFor });
+    toonify(model, toonCache, toonOptions);
     rivalBody.add(model);
     rivalWheels = findWheels(model);
     attachShadowProxy(model);
@@ -1166,7 +1172,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const model = template.clone(true);
     const brakes = setModelMaterials(model, car, duelRival.paint, true);
     const cache = new Map<THREE.Material, THREE.Material>();
-    toonify(model, cache, { highlight: highlightFor });
+    toonify(model, cache, toonOptions);
     rivalBrakes = brakes.map(material => cache.get(material) as THREE.MeshToonMaterial).filter(Boolean);
     rivalBody.add(model);
     rivalWheels = findWheels(model);
@@ -1521,7 +1527,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const model = template.clone(true);
     const brakes = setModelMaterials(model, car, car.color, true);
     const cache = new Map<THREE.Material, THREE.Material>();
-    toonify(model, cache, { highlight: highlightFor });
+    toonify(model, cache, toonOptions);
     const paints: THREE.MeshToonMaterial[] = [];
     model.traverse(part => {
       if (!(part instanceof THREE.Mesh)) return;
@@ -1986,7 +1992,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const clearColor = renderer.getClearColor(new THREE.Color());
     const model = template.clone(true);
     setModelMaterials(model, car, car.color, true);
-    toonify(model, toonCache, { highlight: highlightFor });
+    toonify(model, toonCache, toonOptions);
     model.rotation.y = -0.62;
     stage.add(model);
     const radius = car.length * 1.55;
@@ -1995,6 +2001,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     renderer.setRenderTarget(target);
     renderer.setClearColor(0x000000, 0);
     renderer.clear();
+    vehicleReflections.studio();
     renderer.render(stage, shot);
     renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
     // WebGL rows run bottom-up.
@@ -2100,7 +2107,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     if (disposed) return;
     if (!templates.has(first.id)) await loadLod(first);
     applyCar(currentCarId);
-    toonify(scene, toonCache, { highlight: highlightFor });
+    toonify(scene, toonCache, toonOptions);
     warmCar(first);
   }
   function prepareFleet(): Promise<void> {
@@ -2114,7 +2121,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       }));
       if (disposed) return;
       buildTraffic(TRAFFIC_INSTANCES);
-      toonify(scene, toonCache, { highlight: highlightFor });
+      toonify(scene, toonCache, toonOptions);
     })().catch(error => { fleetLoad = undefined; throw error; });
   }
 
@@ -2855,7 +2862,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       previousSpeed = state.speed;
       // Revving at the start lights (R181): the body squats on its rear and rocks a little against the engine's
       // torque, with a fine tremble that grows with the revs; it all settles when the pedal comes off.
-      const revGoal = mode === 'countdown' || mode === 'arrival' || versus ? clamp((state.rpm - LAUNCH.idle) / Math.max(1, state.car.redline - LAUNCH.idle), 0, 1) : 0;
+      const revGoal = (mode === 'countdown' && state.speed < 1) || mode === 'arrival' || versus ? clamp((state.rpm - LAUNCH.idle) / Math.max(1, state.car.redline - LAUNCH.idle), 0, 1) : 0;
       if (mode !== 'paused') launchRev += (revGoal - launchRev) * (1 - Math.exp(-(revGoal > launchRev ? 7 : 3.5) * dt));
       const roll = mode === 'race' ? -state.steering * state.speed / 350 * 0.025 : 0;
       bodyRoll = THREE.MathUtils.lerp(bodyRoll, roll + launchRev * 0.007, 1 - Math.exp(-8 * dt));
@@ -2885,7 +2892,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       const lookingBack = mode === 'race' && !crash && !debugCamera && extras?.rearView;
       if (mode !== 'paused' || nativeFov === undefined) {
         carGroup.visible = mode === 'garage' || mode === 'result' || versus || mode === 'arrival'
-          || extras?.pickupLine !== undefined || lookingBack === true || !preset.mounted || !!extras?.showCameraCar || !!mount?.position.some(v => Math.abs(v) > 0.1);
+          || extras?.rollingShot || extras?.pickupLine !== undefined || lookingBack === true || !preset.mounted || !!extras?.showCameraCar || !!mount?.position.some(v => Math.abs(v) > 0.1);
       }
       // Menu drives keep the road clear (no parked preview traffic in the way).
       drawTraffic(traffic, menu ? -1e6 : distance, mode === 'race' ? alpha : 1);
@@ -2999,6 +3006,15 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         camera.lookAt(debugLook);
       }
       wasLookingBack = lookingBack === true;
+      if (extras?.rollingShot && duelFrame && !debugCamera) {
+        const rival = duelFrame.state;
+        const side = Math.sign(state.lateral - rival.lateral) || 1;
+        roadPoint(getRoadSample(rival.distance + 4.8), rival.lateral + side * 3.4, camera.position);
+        camera.position.y += 1.2;
+        debugLook.copy(rivalGroup.position);
+        debugLook.y += .65;
+        camera.lookAt(debugLook);
+      }
       if (extras?.pickupLine !== undefined && !debugCamera) {
         roadPoint(getRoadSample(extras.pickupLine + 6), 4.7, camera.position);
         camera.position.y += 1.65;
@@ -3036,11 +3052,15 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       // The studio's own light (R311): a cool grey fill from the ceiling and a dark floor bounce, whatever the hour
       // (the parking bay too, R332).
       if (studioOn) {
+        vehicleReflections.studio();
         hemi.color.set(STUDIO_LIGHT.sky);
         hemi.groundColor.set(STUDIO_LIGHT.ground);
         hemi.intensity = STUDIO_LIGHT.hemi;
         scene.environmentIntensity = STUDIO_LIGHT.environment;
         glare.amount = 0;
+      } else {
+        const urban = !!world.cityLight || world.circuit === 'miami' || world.circuit === 'monaco';
+        vehicleReflections.road(distance, pose.right, carGroup.position, camera.position, urban, atmosphereNow.lamps, inTunnel);
       }
       if (extras?.taxiCones?.length) {
         coneDisplay ??= createConeDisplay(scene, extras.taxiCones.length);
@@ -3231,10 +3251,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       const built = world;
       circuitBuild = built.ready.then(() => {
         if (disposed || built !== world) return;
-        toonify(built.root, toonCache, { highlight: highlightFor });
+        toonify(built.root, toonCache, toonOptions);
       });
       // Convert what exists now too (the GLB props arrive with `ready`).
-      toonify(built.root, toonCache, { highlight: highlightFor });
+      toonify(built.root, toonCache, toonOptions);
       cameraInitialized = false;
       return circuitBuild;
     },
@@ -3380,6 +3400,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       });
       geometries.forEach(geometry => geometry.dispose());
       textures.forEach(texture => texture.dispose());
+      vehicleReflections.dispose();
       environment.dispose();
       glowTexture.dispose();
       sirens.dispose();

@@ -878,3 +878,13 @@ As capturas foram vistas: nada cobre o corte de batida do rival nem a caixa dele
 - `tests/skills.test.ts` (+4) e `tests/driftCall.test.ts`;
 - `development/headless/scenarios/drift-king.mjs`;
 - README, `development/README.md`, `docs/verification.md`.
+
+## R376 · 2026-12-12 18:15 · ✅ Feito
+
+> quero que naquele momento que os carros estão automaticamente vindo no inicio, volte o sistema inicial de celular e mensagens iniciais com efeito 3D estilo whatsapp sendo exibidas, como eram antes
+
+**Critérios de aceite:**
+- [x] Mostrar o toque e as mensagens de apresentação do rival nos balões 3D originais enquanto os dois carros percorrem a aproximação automática do Point-to-Point.
+- [x] Permitir ler a sequência e passar à contagem com os carros em movimento.
+
+**Como ficou:** O celular toca enquanto os dois carros se aproximam no Point-to-Point. A conversa usa as falas originais de cada rival, os balões em perspectiva, os pontos de digitação e o som de cada mensagem. A última fica na tela para leitura antes do 3–2–1. É possível pular a conversa com o botão de confirmar. Nas conversas longas, os carros ajustam a velocidade da aproximação para chegar à contagem a 120 km/h. Pausa, retomada e reinício foram conferidos no C1 Inner com três mensagens da Nana F.

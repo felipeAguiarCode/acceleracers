@@ -83,16 +83,13 @@ test('R310: CIRCUIT SELECT cards carry an in-game print of each circuit, the map
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.match(menu, /<img class="cab-track-shot" data-shot="\$\{circuitShot\(circuit\.id\)\}" alt="" draggable="false" decoding="async">/);
   assert.ok(menu.includes(".cab-track:not(.far) img[data-shot]:not([src])"));
-  // The card: the Japanese name on top, the length at the foot; the chosen one's tag in the yellow label.
-  assert.match(menu, /<em>\$\{km\(circuit\.lapLength \?\? circuit\.profile\.length\)\} KM<\/em><b>\$\{escape\(circuit\.jp\)\}<\/b>/);
-  // The board: name, place, the circuit's text, the facts and the map (grey plate, red route).
-  assert.match(menu, /<div class="cab-track-side"><p class="cab-track-text" data-r="trackText"><\/p><dl class="cab-facts" data-r="trackFacts"><\/dl><\/div>\s*<div class="cab-track-map"><canvas width="900" height="420" data-r="trackMap"><\/canvas><\/div>/);
+  assert.match(menu, /<span class="cab-cc-label"><b>\$\{escape\(circuit\.name\)\}<\/b>/);
+  assert.ok(menu.includes('data-r="trackFacts"'));
+  assert.ok(menu.includes('data-r="trackElevation"'));
   assert.match(menu, /setText\('trackText', circuit\.text\);/);
-  const css = read('src', 'styles', 'wangan.css');
-  assert.match(css, /\.cab-track-map \{ position: relative;[^}]*background: radial-gradient\(ellipse at 50% 40%, #e9ebee/);
-  assert.match(css, /\.cab-root \.cab-track-map canvas \{[^}]*transform: rotateX\(28deg\)/);
-  // The route on the map is red with yellow stage marks.
-  assert.match(menu, /'#ff2a44'/);
+  const map = read('src', 'ui', 'circuitMap.ts');
+  assert.ok(map.includes('const length = circuit.lapLength ?? circuit.profile.length'));
+  assert.ok(map.includes('<mpath href="#cab-selected-route"/>'));
 });
 
 test('R311: the car select is a turntable garage: the car turns on a lit platform in a closed studio', () => {
