@@ -161,8 +161,8 @@ export const CARS: CarConfig[] = [
     modelPath: 'assets/models/lamborghini-countach-qv.glb', engineSound: 'aventador',
   },
   {
-    id: 'lamborghini-diablo', name: 'Diablo SV', short: 'DIABLO', brand: 'Lamborghini', subtitle: 'V12 5.7 · 530 PS · REAR-WHEEL DRIVE',
-    powerPs: 530,
+    id: 'lamborghini-diablo', name: 'Diablo SV', short: 'DIABLO', brand: 'Lamborghini', subtitle: 'V12 5.7 · 510 PS · REAR-WHEEL DRIVE',
+    powerPs: 510,
     color: '#f2c500', gears: 5, maxSpeed: 318, redline: 7500, shiftRpm: 7200,
     shiftSpeeds: [88, 142, 198, 258], acceleration: 46, handling: 0.95, driftControl: 1.02, length: 4.47,
     modelPath: 'assets/models/lamborghini-diablo.glb', engineSound: 'aventador', fixedPaint: true,

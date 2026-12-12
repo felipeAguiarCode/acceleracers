@@ -554,3 +554,12 @@ São até 2.400 pétalas deitadas no asfalto numa janela de 30 m atrás a 150 m 
 - [x] Validar a superfície, o espaço livre e o cenário com uma corrida no jogo.
 
 **Como ficou:** A C1 Inner está disponível no Point-to-Point. O Full Course percorre 13,64 km da via interna mapeada, com duas faixas de sentido único, quatro túneis, seis travessias cobertas em Ginza e linhas distintas em Shiba-kōen. A cidade incorpora contornos de 3.816 edifícios, sete modelos de Kenney em 59 locais, parques, canais, viadutos e a Tokyo Tower. A seleção de horário usa fotos do jogo e abre em Noite. O rival completou os cinco setores na simulação. A inspeção visual incluiu portais e junções, e as 17.178 sondagens encontraram zero falhas, com diferença máxima de 3,7 mm entre o asfalto e a física. Os 664 testes passaram.
+
+## R372 · 2026-12-12 15:25 · ✅ Feito
+
+> gostei muito da C1 Inner, veja mais trajetos urbanos baseados em wangan e crie 3 novas pistas para o modo point to point baseado em trajetos populares em wangan midnight maximum tune, desde o trajeto ao formato, baixe novos objetos se precisar
+
+**Critérios de aceite:**
+- [x] Três percursos urbanos distintos e exclusivos do modo Point to Point, com referências identificadas, miniaturas e validação de superfície e espaço livre.
+
+**Como ficou:** Wangan West (22,94 km), Yokohane Down (16,03 km) e Hanshin Osaka (7,37 km) seguem as vias reais do OpenStreetMap. As referências da Bandai Namco, o importador e os créditos da base ODbL estão em docs/credits.md. Cada circuito tem cinco setores, fluxo de mão única e fotos próprias para as três opções de horário. A IA completou todas as provas. A varredura do asfalto e do espaço de circulação fez 24.745 sondagens sem obstruções e com diferença máxima de 1,47 mm. Foram inspecionadas capturas da ponte Tsurumi Tsubasa, dos portais duplos, do pedágio, dos canais e do viaduto urbano.

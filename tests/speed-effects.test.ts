@@ -15,7 +15,7 @@ import { tunnelImpulse, TUNNEL_REVERB } from '../src/audio/mixer';
 
 test('every circuit has its tunnels on the course, clear of the gates and the stage starts', () => {
   for (const circuit of CIRCUITS) {
-    if (circuit.heartRoad || (circuit.lapLength && circuit.id !== 'monaco')) {
+    if (circuit.id === 'hanshin-run' || circuit.heartRoad || (circuit.lapLength && circuit.id !== 'monaco')) {
       assert.equal(circuit.tunnels.length, 0, `${circuit.id}: open-air circuit`);
       continue;
     }
@@ -33,10 +33,10 @@ test('every circuit has its tunnels on the course, clear of the gates and the st
       continue;
     }
     // R357: the Ghost Line's only covered stretch is the shed of the abandoned station it runs through.
-    assert.ok(circuit.tunnels.length >= (circuit.id === 'ghostline' || circuit.id === 'monaco' ? 1 : 2), `${circuit.id}: tunnels`);
+    assert.ok(circuit.tunnels.length >= (['ghostline', 'monaco', 'yokohane-down'].includes(circuit.id) ? 1 : 2), `${circuit.id}: tunnels`);
     for (const tunnel of circuit.tunnels) {
       // In Tokyo the mapped covered streets of Ginza include spans as short as 32 metres.
-      const minimumLength = circuit.id === 'c1-inner' ? 32 : 300;
+      const minimumLength = circuit.id === 'c1-inner' ? 32 : circuit.id === 'wangan-west' ? 250 : 300;
       assert.ok(tunnel.end - tunnel.start >= minimumLength, `${circuit.id} ${tunnel.name}: tunnel length`);
       assert.ok(tunnel.start > 200 && tunnel.end < circuit.profile.length - 200, `${circuit.id} ${tunnel.name}: away from start and finish`);
       for (const stage of STAGES) assert.ok(Math.abs(stage.start - tunnel.start) > 120 && (stage.start < tunnel.start - 120 || stage.start > tunnel.end + 120), `${circuit.id} ${tunnel.name}: checkpoint gate at ${stage.start}`);

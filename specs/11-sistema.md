@@ -496,3 +496,15 @@ Não verificado: uma GPU dedicada.
   - `npm test` 584/584, `tsc` limpo, `npm run build` ok.
 - **O merge:** a `main` recebeu a branch por fast-forward. Ela era ancestral da branch e igual ao `origin/main`, então o histórico ficou linear, sem commit de merge e sem force push.
 - **Depois:** a `main` foi enviada ao GitHub (`origin`, repositório privado), e a branch mesclada foi apagada. Ela nunca tinha sido enviada, então só existia local. Só a `main` sobra, igual ao `origin/main`.
+
+## R369 · 2026-12-12 14:56 · ✅ Feito
+
+> o jogo esta muito pesado, otimize ele sem perder qualidade de carro e pistas, esta travando na corrida, melhore o que carregue no loading;
+
+**Critérios de aceite:**
+- [x] Preparar recursos de corrida durante o loading e medir o tempo de quadro com a mesma qualidade visual.
+
+**Como ficou:** O loading da corrida aguarda os modelos e texturas da qualidade escolhida, prepara os shaders e os buffers de geometria, desenha as variantes de iluminação e os efeitos de tela e aguarda a GPU antes da largada. A corrida adia a atualização das matrizes dos trechos fora da distância de desenho, calcula uma única vez por vértice a oclusão do disco solar e pula os passes de tela que não contribuem para a imagem. A qualidade Ultra consulta o manifesto dos modelos e limita a quatro as decodificações simultâneas. Foram testadas corridas nas três qualidades, com a mesma resolução e distância de desenho nas comparações de desempenho.
+
+
+O HUD desenha o minimapa em uma superfície 2D com a máscara de borda pré-calculada. Os dois mostradores dispensam filtros sobre a pista, e os letreiros de drift e as onomatopeias passam a desenhar os contornos diretamente nos glifos.

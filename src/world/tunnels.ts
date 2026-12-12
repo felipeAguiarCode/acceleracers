@@ -154,14 +154,14 @@ function trace<T extends THREE.Path>(into: T, points: readonly (readonly [number
 }
 
 /** A slab across the road (`outline` minus `hole`), `portalDepth` thick, extruded forward along the road. */
-function slab(outline: readonly (readonly [number, number])[], hole: readonly (readonly [number, number])[]): THREE.ExtrudeGeometry {
+function slab(outline: readonly (readonly [number, number])[], ...holes: (readonly (readonly [number, number])[])[]): THREE.ExtrudeGeometry {
   const shape = trace(new THREE.Shape(), outline);
-  shape.holes.push(trace(new THREE.Path(), hole));
+  for (const hole of holes) shape.holes.push(trace(new THREE.Path(), hole));
   return new THREE.ExtrudeGeometry(shape, { depth: TUNNEL.portalDepth, bevelEnabled: false });
 }
 
 /** The parts of the circuit's tunnels that fall in `chunk`. */
-export function addTunnels(chunk: Chunk, circuit: CircuitConfig, materials: Materials): void {
+export function addTunnels(chunk: Chunk, circuit: CircuitConfig, materials: Materials, parallelCentre?: number): void {
   const { w, wall, crown, arch } = bore();
   const cubes = new THREE.BoxGeometry(1, 1, 1);
   const plane = new THREE.PlaneGeometry(1, 1);
@@ -177,6 +177,13 @@ export function addTunnels(chunk: Chunk, circuit: CircuitConfig, materials: Mate
     const start = Math.max(chunk.start, tunnel.start);
     const end = Math.min(chunk.end, tunnel.end);
     if (end <= start) continue;
+    if (parallelCentre !== undefined) {
+      const scale = (RAIL_OFFSET - .92) / w;
+      const lining: [number,number][] = [[-w,-.4], ...arch, [w,-.4]];
+      chunk.group.add(new THREE.Mesh(sweep(start,end,lining.map(([x,y]) => [parallelCentre+x*scale,y-.24])),materials.tunnelVault));
+      const left = parallelCentre-w*scale-3, right = w+3;
+      chunk.group.add(new THREE.Mesh(sweep(start,end,[[left,-.65],[left,crown+3],[right,crown+3],[right,-.65]]),materials.portal));
+    }
     // Tube: tiled walls up to the band, the vault over the top, the painted band between them.
     for (const side of [-1, 1]) {
       chunk.group.add(new THREE.Mesh(sweep(start, end, [[side * w, -0.3], [side * w, tileTop]]), materials.tunnelTile));
@@ -210,8 +217,8 @@ export function addTunnels(chunk: Chunk, circuit: CircuitConfig, materials: Mate
       hill.receiveShadow = true;
       chunk.group.add(hill);
     }
-    if (tunnel.start >= chunk.start && tunnel.start < chunk.end) addPortal(chunk, tunnel, true, circuit, materials);
-    if (tunnel.end >= chunk.start && tunnel.end < chunk.end) addPortal(chunk, tunnel, false, circuit, materials);
+    if (tunnel.start >= chunk.start && tunnel.start < chunk.end) addPortal(chunk, tunnel, true, circuit, materials, parallelCentre);
+    if (tunnel.end >= chunk.start && tunnel.end < chunk.end) addPortal(chunk, tunnel, false, circuit, materials, parallelCentre);
   }
   addInstances(chunk.group, cubes, materials.tunnelHousing, housings);
   addInstances(chunk.group, cubes, materials.tunnelLight, lights);
@@ -226,7 +233,7 @@ export function addTunnels(chunk: Chunk, circuit: CircuitConfig, materials: Mate
  * A portal: the concrete headwall round the bore and, on mountain roads, a rock face with the hill's silhouette
  * (the same cross-section as the hill strip, so there is no gap); the name plate goes over the entrance.
  */
-function addPortal(chunk: Chunk, tunnel: Tunnel, entrance: boolean, circuit: CircuitConfig, materials: Materials): void {
+function addPortal(chunk: Chunk, tunnel: Tunnel, entrance: boolean, circuit: CircuitConfig, materials: Materials, parallelCentre?: number): void {
   const { w, crown, arch } = bore();
   const portal = entrance ? tunnel.start : tunnel.end;
   const placement = getMatrix(entrance ? portal - TUNNEL.portalDepth : portal, 0, 0, new THREE.Vector3(1, 1, 1));
@@ -240,11 +247,17 @@ function addPortal(chunk: Chunk, tunnel: Tunnel, entrance: boolean, circuit: Cir
     mesh.receiveShadow = true;
     chunk.group.add(mesh);
   };
-  add(slab(frame, boreHole), materials.portal);
-  if (circuit.tunnelHill) {
+  if (parallelCentre !== undefined) {
+    const scale = (RAIL_OFFSET - .92) / w;
+    const left = parallelCentre - w*scale - 3;
+    add(slab([[left,-1],[frameW,-1],[frameW,frameTop],[left,frameTop]], boreHole,
+      boreHole.map(([x,y]) => [parallelCentre+x*scale,y-.24])),materials.portal);
+  } else if (circuit.tunnelHill) {
+    add(slab(frame, boreHole), materials.portal);
     const offsets = hillOffsets(w);
     add(slab(offsets.map((offset, index): [number, number] => [offset, hillHeight(tunnel, portal, offsets, index, w, crown)]), frame), materials.portalRock);
   } else {
+    add(slab(frame, boreHole), materials.portal);
     const reach = w + TUNNEL.cityReach;
     const top = crown + TUNNEL.cityRise;
     add(slab([[-reach, -TUNNEL.cityDrop], [reach, -TUNNEL.cityDrop], [reach, top], [-reach, top]], frame), materials.portal);

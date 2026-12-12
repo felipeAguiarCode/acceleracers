@@ -39,8 +39,8 @@ test('C1 Inner follows the inward carriageway past the Tokyo districts to a dist
   );
 });
 
-test('the rival drives all five sectors of the C1 Full Course and wins at the point-to-point finish', async () => {
-  const circuit = selectCircuit('c1-inner');
+for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run']) test(`the rival drives every sector of ${id} and wins at its point-to-point finish`, async () => {
+  const circuit = selectCircuit(id);
   const model = createDuelModel(await initPhysics(), circuit.track());
   try {
     const profile = rivalById('nana-f');

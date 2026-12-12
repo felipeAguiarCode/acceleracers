@@ -211,12 +211,10 @@ Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
 This work is based on "1988 Lamborghini Countach 5000 QV" by Ddiaz Design, licensed under CC-BY-4.0.
 Downloaded through the 0xdilo/midi-animation public repository (the Sketchfab glTF export); modified for this game.
 
-Lamborghini Diablo SV — “1998 Lamborghini Diablo SV - Low Poly” by anathlyst.
-https://sketchfab.com/3d-models/1998-lamborghini-diablo-sv-low-poly-cf2efc656451443882d72418c1aa6d96
+1995 Lamborghini Diablo SV — “Lamborghini Diablo SV -95 (Free Asset)” by tiedtke.
+https://zenodo.org/records/10315968
 Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-This work is based on "1998 Lamborghini Diablo SV - Low Poly" by anathlyst, licensed under CC-BY-4.0.
-Downloaded through the SapienzaInteractiveGraphicsCourse/final-project-run-4-freedom public repository (the Sketchfab glTF export); modified for this game.
-The yellow paint and SV graphics of the original texture atlas are kept (fixed paint).
+The original wheel groups were centred on their hubs and rigged for steering and rotation. The yellow SV livery is baked into the body textures. The player and LOD meshes were simplified and Draco-compressed, and the textures converted to WebP.
 
 Porsche 911 Carrera RS (race livery) — “Porsche 911” by Philipp Busse (WoTiger).
 https://sketchfab.com/3d-models/porsche-911-e5d5f35870344bd4a005ef5599a63313
@@ -916,3 +914,10 @@ assets/maps/c1-alignment.json (inward carriageway) and assets/maps/c1-tokyo.json
 Seven building models adapted from City Kit (Commercial) 2.1 by Kenney, CC0 1.0.
 https://kenney.nl/assets/city-kit-commercial
 assets/licenses/c1-city-kit.txt
+
+Wangan West, Yokohane Down and Hanshin Osaka
+Horizontal carriageway geometry © OpenStreetMap contributors, obtained with Valhalla.
+Adapted bearings and sampling distances: assets/maps/wangan-alignments.json (ODbL 1.0).
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Elevations, scenery, signs and race photography by Rosso Coast.

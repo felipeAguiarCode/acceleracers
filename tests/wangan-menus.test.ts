@@ -81,7 +81,8 @@ test('R310: CIRCUIT SELECT cards carry an in-game print of each circuit, the map
     assert.deepEqual(size, [480, 270], `${circuit.id} is 480 × 270`);
   }
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  assert.match(menu, /<img class="cab-track-shot" src="\$\{circuitShot\(circuit\.id\)\}" alt="" draggable="false" loading="lazy">/);
+  assert.match(menu, /<img class="cab-track-shot" data-shot="\$\{circuitShot\(circuit\.id\)\}" alt="" draggable="false" decoding="async">/);
+  assert.ok(menu.includes(".cab-track:not(.far) img[data-shot]:not([src])"));
   // The card: the Japanese name on top, the length at the foot; the chosen one's tag in the yellow label.
   assert.match(menu, /<em>\$\{km\(circuit\.lapLength \?\? circuit\.profile\.length\)\} KM<\/em><b>\$\{escape\(circuit\.jp\)\}<\/b>/);
   // The board: name, place, the circuit's text, the facts and the map (grey plate, red route).

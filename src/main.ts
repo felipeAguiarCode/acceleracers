@@ -3,7 +3,7 @@ import { CARS, LAUNCH, STAGES, TOTAL_DISTANCE, applyLaunch, carForMode, carTitle
 import { paintColor } from './paints';
 import { createRaceRenderer, type RivalView, type ViewMode } from './renderer';
 import { ROSSO_TRACK, getRoadSample } from './track';
-import { CIRCUIT, CIRCUITS, circuitCourse, circuitGroup, circuitForMode, circuitTime, selectCircuit, tunnelRushAt } from './circuits';
+import { CIRCUIT, circuitCourse, circuitGroup, circuitForMode, circuitTime, selectCircuit, tunnelRushAt } from './circuits';
 import { HEART_CONNECTOR_END, commitHeartFork } from './heartRoads';
 import { LANES, configureTraffic, createTraffic, oncomingLanesOf, resetTraffic } from './traffic';
 import { createLegacySimulation, createSimulation, requestedModel, type Simulation } from './simulation';
@@ -18,7 +18,7 @@ import { PAD, PAD_BINDABLE, assignPadButton, createInput, keyLabel, loadBindings
 import { loadRacingWheel } from './racingWheel';
 import { showWheelSetup } from './ui/wheelSetup';
 import { createPauseMenu, type MenuEdge, type PauseInfo } from './ui/pauseMenu';
-import { DRIVER_NAME_KEY, GAME_LABEL, LICENSE_HELMET_FILE, circuitShot, circuitTimeShot, createArcadeMenu, isDuelGame, licenseClass, type ArcadeMenu, type GameType, type MenuScreen } from './ui/arcadeMenu';
+import { DRIVER_NAME_KEY, GAME_LABEL, circuitTimeShot, createArcadeMenu, isDuelGame, licenseClass, type ArcadeMenu, type GameType, type MenuScreen } from './ui/arcadeMenu';
 import { CALL_AT, PICKUP_SECONDS, SMS_AT } from './taxiTrip';
 import { createTaxiRush, taxiFrame, type TaxiEvent } from './taxiRush';
 import { taxiRatingText } from './ui/taxiStars';
@@ -90,7 +90,7 @@ const PERSONALITIES: Record<string, { year: string; line: string; handling: stri
   'ferrari-dino': { year: '1972', line: 'ENZO’S V6 TRIBUTE TO DINO', handling: 'Small and light, with quick turn-in and agile drifts.' },
   'ferrari-dino-gts': { year: '1972', line: 'GTS TARGA SPIDER', handling: 'The open-top Dino feels light and agile in short drifts.' },
   'lamborghini-countach-qv': { year: '1988', line: 'THE WING FROM THE 1980S POSTERS', handling: 'Wide and heavy at the rear. Turn in early and let the V12 pull.' },
-  'lamborghini-diablo': { year: '1998', line: 'YELLOW SV · 530 PS', handling: 'Heavy and fast. Set up early and hold a long drift.' },
+  'lamborghini-diablo': { year: '1995', line: '5.7L V12 · REAR-WHEEL DRIVE', handling: 'Heavy and fast. Set up early and hold a long drift.' },
   'ferrari-288gto': { year: '1984', line: 'GROUP B · THE F40’S PREDECESSOR', handling: 'Light, with turbo power that can unsettle the rear. Ease into the throttle.' },
   '458': { year: '2009', line: 'ITALIAN PRECISION AT HIGH REVS', handling: 'Quick responses make it easy to learn the line.' },
   aventador: { year: '2018', line: 'V12 · ASPHALT · ADRENALINE', handling: 'Fast and heavy. Brake early and set the drift before the corner.' },
@@ -236,8 +236,6 @@ let menu: ArcadeMenu | undefined;
 /** Course (difficulty) of the last race: retry keeps it, the course select starts on it. */
 let lastCourse: CourseConfig = circuitCourse(getSaved('rosso-course', 'normal'));
 let loadProgress = 0;
-/** Car select thumbnails rendered from the 3D models (renderer.thumbnails). */
-let carThumbnails: Record<string, string> = {};
 let bestScore = Number(getSaved('rosso-best', '0')) || 0;
 let lastTimestamp = 0;
 /** The speed vignette's opacity on screen (written only when it changes). */
@@ -446,7 +444,7 @@ try {
   renderer = createRaceRenderer(getElement('viewport'), (loaded, total) => {
     loadProgress = Math.min(99, loaded / Math.max(1, total) * 100);
     if (!assetReady) menu?.setLoading(loadProgress, false);
-  }, { meter: DEBUG && new URLSearchParams(location.search).has('meter') });
+  }, { initialCar: selectedCar, onThumbnail: () => menu?.refresh(), meter: DEBUG && new URLSearchParams(location.search).has('meter') });
 } catch (error) {
   console.error(error);
   getElement('reload-button').addEventListener('click', () => location.reload());
@@ -546,7 +544,6 @@ function setCircuit(id: string): void {
   setSaved(circuitKey(heart), circuit.id);
   // The same course slot as this circuit runs it (the highway has its own runs).
   lastCourse = circuitCourse(courseId);
-  simulation.setTrack(ROSSO_TRACK);
   state = createGame(selectedCar, transmission);
   circuitReady = renderer.setCircuit().catch(error => {
     console.error('Scenery loading error', error);
@@ -712,7 +709,16 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   showLoading(course, battleRun ? `${GAME_LABEL[gameType]} VS ${profile.nick}` : undefined, heartRun);
   const facesReady = battleRun ? preloadFaces(profile.id) : heartRun ? hud.prepareHeartPhone() : Promise.resolve();
   simulation.setTrack(ROSSO_TRACK);
-  await circuitReady;
+  try {
+    await circuitReady;
+    await renderer.ready;
+  } catch (error) {
+    raceLoading = false;
+    loading.hide();
+    console.error('Race scenery unavailable', error);
+    showError('The race scenery failed to load. Reload the page to try again.');
+    return;
+  }
   renderer.resetTaxiWildlife();
   loading.stepDone('circuit');
   const raceTraffic = trafficFor(course);
@@ -805,7 +811,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
       session ? audio.prepareRival(profile.carId) : Promise.resolve(),
     ]).then(() => loading.stepDone('sound'));
     const prepared = await Promise.allSettled([
-      modelsReady.then(() => renderer.prepareRace()).then(() => loading.stepDone('shaders')),
+      modelsReady.then(() => renderer.prepareRace(!noTraffic)).then(() => loading.stepDone('shaders')),
       soundReady,
       facesReady,
     ]);
@@ -1688,7 +1694,7 @@ async function showCredits(): Promise<void> {
     getElement('dialog-content').innerHTML = `<div class="eyebrow">CRÉDITOS & RECURSOS</div><h2>MIDNIGHT MIAMI DRIFT</h2><p>Modelos gratuitos da comunidade, integrados e otimizados para o navegador. A garagem usa modelos detalhados para pilotagem e versões leves para miniaturas. A frota de trânsito tem modelos próprios, incluindo um madeireiro montado com toras do Nature Kit de Kenney (CC0 1.0).</p><h3>CARROS · MODELOS 3D</h3><div id="vehicle-credits-list"></div><p class="note">Modificações: simplificação de malha, recompressão Draco, escala, orientação, pintura e materiais; nos japoneses, nos clássicos dos anos 80, no 911, no táxi e nas viaturas, as rodas foram separadas para girar; o AE86 perdeu o letreiro de loja da porta e as placas originais, o RX-7 FD de rua perdeu as letras do fabricante de pneus, a Dino 246 GTS é a Dino 246 convertida em spider targa (sem o teto, vidros abaixados), o 911 ganhou uma pintura de corrida própria na textura e o táxi, um emblema próprio “MIAMI CAB” no lugar do nome de uma empresa real. Os modelos de trânsito usam menos polígonos e texturas.</p><h3>CENÁRIOS</h3><p>Kenney (Nature Kit, City Kit Suburban e Commercial, Tower Defense Kit), Quaternius e KayKit City Builder Bits (Kay Lousberg), sob <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>. Sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, via <a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a>: “Telephone pole” por Poly by Google, “Japanese Stone Lamp” por Flopsi, “Torii Gate” por Hattie Stroud, “Low poly vending machine” por Anastasiia Ku, “Lifeguard Tower” por Daniel Doran, “Cattail” por Poly by Google, “red lantern” por Sophie Kim, “Pagoda” por Poly by Google, “cypress tree” por Andrea Zvinakis, “Queen Palm Tree” por Poly by Google, “Japanese Train Station” por Andrew-John Hickman e “Concrete Barrier” por J-Toastie. As árvores da descida Hanafubuki são de Quaternius (CC0): “Twisted Tree” e “Tree” recoloridas em flor de cerejeira, “Willow” como cerejeira-chorona (com fios de flor pendentes desenhados para o jogo), “Maple Trees” como bordo japonês vermelho e “Pine” como cedro da serra. Kurotake Downhill usa os mapas de cor <a href="https://polyhaven.com/a/mossy_rock" target="_blank" rel="noopener">Mossy Rock</a> e <a href="https://polyhaven.com/a/forest_leaves_02" target="_blank" rel="noopener">Forest Leaves 02</a>, de Rob Tuytel para Poly Haven (CC0). A estrada, o relevo das serras, as pétalas, os prédios de Miami e o mar são gerados pelo jogo. Na Ghost Line, os vagões vêm de modelos do Sketchfab sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: “Subway Car (R62A)” por Subin, “Railroad Car” por Alana G e “Graffiti Railway Tank” por Yaroslav Dubovikov (simplificados; o interior do metrô removido, o vagão de carga esticado e as marcas do tanque borradas). Os tijolos, a brita e a madeira dos dormentes do leito da ferrovia são texturas do <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0). O elevado, a estação e os prédios são desenhados pelo jogo. No céu, a Lua e o brilho da Via Láctea vêm das texturas do <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (INOVE, baseadas em dados da NASA), sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adaptadas; estrelas, nuvens, névoa e relâmpagos são desenhados pelo jogo.</p><h3>SOM</h3><p>Motores, pneus, batidas, vento e sons de interface: gravações <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a> de criadores da Freesound, OpenGameArt e Kenney. Loop de pneu “Car tire squeal skid loop”, por audible-edge (Tom Haigh), edição de loop de qubodup, sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. As 30 faixas originais da rádio eurobeat e a música dos menus (RISING DREAM AGAIN) são compostas e sintetizadas pelo próprio projeto, sem samples, sem letras e sem músicas de terceiros. Lista completa em <a href="./assets/CREDITS.txt" target="_blank" rel="noopener">CREDITS.txt</a>.</p><h3>TECNOLOGIA & TIPOGRAFIA</h3><p><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> · MIT. <a href="https://rapier.rs" target="_blank" rel="noopener">Rapier</a> · Apache 2.0. Barlow, Barlow Condensed, Saira, Dela Gothic One, M PLUS 1p, Yuji Syuku, Shippori Mincho B1 e DSEG7 · SIL Open Font License. Logotipo, capacete do cartão da licença, telas, efeitos e interface são produzidos para este jogo.</p><h3>LOGOTIPOS</h3><p>Logotipos Ferrari, Lamborghini e McLaren das telas de montadora e de carro: arquivos do <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> em domínio público, marcas registradas de seus titulares. Toyota, Mazda, Nissan, Honda, Porsche e Police aparecem só com o nome, em letreiro próprio do jogo. A pintura de corrida do 911 (branco, verde e vermelho) é original, sem logotipo de patrocinador; “Miami Cab” é uma frota fictícia. As viaturas têm pinturas genéricas, sem órgão policial real; Fairheaven, Negotiator, Phoenix, Thunderbolt, Urban e Saba são marcas fictícias do autor dos modelos.</p><p class="note">Projeto independente inspirado em corridas arcade. All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners. Não há vínculo oficial com as fabricantes nem com outros jogos.</p>`;
     getElement('vehicle-credits-list').append(list);
     getElement('dialog-content').insertAdjacentHTML('beforeend',
-      '<h3>C1 INNER · TÓQUIO</h3><p>Traçado e mapa urbano © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Os dados adaptados da <a href="./assets/maps/c1-alignment.json" download>rodovia</a> e da <a href="./assets/maps/c1-tokyo.json" download>cidade</a> estão disponíveis sob a ODbL 1.0. Sete edifícios do <a href="https://kenney.nl/assets/city-kit-commercial" target="_blank" rel="noopener">City Kit Commercial de Kenney</a> foram adaptados sob CC0.</p>');
+      '<h3>C1 INNER · TÓQUIO</h3><p>Traçado e mapa urbano © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Os dados adaptados da <a href="./assets/maps/c1-alignment.json" download>rodovia</a> e da <a href="./assets/maps/c1-tokyo.json" download>cidade</a> estão disponíveis sob a ODbL 1.0. Os trajetos <a href="./assets/maps/wangan-alignments.json" download>Wangan, Yokohane e Hanshin</a> também usam dados do OpenStreetMap sob a ODbL 1.0. Sete edifícios do <a href="https://kenney.nl/assets/city-kit-commercial" target="_blank" rel="noopener">City Kit Commercial de Kenney</a> foram adaptados sob CC0.</p>');
   } catch { getElement('dialog-content').innerHTML = '<h2>CREDITS</h2><p>Car models use CC BY 4.0 and CC BY 3.0. Kenney and Quaternius scenery uses CC0, Poly Pizza uses CC BY 3.0, and Three.js uses MIT. See the full credits in <a href="./assets/VEHICLE_CREDITS.txt">VEHICLE_CREDITS.txt</a>.</p>'; }
 }
 
@@ -1936,7 +1942,7 @@ function animate(timestamp: number): void {
     wildlifeCue: audio.playWildlifeSplash,
     line: mode === 'versus' ? state.distance : undefined, playerBrake: mode === 'versus' ? versusBrake : undefined,
   });
-  if (mode === 'garage' && !raceLoading) renderer.warmGarage();
+  if (mode === 'garage' && !raceLoading && !covered) renderer.warmGarage();
   if (session && rivalMood && (mode === 'countdown' || mode === 'race' || mode === 'result')) {
     // The rival's face (R213): its mood from the duel, the reactions to this frame's events.
     const battle = session.battle;
@@ -2257,7 +2263,7 @@ menu = createArcadeMenu(garageRoot, {
     else if (cue === 'confirm') audio.playUi('rev');
   },
   playRev: id => audio.playRev(id),
-  thumbnail: id => carThumbnails[id] ?? null,
+  thumbnail: id => renderer.thumbnail(id),
   padStyle: () => controls.padStyle,
   gameType: {
     get: () => gameType,
@@ -2287,7 +2293,6 @@ menu = createArcadeMenu(garageRoot, {
   throttle: () => input.throttle,
   brake: () => input.brake,
 });
-void renderer.thumbnails.then(thumbnails => { carThumbnails = thumbnails; menu?.refresh(); });
 
 setTransmission(transmission);
 // The circuit supplies the base time when the player selects its default lighting.
@@ -2305,23 +2310,15 @@ audio.onMusicTrack(track => {
 renderer.setCinematic(cinematicEnabled);
 renderer.setCornerRoll(cameraRollLevel);
 audio.setCameraMode(CAMERA_PRESETS[cameraMode].id);
-void setCar(selectedCar);
 menu.open('title');
 menu.setLoading(loadProgress, false);
 // R177: warm the HTTP cache for the title's coin drop, so the very first key press can play the recording.
 for (const url of ['assets/audio/audio-index.json', 'assets/audio/ui/coin-drop.mp3']) void fetch(url).catch(() => {});
-// Decode the small menu images while the title is up, before the license and circuit selection open.
-for (const url of [LICENSE_HELMET_FILE, ...CIRCUITS.map(circuit => circuitShot(circuit.id))]) {
-  const image = new Image();
-  image.fetchPriority = 'low';
-  image.src = url;
-  void image.decode().catch(() => {});
-}
 const physicsLoad = createSimulation(requestedModel(location.search)).then(created => { simulation = created; }).catch(error => {
   console.error('Physics unavailable, using the legacy model', error);
   simulation = createLegacySimulation();
 }).finally(() => { physicsReady = true; });
-Promise.all([renderer.ready, physicsLoad]).then(() => {
+physicsLoad.then(() => {
   assetReady = true;
   menu?.setLoading(100, true);
 }).catch(error => {

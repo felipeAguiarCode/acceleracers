@@ -36,7 +36,8 @@ function glbMetadata(file: string) {
     nodes: { name?: string; mesh?: number; translation?: number[] }[];
     scene?: number;
     scenes: { extras?: { trafficRefined?: boolean } }[];
-    meshes: { primitives: { attributes: { POSITION: number } }[] }[];
+    materials: { name?: string; alphaMode?: string }[];
+    meshes: { primitives: { material?: number; attributes: { POSITION: number } }[] }[];
     accessors: { min: number[]; max: number[] }[];
   };
 }
@@ -44,6 +45,21 @@ function glbMetadata(file: string) {
 function glbNodeNames(file: string): string[] {
   return (glbMetadata(file).nodes ?? []).map(node => node.name ?? '');
 }
+
+test('the Diablo SV retains its windows and spins only the authored wheel parts at every detail level', () => {
+  for (const suffix of ['', '-lod', '-lod-ultra']) {
+    const model = glbMetadata(path.join(DIST, 'assets', 'models', 'lamborghini-diablo' + suffix + '.glb'));
+    const glass = model.materials.findIndex(m => m.name === 'Glas_MAT' && m.alphaMode === 'BLEND');
+    assert.ok(glass >= 0 && model.meshes.some(m => m.primitives.some(p => p.material === glass)), 'glazing ' + suffix);
+    for (const corner of ['FL', 'FR', 'RL', 'RR']) {
+      const node = model.nodes.find(n => n.name === 'rc_wheel_' + corner);
+      assert.ok(node?.mesh !== undefined);
+      for (const part of model.meshes[node.mesh].primitives) {
+        assert.equal(model.materials[part.material!].name, 'Wheel_MAT', 'bodywork must stay fixed');
+      }
+    }
+  }
+});
 
 test('the Japanese cars, the classics and the Objaverse batch ship four separate wheel nodes (they spin in game) and a repaintable body', () => {
   for (const id of ['toyota-ae86', 'toyota-supra', 'nissan-skyline-r34', 'nissan-silvia-s13', 'ferrari-testarossa', 'ferrari-512tr', 'ferrari-288gto', 'ferrari-dino', 'ferrari-dino-gts', 'ferrari-166mm', 'lamborghini-countach', 'lamborghini-countach-qv',

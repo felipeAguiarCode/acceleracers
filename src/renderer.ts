@@ -136,7 +136,7 @@ export interface RaceRenderer {
   resetTaxiWildlife(random?: () => number): void;
   wildlifeStats(): ReturnType<NonNullable<RaceWorld['wildlife']>['debug']> | null;
   /** Loading screen: compile the shaders of everything in the race scene now, so the start does not stutter. */
-  prepareRace(): Promise<void>;
+  prepareRace(withTraffic: boolean): Promise<void>;
   /** Menu framing: where the car is parked and how the camera shoots it (title, turntable showroom, course preview). */
   setGarageView(view: GarageView): void;
   /**
@@ -159,8 +159,7 @@ export interface RaceRenderer {
   capturePhoto(): Promise<string>;
   /** Top of a rear tyre on screen (fractions of the view; side +1 = right tyre), null when the car is out of sight. */
   rearTyreOnScreen(side: number): { x: number; y: number } | null;
-  /** Car select thumbnails (PNG data URLs, 3/4 view of each car in its colour), once the models are loaded. */
-  readonly thumbnails: Promise<Record<string, string>>;
+  thumbnail(id: string): string | null;
   resize(): void;
   resetView(): void;
   /** Debug: what the camera sees at a point of the view (-1..1 each way), nearest first. */
@@ -488,7 +487,7 @@ function setModelMaterials(object: THREE.Group, car: PaintModel, color: string, 
         material.clearcoatRoughness = 0.12;
       }
     }
-    if (/glass_gray|window_glass|F40_Window|F40_Glass/i.test(material.name)) {
+    if (/glass_gray|window_glass|F40_Window|F40_Glass|^Glas_MAT$/i.test(material.name)) {
       material.color.set('#223f46');
       material.transparent = true;
       material.opacity = 0.62;
@@ -521,7 +520,7 @@ function setModelMaterials(object: THREE.Group, car: PaintModel, color: string, 
   return brakeMaterials;
 }
 
-export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: number, total: number) => void, options: { meter?: boolean; previewCar?: string } = {}): RaceRenderer {
+export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: number, total: number) => void, options: { meter?: boolean; previewCar?: string; initialCar?: string; onThumbnail?: () => void } = {}): RaceRenderer {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   // R294: with ?debug&meter, the GPU memory meter wraps the context before anything is uploaded.
   const gpuMeter = options.meter ? meterContext(renderer.getContext() as WebGL2RenderingContext) : null;
@@ -595,7 +594,15 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   sun.shadow.radius = 2;
   scene.add(sun, sun.target);
   const sceneryLighting = createSceneryLighting(scene);
-  let world = createWorld(scene);
+  let world: RaceWorld;
+  function buildWorld(): RaceWorld {
+    const built = createWorld(scene);
+    worldDetail = getCanvasDetail();
+    built.setQuality(baseQuality(quality));
+    built.setReach(load.reach);
+    built.setTwoWay(twoWayRoad);
+    return built;
+  }
   /** R335: the canvas detail the circuit now on show was built with. */
   let worldDetail = getCanvasDetail();
   let twoWayRoad = false;
@@ -653,6 +660,9 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   const lodHighSources = new Map<THREE.Texture, THREE.Source<unknown>>();
   const lodUltraCars = new Set<string>();
   let lodUltra = false;
+  let ultraFiles: Promise<Set<string> | null> | undefined;
+  let fleetLoad: Promise<void> | undefined;
+  let lodQualityReady = Promise.resolve();
   let lodUltraRun = 0;
   const LOD_MAPS = ['map', 'emissiveMap', 'normalMap', 'alphaMap'] as const;
   type GltfImages = { scene: THREE.Object3D; parser: { json: { textures?: { source?: number; extensions?: { EXT_texture_webp?: { source?: number } } }[] }; associations: Map<unknown, { textures?: number } | undefined> } };
@@ -690,6 +700,34 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     texture.needsUpdate = true;
     sharpTexture(texture);
   }
+  async function upgradeLod(car: CarConfig, run: number): Promise<void> {
+    const images = lodImages.get(car.id);
+    if (!images?.size || lodUltraCars.has(car.id)) return;
+    if (car.modelPath.startsWith('assets/mdk/')) { lodUltraCars.add(car.id); return; }
+    ultraFiles ??= fetch('./assets/vehicle-credits.json').then(async response => {
+      if (!response.ok) throw Error('Missing vehicle manifest');
+      const data: { vehicles: { files: { role: string; url: string }[] }[] } = await response.json();
+      return new Set(data.vehicles.flatMap(vehicle => vehicle.files.filter(f => f.role === 'lod-ultra').map(f => f.url)));
+    }).catch(() => { ultraFiles = undefined; return null; });
+    const available = await ultraFiles;
+    if (disposed || run !== lodUltraRun || (available && !available.has('/'+car.modelPath.replace('.glb','-lod-ultra.glb')))) return;
+    try {
+      const gltf = await loader.loadAsync(`./${car.modelPath.replace('.glb', '-lod-ultra.glb')}`);
+      if (run !== lodUltraRun || disposed) return;
+      const next = texturesByImage(gltf as unknown as GltfImages);
+      for (const [image, textures] of images) {
+        const source = next.get(image)?.values().next().value?.source;
+        if (!source) continue;
+        for (const texture of textures) {
+          if (!lodHighSources.has(texture)) lodHighSources.set(texture, texture.source);
+          swapImage(texture, source);
+        }
+      }
+      lodUltraCars.add(car.id);
+      // Only the images were wanted: the file's own meshes never reach the GPU.
+      gltf.scene.traverse(object => (object as THREE.Mesh).geometry?.dispose());
+    } catch (error) { console.warn(`ULTRA traffic model ${car.id} unavailable`, error); }
+  }
   async function setLodUltra(on: boolean): Promise<void> {
     if (on === lodUltra) return;
     lodUltra = on;
@@ -700,29 +738,15 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       lodUltraCars.clear();
       return;
     }
-    await ready;
-    await Promise.all(CARS.map(async car => {
-      if (car.taxiBase) return;
-      const images = lodImages.get(car.id);
-      if (!images?.size || run !== lodUltraRun || disposed) return;
-      try {
-        const gltf = car.modelPath.startsWith('assets/mdk/') ? await loader.loadAsync(`./${car.modelPath}`) : await loader.loadAsync(`./${car.modelPath.replace('.glb', '-lod-ultra.glb')}`);
-        if (run !== lodUltraRun || disposed) return;
-        const next = texturesByImage(gltf as unknown as GltfImages);
-        for (const [image, textures] of images) {
-          const source = next.get(image)?.values().next().value?.source;
-          if (!source) continue;
-          for (const texture of textures) {
-            if (!lodHighSources.has(texture)) lodHighSources.set(texture, texture.source);
-            swapImage(texture, source);
-          }
-        }
-        lodUltraCars.add(car.id);
-        for (const taxi of CARS) if (taxi.taxiBase === car.id && taxi.modelPath === car.modelPath) lodUltraCars.add(taxi.id);
-        // Only the images were wanted: the file's own meshes never reach the GPU.
-        gltf.scene.traverse(object => (object as THREE.Mesh).geometry?.dispose());
-      } catch (error) { console.warn(`ULTRA traffic model ${car.id} unavailable`, error); }
-    }));
+    // Bound simultaneous GLB decodes and bitmap allocations during a quality change.
+    const cars = CARS.filter(car => lodImages.has(car.id)).values();
+    async function worker(): Promise<void> {
+      for (const car of cars) {
+        if (disposed || run !== lodUltraRun) return;
+        await upgradeLod(car, run);
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, worker));
   }
   const carGroup = new THREE.Group();
   const chassis = new THREE.Group();
@@ -756,7 +780,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   const trafficBatches: TrafficBatch[] = [];
   const trafficPoses: THREE.Matrix4[] = [];
   const rig = createChaseRig();
-  let currentCarId = options.previewCar ?? CARS[0].id;
+  let currentCarId = options.previewCar ?? options.initialCar ?? CARS[0].id;
   let carRequestSequence = 0;
   let brakeMaterials: { emissiveIntensity: number }[] = [];
   const toonCache = new Map<THREE.Material, THREE.Material>();
@@ -1099,11 +1123,11 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     // The RIVAL SELECT (R332) frames the car up close: always its hi-res model, loaded on demand; the bay waits empty
     // meanwhile (never the LOD, unless the hi-res file cannot be loaded at all).
     const demo = garageView.shot === 'rival';
-    if (demo && !templates.has(car.id) && !hiResMissing.has(car.id) && rivalLoading !== car.id) {
+    if ((demo || !lodTemplates.has(car.id)) && !templates.has(car.id) && !hiResMissing.has(car.id) && rivalLoading !== car.id) {
       rivalLoading = car.id;
       void loadHiRes(car).then(() => {
         if (rivalLoading === car.id) rivalLoading = null;
-        if (!disposed && !templates.has(car.id)) hiResMissing.add(car.id);
+        if (!disposed && !templates.has(car.id)) { hiResMissing.add(car.id); void loadLod(car).catch(console.warn); }
       });
     }
     const template = demo
@@ -1526,6 +1550,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   let warmHoldUntil = 0;
   /** Stand-in for the post chain's scene buffer while compiling (only its being a render target matters). */
   const warmTarget = new THREE.WebGLRenderTarget(1, 1);
+  let warmingRace = false;
   /**
    * R293: use every shader program of the race scene once, shadow pass included, under the loading screen. A
    * program's first use reads its link status and uniforms back from the GPU process, which waits for everything
@@ -1538,12 +1563,11 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
    * material's uniforms, where the same shadow-map sampler has no update flag and is set again on a new unit: two
    * uniform calls and an extra texture bind at every material change, ~170 WebGL calls a frame for nothing (the
    * first binding is the one the shader keeps reading). Marking the sampler as never needing that second upload
-   * leaves the first. Done for every material the scene has, after the race's programs are built and every second
-   * for the ones made later (effects, a circuit's late props).
+   * leaves the first. Mark the current materials after warming the race programs under the loading screen.
    */
   /** The uniform sets already marked (a material that gets a new program gets a new set). */
   const quietUniforms = new WeakSet<object>();
-  let quietClock = 0;
+  let watchClock = 0;
   function quietShadowSamplers(): void {
     scene.traverse(object => {
       const material = (object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
@@ -1590,9 +1614,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       };
     });
   }
-  function primePrograms(): void {
+  async function primePrograms(): Promise<void> {
     const shown: [THREE.Object3D, boolean][] = [];
     const culled: [THREE.Object3D, boolean][] = [];
+    const instances: [THREE.InstancedMesh, number, THREE.Sphere | null][] = [];
     const show = (object: THREE.Object3D | null) => {
       for (let node = object; node; node = node.parent) if (!node.visible) { shown.push([node, false]); node.visible = true; }
     };
@@ -1607,6 +1632,13 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       // The alternate areas share the starting road's materials and instance layouts.
       for (let parent = object.parent; parent; parent = parent.parent) if (parent.userData.heartRoadVariant) return;
       show(object);
+      // A single instance uploads the entire backing buffer and exercises the same shader and VAO.
+      if (object instanceof THREE.InstancedMesh && object.instanceMatrix.count > 0) {
+        // Three also uses the sphere for sorting. Cache the complete batch's bounds before narrowing the draw.
+        if (object.count > 0 && object.boundingSphere === null) object.computeBoundingSphere();
+        instances.push([object, object.count, object.boundingSphere]);
+        object.count = 1;
+      }
       if (object.frustumCulled) { culled.push([object, true]); object.frustumCulled = false; }
     });
     // The lights stay as they are: a light under a group just shown would change the light count of every program
@@ -1631,10 +1663,18 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     });
     const target = renderer.getRenderTarget();
     const autoUpdate = renderer.shadowMap.autoUpdate;
+    const direct = !post || quality === 'low';
+    const scissor = renderer.getScissor(new THREE.Vector4());
+    const scissorEnabled = renderer.getScissorTest();
+    renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     try {
-      renderer.setRenderTarget(post && quality !== 'low' ? warmTarget : null);
-      renderer.render(scene, camera);
+      renderer.setRenderTarget(direct ? null : warmTarget);
+      if (direct) {
+        renderer.setScissor(0, 0, 1, 1);
+        renderer.setScissorTest(true);
+      }
+      await sceneryLighting.warmVariants(() => renderer.render(scene, camera));
       // The speed lines' overlay is drawn on the canvas itself (no streak yet: its program is used, nothing drawn).
       if (overlay) {
         renderer.setRenderTarget(null);
@@ -1643,16 +1683,26 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         renderer.render(overlay.scene, overlay.camera);
         renderer.autoClear = autoClear;
       }
-    } catch { /* a failing program shows up on the first frame, as before */ }
-    renderer.setRenderTarget(target);
-    renderer.shadowMap.autoUpdate = autoUpdate;
-    for (const [object, hook] of ownShadowHook) {
-      if (hook) object.onBeforeShadow = hook;
-      else delete (object as Partial<Pick<THREE.Object3D, 'onBeforeShadow'>>).onBeforeShadow;
+    } finally {
+      if (direct) {
+        renderer.setScissor(scissor);
+        renderer.setScissorTest(scissorEnabled);
+      }
+      renderer.setRenderTarget(target);
+      renderer.shadowMap.autoUpdate = autoUpdate;
+      renderer.shadowMap.needsUpdate = true;
+      for (const [object, hook] of ownShadowHook) {
+        if (hook) object.onBeforeShadow = hook;
+        else delete (object as Partial<Pick<THREE.Object3D, 'onBeforeShadow'>>).onBeforeShadow;
+      }
+      for (const [object, visible] of shown) object.visible = visible;
+      for (const [object, frustumCulled] of culled) object.frustumCulled = frustumCulled;
+      for (const [object, count, bounds] of instances) {
+        object.count = count;
+        object.boundingSphere = bounds;
+      }
+      trafficBatches.forEach((batch, index) => { batch.mesh.castShadow = casting[index]; });
     }
-    for (const [object, visible] of shown) object.visible = visible;
-    for (const [object, frustumCulled] of culled) object.frustumCulled = frustumCulled;
-    trafficBatches.forEach((batch, index) => { batch.mesh.castShadow = casting[index]; });
   }
   /** One flat draw into the 1×1 target uploads a mesh's vertex buffers (shared with the real mesh). */
   const warmScene = new THREE.Scene();
@@ -1895,10 +1945,24 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     }
   }
 
-  /** Offscreen 3/4 renders of every car (its LOD, which is always loaded, in its colour, toon shaded) for the car select list. */
-  async function renderThumbnails(): Promise<Record<string, string>> {
-    await ready;
-    const result: Record<string, string> = {};
+  // Bundled cars have portraits captured offline. Studio cars get a portrait when their card is visible.
+  const customPortraits = new Map<string, string | null>();
+  function thumbnail(id: string): string | null {
+    const car = CARS.find(candidate => candidate.id === id);
+    if (!car) return null;
+    if (!car.modelPath.startsWith('assets/mdk/')) return `assets/ui/vehicles/${id}.webp`;
+    if (!customPortraits.has(id)) {
+      customPortraits.set(id, null);
+      void loadLod(car).then(() => {
+        const template = lodTemplates.get(id);
+        if (disposed || !template) return;
+        customPortraits.set(id, renderPortrait(car, template));
+        options.onThumbnail?.();
+      }).catch(() => customPortraits.delete(id));
+    }
+    return customPortraits.get(id) ?? null;
+  }
+  function renderPortrait(car: CarConfig, template: THREE.Group): string {
     const width = 360;
     const height = 180;
     const target = new THREE.WebGLRenderTarget(width, height, { samples: 4 });
@@ -1920,36 +1984,30 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const previousTarget = renderer.getRenderTarget();
     const previousClear = renderer.getClearAlpha();
     const clearColor = renderer.getClearColor(new THREE.Color());
-    for (const car of CARS) {
-      const template = lodTemplates.get(car.id) ?? templates.get(car.id);
-      if (!template) continue;
-      const model = template.clone(true);
-      setModelMaterials(model, car, car.color, true);
-      toonify(model, toonCache, { highlight: highlightFor });
-      model.rotation.y = -0.62;
-      stage.add(model);
-      const radius = car.length * 1.55;
-      shot.position.set(Math.sin(0.9) * radius, car.length * 0.3, Math.cos(0.9) * radius);
-      shot.lookAt(0, 0.55, 0);
-      renderer.setRenderTarget(target);
-      renderer.setClearColor(0x000000, 0);
-      renderer.clear();
-      renderer.render(stage, shot);
-      renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
-      // WebGL rows run bottom-up.
-      for (let y = 0; y < height; y++) image.data.set(pixels.subarray((height - 1 - y) * width * 4, (height - y) * width * 4), y * width * 4);
-      context.putImageData(image, 0, 0);
-      result[car.id] = canvas.toDataURL('image/png');
-      stage.remove(model);
-      forgetToon(toonCache, collectResources(model).materials);
-    }
+    const model = template.clone(true);
+    setModelMaterials(model, car, car.color, true);
+    toonify(model, toonCache, { highlight: highlightFor });
+    model.rotation.y = -0.62;
+    stage.add(model);
+    const radius = car.length * 1.55;
+    shot.position.set(Math.sin(0.9) * radius, car.length * 0.3, Math.cos(0.9) * radius);
+    shot.lookAt(0, 0.55, 0);
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear();
+    renderer.render(stage, shot);
+    renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
+    // WebGL rows run bottom-up.
+    for (let y = 0; y < height; y++) image.data.set(pixels.subarray((height - 1 - y) * width * 4, (height - y) * width * 4), y * width * 4);
+    context.putImageData(image, 0, 0);
+    forgetToon(toonCache, collectResources(model).materials);
     renderer.setRenderTarget(previousTarget);
     renderer.setClearColor(clearColor, previousClear);
     target.dispose();
-    return result;
+    return canvas.toDataURL('image/png');
   }
 
-  /** Hi-res player/showroom model, loaded once on demand (the LODs cover traffic, thumbnails and the wait). */
+  /** Full-detail player or rival model, shared by the showroom and the race. */
   const hiRes = new Map<string, Promise<void>>();
   function loadHiRes(car: CarConfig): Promise<void> {
     let pending = hiRes.get(car.id);
@@ -1962,15 +2020,14 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     return pending;
   }
   /**
-   * Hi-res models stay loaded only while they can be shown soon: in the garage the car on show and its
-   * neighbours (the ones being warmed up), in a race just the player's car. The others give their vertex buffers
+   * Keep the player and the visible rival. Browsed cars give their vertex buffers
    * and textures back (GPU and decoded images) and every reference to them is dropped, so browsing the whole
    * garage no longer keeps all the cars in memory. Their materials are left to the garbage collector: the
    * compiled shader programs are shared with the other cars and stay ready.
    */
   function releaseHiRes(keep: Set<string>): void {
     for (const [id, template] of [...templates]) {
-      if (keep.has(id) || template === shownTemplate || template === rivalTemplate || id === duelRival?.id) continue;
+      if (keep.has(id) || template === shownTemplate || template === rivalTemplate || id === duelRival?.id || id === rivalLoading) continue;
       templates.delete(id);
       hiRes.delete(id);
       warmedCars.delete(template);
@@ -1982,81 +2039,84 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       disposeResources({ geometries: resources.geometries, materials: new Set(), textures: resources.textures }, { closeImages: true });
     }
   }
-  /** Cars in the garage's order (grouped by maker), for warming up the neighbours of the car on show. */
-  const GARAGE_ORDER = [...new Set(CARS.map(car => car.brand))].flatMap(brand => CARS.filter(car => car.brand === brand));
   /**
    * R326: the car the car select is waiting for. The car select never shows the light LOD stand-in: until the car's
    * hi-res model arrives the turntable stands empty and the menu shows a spinner there (`carLoading`). Leaving the car
    * select before it arrives shows the LOD after all (a race must never start on the previous car's model).
    */
   let hiResWait: string | null = null;
-  /** Show the hi-res model (in the car select, waiting for it with the turntable empty), warm up the garage neighbours. */
-  function showCar(id: string): Promise<void> {
+  /** Wait for the selection to settle before downloading an uncached showroom car. */
+  async function showCar(id: string, immediate = false): Promise<void> {
     const car = CARS.find(candidate => candidate.id === id) ?? CARS[0];
     warmHoldUntil = performance.now() + WARM_HOLD_MS;
     const browsing = lastMode === 'garage' && (garageView.shot === 'showroom' || garageView.shot === 'turntable');
+    if (browsing && garageView.hideCar && !immediate) return;
     if (templates.has(car.id) || !browsing) { hiResWait = null; applyCar(car.id); }
     else hiResWait = car.id;
-    const index = GARAGE_ORDER.findIndex(candidate => candidate.id === car.id);
-    const neighbours = [1, -1, 2, -2].map(step => GARAGE_ORDER[(index + step + GARAGE_ORDER.length) % GARAGE_ORDER.length]);
-    releaseHiRes(new Set([car.id, ...(browsing ? neighbours.map(next => next.id) : [])]));
-    return loadHiRes(car).then(() => {
-      if (!disposed && currentCarId === car.id && shownTemplate !== templates.get(car.id)) { if (hiResWait === car.id) hiResWait = null; applyCar(car.id); }
-      // Neighbours only while browsing the car select (a race needs just its own car).
-      if (lastMode !== 'garage' || (garageView.shot !== 'showroom' && garageView.shot !== 'turntable') || currentCarId !== car.id) return;
-      for (const next of neighbours) void loadHiRes(next).then(() => { if (lastMode === 'garage') warmCar(next); });
+    releaseHiRes(new Set([car.id]));
+    if (browsing && !immediate && !templates.has(car.id)) {
+      await new Promise<void>(resolve => setTimeout(resolve, 140));
+      if (disposed || currentCarId !== car.id) return;
+    }
+    return loadHiRes(car).then(async () => {
+      if (!disposed && currentCarId === car.id && !templates.has(car.id)) await loadLod(car);
+      if (disposed) return;
+      if (currentCarId !== car.id) { releaseHiRes(new Set([currentCarId])); return; }
+      hiResWait = null;
+      if (shownTemplate !== (templates.get(car.id) ?? lodTemplates.get(car.id))) applyCar(car.id);
     });
   }
 
-  const ready = (async () => {
-    let loaded = 0;
-    const total = options.previewCar ? 9 : 8 + CARS.length + TRAFFIC_CARS.length + 1;
-    onProgress(0, total);
-    const first = CARS.find(car => car.id === currentCarId) ?? CARS[0];
-    if (options.previewCar) {
-      await Promise.all([
-        world.ready.then(() => { loaded += 8; onProgress(loaded, total); }),
-        loadHiRes(first).then(() => onProgress(++loaded, total)),
-      ]);
-      if (disposed) return;
-      if (!templates.has(first.id)) throw new Error('Não foi possível carregar o modelo de ' + first.name);
-      applyCar(first.id);
-      toonify(scene, toonCache, { highlight: highlightFor });
-      return;
+  const lodPending = new Map<string, ReturnType<typeof loader.loadAsync>>();
+  async function loadLod(car: CarConfig): Promise<void> {
+    if (lodTemplates.has(car.id)) return;
+    const path = car.modelPath.startsWith('assets/mdk/') ? car.modelPath : car.modelPath.replace('.glb', '-lod.glb');
+    let pending = lodPending.get(path);
+    if (!pending) {
+      pending = loader.loadAsync(`./${path}`).catch(error => { lodPending.delete(path); throw error; });
+      lodPending.set(path, pending);
     }
-    const lodLoads = new Map<string, ReturnType<typeof loader.loadAsync>>();
+    const gltf = await pending;
+    if (disposed || lodTemplates.has(car.id)) return;
+    sharpenModel(gltf.scene);
+    lodImages.set(car.id, texturesByImage(gltf as unknown as GltfImages));
+    lodTemplates.set(car.id, normalizeModel(gltf.scene, car));
+    if (lodUltra) await upgradeLod(car,lodUltraRun);
+  }
+
+  let menuLoad: Promise<void> | undefined;
+  function prepareMenu(): Promise<void> {
+    return menuLoad ??= loadMenuScene();
+  }
+  async function loadMenuScene(): Promise<void> {
+    world ??= buildWorld();
+    let loaded = 0;
+    const first = CARS.find(car => car.id === currentCarId) ?? CARS[0];
+    onProgress(0, 9);
     await Promise.all([
-      world.ready.then(() => { loaded += 8; onProgress(loaded, total); }),
-      loadHiRes(first).then(() => onProgress(++loaded, total)),
-      ...CARS.map(async car => {
-        let pending = lodLoads.get(car.modelPath);
-        if (!pending) {
-          pending = loader.loadAsync(`./${car.modelPath.startsWith('assets/mdk/') ? car.modelPath : car.modelPath.replace('.glb', '-lod.glb')}`);
-          lodLoads.set(car.modelPath, pending);
-        }
-        const gltf = await pending;
-        if (disposed) return;
-        sharpenModel(gltf.scene);
-        lodImages.set(car.id, texturesByImage(gltf as unknown as GltfImages));
-        lodTemplates.set(car.id, normalizeModel(gltf.scene, car));
-        onProgress(++loaded, total);
-      }),
-      ...TRAFFIC_CARS.map(async car => {
+      world.ready.then(() => { loaded += 8; onProgress(loaded, 9); }),
+      loadHiRes(first).then(() => onProgress(++loaded, 9)),
+    ]);
+    if (disposed) return;
+    if (!templates.has(first.id)) await loadLod(first);
+    applyCar(currentCarId);
+    toonify(scene, toonCache, { highlight: highlightFor });
+    warmCar(first);
+  }
+  function prepareFleet(): Promise<void> {
+    return fleetLoad ??= (async () => {
+      await Promise.all(TRAFFIC_CARS.map(async car => {
+        if (lodTemplates.has(car.id)) return;
         const { scene } = await loader.loadAsync(`./${car.modelPath}`);
         if (disposed) return;
         sharpenModel(scene);
         lodTemplates.set(car.id, normalizeModel(scene, car));
-        onProgress(++loaded, total);
-      }),
-    ]);
-    if (disposed) return;
-    void showCar(currentCarId);
-    buildTraffic(TRAFFIC_INSTANCES);
-    // Cel shading for everything loaded so far (world, scenery, traffic); the player car converts in applyCar.
-    toonify(scene, toonCache, { highlight: highlightFor });
-    warmCar(CARS.find(car => car.id === currentCarId) ?? first);
-  })();
-
+      }));
+      if (disposed) return;
+      buildTraffic(TRAFFIC_INSTANCES);
+      toonify(scene, toonCache, { highlight: highlightFor });
+    })().catch(error => { fleetLoad = undefined; throw error; });
+  }
 
   const effectForward = new THREE.Vector3();
   const effectRight = new THREE.Vector3();
@@ -2571,7 +2631,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     }
     const moon = atmo.moonDisk;
     keyDirection.copy(SKY_SUN).lerp(sky.moonDirection, moon).normalize();
-    world.setAtmosphere(atmo, keyDirection);
+    if (world.root.visible) world.setAtmosphere(atmo, keyDirection);
     glareDirection.copy(moon > 0.5 ? sky.moonDirection : SKY_SUN);
     return { direction: glareDirection, amount: atmo.glare * Math.abs(moon - 0.5) * 2 * (1 - inTunnel) * (1 - sky.eclipse * 0.88) };
   }
@@ -2603,15 +2663,14 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   catch (error) { console.warn('Post-processing unavailable', error); post = null; }
 
   return {
-    ready,
-    thumbnails: options.previewCar ? Promise.resolve({}) : renderThumbnails().catch(error => { console.warn('Car thumbnails unavailable', error); return {}; }),
+    get ready() { return prepareMenu(); },
+    thumbnail,
     async setCar(id, waitForHiRes) {
       const request = ++carRequestSequence;
       currentCarId = id;
-      await ready;
+      await prepareMenu();
       if (!disposed && request === carRequestSequence && currentCarId === id) {
-        const shown = showCar(id);
-        if (waitForHiRes) await shown;
+        await showCar(id, waitForHiRes);
       }
     },
     warmGarage() {
@@ -2645,11 +2704,12 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       }
       const car = CARS.find(candidate => candidate.id === id) ?? CARS[0];
       duelRival = { id: car.id, paint: paint ?? car.color };
-      await ready;
+      await prepareMenu();
       if (disposed || duelRival?.id !== car.id) return;
       buildDuelRival();
       await loadHiRes(car);
-      if (!disposed && duelRival?.id === car.id && templates.has(car.id)) buildDuelRival();
+      if (!disposed && duelRival?.id === car.id && !templates.has(car.id)) await loadLod(car);
+      if (!disposed && duelRival?.id === car.id) buildDuelRival();
     },
     handleRivalEvents(events) {
       for (const event of events) {
@@ -2721,7 +2781,9 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       }
     },
     render(state, traffic, mode, rawDt, time, cameraMode, alpha, extras) {
-      if (disposed) return;
+      if (disposed || warmingRace) return;
+      if (!menuLoad) void prepareMenu().catch(error => console.error('Menu scenery unavailable', error));
+      if (mode === 'garage' && garageView.shot === 'course' && traffic.cars.length && !fleetLoad) void prepareFleet().catch(console.warn);
       if (nativeFov !== undefined && mode !== 'paused') {
         camera.position.copy(nativeCamera.position);
         camera.quaternion.copy(nativeCamera.quaternion);
@@ -2730,8 +2792,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         nativeFov = undefined;
       }
       renderer.info.reset();
-      quietClock += rawDt;
-      if (quietClock > 1) { quietClock = 0; quietShadowSamplers(); watchFirstUse(); }
+      if (firstUse) {
+        watchClock += rawDt;
+        if (watchClock > 1) { watchClock = 0; watchFirstUse(); }
+      }
       let dt = clamp(rawDt, 0, 0.05);
       // The goal photo is the frame the player left: the result screen passes dt = 0, so the car, its smoke,
       // sparks and flames all stay exactly where they were.
@@ -2982,13 +3046,13 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         coneDisplay ??= createConeDisplay(scene, extras.taxiCones.length);
         coneDisplay.draw(extras.taxiCones, distance);
       } else coneDisplay?.hide();
-      world.update(distance, time, mode === 'race');
+      if (!studioOn) world.update(distance, time, mode === 'race');
       sceneryLighting.update(world.fixtures, carGroup.position, rivalGroup.visible ? rivalGroup.position : null,
         trafficLightDistance < 220 ? trafficLightTarget : null, atmosphereNow.lamps, !studioOn && mode !== 'garage');
       if (mode === 'race') world.wildlife?.update(distance, state.speed, state.elapsed, extras?.wildlifeCue);
       const petalNight = THREE.MathUtils.smoothstep(atmosphereNow.lamps, 0.1, 0.8);
       const petalDt = mode === 'paused' || mode === 'result' ? 0 : dt;
-      if (world.petals) world.canopies(distance, 90, 170, crowns);
+      if (!studioOn && world.petals) world.canopies(distance, 90, 170, crowns);
       else crowns.length = 0;
       let nearCrowns = 0;
       for (let i = 0; i + 6 <= crowns.length; i += 6) if ((crowns[i] - camera.position.x) ** 2 + (crowns[i + 2] - camera.position.z) ** 2 < 3600) nearCrowns++;
@@ -3096,8 +3160,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       setTextureSharpness(base, renderer.capabilities.getMaxAnisotropy());
       // R335: the generated textures of the next circuit build (setCircuit rebuilds when this changes).
       setCanvasDetail(value === 'ultra' ? ULTRA.canvasDetail : 1);
-      void setLodUltra(value === 'ultra');
-      world.setQuality(base);
+      if (lodUltra !== (value === 'ultra')) lodQualityReady = setLodUltra(value === 'ultra');
+      world?.setQuality(base);
       sky.setQuality(base);
       effects.setQuality(base);
       impact.setQuality(base);
@@ -3108,7 +3172,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       const resized = next.scale !== load.scale;
       load = { ...next };
       post?.setSamples(msaaFor(load.msaa));
-      world.setReach(load.reach);
+      world?.setReach(load.reach);
       effects.setDensity(load.smoke);
       rivalEffects.setDensity(load.smoke);
       if (resized) { renderer.setPixelRatio(pixelRatio()); resize(); }
@@ -3118,16 +3182,18 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     setCornerRoll(level) { rig.setCornerRoll(level); },
     setLightingOverride(time) { lightingOverride = time === 'circuit' ? undefined : time; },
     setTimeOfDay(time) { timeOfDay = time; },
-    setTwoWay(twoWay) { twoWayRoad = twoWay; world.setTwoWay(twoWay); },
-    async prepareRace() {
+    setTwoWay(twoWay) { twoWayRoad = twoWay; world?.setTwoWay(twoWay); },
+    async prepareRace(withTraffic) {
+      await prepareMenu();
       world.restockTaxiStops();
-      await world.ready;
+      await Promise.all([world.ready, withTraffic ? prepareFleet() : undefined]);
+      if (lodUltra !== (quality === 'ultra')) lodQualityReady = setLodUltra(quality === 'ultra');
+      await lodQualityReady;
       // Let the countdown frame place both cars and configure their lights before compiling.
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       if (disposed) return;
-      // Compile in the background (KHR_parallel_shader_compile where available), never longer than a few seconds.
-      let timer = 0;
-      const limit = new Promise<void>(resolve => { timer = window.setTimeout(resolve, 4000); });
+      // The loading UI continues animating while the GPU finishes the race's own queues.
+      warmingRace = true;
       const target = renderer.getRenderTarget();
       try {
         let compile: Promise<unknown>;
@@ -3135,28 +3201,33 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
           if (post && quality !== 'low') renderer.setRenderTarget(warmTarget);
           compile = sceneryLighting.warmVariants(() => renderer.compileAsync(scene, camera));
         } finally { renderer.setRenderTarget(target); }
-        await Promise.race([compile, limit]);
-      }
-      catch { /* a failed compile shows up on the first frame, as before */ }
-      finally { window.clearTimeout(timer); }
-      if (disposed) return;
-      primePrograms();
-      quietShadowSamplers();
+        await compile;
+        if (disposed) return;
+        await primePrograms();
+        quietShadowSamplers();
+        post?.warm(baseQuality(quality));
+        const gl = renderer.getContext() as WebGL2RenderingContext;
+        const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        if (fence) {
+          try {
+            gl.flush();
+            while (!disposed && !gl.isContextLost() && gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED)
+              await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+          } finally { gl.deleteSync(fence); }
+        }
+      } finally { warmingRace = false; }
     },
-    resetTaxiWildlife(random) { world.wildlife?.reset(random); },
-    wildlifeStats() { return world.wildlife?.debug() ?? null; },
+    resetTaxiWildlife(random) { world?.wildlife?.reset(random); },
+    wildlifeStats() { return world?.wildlife?.debug() ?? null; },
     setCircuit() {
       // R335: the same circuit is built again when the generated textures' detail changed (ULTRA on or off).
+      if (!world) return Promise.resolve();
       if (world.circuit === CIRCUIT.id && worldDetail === getCanvasDetail()) return circuitBuild;
       // The toon cache and the render lists would otherwise keep the old circuit's materials and objects alive.
       forgetToon(toonCache, collectResources(world.root).materials);
-      world.dispose();
+      world?.dispose();
       renderer.renderLists.dispose();
-      world = createWorld(scene);
-      worldDetail = getCanvasDetail();
-      world.setQuality(baseQuality(quality));
-      world.setReach(load.reach);
-      world.setTwoWay(twoWayRoad);
+      world = buildWorld();
       const built = world;
       circuitBuild = built.ready.then(() => {
         if (disposed || built !== world) return;
@@ -3175,6 +3246,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       return { x: (loadingPoint.x + 1) / 2, y: (1 - loadingPoint.y) / 2 };
     },
     setGarageView(view) {
+      const revealSelection = garageView.hideCar && !view.hideCar && view.shot === 'turntable';
       if (view.shot !== garageView.shot || (view.distance ?? 170) !== garageView.distance) cameraInitialized = false;
       if (view.shot === 'showroom' && garageView.shot !== 'showroom') { runCar = ''; runEntry = 0; entryClock = -1; }
       // The garage opens with the car's nose toward screen right (3/4 front) and turns from there.
@@ -3182,6 +3254,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       if (view.shot === 'rival' && garageView.shot !== 'rival') rivalTrails.reset();
       if (view.shot !== 'rival') rivalWait = null;
       garageView = { shot: view.shot, distance: view.distance ?? 170, hideCar: !!view.hideCar, rival: view.rival ?? null };
+      if (revealSelection) void showCar(currentCarId).catch(console.warn);
     },
     setCover(seed) {
       coverShot = seed === null ? null : coverShotFor(seed);
@@ -3268,7 +3341,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         // GPU objects alive and the hi-res car models held (checks that unloading frees them).
         memory: { geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, hiResCars: templates.size, toonMaterials: toonCache.size, sharpness: textureSharpness(), ultra: { lodCars: lodUltraCars.size, shadowMap: sun.shadow.mapSize.x, msaa: post ? msaaFor(load.msaa) : 0, canvasDetail: getCanvasDetail(), worldDetail }, ...(gpuMeter ? { bytes: { gpu: gpuMeter.report(), ...cpuCopies() } } : {}) },
         effects: { ...effects.stats(), marks: skidMarks.laid },
-        lighting: { fixtures: world.fixtures.count, lamps: sceneryLighting.stats() },
+        lighting: { fixtures: world?.fixtures.count ?? 0, lamps: sceneryLighting.stats() },
         impact: impact.stats(),
         wrecks: { ...wreckFx.stats(), hoodSmoke: +hoodSmoke.toFixed(2) },
         wheels: { player: wheels.length, rival: rivalWheels.length, trafficParts: trafficBatches.filter(batch => batch.wheel).length, angle: wheelAngle },
@@ -3286,7 +3359,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     dispose() {
       disposed = true;
       coneDisplay?.dispose();
-      world.dispose();
+      world?.dispose();
       impact.dispose();
       exhaust.dispose();
       rivalExhaust.dispose();

@@ -99,7 +99,7 @@ export function createOnomatopoeia(layer: HTMLElement, anchor: TyreAnchor, rando
     const count = layout.letters.length;
     const letters = layout.letters.map((letter, index) => {
       const dx = (random() - 0.5) * 2, dy = (random() - 0.5) * 2;
-      return `<i style="--x:${letter.x.toFixed(3)};--y:${letter.y.toFixed(3)};--s:${letter.size.toFixed(3)};--r:${letter.turn.toFixed(1)}deg;--dx:${dx.toFixed(2)};--dy:${dy.toFixed(2)};--d:${(count - 1 - index) * 34}ms">${letter.char}</i>`;
+      return `<i data-kana="${letter.char}" style="--x:${letter.x.toFixed(3)};--y:${letter.y.toFixed(3)};--s:${letter.size.toFixed(3)};--r:${letter.turn.toFixed(1)}deg;--dx:${dx.toFixed(2)};--dy:${dy.toFixed(2)};--d:${(count - 1 - index) * 34}ms">${letter.char}</i>`;
     }).join('');
     const middle = layout.letters[Math.floor(count / 2)] ?? { x: 0 };
     node.style.setProperty('--h', layout.height.toFixed(3));

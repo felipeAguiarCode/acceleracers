@@ -81,6 +81,19 @@ const InkShader = {
     }`,
 };
 
+const skyMask = /* glsl */`
+  #include <packing>
+  uniform sampler2D tDepth;
+  uniform float cameraNear;
+  uniform float cameraFar;
+  uniform vec2 uSun;
+  uniform float uOnScreen;
+  varying float vDiscVisibility;
+  float sky(vec2 uv) {
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return 0.0;
+    float z = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar);
+    return smoothstep(3000.0, 9000.0, z);
+  }`;
 const GlareShader = {
   name: 'SunGlare',
   uniforms: {
@@ -96,34 +109,32 @@ const GlareShader = {
     uStreak: { value: POST.glare.streak },
     uColor: { value: POST.glare.color },
   },
-  vertexShader: VERTEX,
+  // Every screen pixel used the same 25 depth samples for the sun disc. Compute that
+  // value at the three vertices of the fullscreen triangle instead.
+  vertexShader: /* glsl */`
+    ${skyMask}
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      float disc = 0.0;
+      for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) disc += sky(uSun + vec2(float(x), float(y)) * 0.006);
+      vDiscVisibility = disc / 25.0 * uOnScreen;
+    }`,
   fragmentShader: /* glsl */`
-    #include <packing>
+    ${skyMask}
     uniform sampler2D tDiffuse;
-    uniform sampler2D tDepth;
-    uniform float cameraNear;
-    uniform float cameraFar;
-    uniform vec2 uSun;
-    uniform float uOnScreen;
     uniform float uAspect;
     uniform float uRays;
     uniform float uFlare;
     uniform float uStreak;
     uniform vec3 uColor;
     varying vec2 vUv;
-    float sky(vec2 uv) {
-      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return 0.0;
-      float z = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar);
-      return smoothstep(3000.0, 9000.0, z);
-    }
     void main() {
       vec4 color = texture2D(tDiffuse, vUv);
       if (uOnScreen <= 0.001) { gl_FragColor = color; return; }
       vec2 aspect = vec2(uAspect, 1.0);
-      // Visibility of the sun disc (is it behind the cliffs / a palm?).
-      float visible = 0.0;
-      for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) visible += sky(uSun + vec2(float(x), float(y)) * 0.006);
-      visible = visible / 25.0 * uOnScreen;
+      float visible = vDiscVisibility;
       // God rays: march toward the sun through the sky mask.
       vec2 delta = (vUv - uSun) / 28.0 * 0.85;
       vec2 coord = vUv;
@@ -281,6 +292,7 @@ export interface PostFrame {
 }
 
 export interface PostPipeline {
+  warm(quality: 'high' | 'low'): void;
   render(frame: PostFrame): void;
   renderSpeedLens(speedKmh: number, scale: number): boolean;
   /** 0..1: how much of the sun disc is unoccluded (read back a frame or two late; 0 when off screen). */
@@ -366,6 +378,21 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   }
 
   return {
+    warm(quality) {
+      // The glare and speed passes can stay off for an entire countdown. Create their programs
+      // while the loading screen covers the canvas, before the sun or a slipstream comes into view.
+      if (quality === 'low') { this.renderSpeedLens(POST.fisheye.full, 1); return; }
+      glare.enabled = speed.enabled = true;
+      const previous = renderer.getRenderTarget();
+      try {
+        renderer.setRenderTarget(sceneTarget);
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(probeTarget);
+        probeQuad.render(renderer);
+        renderer.setRenderTarget(null);
+        composer.render();
+      } finally { renderer.setRenderTarget(previous); }
+    },
     get sunVisibility() { return sunVisibility; },
     render(frame) {
       for (const pass of [ink, glare]) {
@@ -389,12 +416,14 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       glare.uniforms.uStreak.value = POST.glare.streak * glareScale;
       glare.uniforms.uColor.value.copy(frame.glareColor ?? POST.glare.color);
       if (glareScale <= 0.001) glare.uniforms.uOnScreen.value = 0;
+      glare.enabled = glare.uniforms.uOnScreen.value > 0.001;
       bloom.strength = frame.bloomStrength ?? POST.bloom.strength;
       bloom.threshold = frame.bloomThreshold ?? POST.bloom.threshold;
       speed.uniforms.uAspect.value = camera.aspect;
       speed.uniforms.uAmount.value = POST.speedBlur.amount * THREE.MathUtils.smoothstep(frame.speedKmh, POST.speedBlur.start, POST.speedBlur.full) * (1 + Math.min(0.3, frame.blurBoost ?? 0));
       speed.uniforms.uDraft.value = Math.min(1, Math.max(0, frame.draft ?? 0));
       setSpeedLens(speed.uniforms as typeof SpeedBlurShader.uniforms, frame.speedKmh, frame.fisheye ?? 1);
+      speed.enabled = speed.uniforms.uAmount.value > 0 || speed.uniforms.uDraft.value > 0 || speed.uniforms.uFisheye.value > 0;
       renderer.setRenderTarget(sceneTarget);
       renderer.render(scene, camera);
       renderer.setRenderTarget(null);

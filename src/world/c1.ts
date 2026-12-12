@@ -34,7 +34,7 @@ const signPlane = new THREE.PlaneGeometry(1, 1);
 const lampPool = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const neutral = new THREE.Color(1, 1, 1);
 
-function signTexture(junction: string, roman: string, destinations: string, en: string) {
+export function expresswaySign(junction: string, roman: string, destinations: string, en: string, shield = 'C1') {
   return canvasTexture(1024, 304, (c) => {
     c.fillStyle = '#125747';
     c.fillRect(0, 0, 1024, 304);
@@ -48,7 +48,7 @@ function signTexture(junction: string, roman: string, destinations: string, en: 
     c.arc(78, 104, 49, 0, 2 * Math.PI);
     c.stroke();
     c.font = 'bold 48px Arial';
-    c.fillText('C1', 78, 106);
+    c.fillText(shield, 78, 106);
     c.font = 'bold 36px "Yu Gothic",sans-serif';
     c.fillText('内回り', 77, 196);
     c.font = 'bold 62px "Yu Gothic",sans-serif';
@@ -463,7 +463,7 @@ export const C1_THEME: WorldTheme = {
       ...Object.fromEntries(
         SIGNS.map(([, j, r, d, en], i) => [
           'c1Sign' + i,
-          new THREE.MeshBasicMaterial({ map: signTexture(j, r, d, en) }),
+          new THREE.MeshBasicMaterial({ map: expresswaySign(j, r, d, en) }),
         ]),
       ),
     };

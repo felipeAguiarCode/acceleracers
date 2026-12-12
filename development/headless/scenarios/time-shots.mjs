@@ -7,10 +7,11 @@ import { placeForPhoto } from '../driver.mjs';
 
 const stretches = {
   coast: 320, touge: 1900, sakura: 2900, kurotake: 6940, shiosai: 8800,
-  miami: 3600, highway: 7200, underground: 155, ghostline: 2600, 'c1-inner': 355,
+  miami: 3600, highway: 7200, underground: 155, ghostline: 2600, 'c1-inner': 355, 'wangan-west': 21524, 'yokohane-down': 7048, 'hanshin-run': 1760,
   'lunar-coast': 450, 'night-observatory': 430, 'cassino-laguna': 380,
   'autumn-ring-mini': 380, 'nurburgring-gp': 530, monaco: 1480, suzuka: 730,
 };
+const pointToPoint = new Set(['c1-inner','wangan-west','yokohane-down','hanshin-run']);
 const taxi = new Set(['lunar-coast', 'night-observatory', 'cassino-laguna']);
 const laps = new Set(['autumn-ring-mini', 'nurburgring-gp', 'monaco', 'suzuka']);
 const target = new URL('../../../dist/assets/ui/circuits/time/', import.meta.url);
@@ -21,9 +22,9 @@ export default async function timeShots(game, { circuits = Object.keys(stretches
   await game.evaluate(`document.head.appendChild(document.createElement('style')).textContent =
     'body > :not(#viewport), #viewport > :not(canvas) { display: none !important; }'`);
   for (const id of circuits.split(',')) {
-    await game.debug('race', { circuit: id, course: 'free', game: laps.has(id) ? 'laps' : id === 'c1-inner' ? 'race' : taxi.has(id) ? 'taxi' : 'challenge' });
+    await game.debug('race', { circuit: id, course: 'free', game: laps.has(id) ? 'laps' : pointToPoint.has(id) ? 'race' : taxi.has(id) ? 'taxi' : 'challenge' });
     await game.debug('skipLoading');
-    if (laps.has(id) || id === 'c1-inner') {
+    if (laps.has(id) || pointToPoint.has(id)) {
       await game.waitFor(s => s.mode === 'arrival', 90000);
       await game.debug('battleSkipArrival');
       await game.waitFor(s => s.mode === 'versus', 90000);

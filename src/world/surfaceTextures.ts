@@ -55,7 +55,7 @@ export function applyCourseSurfaces(root: THREE.Group, materials: Materials, cir
     coat(['road'], circuit.lapLength ? 'circuit_asphalt' : 'street_asphalt', 1.65, 0.38);
   }
   coat(['shoulder', 'forestShoulder', 'deckShoulder', 'gutter', 'gpPaving', 'lagunaDeck', 'casinoStone', 'gpDeck', 'c1Shoulder'], 'pit_concrete', 1.25, 0.30);
-  const builtUp = ['ghostline', 'underground', 'highway', 'c1-inner'].includes(themeId);
+  const builtUp = ['ghostline', 'underground', 'highway', 'c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run'].includes(themeId);
   coat(['terrain'], builtUp ? 'pit_concrete' : 'grass_ground', 1, builtUp ? 0.21 : 0.43);
   const foliage = new Map<FoliageFile, THREE.Texture>();
   const treeTexture: FoliageTexture = file => {

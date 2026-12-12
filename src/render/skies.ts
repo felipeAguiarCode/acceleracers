@@ -353,6 +353,9 @@ const AUTUMN_SKY: CircuitSky = {
   base: { ...COAST.base, horizon: [0.19, 0.059, 0.032], stars: 0.55, cloudCover: 0.27 }, stages: [],
 };
 export const SKIES: Readonly<Record<CircuitId, CircuitSky>> = { 'autumn-ring-mini': AUTUMN_SKY,
+  'wangan-west': { ...SHIOSAI, character: 'Cool maritime haze over the floodlights of Haneda and the bay.', placement: { ...SHIOSAI.placement, moon: { azimuth: 140, elevation: 14, size: .98 } }, base: { ...SHIOSAI.base, cityGlow: .47, haze: .25 }, stages: [{haze:.28},{cityGlow:.6},{cloudCover:.29},{haze:.32},{stars:.65}] },
+  'yokohane-down': { ...HIGHWAY, character: 'Amber light from the Kawasaki refineries beneath low cloud.', placement: { ...HIGHWAY.placement, moon: { azimuth: 165, elevation: 14, size: .98 } }, base: { ...HIGHWAY.base, city: [.72,.38,.18], cityGlow: .5, cloudCover: .35 }, stages: [{cloudCover:.25},{cityGlow:.4},{haze:.32},{cityGlow:.62},{cloudCover:.4}] },
+  'hanshin-run': { ...HIGHWAY, character: 'Rose-coloured city glow between the towers above the Osaka canals.', placement: { ...HIGHWAY.placement, moon: { azimuth: 180, elevation: 14, size: .98 } }, base: { ...HIGHWAY.base, city: [.62,.32,.49], cityGlow: .57, haze: .18 }, stages: [{cityGlow:.48},{haze:.21},{stars:.27},{cityGlow:.72},{cloudCover:.35}] },
   'c1-inner': { ...HIGHWAY, character: 'A silver moon over Tokyo and a warm band of office light around the horizon.',
     placement: { ...HIGHWAY.placement, moon: { azimuth: 118, elevation: 17, size: .94 } },
     base: { ...HIGHWAY.base, cityGlow: .40, haze: .22, cloudCover: .26, horizon: [.075,.09,.16],

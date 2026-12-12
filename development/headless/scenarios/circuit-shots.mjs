@@ -12,11 +12,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { withStorage, placeForPhoto } from '../driver.mjs';
+const pointToPoint = new Set(['c1-inner','wangan-west','yokohane-down','hanshin-run']);
 const taxi = new Set(['lunar-coast','night-observatory','cassino-laguna']);
 
-const ALL = ['coast', 'touge', 'sakura', 'kurotake', 'shiosai', 'miami', 'highway', 'underground', 'ghostline', 'c1-inner', ...taxi];
+const ALL = ['coast', 'touge', 'sakura', 'kurotake', 'shiosai', 'miami', 'highway', 'underground', 'ghostline', ...pointToPoint, ...taxi];
 /** The card's point (share of the race) where previewShare[1] does not show the circuit well. */
 const SHOT_SHARE = {
+  'wangan-west': .938, 'yokohane-down': .441, 'hanshin-run': .245,
   'c1-inner': 0.128, // Shiodome towers, adjacent carriageways and the bilingual direction sign
   kurotake: 0.029, // the first sweep under the cedars with the moon visible
   sakura: 0.5, // the cherry trees, the lanterns and the hazy moon (the second course opens on a bare slope)
@@ -34,9 +36,9 @@ export default async function circuitShots(game, { circuits, share, ahead = '3',
   if (write !== 'false') mkdirSync(target, { recursive: true });
   for (const id of ids) {
     await game.waitFor(s => s.assetsReady,90000);
-    await game.debug('race', {game:id === 'c1-inner' ? 'race' : taxi.has(id) ? 'taxi' : 'challenge', circuit:id, course:'free'});
+    await game.debug('race', {game:pointToPoint.has(id) ? 'race' : taxi.has(id) ? 'taxi' : 'challenge', circuit:id, course:'free'});
     await game.debug('skipLoading');
-    if (id === 'c1-inner') {
+    if (pointToPoint.has(id)) {
       await game.waitFor(s => s.mode === 'arrival',90000);
       await game.debug('battleSkipArrival');
       await game.waitFor(s => s.mode === 'versus',90000);
@@ -45,7 +47,7 @@ export default async function circuitShots(game, { circuits, share, ahead = '3',
     const ready = await game.waitFor(s => s.mode==='race' || (s.mode==='countdown' && !s.loading),90000);
     if (ready.mode==='countdown') await game.debug('auditStart');
     await game.waitFor(s=>s.mode==='race',90000);
-    if (id === 'c1-inner') await game.debug('lighting', 'day');
+    if (pointToPoint.has(id)) await game.debug('lighting', 'day');
     await game.sleep(1200);
     const info = await game.debug('circuit');
     if (info.id !== id) throw new Error('Unexpected circuit '+info.id+' for '+id);

@@ -195,7 +195,9 @@ export function createHud(root: HTMLElement): RaceHud {
   const heartPhone = createHeartPhone(root);
   const heartRoutePreview = createHeartRoutePreview(root);
   const map = root.querySelector<HTMLCanvasElement>('#minimap')!;
-  const mapContext = map.getContext('2d')!;
+  // This small map updates six times a second. A CPU-backed canvas keeps its path rasterization off the race's GPU queue.
+  const mapContext = map.getContext('2d', { willReadFrequently: true })!;
+  const mapMask = createMapMask(map.width, map.height);
   const text = (key: string, value: string) => { if (el[key].textContent !== value) el[key].textContent = value; };
   /** An inline style written only when it changes (R293: the same value again still restyles the element). */
   const setStyle = (node: HTMLElement, property: 'transform' | 'width' | 'left', value: string) => { if (node.style[property] !== value) node.style[property] = value; };
@@ -727,7 +729,7 @@ export function createHud(root: HTMLElement): RaceHud {
       nowPlayingUntil = performance.now() + seconds * 1000;
       el.np.classList.add('on');
     },
-    drawMap(state, rival) { drawMinimap(mapContext, map, state, rival ?? null); },
+    drawMap(state, rival) { drawMinimap(mapContext, mapMask, state, rival ?? null); },
   };
 
   /** Rally-style call: grade 3 (tight) … 6 (flat out) from the corner radius. */
@@ -801,17 +803,19 @@ function drawLapMap(ctx: CanvasRenderingContext2D, width: number, height: number
   }
 }
 
-function drawMinimap(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, state: GameState, rival: MapRival | null = null): void {
-  const width = canvas.width, height = canvas.height;
+function drawMinimap(ctx: CanvasRenderingContext2D, mask: HTMLCanvasElement, state: GameState, rival: MapRival | null = null): void {
+  const { width, height } = ctx.canvas;
   const cx = width / 2, cy = height * 0.6, scale = 0.2;
   ctx.clearRect(0, 0, width, height);
   if (ROSSO_TRACK.lapLength) return drawLapMap(ctx, width, height, ROSSO_TRACK.lapLength, state, rival);
   const current = getRoadSample(state.distance);
   const forward = current.forward;
   const right = current.right;
+  const sample = createFlatSample();
   const project = (distance: number) => {
-    const next = getRoadSample(distance).position.sub(current.position);
-    return { x: cx + next.dot(right) * scale, y: cy - next.dot(forward) * scale };
+    ROSSO_TRACK.sampleInto(distance, sample);
+    const x = sample.x - current.position.x, y = sample.y - current.position.y, z = sample.z - current.position.z;
+    return { x: cx + (x * right.x + z * right.z) * scale, y: cy - (x * forward.x + y * forward.y + z * forward.z) * scale };
   };
   const behind: { x: number; y: number }[] = [];
   const ahead: { x: number; y: number }[] = [];
@@ -850,19 +854,29 @@ function drawMinimap(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, s
   ctx.save(); ctx.translate(cx + state.lateral * 0.5, cy); ctx.rotate(state.yawOffset);
   ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(7.5, 8); ctx.lineTo(0, 3.5); ctx.lineTo(-7.5, 8); ctx.closePath();
   ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,10,14,.85)'; ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
-  // Square box: the line fades out just inside the edges.
   ctx.save();
   ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(mask, 0, 0);
+  ctx.restore();
+}
+
+/** The map's edge fade is the same on every draw. Bake both gradients when creating the HUD. */
+function createMapMask(width: number, height: number): HTMLCanvasElement {
+  const mask = document.createElement('canvas');
+  mask.width = width;
+  mask.height = height;
+  const ctx = mask.getContext('2d', { willReadFrequently: true })!;
   const edge = width * 0.1;
   const fadeX = ctx.createLinearGradient(0, 0, width, 0);
   fadeX.addColorStop(0, 'rgba(0,0,0,0)'); fadeX.addColorStop(edge / width, 'rgba(0,0,0,1)');
   fadeX.addColorStop(1 - edge / width, 'rgba(0,0,0,1)'); fadeX.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = fadeX;
   ctx.fillRect(0, 0, width, height);
+  ctx.globalCompositeOperation = 'destination-in';
   const fadeY = ctx.createLinearGradient(0, 0, 0, height);
   fadeY.addColorStop(0, 'rgba(0,0,0,0)'); fadeY.addColorStop(edge / height, 'rgba(0,0,0,1)');
   fadeY.addColorStop(1 - edge / height, 'rgba(0,0,0,1)'); fadeY.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = fadeY;
   ctx.fillRect(0, 0, width, height);
-  ctx.restore();
+  return mask;
 }

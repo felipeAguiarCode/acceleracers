@@ -117,13 +117,13 @@ export function createSceneryLighting(scene: THREE.Scene) {
         light.position.copy(f.position); light.distance = f.radius; light.color.copy(f.color);
       });
     },
-    warmVariants<T>(compile: () => Promise<T>) {
+    warmVariants<T>(prepare: () => T) {
       const saved = lamps[0].visible;
       try {
         for (const lamp of lamps) lamp.visible = false;
-        const daylight = compile();
+        const daylight = prepare();
         for (const lamp of lamps) lamp.visible = true;
-        return Promise.all([daylight, compile()]);
+        return Promise.all([daylight, prepare()]);
       } finally {
         for (const lamp of lamps) lamp.visible = saved;
       }

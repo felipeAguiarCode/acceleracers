@@ -253,7 +253,6 @@
    every frame, ~6 FPS on a modest GPU); the panels take a touch of dark tint instead, so the text reads the same. */
 body.hud-lite #hud *, body.hud-lite #hud *::before, body.hud-lite #notification { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 body.hud-lite #hud :is(.rh-glass, .rh-challenge, .rh-note) { background: linear-gradient(var(--glass), var(--glass)), rgba(6, 10, 18, .3); }
-body.hud-lite #hud :is(.rh-tach, .rh-revs)::before { background: rgba(6, 10, 18, .22); }
 /* The speed vignette (a full-screen inset shadow) fades on its own layer: drawn once, never redrawn. */
 #speed-vignette { will-change: opacity; }
 .rh-chain-top { display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -504,8 +503,8 @@ body.hud-lite #hud :is(.rh-tach, .rh-revs)::before { background: rgba(6, 10, 18,
   position: absolute;
   inset: 3%;
   border-radius: 50%;
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  /* The printed dial covers this disk. Give it a backing without filtering the moving track behind it. */
+  background: rgba(6, 10, 18, .22);
 }
 .rh-tach svg { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .45)); }
 .rh-tach-num { font-family: var(--rh-display); font-weight: 600; font-size: 17px; fill: var(--m-ink, rgba(255, 255, 255, .9)); }
@@ -527,7 +526,7 @@ body.hud-lite #hud :is(.rh-tach, .rh-revs)::before { background: rgba(6, 10, 18,
 
 /* Small tachometer at the speedometer's upper-left corner (R186): discreet, the red zone and a shift lamp. */
 .rh-revs { position: absolute; right: 214px; bottom: 148px; width: 118px; height: 118px; }
-.rh-revs::before { content: ''; position: absolute; inset: 5.5%; border-radius: 50%; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.rh-revs::before { content: ''; position: absolute; inset: 5.5%; border-radius: 50%; background: rgba(6, 10, 18, .22); }
 .rh-revs svg { position: relative; width: 100%; height: 100%; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .5)); }
 /* R293: each dial in three layers of its own: the printed face (rasterised once), the live parts (lit arc, shift
    lamp) and the needle with its hub, which the compositor turns around the dial's centre without repainting. The
@@ -655,8 +654,9 @@ body.hud-lite #hud :is(.rh-tach, .rh-revs)::before { background: rgba(6, 10, 18,
   background-clip: text;
   color: transparent;
   text-shadow: none;
-  filter: drop-shadow(2px 0 0 #140900) drop-shadow(-2px 0 0 #140900) drop-shadow(0 2px 0 #140900) drop-shadow(0 -2px 0 #140900)
-    drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 16px rgba(255, 160, 0, .5));
+  -webkit-text-stroke: 2px var(--call-outline, #140900);
+  paint-order: stroke fill;
+  filter: drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 var(--call-radius, 16px) var(--call-glow, rgba(255, 160, 0, .5)));
 }
 .rh-call small {
   padding: 2px 12px 3px;
@@ -670,16 +670,17 @@ body.hud-lite #hud :is(.rh-tach, .rh-revs)::before { background: rgba(6, 10, 18,
 .rh-call.strong b { font-size: clamp(36px, 5vw, 70px); }
 .rh-call[data-tone='blue'] b {
   background-image: linear-gradient(180deg, #ffffff 0%, #eaf6ff 36%, #86b9ff 49%, #2a64d8 51%, #bfe2ff 70%, #ffffff 100%);
-  filter: drop-shadow(2px 0 0 #021446) drop-shadow(-2px 0 0 #021446) drop-shadow(0 2px 0 #021446) drop-shadow(0 -2px 0 #021446)
-    drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 18px rgba(63, 224, 255, .55));
+  --call-outline: #021446;
+  --call-glow: rgba(63, 224, 255, .55);
+  --call-radius: 18px;
 }
 .rh-call[data-tone='blue'] .rh-call-burst::before { background: linear-gradient(90deg, transparent, rgba(63, 180, 255, .3) 30%, rgba(200, 240, 255, .55) 50%, rgba(63, 180, 255, .3) 70%, transparent); }
 .rh-call[data-tone='blue'] small { color: #fff; background: linear-gradient(180deg, #3a8cff, #0b3fb8); }
 /* Red chrome: the duel's bad news (R216). */
 .rh-call[data-tone='red'] b {
   background-image: linear-gradient(180deg, #fff1ee 0%, #ff9a8a 34%, #ff3b2f 50%, #b8000f 54%, #ff6a55 74%, #ffe2dc 100%);
-  filter: drop-shadow(2px 0 0 #2a0004) drop-shadow(-2px 0 0 #2a0004) drop-shadow(0 2px 0 #2a0004) drop-shadow(0 -2px 0 #2a0004)
-    drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 16px rgba(255, 40, 40, .55));
+  --call-outline: #2a0004;
+  --call-glow: rgba(255, 40, 40, .55);
 }
 .rh-call[data-tone='red'] .rh-call-burst::before { background: linear-gradient(90deg, transparent, rgba(255, 60, 40, .3) 30%, rgba(255, 190, 170, .55) 50%, rgba(255, 60, 40, .3) 70%, transparent); }
 .rh-call[data-tone='red'] small { color: #fff; background: linear-gradient(180deg, #ff4a3a, #a8000c); }
@@ -689,8 +690,8 @@ body.hud-lite #hud :is(.rh-tach, .rh-revs)::before { background: rgba(6, 10, 18,
 .rh-call.king b { font-size: clamp(38px, 5.4vw, 78px); letter-spacing: .03em; }
 .rh-call[data-tone='king'] b {
   background-image: linear-gradient(180deg, #ffffff 0%, #fff3c4 24%, #ffd23a 42%, #ff9a1a 50%, #ff2f8e 54%, #ffb3dc 72%, #fff7e0 100%);
-  filter: drop-shadow(2px 0 0 #2a0638) drop-shadow(-2px 0 0 #2a0638) drop-shadow(0 2px 0 #2a0638) drop-shadow(0 -2px 0 #2a0638)
-    drop-shadow(0 0 1px #ffd23a) drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 22px rgba(255, 70, 190, .6));
+  --call-outline: #2a0638;
+  filter: drop-shadow(0 0 1px #ffd23a) drop-shadow(4px 5px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 22px rgba(255, 70, 190, .6));
 }
 .rh-call[data-tone='king'] .rh-call-burst::before {
   background: linear-gradient(90deg, transparent, rgba(160, 60, 255, .34) 22%, rgba(255, 214, 80, .62) 50%, rgba(255, 60, 170, .34) 78%, transparent);

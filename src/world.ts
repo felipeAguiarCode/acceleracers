@@ -47,8 +47,18 @@ export { ROAD_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, type RoadSample };
 import { gpTheme } from './world/grandPrix';
 import { AUTUMN_THEME } from './world/autumn';
 
-export const THEMES: Record<CircuitId, WorldTheme> = { 'c1-inner': C1_THEME, 'autumn-ring-mini': AUTUMN_THEME, 'nurburgring-gp': gpTheme('nurburgring-gp'), monaco: gpTheme('monaco'), suzuka: gpTheme('suzuka'), coast: COAST_THEME, touge: TOUGE_THEME, sakura: SAKURA_THEME, kurotake: KUROTAKE_THEME, shiosai: SHIOSAI_THEME, miami: MIAMI_THEME, highway: HIGHWAY_THEME, underground: UNDERGROUND_THEME, ghostline: GHOSTLINE_THEME, 'lunar-coast': heartScenery(true), 'night-observatory': heartScenery(false), 'cassino-laguna': CASSINO_LAGUNA_THEME };
+import { expresswayTheme } from './world/japanExpressways';
+
+export const THEMES: Record<CircuitId, WorldTheme> = { 'wangan-west': expresswayTheme('wangan-west'), 'yokohane-down': expresswayTheme('yokohane-down'), 'hanshin-run': expresswayTheme('hanshin-run'), 'c1-inner': C1_THEME, 'autumn-ring-mini': AUTUMN_THEME, 'nurburgring-gp': gpTheme('nurburgring-gp'), monaco: gpTheme('monaco'), suzuka: gpTheme('suzuka'), coast: COAST_THEME, touge: TOUGE_THEME, sakura: SAKURA_THEME, kurotake: KUROTAKE_THEME, shiosai: SHIOSAI_THEME, miami: MIAMI_THEME, highway: HIGHWAY_THEME, underground: UNDERGROUND_THEME, ghostline: GHOSTLINE_THEME, 'lunar-coast': heartScenery(true), 'night-observatory': heartScenery(false), 'cassino-laguna': CASSINO_LAGUNA_THEME };
 const CHUNK_LENGTH = 300;
+/** Three updates world matrices even below hidden groups. A chunk outside the draw distance
+ * can defer that walk until it is shown again. Explicit world-space queries still work. */
+class SceneryChunk extends THREE.Group {
+  override updateMatrixWorld(force?: boolean): void {
+    if (this.visible) super.updateMatrixWorld(force);
+    else this.matrixWorldNeedsUpdate = true;
+  }
+}
 const LAMP_STYLE = { height: 7.6, reach: 2.4, poolSize: 14, on: new THREE.Color('#ffd7a1').multiplyScalar(2.6), off: new THREE.Color('#7d858b'), pool: new THREE.Color('#ffc084') };
 const POOL_GEOMETRY = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const KERB_LENGTH = 2.5;
@@ -599,8 +609,8 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   }
   const worldEnd = ringLength ?? TOTAL_LENGTH + 600;
   for (let start = ringLength ? 0 : -300; start < worldEnd; start += CHUNK_LENGTH) {
-    const group = new THREE.Group();
-    const detail = new THREE.Group();
+    const group = new SceneryChunk();
+    const detail = new SceneryChunk();
     group.add(detail);
     const end = ringLength ? Math.min(worldEnd, start + CHUNK_LENGTH) : start + CHUNK_LENGTH;
     if (ringLength) group.userData.trackCentre = getRoadSample((start + end) / 2).position;
@@ -611,10 +621,10 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
         keepClear(() => theme.chunk(chunk, materials));
         const surfaces = heart.surfacesAt(start);
         for (const surface of surfaces) {
-          const branch = new THREE.Group();
+          const branch = new SceneryChunk();
           branch.userData.heartRoadVariant = surface.stage > 0;
           group.add(branch);
-          const branchDetail = new THREE.Group();
+          const branchDetail = new SceneryChunk();
           branch.add(branchDetail);
           const road = { ...chunk, group: branch, detail: branchDetail };
           setActiveTrack(surface.track, circuit.profile);

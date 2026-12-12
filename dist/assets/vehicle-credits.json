@@ -1410,26 +1410,27 @@
     },
     {
       "id": "lamborghini-diablo",
-      "title": "Lamborghini Diablo SV (1998)",
-      "originalTitle": "1998 Lamborghini Diablo SV - Low Poly",
-      "artist": "anathlyst",
-      "authorUrl": "https://sketchfab.com/anathlyst",
-      "sourceUrl": "https://sketchfab.com/3d-models/1998-lamborghini-diablo-sv-low-poly-cf2efc656451443882d72418c1aa6d96",
-      "downloadUrl": "https://github.com/SapienzaInteractiveGraphicsCourse/final-project-run-4-freedom/tree/HEAD/src/vehicles/cars/lamborghini_diablo_sv_1998",
+      "title": "Lamborghini Diablo SV (1995)",
+      "originalTitle": "Lamborghini Diablo SV -95 (Free Asset)",
+      "artist": "tiedtke",
+      "authorUrl": "https://sketchfab.com/tiedtke",
+      "sourceUrl": "https://zenodo.org/records/10315968",
+      "retrievedAt": "2026-12-12",
+      "downloadUrl": "https://zenodo.org/records/10315968",
       "forward": "+Z",
       "alignToPositiveZYaw": 0,
       "realLengthMeters": 4.47,
       "paintMaterial": "none (yellow and SV graphics in the texture atlas; fixed paint)",
       "gears": 5,
       "gameTopSpeed": 318,
-      "modifications": "Paint kept as in the texture atlas; 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
-      "attributionSource": "https://sketchfab.com/3d-models/1998-lamborghini-diablo-sv-low-poly-cf2efc656451443882d72418c1aa6d96",
+      "modifications": "The original wheel groups were centred on their hubs and rigged for steering and rotation. The yellow SV livery is baked into the body textures. The player and LOD meshes were simplified and Draco-compressed, and the textures converted to WebP.",
+      "attributionSource": "https://zenodo.org/records/10315968",
       "name": "lamborghini-diablo",
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "original": {
-        "bytes": 521940,
-        "sha256": "06894b8d7fccce2f9b111649d4f12f6ca2bd4483035b27f82ca67fa664bfd4ed",
+        "bytes": 45824500,
+        "sha256": "06fa7b6c3dce31016145f506bc81ae675bc997cba6c5688cf850fe58f817adde",
         "path": "source-assets/models/lamborghini-diablo.glb",
         "license": "source-assets/models/lamborghini-diablo.license.txt"
       },
@@ -1437,62 +1438,62 @@
         {
           "url": "/assets/models/lamborghini-diablo.glb",
           "role": "player",
-          "bytes": 79024,
-          "sha256": "6d0ba19fba42f168cdfde79acbac6895e3868e7c573394cd0f888b17cb441b93",
-          "triangles": 4943,
+          "bytes": 939628,
+          "sha256": "4b8622488351e3b9dcb0a68762a8fb905631ecff278754faa77f7fe91fed39b4",
+          "triangles": 69993,
           "bounds": {
             "min": [
-              -109.65614318847656,
-              -54.37463569641113,
-              -231.11813354492188
+              -1.0878273248672485,
+              -0.00612411554902792,
+              -2.283942461013794
             ],
             "max": [
-              112.66090393066406,
-              58.003265380859375,
-              230.2728271484375
+              1.0602518320083618,
+              1.125391960144043,
+              2.2197659015655518
             ]
           },
-          "embeddedTextures": 2
+          "embeddedTextures": 10
         },
         {
           "url": "/assets/models/lamborghini-diablo-lod.glb",
           "role": "lod",
-          "bytes": 79024,
-          "sha256": "6d0ba19fba42f168cdfde79acbac6895e3868e7c573394cd0f888b17cb441b93",
-          "triangles": 4943,
+          "bytes": 179556,
+          "sha256": "4a55b535d2ceae4fb63d47eca494cd18bcf9b34284eed76e81ecaf5be4445cbd",
+          "triangles": 20646,
           "bounds": {
             "min": [
-              -109.65614318847656,
-              -54.37463569641113,
-              -231.11813354492188
+              -1.0815597772598267,
+              -0.004978037439286709,
+              -2.2834665775299072
             ],
             "max": [
-              112.66090393066406,
-              58.003265380859375,
-              230.2728271484375
+              1.0596951246261597,
+              1.1241010427474976,
+              2.2197659015655518
             ]
           },
-          "embeddedTextures": 2
+          "embeddedTextures": 6
         },
         {
           "url": "/assets/models/lamborghini-diablo-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 79024,
-          "sha256": "6d0ba19fba42f168cdfde79acbac6895e3868e7c573394cd0f888b17cb441b93",
-          "triangles": 4943,
+          "bytes": 230964,
+          "sha256": "fb71e7b78278cd6296a2abbd34c20f0472ffbbd8aeea5ce02ad2bcb689c759c6",
+          "triangles": 20646,
           "bounds": {
             "min": [
-              -109.65614318847656,
-              -54.37463569641113,
-              -231.11813354492188
+              -1.0815597772598267,
+              -0.004978037439286709,
+              -2.2834665775299072
             ],
             "max": [
-              112.66090393066406,
-              58.003265380859375,
-              230.2728271484375
+              1.0596951246261597,
+              1.1241010427474976,
+              2.2197659015655518
             ]
           },
-          "embeddedTextures": 2
+          "embeddedTextures": 6
         }
       ]
     },

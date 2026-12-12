@@ -264,6 +264,8 @@ function extractWheels(doc, car) {
   if (zones.length !== 4) throw new Error(`${car.id}: found ${zones.length} wheel zones (${zones.map(z => z.key).join(',')})`);
   const parts = new Map(zones.map(z => [z.key, []]));
   for (const { mesh, prim } of allPrimitives(doc)) {
+    // Models with complete authored wheel groups also have fixed brake and arch pieces inside each zone.
+    if (car.wheelsFromGroupsOnly && !prim.getExtras()?.rcWheel) continue;
     const comps = components(prim, quantum);
     const keep = [];
     const taken = new Map();
@@ -301,7 +303,7 @@ function extractWheels(doc, car) {
         }
       }
     } else for (const prim of primitives) mesh.addPrimitive(prim);
-    const steer = zone.key.startsWith('F') ? straighten(mesh) : 0; // only front wheels are ever exported steered
+    const steer = zone.key.startsWith('F') && !car.wheelsFromGroupsOnly ? straighten(mesh) : 0;
     const node = doc.createNode(`rc_wheel_${zone.key}`).setMesh(mesh);
     const wb = getBounds(node);
     const centre = wb.min.map((x, a) => (x + wb.max[a]) / 2);

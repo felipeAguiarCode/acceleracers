@@ -234,3 +234,12 @@ Testes: `tests/menus-r321-r334.test.ts` (largura dos mapas nos GLB, registro do 
 - [x] Preservar as cores selecionáveis, os grafismos originais e a leitura do carro à distância.
 
 **Como ficou:** As áreas de sombra da pintura ganharam hachuras diagonais que se afinam nas pontas. A lataria e os vidros refletem o céu em faixas com brilho recortado, e as peças de fibra de carbono exibem uma trama cruzada. Os traços perdem intensidade à distância. As pinturas selecionáveis e os grafismos de fábrica usam o mesmo acabamento, com reflexos mais suaves nos modelos adesivados. Capturas em corrida com a F40, o 911 Carrera RS e o Aventador SVJ, de dia e à noite. Build, checagem de tipos e 664 testes aprovados.
+
+## R370 · 2026-12-12 14:56 · ✅ Feito
+
+> o modelo da diablo sv esta ruim, delete e baixe outro
+
+**Critérios de aceite:**
+- [x] Substituir a Diablo SV por outro modelo baixado, com licença, rodas, versão de corrida e miniatura verificadas.
+
+**Como ficou:** A Diablo antiga foi substituída pela Diablo SV 1995 de tiedtke, disponível no Zenodo sob CC BY 4.0. A pintura amarela mantém o grafismo SV. Os quatro cubos de roda, os vidros, os pontos de luz e as saídas de escape acompanham a carroceria nova. O arquivo de pilotagem tem 69.993 triângulos e 939.628 bytes. A versão usada na miniatura tem 20.646 triângulos e 179.556 bytes. A variante Ultra usa a mesma geometria e mapas de maior resolução. O teste dos três arquivos verifica a presença dos vidros e o material de cada roda.

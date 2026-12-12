@@ -59,12 +59,20 @@
   /* Manga outline: black ink stroke, a white rim around it and a hard offset shadow. */
   -webkit-text-stroke: .1em #0a0814;
   paint-order: stroke fill;
-  filter: drop-shadow(.045em 0 0 #fff) drop-shadow(-.045em 0 0 #fff) drop-shadow(0 .045em 0 #fff) drop-shadow(0 -.045em 0 #fff)
-    drop-shadow(.07em .09em 0 rgba(10, 8, 20, .7));
   transform: rotate(var(--r, 0deg));
   transform-origin: 50% 50%;
   animation: mm-sfx-letter 1.5s cubic-bezier(.2, .7, .2, 1) both;
   animation-delay: var(--d, 0ms);
+}
+/* Paint both rims with the glyph itself. Each moving letter then has just one bitmap to composite. */
+.mm-sfx i::before {
+  content: attr(data-kana);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: white;
+  -webkit-text-stroke: .19em white;
+  text-shadow: .07em .09em 0 rgba(10, 8, 20, .7);
 }
 /* Combos roar in larger and warmer, crashes and scrapes hot, near misses cool, transfers and shifts snap. */
 .mm-sfx-combo { font-size: clamp(40px, 5vw, 86px); }
@@ -87,7 +95,7 @@
   0% { opacity: 0; transform: scale(1.8) rotate(var(--r, 0deg)); }
   10% { opacity: 1; transform: scale(.92) rotate(var(--r, 0deg)); }
   18% { transform: scale(1) rotate(var(--r, 0deg)); }
-  62% { opacity: 1; transform: scale(1) rotate(var(--r, 0deg)); filter: drop-shadow(.045em 0 0 #fff) drop-shadow(-.045em 0 0 #fff) drop-shadow(0 .045em 0 #fff) drop-shadow(0 -.045em 0 #fff) drop-shadow(.07em .09em 0 rgba(10, 8, 20, .7)); }
+  62% { opacity: 1; transform: scale(1) rotate(var(--r, 0deg)); filter: blur(0); }
   /* Dissipate: letters drift apart, grow a little and blur out like ink smoke. */
   100% {
     opacity: 0;

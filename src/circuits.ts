@@ -27,10 +27,11 @@ import { createHeartRoad, heartStages, HEART_LENGTH, type HeartRoad, type HeartR
 import { KUROTAKE } from './kurotake';
 
 import { grandPrix, type GrandPrixId } from './tracks/grandPrix';
+import { JAPAN_EXPRESSWAYS, type ExpresswayId } from './tracks/japanExpressways';
 import { C1_INNER } from './tracks/c1Inner';
 import { AUTUMN_RING } from './autumnRing';
 
-export type CircuitId = GrandPrixId | 'c1-inner' | 'autumn-ring-mini' | 'coast' | 'touge' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
+export type CircuitId = ExpresswayId | GrandPrixId | 'c1-inner' | 'autumn-ring-mini' | 'coast' | 'touge' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
 
 export interface CircuitConfig {
   id: CircuitId;
@@ -840,7 +841,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
   heartCircuit('lunar-coast'),
   heartCircuit('night-observatory'),
   heartCircuit('cassino-laguna'),
-  C1_INNER, AUTUMN_RING, grandPrix('nurburgring-gp'), grandPrix('monaco'), grandPrix('suzuka'),
+  C1_INNER, ...JAPAN_EXPRESSWAYS, AUTUMN_RING, grandPrix('nurburgring-gp'), grandPrix('monaco'), grandPrix('suzuka'),
 ]);
 
 export let CIRCUIT: CircuitConfig = CIRCUITS[0];

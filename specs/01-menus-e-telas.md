@@ -1974,3 +1974,12 @@ A nota técnica é `.docs/technical/title-video-cover.md`.
 - [x] As 12 expressões do Slow Burn devem aparecer sem cigarro e sem a fumaça dele, tanto na fonte quanto no jogo.
 
 **Como ficou:** Cigarro, brasa e fumaça removidos da folha do Slow Burn. Os 12 PNGs de origem e os 12 WebPs transparentes de 256 px foram regenerados e conferidos visualmente.
+
+## R371 · 2026-12-12 15:25 · ✅ Feito
+
+> os menus estão travando muito, tem algo desnecessario pre carregando antes da hora necessaria ?
+
+**Critérios de aceite:**
+- [x] Medir a carga de entrada e adiar recursos que só aparecem em outras telas ou na corrida.
+
+**Como ficou:** Na comparação em Chrome com perfil limpo, o título passou de 68 arquivos de veículos para 0 e de 27.2 para 13.4 MB. O cenário 3D só é montado na primeira tela que o exibe. As miniaturas dos veículos de fábrica são WebP capturados do jogo. Os seletores pedem as fotos dos cartões visíveis, e o fluxo da corrida prepara os veículos de tráfego quando o percurso os usa. O cenário headless menu-load verifica essas requisições na navegação.

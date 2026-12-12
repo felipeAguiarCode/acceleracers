@@ -4,7 +4,7 @@ type CarSurface = 'paint' | 'glass' | 'carbon';
 
 export const sharedBodyAtlas: Readonly<Record<string, string | undefined>> = {
   'porsche-911': 'Porsche911',
-  'lamborghini-diablo': 'Default',
+  'lamborghini-diablo': 'Body_01_MAT',
   'traffic-ambulance': 'initialShadingGroup',
 };
 
@@ -13,7 +13,7 @@ export const sharedBodyAtlas: Readonly<Record<string, string | undefined>> = {
 export function carSurface(name: string, paintName: string, atlas: string | undefined): CarSurface | undefined {
   if (name === paintName || name === atlas) return 'paint';
   if (/carbon/i.test(name)) return 'carbon';
-  if (/window|windscreen|windshield|glass/i.test(name) && !/light|lamp|projector|red|orange|lens/i.test(name)) return 'glass';
+  if (/window|windscreen|windshield|glass|^Glas_MAT$/i.test(name) && !/light|lamp|projector|red|orange|lens/i.test(name)) return 'glass';
   if (/(?:^|_)body(?:mat|color)?$|carpaint_base|^main_frame$|_ext_rosso_scuderia|_exterior_mm_ext1/i.test(name)) return 'paint';
   return undefined;
 }

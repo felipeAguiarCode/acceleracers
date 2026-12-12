@@ -86,5 +86,5 @@ test('R341: the print is the game\'s own, 1920 × 1080, made by a headless scena
   // The lens on the road's heading (a drifting body would swing it), a debug-only option.
   assert.match(read('src', 'renderer.ts'), /const frameYaw = debugCamera\.road \? pose\.heading : yaw;/);
   // The 2D backdrop stops once the print covers it.
-  assert.match(menu, /if \(screen === 'title' && !ready && !titlePhotoShown\(\)\) drawScene\(/);
+  assert.match(menu, /if \(screen === 'title' && !titlePhotoShown\(\)\) drawScene\(/);
 });

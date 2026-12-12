@@ -993,7 +993,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const cards = rivalList().map((rival, index) => {
       const car = rivalCar(rival);
       return `<li class="cab-cc cab-rival-card${rival.level === 'X' ? ' boss' : ''}" data-i="${index}" data-confirm="1" data-rival="${rival.id}" style="--i:${index};--rival:${rivalAccent(rival)}">
-        <span class="cab-cc-art"><span class="cab-rival-face" data-face-slot="${index}"></span><img alt="" draggable="false" data-thumb="${car.id}"></span>
+        <span class="cab-cc-art"><span class="cab-rival-face" data-face-slot="${index}"></span><img alt="" loading="lazy" decoding="async" draggable="false" data-thumb="${car.id}"></span>
         <span class="cab-cc-tag">LV ${rival.level}${wins.has(rival.id) ? ' · WIN' : ''}</span>
         <span class="cab-cc-label"><em>${escape(rival.nick)}</em><b class="cab-rival-model">${escape(car.short)}</b></span>
         ${wins.has(rival.id) ? '<i class="cab-rival-stamp">WIN</i>' : ''}
@@ -1020,30 +1020,6 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     return facts;
   }
 
-  /** The route of a circuit seen from above, as an SVG path in a 100 × 56 box (circuit cards). */
-  const PATHS = new Map<string, string>();
-  function circuitPath(circuit: CircuitConfig): string {
-    const cached = PATHS.get(circuit.id);
-    if (cached) return cached;
-    const track = circuit.track();
-    const sample = createFlatSample();
-    const points: { x: number; z: number }[] = [];
-    for (let d = 0; d <= (circuit.lapLength ?? circuit.profile.length); d += circuit.lapLength ? 4 : 60) { track.sampleInto(d, sample); points.push({ x: sample.x, z: sample.z }); }
-    const minX = Math.min(...points.map(p => p.x)), maxX = Math.max(...points.map(p => p.x));
-    const minZ = Math.min(...points.map(p => p.z)), maxZ = Math.max(...points.map(p => p.z));
-    const turn = !circuit.lapLength && maxZ - minZ > (maxX - minX) * 1.2;
-    const spanU = turn ? maxZ - minZ : maxX - minX, spanV = turn ? maxX - minX : maxZ - minZ;
-    const scale = Math.min(88 / Math.max(1, spanU), 44 / Math.max(1, spanV));
-    const ou = (100 - spanU * scale) / 2, ov = (56 - spanV * scale) / 2;
-    const path = points.map((p, i) => {
-      const [x, y] = turn ? [ou + (p.z - minZ) * scale, ov + (p.x - minX) * scale] : [100 - (ou + (p.x - minX) * scale), 56 - (ov + (p.z - minZ) * scale)];
-      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
-    }).join('');
-    const outline = circuit.lapLength ? path + 'Z' : path;
-    PATHS.set(circuit.id, outline);
-    return outline;
-  }
-
   /**
    * CIRCUIT SELECT (R310), laid out like the area select of a highway racing cabinet: a row of picture cards on top
    * (the Japanese name, a shot of the circuit's main stretch taken in the game itself, the length), the chosen one
@@ -1051,7 +1027,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
    */
   function buildTrack(): string {
     const plates = circuitChoices().map((circuit, index) => `<li class="cab-plate cab-track cab-cc" data-i="${index}" data-confirm="1" data-circuit="${circuit.id}" style="--accent:${circuit.accent};--i:${index}">
-        <span class="cab-cc-art"><svg viewBox="0 0 100 56" aria-hidden="true"><path class="cab-cc-route-shadow" d="${circuitPath(circuit)}"/><path class="cab-cc-route" d="${circuitPath(circuit)}"/></svg><img class="cab-track-shot" src="${circuitShot(circuit.id)}" alt="" draggable="false" loading="lazy"></span>
+        <span class="cab-cc-art"><img class="cab-track-shot" data-shot="${circuitShot(circuit.id)}" alt="" draggable="false" decoding="async"></span>
         <span class="cab-cc-tag">${escape(circuit.tag.split(' · ')[0])}</span>
         <span class="cab-cc-label" title="${escape(circuit.name)}"><em>${km(circuit.lapLength ?? circuit.profile.length)} KM</em><b>${escape(circuit.jp)}</b></span>
       </li>`).join('');
@@ -1300,7 +1276,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       const info = MAKER_INFO[brand] ?? { country: '', jp: '', logo: [], text: '' };
       const cars = garage().filter(car => car.brand === brand);
       return `<li class="cab-maker cab-cc" data-mk="${index}" data-brand="${brand.toLowerCase()}">
-        <span class="cab-cc-art"><span class="cab-maker-plate">${brandMark(brand)}</span><span class="cab-maker-cars">${cars.slice(0, 3).map(car => `<img alt="" draggable="false" data-thumb="${car.id}">`).join('')}</span></span>
+        <span class="cab-cc-art"><span class="cab-maker-plate">${brandMark(brand)}</span><span class="cab-maker-cars">${cars.slice(0, 3).map(car => `<img alt="" loading="lazy" decoding="async" draggable="false" data-thumb="${car.id}">`).join('')}</span></span>
         <span class="cab-cc-tag">${cars.length} ${cars.length === 1 ? 'CAR' : 'CARS'}</span>
         <span class="cab-cc-label"><em>${escape(brand.toUpperCase())}${info.country ? ` · ${escape(info.country)}` : ''}</em><b>${escape(info.jp || brand.toUpperCase())}</b></span>
       </li>`;
@@ -1351,7 +1327,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     // R313: over each card the model's short name (F40, F1 LM), plain letters with no box.
     const cards = garage().map((car, index) => `<button class="cab-strip-card cab-cc" data-car="${index}" data-brand="${car.brand.toLowerCase()}" aria-label="${escape(carTitle(car))} · ${car.powerPs} PS">
         <span class="cab-strip-name">${escape(car.short)}</span>
-        <span class="cab-cc-art"><img alt="" draggable="false" data-thumb="${car.id}"></span>
+        <span class="cab-cc-art"><img alt="" loading="lazy" decoding="async" draggable="false" data-thumb="${car.id}"></span>
         <span class="cab-cc-tag">${escape(host.personality(car.id).year)}</span>
         <span class="cab-cc-label"><em>${escape(car.brand.toUpperCase())}</em><b>${escape(car.name)}</b></span>
       </button>`).join('');
@@ -1436,7 +1412,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       card.classList.toggle('far', Math.abs(offset) > layout.shown);
     });
     for (const image of qa('.cab-strip-card img[data-thumb]') as unknown as HTMLImageElement[]) {
-      if (image.getAttribute('src')) continue;
+      if (image.getAttribute('src') || image.closest('.far')) continue;
       const source = host.thumbnail(image.dataset.thumb!);
       if (source) image.src = source;
     }
@@ -2204,7 +2180,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       setText('rivalQuote', `“${rival.quote}”`);
       // R327: no band with the count and the rival's name any more.
       for (const image of qa('img[data-thumb]') as unknown as HTMLImageElement[]) {
-        if (image.getAttribute('src')) continue;
+        if (image.getAttribute('src') || image.closest('.far')) continue;
         const source = host.thumbnail(image.dataset.thumb!);
         if (source) image.src = source;
       }
@@ -2212,6 +2188,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       host.setView({ shot: 'rival', rival: { id: car.id, paint: rivalPaint(rival), accent: rivalAccent(rival) } });
     } else if (screen === 'track') {
       layoutRing('.cab-track', trackIndex);
+      for (const image of qa('.cab-track:not(.far) img[data-shot]:not([src])') as unknown as HTMLImageElement[]) image.src = image.dataset.shot!;
       flashSelected('.cab-track.selected');
       const circuit = circuitChoices()[trackIndex];
       const facts = circuitFacts(circuit);
@@ -2255,7 +2232,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       layoutMakers();
       flashSelected('.cab-maker.selected');
       for (const image of qa('img[data-thumb]') as unknown as HTMLImageElement[]) {
-        if (image.getAttribute('src')) continue;
+        if (image.getAttribute('src') || image.closest('.far')) continue;
         const source = host.thumbnail(image.dataset.thumb!);
         if (source) image.src = source;
       }
@@ -2640,7 +2617,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
 
   return {
     get screen() { return screen; },
-    coversScene: () => built === screen && !root.classList.contains('hidden') && (screen === 'time' || (screen === 'title' && titlePhotoShown())),
+    coversScene: () => built === screen && !root.classList.contains('hidden') && (screen === 'time' || screen === 'title'),
     open(next = 'title') {
       if (next === 'time') trackIndex = Math.max(0, circuitChoices().findIndex(circuit => circuit.id === host.getCircuit()));
       root.classList.remove('hidden');
@@ -2676,7 +2653,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     update(dt) {
       if (root.classList.contains('hidden')) return;
       // The 2D highway runs while the models load, until the title's print has loaded over it (R341).
-      if (screen === 'title' && !ready && !titlePhotoShown()) drawScene(Math.min(dt, 0.05));
+      if (screen === 'title' && !titlePhotoShown()) drawScene(Math.min(dt, 0.05));
       if (host.padStyle() !== keysStyle) { keysStyle = host.padStyle(); updateKeys(); if (screen === 'car') renderGarage(); if (screen === 'title' || onCockpit()) render(); }
       if (onCockpit()) stepCockpit(dt);
       if (screen === 'car' || screen === 'rival') stepLoading();

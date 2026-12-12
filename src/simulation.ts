@@ -51,24 +51,25 @@ export function createLegacySimulation(): Simulation {
 export async function createSimulation(model: PhysicsModelName): Promise<Simulation> {
   if (model === 'legacy') return createLegacySimulation();
   const R = await initPhysics();
-  let physics = createRapierModel(R, ROSSO_TRACK);
+  let physics: ReturnType<typeof createRapierModel> | null = null;
   let built = ROSSO_TRACK;
+  const solo = () => physics ??= createRapierModel(R, built);
   let duel: DuelModel | null = null;
   return {
     model: 'rapier',
-    reset: (state, traffic) => physics.reset(state, traffic),
-    step: (state, traffic, input, dt) => physics.step(state, traffic, input, dt),
-    debug: () => physics.debug(),
+    reset: (state, traffic) => solo().reset(state, traffic),
+    step: (state, traffic, input, dt) => solo().step(state, traffic, input, dt),
+    debug: () => physics?.debug() ?? null,
     setTrack(track) {
       if (track === built) return;
-      physics.dispose();
-      physics = createRapierModel(R, track);
+      physics?.dispose();
+      physics = null;
       duel?.dispose();
       duel = null;
       built = track;
     },
     duel: () => (duel ??= createDuelModel(R, built)),
-    trafficPool: (logical, battle) => (battle ? duel?.trafficPool(logical) ?? null : physics.trafficPool(logical)),
+    trafficPool: (logical, battle) => (battle ? duel : physics)?.trafficPool(logical) ?? null,
   };
 }
 
