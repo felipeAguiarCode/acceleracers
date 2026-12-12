@@ -10,7 +10,7 @@
  */
 import type { GameEvent } from '../game';
 
-export type BattleRule = 'sp' | 'race';
+export type BattleRule = 'sp' | 'race' | 'laps';
 export type BattleReason = 'sp-zero' | 'distance' | 'goal' | 'left-behind';
 
 export const BATTLE = {
@@ -216,7 +216,7 @@ export function stepBattle(battle: BattleState, cars: [BattleCar, BattleCar], ev
     const t0 = crossing(0);
     const t1 = crossing(1);
     if (t0 !== Infinity || t1 !== Infinity) battle.outcome = { winner: t0 <= t1 ? 0 : 1, reason: 'goal' };
-    else if (lead > BATTLE.leftBehind) battle.outcome = { winner: battle.leader, reason: 'left-behind' };
+    else if (battle.rule === 'race' && lead > BATTLE.leftBehind) battle.outcome = { winner: battle.leader, reason: 'left-behind' };
   }
   battle.previous = [player.distance, rival.distance];
   if (battle.outcome) out.push({ type: 'outcome', ...battle.outcome });

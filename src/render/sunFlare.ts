@@ -23,7 +23,7 @@ export const SUN_FLARE = {
     { kind: 'hex', size: 150, distance: 1.04, color: '#ffb0c8' },
   ],
   /** Overall flare strength by day (multiplied by sun visibility and the sun disc). */
-  strength: 0.85,
+  strength: 0.48,
   glint: { size: 1.6, color: '#fff6e0', sharpness: 10, strength: 1.25 },
 } as const;
 

@@ -22,7 +22,7 @@ export const POST = {
    * Dynamic fisheye: barrel distortion that grows with speed (0 below `start`, `amount` at `full`). The corners
    * stay pinned, so the frame never shows a border; the HUD is DOM and is not distorted.
    */
-  fisheye: { start: 300, full: 355, amount: 0.175, blur: 0.030 },
+  fisheye: { start: 270, full: 340, amount: 0.185, blur: 0.040 },
   /**
    * The slipstream's wind tunnel (R292, NFS Underground 2 style): at full charge a strong radial blur that reaches
    * further in than the speed blur (from `inner` to `outer`, in screen heights from the centre), the edges cooled
@@ -195,7 +195,7 @@ const SpeedBlurShader = {
       float mask = smoothstep(0.22, 0.7, radius);
       // The slipstream's tunnel (R292) reaches further in than the speed blur, the centre still clear.
       float tunnel = uDraft * smoothstep(${POST.draftBlur.inner.toFixed(3)}, ${POST.draftBlur.outer.toFixed(3)}, radius);
-      float amount = uAmount * mask + uLensBlur * smoothstep(0.49, 0.96, radius) + ${POST.draftBlur.amount.toFixed(4)} * tunnel;
+      float amount = uAmount * mask + uLensBlur * smoothstep(0.34, 0.80, radius) + ${POST.draftBlur.amount.toFixed(4)} * tunnel;
       vec4 color = texture2D(tDiffuse, uv);
       if (amount >= 0.0005) {
         for (int i = 1; i < 8; i++) color += texture2D(tDiffuse, uv - dir * amount * float(i) / 7.0);
@@ -212,9 +212,12 @@ const SpeedBlurShader = {
     }`,
 };
 
+export function speedLensIntensity(speedKmh: number): number {
+  return THREE.MathUtils.smoothstep(speedKmh, POST.fisheye.start, POST.fisheye.full);
+}
+
 function setSpeedLens(uniforms: typeof SpeedBlurShader.uniforms, speedKmh: number, scale: number): void {
-  const progress = THREE.MathUtils.clamp((speedKmh - POST.fisheye.start) / (POST.fisheye.full - POST.fisheye.start), 0, 1);
-  const lens = progress * progress * (3 - 2 * progress);
+  const lens = speedLensIntensity(speedKmh);
   uniforms.uFisheye.value = POST.fisheye.amount * lens * scale;
   uniforms.uLensBlur.value = POST.fisheye.blur * lens * scale;
 }
@@ -307,6 +310,14 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   const glare = new ShaderPass(GlareShader);
   glare.uniforms.tDepth.value = sceneTarget.depthTexture;
   const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), POST.bloom.strength, POST.bloom.radius, POST.bloom.threshold);
+  // A light embedded in a polished rail can produce a very hot pixel. Limit the energy
+  // sent into the blur while preserving its hue and the bright core in the original image.
+  bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace(
+    'float v = luminance( texel.xyz );',
+    `float v = luminance( texel.xyz );
+     float peak = max(texel.r, max(texel.g, texel.b));
+     texel.rgb *= 4.0 / max(4.0, peak);`,
+  );
   const speed = new ShaderPass(SpeedBlurShader);
   let speedTarget: THREE.WebGLRenderTarget | undefined;
   let speedQuad: FullScreenQuad | undefined;

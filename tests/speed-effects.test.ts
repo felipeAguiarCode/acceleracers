@@ -8,18 +8,22 @@ import { isCleared, keepClear, getMatrix, setClearZones } from '../src/world/com
 import { nearTunnel, tunnelClearZones } from '../src/world/tunnels';
 import { createLightTrails, LIGHT_TRAILS, trailGoal } from '../src/render/lightTrails';
 import { createChaseRig, SHIFT_KICK, type ChaseInput } from '../src/render/camera';
-import { POST } from '../src/render/post';
+import { POST, speedLensIntensity } from '../src/render/post';
 import { bassRumbleAmount, dopplerRatios, RAIL_RING, SPEED_OF_SOUND } from '../src/audio/sfx';
 import { gearWhineFrequency, WHINE } from '../src/audio/engine';
 import { tunnelImpulse, TUNNEL_REVERB } from '../src/audio/mixer';
 
 test('every circuit has its tunnels on the course, clear of the gates and the stage starts', () => {
   for (const circuit of CIRCUITS) {
-    if (circuit.heartRoad) {
-      assert.equal(circuit.tunnels.length, 0, `${circuit.id}: the sky stays open on both routes`);
+    if (circuit.heartRoad || (circuit.lapLength && circuit.id !== 'monaco')) {
+      assert.equal(circuit.tunnels.length, 0, `${circuit.id}: open-air circuit`);
       continue;
     }
     selectCircuit(circuit.id);
+    if (circuit.lapLength) {
+      const mid=(circuit.tunnels[0].start+circuit.tunnels[0].end)/2;
+      for(let lap=0;lap<3;lap++) assert.equal(tunnelAt(mid+lap*circuit.lapLength,circuit),1);
+    }
     if (circuit.tunnelRush) {
       // R305: the underground is one tube from just past the start line to just before the goal; its stage gates hang
       // under the ceiling (world roofAt), tested in underground.test.ts.
@@ -29,9 +33,11 @@ test('every circuit has its tunnels on the course, clear of the gates and the st
       continue;
     }
     // R357: the Ghost Line's only covered stretch is the shed of the abandoned station it runs through.
-    assert.ok(circuit.tunnels.length >= (circuit.id === 'ghostline' ? 1 : 2), `${circuit.id}: tunnels`);
+    assert.ok(circuit.tunnels.length >= (circuit.id === 'ghostline' || circuit.id === 'monaco' ? 1 : 2), `${circuit.id}: tunnels`);
     for (const tunnel of circuit.tunnels) {
-      assert.ok(tunnel.end - tunnel.start >= 300, `${circuit.id} ${tunnel.name}: long enough to feel`);
+      // In Tokyo the mapped covered streets of Ginza include spans as short as 32 metres.
+      const minimumLength = circuit.id === 'c1-inner' ? 32 : 300;
+      assert.ok(tunnel.end - tunnel.start >= minimumLength, `${circuit.id} ${tunnel.name}: tunnel length`);
       assert.ok(tunnel.start > 200 && tunnel.end < circuit.profile.length - 200, `${circuit.id} ${tunnel.name}: away from start and finish`);
       for (const stage of STAGES) assert.ok(Math.abs(stage.start - tunnel.start) > 120 && (stage.start < tunnel.start - 120 || stage.start > tunnel.end + 120), `${circuit.id} ${tunnel.name}: checkpoint gate at ${stage.start}`);
       assert.ok(tunnel.name.length > 0 && tunnel.jp.length > 0);
@@ -171,11 +177,19 @@ test('gear shift kick: a short pitch kick on upshifts (bigger on a perfect shift
   for (const run of [up, perfect, down]) assert.ok(Math.abs(run.settled) < 0.002, `settles within a second: ${run.settled}`);
 });
 
-test('dynamic fisheye rolls in above 300 km/h and caps its distortion and blur', () => {
-  assert.equal(POST.fisheye.start, 300);
-  assert.equal(POST.fisheye.full, 355);
+test('the speed lens builds before 300 km/h, levels off at the top and fades on braking', () => {
+  assert.equal(speedLensIntensity(250), 0);
+  assert.equal(speedLensIntensity(270), 0);
+  const speeds = [275, 285, 300, 315, 330, 340];
+  const intensities = speeds.map(speedLensIntensity);
+  assert.ok(intensities[0] > 0 && intensities[0] < 0.05);
+  assert.ok(intensities[2] > 0.3 && intensities[2] < 0.55);
+  assert.ok(intensities.every((value, i) => i === 0 || value > intensities[i - 1]));
+  assert.equal(speedLensIntensity(340), 1);
+  assert.equal(speedLensIntensity(410), 1);
+  assert.ok(speedLensIntensity(271) < 0.001 && speedLensIntensity(339) > 0.999);
   assert.ok(POST.fisheye.amount >= 0.15 && POST.fisheye.amount <= 0.20);
-  assert.ok(POST.fisheye.blur > 0 && POST.fisheye.blur <= 0.03);
+  assert.ok(POST.fisheye.blur > 0 && POST.fisheye.blur <= 0.05);
 });
 
 test('audio maths: Doppler, bass rumble, gear whine, guardrail ring', () => {

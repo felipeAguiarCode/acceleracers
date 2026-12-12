@@ -91,6 +91,9 @@ export function buildingMaterial(window: { width: number; height: number; lit: n
         vWorld = world.xyz;
         vNormalW = normalize(mat3(modelMatrix * im) * normal);
         vTint = vec3(1.0);
+        #ifdef USE_COLOR
+          vTint = color.rgb;
+        #endif
         #ifdef USE_INSTANCING_COLOR
           vTint = instanceColor;
         #endif
@@ -247,11 +250,15 @@ export const MIAMI_THEME: WorldTheme = {
     lamp.position.set(p.x, sample.position.y + 31.5, p.z);
     root.add(lamp);
     const buildings = [materials.towers, materials.deco] as THREE.ShaderMaterial[];
+    const strip = materials.neonCyan as THREE.MeshBasicMaterial;
+    const stripDay = new THREE.Color('#669a9b');
+    const stripNight = strip.color.clone().multiplyScalar(0.65);
     return {
       update(elapsed) { bay.uniforms.time.value = elapsed; },
       setAtmosphere(atmosphere, glitter) {
         setWaterAtmosphere(bay, atmosphere, glitter);
         const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.1, 0.9);
+        strip.color.copy(stripDay).lerp(stripNight, night);
         for (const material of buildings) {
           material.uniforms.uNight.value = night;
           (material.uniforms.uLight.value as THREE.Color).setRGB(1, 1, 1).lerp(new THREE.Color(0.24, 0.22, 0.36), night);

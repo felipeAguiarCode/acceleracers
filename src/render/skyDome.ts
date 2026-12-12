@@ -3,13 +3,13 @@
  * the Milky Way glow, the textured moon with halo, corona and haze, a drifting cloud layer lit by the moon and from
  * below by the city, horizon haze and far lightning.
  *
- * Each circuit's sky (render/skies.ts) is blended with the time of day (render/atmosphere.ts) in `apply`; with the
- * default night the circuit's look is what you see. The moon and the Milky Way come from the Solar System Scope
+ * Each circuit's night sky (render/skies.ts) blends with the time of day (render/atmosphere.ts) in `apply`.
+ * The moon and the Milky Way come from the Solar System Scope
  * textures (CC BY 4.0) in assets/sky/; the rest is drawn here.
  */
 import * as THREE from 'three';
 import type { CircuitId } from '../circuits';
-import { content } from '../content/catalog';
+import { content, type EnvironmentEdit } from '../content/catalog';
 import type { HeartWeather, NightEvent } from '../heartRoads';
 import type { Atmosphere } from './atmosphere';
 import { MOON_RADIUS, SKIES, cloudNoise, createSkyLook, galaxyMatrix, lightningAt, moonDirection, skyDirection, skyLookAt } from './skies';
@@ -23,7 +23,7 @@ export interface SkyDome {
   readonly moonDirection: THREE.Vector3;
   readonly eclipse: number;
   /** Sets every uniform for the circuit, course distance, time of day and clock. */
-  apply(circuit: CircuitId, distance: number, atmosphere: Atmosphere, time: number, inTunnel: number, weather?: HeartWeather, heading?: number): void;
+  apply(circuit: CircuitId, distance: number, atmosphere: Atmosphere, time: number, inTunnel: number, weather?: HeartWeather, heading?: number, editedSky?: EnvironmentEdit): void;
   setQuality(quality: 'high' | 'low'): void;
   /** Tests only: the values the dome shows now. */
   state(): SkyState;
@@ -96,6 +96,8 @@ const FRAGMENT = /* glsl */`
       float thin = 1.0 - smoothstep(edge, edge + 0.4, f);
       float moonSide = pow(max(md, 0.0), 6.0) * uMoon;
       cloudColor = mix(uCloudShade, uCloudLit, 0.3 + 0.7 * moonSide);
+      float sunSide = pow(max(dot(d, uSunDir), 0.0), 12.0) * uSun;
+      cloudColor += vec3(0.55, 0.36, 0.16) * thin * sunSide;
       cloudColor += uMoonColor * pow(max(md, 0.0), 40.0) * thin * 1.4 * uMoon;
       cloudColor += uCloudUnder * (1.0 - smoothstep(0.0, 0.45, h));
       cloudColor += vec3(0.75, 0.8, 1.0) * uFlash * pow(max(dot(d, uFlashDir), 0.0), 10.0) * 3.0 * (0.4 + dense);
@@ -175,7 +177,7 @@ const FRAGMENT = /* glsl */`
 
 const UP = new THREE.Vector3(0, 1, 0);
 const WHITE = new THREE.Color(1, 1, 1);
-const SEEDS: Record<CircuitId, number> = { coast: 1, touge: 2, sakura: 3, miami: 4, highway: 5, shiosai: 6, underground: 7, ghostline: 8, 'lunar-coast': 9, 'night-observatory': 10, 'cassino-laguna': 11, kurotake: 12 };
+const SEEDS: Record<CircuitId, number> = { coast: 1, touge: 2, sakura: 3, miami: 4, highway: 5, shiosai: 6, underground: 7, ghostline: 8, 'lunar-coast': 9, 'night-observatory': 10, 'cassino-laguna': 11, kurotake: 12, 'autumn-ring-mini': 13, 'nurburgring-gp': 14, monaco: 15, suzuka: 16, 'c1-inner': 17 };
 
 export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): SkyDome {
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -260,7 +262,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
     material,
     moonDirection: moon,
     get eclipse() { return uniforms.uEclipse.value; },
-    apply(circuit, distance, atmo, time, inTunnel, weather, heading = 0) {
+    apply(circuit, distance, atmo, time, inTunnel, weather, heading = 0, editedSky) {
       place(circuit);
       skyLookAt(circuit, distance, look);
       // The circuit's look is a night look: the time of day blends it in (moonDisk is 1 at night, 0 by day).
@@ -286,7 +288,6 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
       uniforms.uTop.value.copy(atmo.skyTop).lerp(look.top, night);
       uniforms.uMid.value.copy(atmo.skyHorizon).lerp(atmo.skyTop, 0.5).lerp(look.mid, night);
       uniforms.uHorizon.value.copy(atmo.skyHorizon).lerp(look.horizon, night);
-      const editedSky = content.environment[circuit];
       if (editedSky?.skyTop) uniforms.uTop.value.copy(atmo.skyTop);
       if (editedSky?.skyHorizon) uniforms.uHorizon.value.copy(atmo.skyHorizon);
       if (editedSky?.skyTop || editedSky?.skyHorizon) uniforms.uMid.value.copy(atmo.skyTop).lerp(atmo.skyHorizon, 0.5);

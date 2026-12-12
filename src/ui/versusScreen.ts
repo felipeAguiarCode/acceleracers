@@ -2,12 +2,8 @@
  * The VS screen before a duel (R210, R214): an intimate face-off on the road itself. After the rival's arrival and
  * license card, the camera sits low just behind the start line (renderer view mode 'versus'), and the two cars roll
  * in together from behind it, braking side by side to a stop at their slots (R220; main.ts moves them); over it, a
- * brushed band with the circuit, the course, the rule and the hour, a big VS that is drawn on the spot (R220: the
- * outline of the V and then the S traced in their drivers' glow, a slash, then the chrome fills in with a flash and
- * the outline turns dark), and at the bottom the two drivers' plates, each under its own car (the rival's on the
- * side it pulled up on), with its face, name, car, class and nickname; the rival's face changes expression. The
- * edges of the frame darken. About five seconds; confirm skips it after a second and a half; then the start lights.
- * Original layout and lettering (styles: battle.css).
+ * header with the course and rule, a solid chrome VS, and the two driver plates below the cars.
+ * Confirm skips the introduction after a second and a half.
  */
 import { faceBox, setFaceExpression } from '../battle/faces';
 
@@ -22,6 +18,7 @@ export interface VersusData {
   courseJp: string;
   rule: string;
   ruleJp: string;
+  timeJp?: string;
   distance: string;
   difficulty: string;
   confirmKey: string;
@@ -29,17 +26,24 @@ export interface VersusData {
   rivalSide: 'left' | 'right';
 }
 
-/** Seconds: the whole screen, when it may be skipped, the rival's face beats, and when the drawn VS fills in (its impact). */
+/** Duration, earliest skip, rival expressions and the impact as the letters meet, in seconds. */
 export const VERSUS = { seconds: 5.2, skipAfter: 1.5, signatureAt: 2.5, grinAt: 4, impactAt: 1.2 } as const;
 
-/** One drawn letter: an SVG text whose outline is traced, then filled with chrome (its own gradient id). */
-const letter = (char: 'V' | 'S') => {
-  const id = `vs-chrome-${char.toLowerCase()}`;
-  return `<span class="vs-letter ${char.toLowerCase()}"><svg viewBox="0 0 200 210" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">`
-    + '<stop offset="0" stop-color="#ffffff"/><stop offset=".38" stop-color="#e9edf2"/><stop offset=".5" stop-color="#8c96a3"/>'
-    + '<stop offset=".62" stop-color="#f6f7f9"/><stop offset="1" stop-color="#b7bec8"/></linearGradient></defs>'
-    + `<text x="100" y="178" fill="url(#${id})">${char}</text></svg></span>`;
-};
+// The highlight shares the outline of each solid letter, including during its entrance.
+const versusMark = `<svg viewBox="0 0 332 160" role="img" aria-label="Versus">
+  <defs>
+    <linearGradient id="vs-metal" x2="0" y2="1"><stop stop-color="#fffdf3"/><stop offset=".38" stop-color="#c9d9e3"/>
+      <stop offset=".49" stop-color="#fff"/><stop offset=".51" stop-color="#697b90"/><stop offset="1" stop-color="#e6f1fa"/></linearGradient>
+    <path id="vs-v" d="M13 13H54L64 96 119 13H165L77 138H35Z"/>
+    <path id="vs-s" d="M197 13H317L302 43H210L202 60H267Q301 60 289 89L277 117Q269 138 244 138H132L147 108H238L248 88H188Q155 88 167 58L180 29Q186 13 197 13Z"/>
+    <clipPath id="vs-v-face"><use href="#vs-v"/></clipPath><clipPath id="vs-s-face"><use href="#vs-s"/></clipPath>
+  </defs>
+  ${['v', 's'].map(letter => `<g class="vs-glyph vs-${letter}">
+    <use class="vs-depth" href="#vs-${letter}" transform="translate(0 7)"/>
+    <use class="vs-metal" href="#vs-${letter}"/>
+    <g clip-path="url(#vs-${letter}-face)"><path class="vs-glint" d="M-80 0h22l-59 150h-22z"/></g>
+  </g>`).join('')}
+</svg>`;
 
 export interface VersusScreen {
   readonly active: boolean;
@@ -120,20 +124,18 @@ export function createVersusScreen(root: HTMLElement): VersusScreen {
       root.replaceChildren();
       root.style.setProperty('--rival', data.rival.color ?? '#3ddc6a');
       root.classList.toggle('flip', data.rivalSide === 'left');
-      const shade = document.createElement('div');
-      shade.className = 'vs-shade';
       const band = document.createElement('div');
       band.className = 'vs-band';
-      band.innerHTML = `<b>${[data.circuitJp, data.courseJp, data.ruleJp, '夜'].map(escape).join('<s>／</s>')}</b>`
+      band.innerHTML = `<b>${[data.circuitJp, data.courseJp, data.ruleJp, data.timeJp ?? '夜'].map(escape).join('<s>／</s>')}</b>`
         + `<small>${[data.circuit, data.course, data.rule, data.distance, data.difficulty].map(escape).join(' · ')}</small>`;
       const mark = document.createElement('div');
       mark.className = 'vs-mark';
-      mark.innerHTML = `${letter('V')}<svg class="vs-slash" viewBox="0 0 400 210" aria-hidden="true"><path d="M-30 150 L430 62"/></svg>${letter('S')}`;
+      mark.innerHTML = versusMark;
       skip = document.createElement('div');
       skip.className = 'vs-skip';
       skip.textContent = `${data.confirmKey} · PULAR`;
       const playerSide = data.rivalSide === 'left' ? 'right' : 'left';
-      root.append(shade, band, mark, plate(data.player, 'player', playerSide), plate(data.rival, 'rival', data.rivalSide), skip);
+      root.append(band, mark, plate(data.player, 'player', playerSide), plate(data.rival, 'rival', data.rivalSide), skip);
       root.classList.remove('hidden');
       fitBand(band);
       fitPlates(root);
@@ -145,9 +147,9 @@ export function createVersusScreen(root: HTMLElement): VersusScreen {
       if (!onDone) return;
       clock += dt;
       skip?.classList.toggle('on', clock >= VERSUS.skipAfter);
-      // The rival's face is alive: its signature pose, then a grin.
-      if (rivalFace && clock >= VERSUS.signatureAt && !beats.has('signature')) { beats.add('signature'); setFaceExpression(rivalFace, 'signature'); }
-      if (rivalFace && clock >= VERSUS.grinAt && !beats.has('grin')) { beats.add('grin'); setFaceExpression(rivalFace, 'smug'); }
+      // Swap the portrait on the beat, with a single opaque face in each frame.
+      if (rivalFace && clock >= VERSUS.signatureAt && !beats.has('signature')) { beats.add('signature'); setFaceExpression(rivalFace, 'signature', false); }
+      if (rivalFace && clock >= VERSUS.grinAt && !beats.has('grin')) { beats.add('grin'); setFaceExpression(rivalFace, 'smug', false); }
       if (clock >= VERSUS.seconds) finish();
     },
     hide() { onDone = null; root.classList.add('hidden'); root.replaceChildren(); },

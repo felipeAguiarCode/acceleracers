@@ -2,8 +2,7 @@
  * CONTINUE? (R337): after a lost duel (OUTRUN, POINT-TO-POINT) or a TIME UP, the arcade countdown over the frozen
  * race. First the loss slams in (YOU LOSE / TIME UP and why), then GAME OVER, CONTINUE? and a huge 9 → 0, one number a
  * second, with a ring draining around it and the tension music (src/audio/continueMusic.ts) speeding up and climbing.
- *  - ENTER / A / ✕ / a click with a credit: CONTINUE, the same race again (main.ts spends the credit and starts it
- *    with LET'S RACE and the car's rev).
+ *  - ENTER / A / ✕ / a click with a credit: CONTINUE, the same race again (main.ts spends the credit and loads it again).
  *  - With no credit the first press drops a coin in (one credit, R352), the next one continues.
  *  - ESC / B speeds the count up a number, like the arcade's buttons.
  *  - At 0 with no answer: a big GAME OVER and its sting, then MODE SELECT.

@@ -2925,13 +2925,13 @@
    "id": 272,
    "ts": "2026-12-04T19:00:00.000Z",
    "theme": "05-iluminacao-e-horario",
-   "status": "regra",
+   "status": "substituido",
    "text": "Todas as pistas são sempre à noite.",
    "criteria": [
     "Toda pista, atual ou futura, roda sempre à noite; não há opção de dia.",
     "O cenário de cada pista nova é pensado e conferido à noite: luzes, brilho e contraste."
    ],
-   "note": "Todas as pistas são sempre à noite: o jogo fixa o horário noturno (`renderer.setTimeOfDay('night')` em `src/main.ts`), e toda pista nova é desenhada e conferida à noite."
+   "note": "O pedido R360 substituiu a regra de horário fixo pela escolha de dia ou noite em qualquer pista."
   },
   {
    "id": 273,
@@ -4204,6 +4204,106 @@
     "A branch mesclada na main, a main enviada ao GitHub, e a branch de trabalho apagada local e no GitHub; só a main sobra, igual ao origin/main"
    ],
    "note": "**Feito.**\n\n- **O commit:** todo o trabalho entrou num commit na branch `pista-linha-de-trem`, com a mensagem descrevendo cada pedido:\n  - R357: a Ghost Line;\n  - R358: o chão de ferrovia;\n  - R359: este pedido.\n- **Conferido antes do commit:**\n  - nenhum `.env` nem `.claude/settings.local.json` entre os arquivos;\n  - nenhuma chave ou e-mail no conteúdo novo;\n  - o maior arquivo tem 15 MB, abaixo do limite de 100 MB do GitHub;\n  - `npm test` 584/584, `tsc` limpo, `npm run build` ok.\n- **O merge:** a `main` recebeu a branch por fast-forward. Ela era ancestral da branch e igual ao `origin/main`, então o histórico ficou linear, sem commit de merge e sem force push.\n- **Depois:** a `main` foi enviada ao GitHub (`origin`, repositório privado), e a branch mesclada foi apagada. Ela nunca tinha sido enviada, então só existia local. Só a `main` sobra, igual ao `origin/main`."
+  },
+  {
+   "id": 360,
+   "ts": "2026-12-11T13:41:16.501Z",
+   "theme": "05-iluminacao-e-horario",
+   "status": "feito",
+   "text": "eu quero que todas as fases tenham a possibilidade de escolher se vai ser dia ou de noite, capriche na iluminação noturna e quando de dia capriche nos efeitos de brilho de sol rebatendo",
+   "criteria": [
+    "Escolher dia ou noite na seleção de qualquer pista.",
+    "Ver reflexos do sol nas superfícies durante o dia e a pista iluminada pela lua, pelos postes e pelos faróis à noite."
+   ],
+   "note": "O seletor Horário aparece em todas as modalidades na tela de circuitos. Ele compartilha a preferência salva com o menu de pausa. O sol e a lua orientam sombras e reflexos. Asfalto, metal e água respondem de formas diferentes à luz, e os faróis acendem também nos túneis durante o dia."
+  },
+  {
+   "id": 361,
+   "ts": "2026-12-11T13:59:36.583Z",
+   "theme": "05-iluminacao-e-horario",
+   "status": "feito",
+   "text": "depois de selecionar a pista deve ter um menu de horario, por default é a noite",
+   "criteria": [
+    "Abrir uma tela de horário entre a confirmação da pista e a próxima etapa de cada modalidade.",
+    "Destacar Noite a cada nova seleção de pista e aplicar o horário confirmado à corrida."
+   ],
+   "note": "Após confirmar a pista, o jogador vê o menu Horário da corrida com Noite selecionada. As setas mostram a iluminação no próprio circuito e Enter ou um clique confirma a escolha. Voltar da etapa seguinte preserva a escolha confirmada."
+  },
+  {
+   "id": 362,
+   "ts": "2026-12-11T16:28:36.736Z",
+   "theme": "10-pistas-e-fases",
+   "status": "feito",
+   "text": "melhore as texturas das matas e vegetações de todas as pistas no jogo, algumas tem parte da pista vazadas e abertas ao lado dos guardrails, arrume isso, melhore as iluminações norturnas e reflexos dos carros a luz do luar e luz de postes e etc, deixe mais texturas e efeitos nas florestas e pistas",
+   "criteria": [
+    "Detalhar vegetação e superfícies das pistas.",
+    "Fechar frestas entre pista, guardrails e terreno, inclusive em bifurcações.",
+    "Exibir reflexos da lua e dos postes na carroceria à noite e conferir as pistas no jogo."
+   ],
+   "note": "As pistas ganharam folhagem texturizada, variação de luz nas copas e relevo no piso. Os acostamentos sustentam as defensas nas curvas e bifurcações. O terreno da Tsukimi Touge acompanha a largura correta e os troncos nos circuitos de Grand Prix respeitam as áreas de escape. A pintura e os vidros refletem o luar e a luz de postes e túneis. A varredura cobriu 16 circuitos e 24 combinações de Taxi Rush, com 293.326 sondagens e apenas os vagões previstos da Ghost Line. Os 659 testes passaram."
+  },
+  {
+   "id": 363,
+   "ts": "2026-12-11T17:18:08.906Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "a foto do jogador deve ser uma 'sombra preta', aonde aparecer quando começa uma corrida; no versus ao iniciar a corrida tem um efeito transparente descolado, remvoa isso e melhore o efeito de versus;\n\nao escolher o tempo das pistas. remova a opção 'da pista',\nna tela de seleção do tempo da pista, deve ser prints da pista naquele tempo para facilitar o carregamento\n\nao escolher uma corrida point-to-point o default deve ser o full course\n\nremova aquele 'lets race' antes do loading da corrida",
+   "criteria": [
+    "Exibir o jogador como silhueta preta e manter o brilho do VS dentro das letras.",
+    "Oferecer Noite, Dia e Dia → Noite com capturas reais do circuito e Noite selecionada ao entrar.",
+    "Iniciar a seleção Point-to-Point em Full Course, com as distâncias alternativas disponíveis.",
+    "Abrir o carregamento diretamente ao iniciar ou repetir uma corrida."
+   ],
+   "note": "O menu de horário oferece Noite, Dia e Dia → Noite. São 48 capturas WebP dos 16 circuitos. As prévias pausam o desenho 3D, e confirmar o horário inicia a montagem da pista. O Point-to-Point abre em Full Course mesmo com uma distância curta salva. A largada abre o carregamento diretamente. O VS usa letras cromadas com reflexo recortado, silhueta preta do jogador e uma única expressão do rival por quadro."
+  },
+  {
+   "id": 364,
+   "ts": "2026-12-11T17:47:50.430Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "tire o cigarro dos sprites do slowburn;",
+   "criteria": [
+    "As 12 expressões do Slow Burn devem aparecer sem cigarro e sem a fumaça dele, tanto na fonte quanto no jogo."
+   ],
+   "note": "Cigarro, brasa e fumaça removidos da folha do Slow Burn. Os 12 PNGs de origem e os 12 WebPs transparentes de 256 px foram regenerados e conferidos visualmente."
+  },
+  {
+   "id": 365,
+   "ts": "2026-12-11T17:47:50.431Z",
+   "theme": "03-camera-e-velocidade",
+   "status": "feito",
+   "text": "a 300 por um pouco antes va adicionar gradualmente um efeito blur e fisheye na tela para melhorar a sensação de ultra velocidade",
+   "criteria": [
+    "Antes dos 300 km/h, o desfoque periférico e a distorção em barril começam suavemente e aumentam com a velocidade.",
+    "O efeito diminui ao desacelerar e mantém legíveis o ponto de fuga da pista e o HUD."
+   ],
+   "note": "O fisheye e o desfoque radial periférico crescem suavemente de 270 a 340 km/h e recuam na desaceleração. A câmera de para-choque usa intensidade menor. A curva foi verificada em corrida nas qualidades alta e leve, entre 250 e 350 km/h. Os 660 testes passaram."
+  },
+  {
+   "id": 366,
+   "ts": "2026-12-11T19:29:28.447Z",
+   "theme": "10-pistas-e-fases",
+   "status": "feito",
+   "text": "melhore as texturas de agua, melhore os respingos dos animais que pulam, a agua precisa parecer mais viva e com maisn textura, a floresta tambem precisa ter mais arte final de textura, refine isso",
+   "criteria": [
+    "Dar movimento e textura à água do mar, dos lagos e dos canais, de dia e à noite.",
+    "Diferenciar a saída e a queda dos animais na água, com espuma, gotas e ondas que se dissipam.",
+    "Dar acabamento distinto às folhagens de coníferas e árvores de folhas largas nas pistas."
+   ],
+   "note": "O mar, os rios e os lagos ganharam ondulação de vento em três escalas, espuma nas cristas e reflexos que acompanham o sol e a lua. No Taxi Rush, a saída e a queda da orca, do tubarão e do leviatã têm jatos direcionais, gotas e ondas que se dissipam. As copas receberam texturas próprias de folhas, agulhas e frondes, e os troncos ganharam relevo de casca. As 48 prévias do menu de horário foram fotografadas novamente. Os 662 testes passaram. A validação percorreu as 16 pistas e as 24 combinações de bifurcações do Taxi Rush. Das 325.226 sondagens, apenas os vagões previstos apareceram na Ghost Line."
+  },
+  {
+   "id": 367,
+   "ts": "2026-12-12T00:24:04.703Z",
+   "theme": "10-pistas-e-fases",
+   "status": "feito",
+   "text": "quero que você implemente uma pista nova no modo point to point, A C1 Inner (ou C1 Inward) é o circuito interno da rota circular da Via Expressa de Tóquio (Shuto Expressway / Shutokou), famoso na franquia Wangan Midnight, baixe novos objetos e deixe ela o mais fiel possivel a uma rodovia C1 Inner",
+   "criteria": [
+    "Oferecer a C1 Inner no Point-to-Point, com percurso completo e seleção de horário.",
+    "Reproduzir o sentido interno e as curvas de Tóquio, com túneis, viadutos, sinalização e objetos novos baixados e creditados.",
+    "Validar a superfície, o espaço livre e o cenário com uma corrida no jogo."
+   ],
+   "note": "A C1 Inner está disponível no Point-to-Point. O Full Course percorre 13,64 km da via interna mapeada, com duas faixas de sentido único, quatro túneis, seis travessias cobertas em Ginza e linhas distintas em Shiba-kōen. A cidade incorpora contornos de 3.816 edifícios, sete modelos de Kenney em 59 locais, parques, canais, viadutos e a Tokyo Tower. A seleção de horário usa fotos do jogo e abre em Noite. O rival completou os cinco setores na simulação. A inspeção visual incluiu portais e junções, e as 17.178 sondagens encontraram zero falhas, com diferença máxima de 3,7 mm entre o asfalto e a física. Os 664 testes passaram."
   }
  ]
 }

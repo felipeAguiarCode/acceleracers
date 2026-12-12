@@ -202,6 +202,12 @@ export async function startRace(game, { circuit = 'coast', course = 'free', game
   return game.waitFor(state => state.mode === 'race', 30000);
 }
 
+/** Move both cars in the same animation frame so a photographic stop cannot end a point-to-point duel. */
+export async function placeForPhoto(game, distance, speed = 0, gear = 1, lateral = 0) {
+  const args = [distance, speed, gear, lateral].map(Number);
+  await game.evaluate(`window.__rossoDebug.teleport(...${JSON.stringify(args)}); window.__rossoDebug.setGap(-35)`);
+}
+
 /**
  * Text clipped by its box: every element with its own text under `rootSelector` whose text runs past `boxSelector`
  * (default: the root) or overflows its own scroll box. Use it on any screen that shows names (R285: the magazine name

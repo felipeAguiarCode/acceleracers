@@ -14,6 +14,8 @@
   box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 14px color-mix(in srgb, var(--face) 40%, transparent);
 }
 .face-portrait svg { width: 88%; height: 88%; margin-top: 12%; color: color-mix(in srgb, var(--face) 70%, #ffffff); }
+.face-player .face-portrait { background: linear-gradient(145deg, #e3dbcf, #978d84); }
+.face-player .face-portrait svg { width: 100%; height: 100%; margin: 0; }
 .face-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .face-portrait img.face-in { animation: face-in .2s ease-out both; }
 @keyframes face-in { from { opacity: 0; transform: scale(1.05); } }
@@ -323,6 +325,11 @@
 .bh-pos, .bh-adv { display: none; }
 .bh[data-rule='race'] .bh-pos { display: grid; }
 .bh[data-rule='race'] .bh-adv { display: flex; }
+.bh[data-rule='laps'] .bh-top, .bh[data-rule='laps'] .bh-remain { display: none; }
+.bh[data-rule='laps'] .bh-pos { display: grid; }
+.bh[data-rule='laps'] .bh-adv { display: flex; }
+.bh[data-rule='laps'] .bh-pos-km > em { order: -1; margin-right: auto; z-index: 1; }
+.bh[data-rule='laps'] .bh-pos-km .bh-ghost { visibility: hidden; }
 .bh-pos {
   position: absolute; left: 22px; top: 10px; grid-template-columns: auto auto; grid-template-areas: 'rank km' 'time time';
   align-items: end; column-gap: 12px; row-gap: 0; color: #fff;
@@ -443,61 +450,32 @@
 /* ---------- VS screen (R214): an intimate face-off on the road, the two tails at the line under it ---------- */
 .vs-root { position: fixed; inset: 0; z-index: 40; pointer-events: none; color: #fff; font-family: 'Saira', sans-serif; --rival: #3ddc6a; }
 .vs-root.hidden { display: none; }
-/* The frame closes in: dark corners and a soft fade top and bottom, the road between the cars left bright. */
-.vs-shade {
-  position: absolute; inset: 0;
-  background:
-    radial-gradient(ellipse 75% 70% at 50% 46%, transparent 52%, rgba(0, 0, 0, .62) 100%),
-    linear-gradient(180deg, rgba(0, 0, 0, .55), transparent 22%, transparent 62%, rgba(0, 0, 0, .7));
-  animation: vs-fade .6s ease-out both;
-}
-/* Brushed band across the top: circuit / course / rule / hour in brush-style Japanese, the run in latin under it. */
+/* A dark nameplate keeps the course legible on a sunny road. */
 .vs-band {
-  position: absolute; left: 6%; right: 6%; top: 9%; padding: 10px 0 9px; text-align: center;
-  background:
-    linear-gradient(90deg, transparent, rgba(255, 255, 255, .16) 12%, rgba(255, 255, 255, .26) 50%, rgba(255, 255, 255, .16) 88%, transparent),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 3px);
-  border-top: 1px solid rgba(255, 255, 255, .35); border-bottom: 1px solid rgba(255, 255, 255, .2);
-  animation: vs-band .7s cubic-bezier(.2, .9, .2, 1) both;
+  position: absolute; left: 6%; right: 6%; top: 8%; padding: 11px 4% 10px; text-align: center;
+  background: linear-gradient(125deg, #242c3a, #10151e 55%, #262c36);
+  border-block: 2px solid #767f8c; clip-path: polygon(2% 0, 100% 0, 98% 100%, 0 100%);
+  animation: vs-band .5s ease-out both;
 }
-.vs-band::before, .vs-band::after { content: ''; position: absolute; left: 18%; right: 18%; height: 2px; background: linear-gradient(90deg, transparent, #ff8a1e, var(--rival), transparent); }
-.vs-band::before { top: -4px; }
-.vs-band::after { bottom: -4px; }
-.vs-root.flip .vs-band::before, .vs-root.flip .vs-band::after { background: linear-gradient(90deg, transparent, var(--rival), #ff8a1e, transparent); }
 .vs-band b { display: block; white-space: nowrap; font: 400 34px/1.1 'Dela Gothic One', sans-serif; letter-spacing: 4px; color: #f4f4f4; text-shadow: 0 2px 0 #000, 0 0 16px rgba(0, 0, 0, .9), 0 0 2px #000; }
 .vs-band b s { text-decoration: none; margin: 0 14px; color: rgba(255, 255, 255, .55); font-family: 'Saira', sans-serif; font-weight: 300; }
 .vs-band small { display: block; white-space: nowrap; margin-top: 6px; font: 700 12px/1 'Saira', sans-serif; letter-spacing: 5px; color: rgba(255, 255, 255, .78); text-shadow: 0 1px 3px #000; }
-/* VS, drawn on the spot (R220): the outline of the V, then the S, traced in each driver's glow (the player's orange,
-   the rival's colour), a slash across, then the chrome fills in with a flash, the outline turns dark and settles;
-   a light sweep keeps running through it. */
-.vs-mark { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%) skewX(-12deg); display: flex; align-items: center; gap: 0; }
-.vs-letter { --glow: #ff8a1e; position: relative; display: block; width: 172px; height: 181px; filter: drop-shadow(0 0 12px var(--glow)) drop-shadow(0 6px 0 rgba(0, 0, 0, .7)); }
-.vs-letter.s { --glow: var(--rival); margin-left: -18px; }
-.vs-root.flip .vs-letter.v { --glow: var(--rival); }
-.vs-root.flip .vs-letter.s { --glow: #ff8a1e; }
-.vs-letter svg { width: 100%; height: 100%; overflow: visible; }
-.vs-letter text {
-  font: italic 900 196px 'Saira', sans-serif; text-anchor: middle; paint-order: stroke;
-  fill-opacity: 0; stroke: var(--glow); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round;
-  stroke-dasharray: 1100; stroke-dashoffset: 1100;
-  animation: vs-draw .9s .12s cubic-bezier(.5, .05, .35, 1) forwards, vs-fill .45s 1.15s ease-out forwards;
+/* A single chrome emblem. All moving light is clipped to the solid letter faces. */
+.vs-mark { position: absolute; top: 47%; left: 50%; transform: translate(-50%, -50%); width: clamp(155px, 24vw, 320px); }
+.vs-mark svg { display: block; width: 100%; height: auto; overflow: visible; }
+.vs-glyph { --edge: #ff8a1e; --from: -55px; animation: vs-meet .48s .65s cubic-bezier(.16,.8,.25,1) both; }
+.vs-s { --edge: var(--rival); --from: 55px; }
+.vs-root.flip .vs-v { --edge: var(--rival); }
+.vs-root.flip .vs-s { --edge: #ff8a1e; }
+.vs-depth { fill: var(--edge); stroke: #0b1019; stroke-width: 9; stroke-linejoin: round; }
+.vs-metal { fill: url(#vs-metal); stroke: #18202a; stroke-width: 3; stroke-linejoin: round; }
+.vs-glint { fill: #fff; animation: vs-glint .55s 1.2s ease-out both; }
+@keyframes vs-meet { from { transform: translateX(var(--from)); visibility: hidden; } 1% { visibility: visible; } }
+@keyframes vs-glint { to { transform: translateX(465px); } }
+@media (prefers-reduced-motion: reduce) {
+  .vs-root :is(.vs-glyph, .vs-band, .vs-plate) { animation: none; }
+  .vs-glint { display: none; }
 }
-.vs-letter.s text { animation-delay: .36s, 1.2s; }
-@keyframes vs-draw { to { stroke-dashoffset: 0; } }
-@keyframes vs-fill {
-  0% { fill-opacity: 0; stroke: var(--glow); stroke-width: 3.5; }
-  30% { fill-opacity: 1; stroke: #ffffff; stroke-width: 9; }
-  100% { fill-opacity: 1; stroke: #14161c; stroke-width: 7; stroke-dashoffset: 0; }
-}
-.vs-slash { position: absolute; left: -12%; top: 0; width: 124%; height: 100%; overflow: visible; pointer-events: none; }
-.vs-slash path { fill: none; stroke: #ffffff; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 520; stroke-dashoffset: 520; filter: drop-shadow(0 0 8px #ffffff); animation: vs-slash .5s .95s ease-out forwards; }
-@keyframes vs-slash { 0% { stroke-dashoffset: 520; opacity: 1; } 55% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; stroke-width: 1; } }
-.vs-mark::before { content: ''; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 2; transform: translate(-50%, -50%) scale(.3); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .85), rgba(255, 255, 255, .25) 50%, transparent 72%); opacity: 0; animation: vs-flash .6s 1.15s ease-out both; pointer-events: none; }
-@keyframes vs-flash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
-.vs-mark { animation: vs-settle .45s 1.15s cubic-bezier(.2, 1.6, .3, 1) both; }
-@keyframes vs-settle { 0% { transform: translate(-50%, -50%) skewX(-12deg) scale(1); } 35% { transform: translate(-50%, -50%) skewX(-12deg) scale(1.08); } 100% { transform: translate(-50%, -50%) skewX(-12deg) scale(1); } }
-.vs-mark::after { content: ''; position: absolute; inset: -10% -20%; opacity: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .55) 50%, transparent 60%); mix-blend-mode: overlay; animation: vs-sweep 2.4s 1.7s ease-in-out infinite, vs-appear .01s 1.7s forwards; pointer-events: none; }
-@keyframes vs-appear { to { opacity: 1; } }
 /* The plates: face in a frame at the outer edge, the name and the car beside it. */
 .vs-plate {
   --plate: #ff8a1e; position: absolute; bottom: 5.5%; width: min(560px, 44vw); display: flex; align-items: stretch;
@@ -534,16 +512,12 @@
 .vs-skip { position: absolute; right: 3%; top: 3%; font: 700 12px/1 'Saira', sans-serif; letter-spacing: 3px; color: rgba(255, 255, 255, .7); opacity: 0; transition: opacity .3s; }
 .vs-skip.on { opacity: 1; }
 @keyframes vs-in { from { opacity: 0; transform: translateY(-20px); } }
-@keyframes vs-fade { from { opacity: 0; } }
 @keyframes vs-band { from { opacity: 0; transform: scaleX(.2); } }
 @keyframes vs-left { from { opacity: 0; transform: translateX(-60%); } }
 @keyframes vs-right { from { opacity: 0; transform: translateX(60%); } }
 
-@keyframes vs-sweep { 0% { transform: translateX(-60%); } 60%, 100% { transform: translateX(60%); } }
 @media (max-width: 900px) {
   .vs-band b { font-size: 20px; }
-  .vs-letter { width: 106px; height: 112px; }
-  .vs-letter.s { margin-left: -11px; }
   .vs-plate { width: 47vw; }
   .vs-plate .face-lg .face-portrait { width: 84px; }
   .vs-info b { font-size: 22px; }

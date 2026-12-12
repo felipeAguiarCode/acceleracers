@@ -199,13 +199,14 @@ function createCarWorld(R: Rapier, track: Track) {
    * Rail segments per side, ordered by distance. Rapier pays per step even for disabled colliders, so only the
    * segments inside a window around each car exist as colliders; they are created and removed as the cars move.
    */
-  interface RailSegment { x: number; z: number; yaw: number; halfLength: number; enabled: boolean; collider: Collider | null }
+  interface RailSegment { x: number; y: number; z: number; yaw: number; halfLength: number; enabled: boolean; collider: Collider | null }
   const railSegments: RailSegment[][] = [[], []];
   /** Active segment indices (ascending) and the windows they were built for. */
   let activeRails: number[] = [];
   let lastWindows = '';
   let railRevision = track.revision;
-  const railStep = track.railEnabled ? 5 : RAIL_SEGMENT;
+  const lap = track.lapLength;
+  const railStep = lap ? lap / Math.ceil(lap / 5) : track.railEnabled ? 5 : RAIL_SEGMENT;
   let railBase = 0;
   const trafficByHandle = new Map<number, TrafficBody>();
   let trafficBodies: TrafficBody[] = [];
@@ -336,22 +337,24 @@ function createCarWorld(R: Rapier, track: Track) {
   }
 
   function railShape(s: number, side: number) {
-    if (track.railEnabled && !track.railEnabled(s + 0.001, side)) return { x: 0, z: 0, yaw: 0, halfLength: 0, enabled: false };
+    if (track.railEnabled && !track.railEnabled(s + 0.001, side)) return { x: 0, y: BODY_Y, z: 0, yaw: 0, halfLength: 0, enabled: false };
     // Heart junctions are aligned to the segment grid. Sample the end from inside this segment at the split.
     const end = s + railStep - (track.railEnabled ? 0.0001 : 0);
     const offset = (distance: number) => side * (RAIL_FACE + RAIL_HALF_THICKNESS + (track.roadWiden?.(distance) ?? 0));
     const a = pointAt(s, offset(s));
     const b = pointAt(end, offset(end));
     return {
-      x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, yaw: Math.atan2(b.x - a.x, b.z - a.z),
+      x: (a.x + b.x) / 2, y: BODY_Y + (track.multilevel ? track.elevation((s + end) / 2) : 0), z: (a.z + b.z) / 2, yaw: Math.atan2(b.x - a.x, b.z - a.z),
       halfLength: Math.hypot(b.x - a.x, b.z - a.z) / 2 + 0.15, enabled: true,
     };
   }
 
   function buildRails(): void {
-    railBase = track.start + (track.railEnabled ? 0 : 4);
+    railBase = lap ? 0 : track.start + (track.railEnabled ? 0 : 4);
     for (const [sideIndex, side] of [-1, 1].entries()) {
-      for (let s = railBase; s < track.end - railStep - 4; s += railStep) {
+      const count = lap ? Math.round(lap / railStep) : Math.ceil((track.end - railStep - 4 - railBase) / railStep);
+      for (let index = 0; index < count; index++) {
+        const s = railBase + index * railStep;
         railSegments[sideIndex].push({ ...railShape(s, side), collider: null });
       }
     }
@@ -359,7 +362,7 @@ function createCarWorld(R: Rapier, track: Track) {
 
   function addRail(segment: RailSegment): void {
     segment.collider = world.createCollider(R.ColliderDesc.cuboid(RAIL_HALF_THICKNESS, BODY_Y, segment.halfLength)
-      .setTranslation(segment.x, BODY_Y, segment.z)
+      .setTranslation(segment.x, segment.y, segment.z)
       .setRotation(yawQuaternion(segment.yaw))
       .setFriction(0.08).setFrictionCombineRule(R.CoefficientCombineRule.Min)
       .setRestitution(0.1)
@@ -392,7 +395,12 @@ function createCarWorld(R: Rapier, track: Track) {
       lastWindows = '';
     }
     const count = railSegments[0].length;
-    const windows = distances.map(distance => [
+    // One physical ring even when the cars meet from different laps.
+    const centres = lap ? distances.flatMap(distance => {
+      const local = ((distance % lap) + lap) % lap;
+      return [local - lap, local, local + lap];
+    }) : distances;
+    const windows = centres.map(distance => [
       Math.max(0, Math.floor((distance - RAIL_WINDOW_BEHIND - railBase) / railStep)),
       Math.min(count - 1, Math.ceil((distance + RAIL_WINDOW_AHEAD - railBase) / railStep)),
     ]);
@@ -533,7 +541,7 @@ function createCarWorld(R: Rapier, track: Track) {
     const point = pointAt(distance, lateral);
     const yaw = point.heading - yawOffset;
     const course = point.heading - courseOffset;
-    rig.body.setTranslation({ x: point.x, y: BODY_Y, z: point.z }, true);
+    rig.body.setTranslation({ x: point.x, y: BODY_Y + (track.multilevel ? track.elevation(distance) : 0), z: point.z }, true);
     rig.body.setRotation(yawQuaternion(yaw), true);
     rig.body.setLinvel({ x: Math.sin(course) * speed, y: 0, z: Math.cos(course) * speed }, true);
     rig.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
@@ -940,6 +948,11 @@ function createCarWorld(R: Rapier, track: Track) {
     updateTrafficBodies(traffic, states, rigs[0].start?.dt ?? dt, false);
     updateRailWindow(states.map(s => s.distance));
     for (let i = 0; i < count; i++) {
+      if (track.multilevel) {
+        const body = rigs[i].body!, p = body.translation();
+        const y = BODY_Y + track.elevation(states[i].distance);
+        if (Math.abs(p.y - y) > 0.025) body.setTranslation({ x: p.x, y, z: p.z }, true);
+      }
       rigs[i].wasTouching = rigs[i].touchingRails.size > 0;
       rigs[i].wasTouchingObstacle = rigs[i].touchingObstacles.size > 0;
     }

@@ -45,7 +45,7 @@ const VERGE = new THREE.Color(0x56703f);
 const PAMPAS = new THREE.Color(0x8a8150);
 
 /** Scenery lateral (m past the centreline) where the roadside terrain starts: just inside the shoulder edge. */
-export const VERGE_OFFSET = SHOULDER_HALF_WIDTH - 0.05;
+export const tougeVerge = () => SHOULDER_HALF_WIDTH - 0.05;
 
 /**
  * Which side the mountain rises on (scenery lateral sign: +1 = screen-left). The pass winds across the face of
@@ -125,7 +125,7 @@ export function roadsideRise(s: number, side: 1 | -1, d: number): number {
 
 /** Where a prop `d` m past the verge stands: its scenery lateral and its height over the road. */
 function spot(s: number, side: 1 | -1, d: number, sink = 0): { lateral: number; height: number } {
-  return { lateral: side * (VERGE_OFFSET + d), height: roadsideRise(s, side, d) - sink };
+  return { lateral: side * (tougeVerge() + d), height: roadsideRise(s, side, d) - sink };
 }
 
 /** A sharp bend of the pass: where its curvature passes 1/110 m, its apex and its direction (+1 right-hand). */
@@ -467,7 +467,7 @@ function roadsideSurface(start: number, end: number, side: 1 | -1, d0: number, d
     let v = 0;
     for (let j = 0; j <= rows; j++) {
       const d = d0 + (top - d0) * (j / rows);
-      sceneryPoint(sample, side * (VERGE_OFFSET + d), point);
+      sceneryPoint(sample, side * (tougeVerge() + d), point);
       point.y = sample.position.y + roadsideRise(s, side, d) + FACE_LIFT;
       if (j > 0) v += point.distanceTo(previous) / tile;
       previous.copy(point);
@@ -616,13 +616,13 @@ export const TOUGE_THEME: WorldTheme = {
   },
   background(root, materials) {
     const centre = raceCentre(TOTAL_LENGTH);
-    const lake = createWater(root, centre, LAKE_LEVEL, 30000);
+    const lake = createWater(root, centre, LAKE_LEVEL, 30000, .58);
     const massif = buildMassif();
     root.add(massifMesh(massif, materials.massif));
     addForest(root, massif, materials);
     const lights = addValleyLights(root, centre);
     // A lit vending-machine panel by the machines at the summit car park (the glow at night).
-    addInstances(root, new THREE.PlaneGeometry(1, 1.6), materials.vendingGlow, [getMatrix(-58, RAIL_OFFSET + 2.55, 1.05 + roadsideRise(-58, 1, RAIL_OFFSET + 2.55 - VERGE_OFFSET), new THREE.Vector3(1, 1, 1), -Math.PI / 2)]);
+    addInstances(root, new THREE.PlaneGeometry(1, 1.6), materials.vendingGlow, [getMatrix(-58, RAIL_OFFSET + 2.55, 1.05 + roadsideRise(-58, 1, RAIL_OFFSET + 2.55 - tougeVerge()), new THREE.Vector3(1, 1, 1), -Math.PI / 2)]);
     return {
       update(elapsed) { lake.uniforms.time.value = elapsed; },
       setAtmosphere(atmosphere, glitter) {
@@ -639,10 +639,10 @@ export const TOUGE_THEME: WorldTheme = {
     for (const side of [1, -1] as const) {
       // Scenery laterals must run left → right (ascending), whichever side the strip is on.
       const distances = [0, 0.5, 0.8, 1.6, 2.6, 4, 6, 8.5, 11, 14, 18, 23, 28];
-      const offsets = distances.map(d => side * (VERGE_OFFSET + d));
+      const offsets = distances.map(d => side * (tougeVerge() + d));
       if (side < 0) offsets.reverse();
       const strip = getTerrainStrip(chunk.start, chunk.end, offsets, (s, offset, _j, roadY) => {
-        const d = Math.abs(offset) - VERGE_OFFSET;
+        const d = Math.abs(offset) - tougeVerge();
         const wall = clamp(wallSide(s) * side, 0, 1);
         const y = roadY + roadsideRise(s, side, d);
         const cut = ease(0.8, 12, d) * wall;
@@ -693,7 +693,7 @@ export const TOUGE_THEME: WorldTheme = {
       if (Math.abs(k) < 1 / 95 || Math.abs(before) >= 1 / 95) continue;
       const right = k > 0;
       const side = right ? 1 : -1;
-      const { lateral, height: base } = spot(s, side, RAIL_OFFSET + 1.3 - VERGE_OFFSET);
+      const { lateral, height: base } = spot(s, side, RAIL_OFFSET + 1.3 - tougeVerge());
       const top = Math.max(2.3, base + 2.1);
       signs[right ? 'signRight' : 'signLeft'].push(getMatrix(s, lateral, top, new THREE.Vector3(1.2, 1.2, 1.2), Math.PI));
       posts.push(getMatrix(s, lateral, (base + top - 0.4) / 2, new THREE.Vector3(0.08, top - 0.4 - base, 0.08)));
@@ -713,7 +713,7 @@ export const TOUGE_THEME: WorldTheme = {
     for (const sign of ROADSIDE_SIGNS) {
       if (sign.s < chunk.start || sign.s >= chunk.end || nearTunnel(CIRCUIT, sign.s, 15)) continue;
       const side: 1 | -1 = sign.kind === 'rocks' ? (wallSide(sign.s) > 0 ? 1 : -1) : 1;
-      const { lateral, height: base } = spot(sign.s, side, RAIL_OFFSET + 1.0 - VERGE_OFFSET);
+      const { lateral, height: base } = spot(sign.s, side, RAIL_OFFSET + 1.0 - tougeVerge());
       const top = base + 2.3;
       roadSigns[sign.kind === 'limit' ? 'signLimit' : sign.kind === 'rocks' ? 'signRocks' : 'signDeer'].push(getMatrix(sign.s, lateral, top, new THREE.Vector3(1.05, 1.05, 1), Math.PI));
       posts.push(getMatrix(sign.s, lateral, (base + top - 0.45) / 2, new THREE.Vector3(0.08, top - 0.45 - base, 0.08)));
@@ -729,9 +729,9 @@ export const TOUGE_THEME: WorldTheme = {
       if (bend.apex < chunk.start || bend.apex >= chunk.end || nearTunnel(CIRCUIT, bend.apex, 20)) continue;
       const side = bend.sign;
       const mirrorAt = bend.apex - 12;
-      const mirror = spot(mirrorAt, side, RAIL_OFFSET + 1.15 - VERGE_OFFSET);
+      const mirror = spot(mirrorAt, side, RAIL_OFFSET + 1.15 - tougeVerge());
       mirrorFrames.push(getMatrix(mirrorAt, mirror.lateral, mirror.height, new THREE.Vector3(1, 1, 1), Math.PI + side * 0.55));
-      const lamp = spot(bend.apex, side, RAIL_OFFSET + 1.6 - VERGE_OFFSET);
+      const lamp = spot(bend.apex, side, RAIL_OFFSET + 1.6 - tougeVerge());
       const lampTop = lamp.height + 9;
       lampPosts.push(getMatrix(bend.apex, lamp.lateral, (lamp.height + lampTop) / 2, new THREE.Vector3(0.24, lampTop - lamp.height, 0.24)));
       lampPosts.push(getMatrix(bend.apex, lamp.lateral - side * 1.6, lampTop, new THREE.Vector3(3.4, 0.16, 0.16)));
@@ -754,7 +754,7 @@ export const TOUGE_THEME: WorldTheme = {
     for (let s = Math.ceil(chunk.start / 36) * 36; s < chunk.end; s += 36) {
       if (tougeZone(s) === 1 || nearTunnel(CIRCUIT, s, 15) || s < 0) continue;
       const side: 1 | -1 = wallSide(s) > 0 ? -1 : 1;
-      const pole = spot(s, side, RAIL_OFFSET + 0.75 - VERGE_OFFSET);
+      const pole = spot(s, side, RAIL_OFFSET + 0.75 - tougeVerge());
       snowPoles.push(getMatrix(s, pole.lateral, pole.height + 2.1, new THREE.Vector3(0.07, 4.4, 0.07)));
       arrows.push(getMatrix(s, pole.lateral - side * 0.24, pole.height + 3.85, new THREE.Vector3(0.36, 0.54, 1), Math.PI));
     }
@@ -787,8 +787,11 @@ export const TOUGE_THEME: WorldTheme = {
           tree(s + 9 + n * 6, side, wall ? 9.8 + hash(s * 2.9 + side) * 2 : 3.2 + hash(s * 2.9 + side) * 4, hash(s * 7.1 + side));
         }
         if (hash(s * 2.3 + side) < 0.3) {
-          const at = spot(s + 6, side, 2.2, 0.2);
-          chunk.placements.touge_bush.push({ distance: s + 6, lateral: at.lateral, height: at.height, angle: n * 4, scale: 1.2 + n });
+          const distance = s + 6;
+          const cutTop = FACE_SPAN[FACE_BY_ZONE[tougeZone(distance)]][1];
+          const soil = wallSide(distance) * side > 0.45 ? cutTop + 1.4 + n : 2.2;
+          const at = spot(distance, side, soil, 0.2);
+          chunk.placements.touge_bush.push({ distance, lateral: at.lateral, height: at.height, angle: n * 4, scale: 1.2 + n });
         }
       }
       if (n < 0.16) {
@@ -831,7 +834,7 @@ export const TOUGE_THEME: WorldTheme = {
     // Utility poles down the valley side, every 46 m.
     for (let s = Math.ceil(chunk.start / 46) * 46; s < chunk.end; s += 46) {
       const side = wallSide(s) > 0 ? -1 : 1;
-      const at = spot(s, side, RAIL_OFFSET + 1.6 - VERGE_OFFSET, 0.3);
+      const at = spot(s, side, RAIL_OFFSET + 1.6 - tougeVerge(), 0.3);
       chunk.placements.touge_pole.push({ distance: s, lateral: at.lateral, height: at.height, angle: Math.PI / 2, scale: 9 });
     }
     // Summit car park (behind the start, on flat ground): vending machines, the wooden marker of the pass, a torii
@@ -856,19 +859,19 @@ export const TOUGE_THEME: WorldTheme = {
     for (const shrine of SHRINES) {
       if (shrine < chunk.start || shrine >= chunk.end) continue;
       const side = shrineSide(shrine);
-      chunk.placements.touge_torii.push({ distance: shrine, lateral: side * (VERGE_OFFSET + 3.5), height: 0.2, angle: 0, scale: 5.5 });
-      for (const ds of [-6, 6]) chunk.placements.touge_lantern.push({ distance: shrine + ds, lateral: side * (VERGE_OFFSET + 1.9), height: 0.2, angle: 0, scale: 2 });
-      for (const ds of [-11, 10]) chunk.placements.touge_maple.push({ distance: shrine + ds, lateral: side * (VERGE_OFFSET + 5.5), height: roadsideRise(shrine + ds, side, 5.5) - 0.1, angle: ds, scale: 6.5 });
+      chunk.placements.touge_torii.push({ distance: shrine, lateral: side * (tougeVerge() + 3.5), height: 0.2, angle: 0, scale: 5.5 });
+      for (const ds of [-6, 6]) chunk.placements.touge_lantern.push({ distance: shrine + ds, lateral: side * (tougeVerge() + 1.9), height: 0.2, angle: 0, scale: 2 });
+      for (const ds of [-11, 10]) chunk.placements.touge_maple.push({ distance: shrine + ds, lateral: side * (tougeVerge() + 5.5), height: roadsideRise(shrine + ds, side, 5.5) - 0.1, angle: ds, scale: 6.5 });
     }
     // The lakeside village before the finish, on the gentle slope above the low walls.
     for (let s = Math.ceil(chunk.start / 34) * 34; s < chunk.end; s += 34) {
       if (s < TOTAL_LENGTH - 900 || s > TOTAL_LENGTH + 500) continue;
       const n = hash(s * 4.4);
       const side: 1 | -1 = wallSide(s) > 0 ? 1 : -1;
-      const d = RAIL_OFFSET + 10 + n * 12 - VERGE_OFFSET;
+      const d = RAIL_OFFSET + 10 + n * 12 - tougeVerge();
       if (nearStation(s, side, d)) continue;
       const at = spot(s, side, d - 2.5, 0.3);
-      chunk.placements[n < 0.25 || n > 0.75 ? 'touge_house_a' : 'touge_house_b'].push({ distance: s, lateral: side * (VERGE_OFFSET + d), height: at.height, angle: side > 0 ? -Math.PI / 2 : Math.PI / 2, scale: 6 + n * 3 });
+      chunk.placements[n < 0.25 || n > 0.75 ? 'touge_house_a' : 'touge_house_b'].push({ distance: s, lateral: side * (tougeVerge() + d), height: at.height, angle: side > 0 ? -Math.PI / 2 : Math.PI / 2, scale: 6 + n * 3 });
     }
     // The lakeside halt on its terrace: the platforms along the road, a lamp over the forecourt.
     if (STATION.s >= chunk.start && STATION.s < chunk.end) {
@@ -883,7 +886,7 @@ export const TOUGE_THEME: WorldTheme = {
         getMatrix(lampAt, lamp.lateral - side * 0.9, top, new THREE.Vector3(1.9, 0.14, 0.14)),
       ]);
       const head = getMatrix(lampAt, lamp.lateral - side * 1.7, top - 0.14, new THREE.Vector3(0.9, 0.16, 0.45));
-      const target = getMatrix(lampAt + 3, side * (VERGE_OFFSET + 1.8), lamp.height + 0.06, new THREE.Vector3(12, 1, 16));
+      const target = getMatrix(lampAt + 3, side * (tougeVerge() + 1.8), lamp.height + 0.06, new THREE.Vector3(12, 1, 16));
       addInstances(chunk.group, cubes, materials.lampHead, [head]);
       addStreetLampBeams(chunk.group, materials.lampBeam, [head], [target]);
       const pool = addInstances(chunk.group, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), materials.lampPool, [target]);
@@ -897,7 +900,7 @@ export const TOUGE_THEME: WorldTheme = {
       const roadY = getRoadSample(s).position.y;
       const n = hash(s * 2.17);
       const d = shore.d + (n - 0.35) * 3;
-      chunk.placements[n < 0.6 ? 'touge_cattail' : 'touge_reeds'].push({ distance: s, lateral: shore.side * (VERGE_OFFSET + d), height: LAKE_LEVEL - roadY - 0.25, angle: n * 6, scale: n < 0.6 ? 2 + n : 1.4 });
+      chunk.placements[n < 0.6 ? 'touge_cattail' : 'touge_reeds'].push({ distance: s, lateral: shore.side * (tougeVerge() + d), height: LAKE_LEVEL - roadY - 0.25, angle: n * 6, scale: n < 0.6 ? 2 + n : 1.4 });
     }
     const jetty = TOTAL_LENGTH - 60;
     if (jetty >= chunk.start && jetty < chunk.end) {
@@ -905,9 +908,9 @@ export const TOUGE_THEME: WorldTheme = {
       if (shore) {
         const roadY = getRoadSample(jetty).position.y;
         const water = LAKE_LEVEL - roadY;
-        chunk.placements.touge_dock.push({ distance: jetty, lateral: shore.side * (VERGE_OFFSET + shore.d + 5.5), height: water - 1.4, angle: Math.PI / 2, scale: 4.6 });
+        chunk.placements.touge_dock.push({ distance: jetty, lateral: shore.side * (tougeVerge() + shore.d + 5.5), height: water - 1.4, angle: Math.PI / 2, scale: 4.6 });
         for (const [ds, dd, angle] of [[-4.5, 7, 0.15], [4.6, 9.5, -0.2], [-5, 12.5, 0.1]] as const) {
-          chunk.placements.touge_boat.push({ distance: jetty + ds, lateral: shore.side * (VERGE_OFFSET + shore.d + dd), height: water - 0.3, angle: Math.PI / 2 + angle, scale: 0.95 });
+          chunk.placements.touge_boat.push({ distance: jetty + ds, lateral: shore.side * (tougeVerge() + shore.d + dd), height: water - 0.3, angle: Math.PI / 2 + angle, scale: 0.95 });
         }
       }
     }
@@ -926,7 +929,7 @@ function getParkRibbon(start: number, end: number, left: number, right: number):
     const sample = getRoadSample(s);
     for (const lateral of [left, right]) {
       sceneryPoint(sample, lateral, point);
-      point.y = sample.position.y + roadsideRise(s, 1, lateral - VERGE_OFFSET) + 0.03;
+      point.y = sample.position.y + roadsideRise(s, 1, lateral - tougeVerge()) + 0.03;
       positions.push(point.x, point.y, point.z);
       uvs.push(lateral / 7, s / 7);
     }

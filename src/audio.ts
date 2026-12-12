@@ -10,7 +10,7 @@
  * - music: the eurobeat radio, original songs composed in the project (development/audio-studio/eurobeat/eurobeat.ts) and pre-rendered to
  *   MP3 by `npm run music` (dist/assets/audio/music/); nothing is synthesized while the game runs;
  * - menu music (R347): the menus' own song (the generator's select style), streamed by a radio of its own on the music
- *   bus from the title to the setup, cut by LET'S RACE (R348) and let go during races (src/audio/menuMusic.ts).
+ *   bus from the title to the setup, cut when a race loads and let go during races (src/audio/menuMusic.ts).
  * The AudioContext is created only by start() (a user gesture).
  */
 import { engineSoundOf, type GameEvent, type GameState } from './game';
@@ -63,9 +63,9 @@ export interface RaceAudio {
   setMusicEnabled(enabled: boolean): void;
   /** A race starts: the music moves on to the next song (from its intro). */
   newRace(): void;
-  /** R347: every frame, true while the menus' song should play (the menu screens, not under LET'S RACE). */
+  /** R347: every frame, true while the menus' song should play. */
   updateMenuMusic(playing: boolean): void;
-  /** R348: LET'S RACE cuts the menus' song (a dive to silence by the shutter's slam). */
+  /** Fade the menu music as the race loads. */
   cutMenuMusic(): void;
   /** Called when a song starts from its beginning ("now playing"). */
   onMusicTrack(listener: (track: MusicTrackInfo) => void): void;

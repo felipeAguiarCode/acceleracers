@@ -153,7 +153,7 @@ test('R337: wired in the game: a lost duel and a TIME UP open it, GAME OVER goes
   assert.match(main, /continueRace,\n\s+insertCoin: \(\) => \{ credits\.insert\(\); audio\.playUi\('credit'\); \},/); // R346: a coin that buys credits rings the new credits
   assert.match(main, /results\.hide\(\);\n\s+continueScreen\.hide\(\);\n\s+clearBattle\(\);/, 'startRace');
   assert.match(main, /results\.hide\(\);\n\s+continueScreen\.hide\(\);\n\s+closeCover\(\);/, 'returnToGarage');
-  assert.match(main, /if \(intro\) \{\n(?:\s+\/\/ R348:[^\n]*\n\s+audio\.cutMenuMusic\(\);\n)?\s+audio\.playUi\('lets-race'\);\n\s+audio\.playRev\(selectedCar\);/, 'CONTINUE starts with the rev');
+  assert.match(main, /if \(paidStart\) \{\s*audio\.cutMenuMusic\(\);\s*audio\.playRev\(selectedCar\);/, 'CONTINUE starts with the rev');
   const html = read('src', 'index.html');
   assert.match(html, /<link rel="stylesheet" href="\.\/styles\/continue\.css">/);
   assert.match(html, /<div id="continue-screen" class="ct-root hidden"/);
@@ -169,5 +169,5 @@ ${selector} {`));
     assert.match(rule.slice(0, rule.indexOf('}')), /white-space: nowrap/, `${selector} on one line`);
   }
   assert.match(css, /\.ct-slam b, \.ct-final b \{[^}]*white-space: nowrap/);
-  assert.match(css, /z-index: 44;/, 'under the LET\'S RACE shutter');
+  assert.match(css, /z-index: 44;/, 'above the result');
 });

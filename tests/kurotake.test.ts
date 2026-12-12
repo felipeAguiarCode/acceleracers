@@ -4,10 +4,10 @@ import { circuitCourses, circuitsForMode } from '../src/circuits';
 import { KUROTAKE } from '../src/kurotake';
 import { COAST_PROFILE } from '../src/track';
 
-test('Kurotake is a long, closed-road night descent for the regular modes', () => {
+test('Kurotake is a long, closed-road daytime descent for the regular modes', () => {
   assert.ok(circuitsForMode(false).includes(KUROTAKE));
   assert.ok(!circuitsForMode(true).includes(KUROTAKE));
-  assert.equal(KUROTAKE.defaultTime, 'night');
+  assert.equal(KUROTAKE.defaultTime, 'day');
   assert.equal(KUROTAKE.trafficScale, 0);
   assert.equal(KUROTAKE.lanes.length, 2);
   assert.equal(KUROTAKE.stages.length, 5);

@@ -115,7 +115,7 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
     go() {
       if (phase.phase !== 'grid') return;
       const start = player.distance;
-      const length = battleLength(DISTANCE_METERS[setup.distance], start, TOTAL_DISTANCE);
+      const length = setup.rule === 'laps' ? TOTAL_DISTANCE - start : battleLength(DISTANCE_METERS[setup.distance], start, TOTAL_DISTANCE);
       battle = createBattle({ rule: setup.rule, length, start, spMax: [PLAYER_SP, rivalSp(setup.rival)] });
       resetDriver(driver, rival.lateral);
       enterPhase(phase, 'duel');

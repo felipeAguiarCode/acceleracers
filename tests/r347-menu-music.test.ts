@@ -1,6 +1,6 @@
 // R347: a new eurobeat for the menus, original, from the project's generator in a new style (select: a character-select
 // feel — jazz-funk piano, brass, a sing-along hook — as eurobeat), streamed by a radio of its own from the title to
-// the setup. R348: LET'S RACE cuts it like a cabinet (a dive to silence by the shutter's slam) with an arcade zap.
+// the setup. The music fades to silence when loading starts.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -11,7 +11,6 @@ import { GAME_PLAYLIST, MENU_SONG } from '../development/audio-studio/eurobeat/p
 import { titleIsFree } from '../development/audio-studio/eurobeat/titles.ts';
 import { MENU_CUT, MENU_MANIFEST_URL, createMenuMusic } from '../src/audio/menuMusic.ts';
 import type { EurobeatRadio } from '../src/audio/music.ts';
-import { LETS_RACE_CHIPS, LETS_RACE_ZAP } from '../src/audio/arcade.ts';
 
 const project = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'utf8');
@@ -147,7 +146,7 @@ function fakeRadio() {
   return { radio, log, disposed: () => disposed };
 }
 
-test('R347/R348: the menu radio plays while asked, is let go when the menus are left, and LET\'S RACE dives it to silence by the slam', () => {
+test('R347/R348: the menu radio plays while asked, is let go when the menus are left, and starting a race fades it to silence', () => {
   const context = fakeContext();
   const radios: ReturnType<typeof fakeRadio>[] = [];
   const music = createMenuMusic(context as unknown as AudioContext, {} as AudioNode, () => { const made = fakeRadio(); radios.push(made); return made.radio; });
@@ -167,7 +166,7 @@ test('R347/R348: the menu radio plays while asked, is let go when the menus are 
   // Back in the menus: a new radio (the song from the top).
   music.update(true);
   assert.equal(radios.length, 2);
-  // LET'S RACE: the gain falls to 0 and the lowpass dives by the slam; nothing restarts while the menus still ask.
+  // Race start: the gain falls to 0 and the lowpass dives; nothing restarts while the menus still ask.
   context.currentTime = 10;
   music.cut();
   const debug = music.debug();
@@ -182,19 +181,13 @@ test('R347/R348: the menu radio plays while asked, is let go when the menus are 
   music.update(false);
   music.update(true);
   assert.equal(radios.length, 3, 'the next visit to the menus plays it again');
-  assert.equal(MENU_CUT.dive, 0.2, 'silent by the shutter\'s slam (0.2 s into LET\'S RACE)');
+  assert.equal(MENU_CUT.dive, 0.2, 'the menu music fades over 0.2 seconds');
 });
 
-test('R348: wired in the game: cut before the LET\'S RACE call, the zap and the chip fanfare in the call, the song only on the menu screens', () => {
+test('The menu song fades when loading starts and only plays in the garage', () => {
   const main = read('src', 'main.ts');
-  assert.match(main, /if \(intro\) \{\n    \/\/ R348: the menus' song dives to silence by the shutter's slam, under the call's arcade sound\.\n    audio\.cutMenuMusic\(\);\n    audio\.playUi\('lets-race'\);/);
-  assert.match(main, /audio\.updateMenuMusic\(mode === 'garage' && !letsRace\.active && !raceLoading\);/);
-  const arcade = read('src', 'audio', 'arcade.ts');
-  assert.match(arcade, /playTone\(kit, ui, LETS_RACE_ZAP\.from, now, LETS_RACE_ZAP\.time, 0\.05, 'square', LETS_RACE_ZAP\.to\);/);
-  assert.match(arcade, /LETS_RACE_CHIPS\.forEach\(\(note, index\) => blip\(A4 \+ note, stab \+ 0\.36 \+ index \* 0\.05/);
-  assert.ok(LETS_RACE_ZAP.from > LETS_RACE_ZAP.to * 10, 'a falling zap');
-  assert.ok(LETS_RACE_ZAP.time <= MENU_CUT.dive + 1e-9, 'over by the slam, with the music');
-  assert.deepEqual([...LETS_RACE_CHIPS].sort((a, b) => a - b), [...LETS_RACE_CHIPS], 'a rising fanfare');
+  assert.match(main, /if \(paidStart\) \{\s*audio\.cutMenuMusic\(\);/);
+  assert.match(main, /audio\.updateMenuMusic\(mode === 'garage' && !raceLoading\);/);
   const audio = read('src', 'audio.ts');
   assert.match(audio, /updateMenuMusic\(playing\) \{ if \(running\(\)\) graph!\.menuMusic\.update\(playing && enabled\); \},/);
   assert.match(audio, /const menuMusic = createMenuMusic\(context, mixer\.buses\.music\);/);

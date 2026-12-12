@@ -30,6 +30,7 @@
  *   line) and its phone under its box (ringing, typing, the bubbles), the next-corner box stepping aside meanwhile.
  * The race HUD hides its TIME, missions, checkpoints, stage line and score while this is on (`data-game`).
  */
+import { raceLap, RACE_LAPS } from '../tracks/closedCircuit';
 import { BATTLE, spShare, type BattleRule, type BattleState } from '../battle/rules';
 import { faceBox, setFaceExpression } from '../battle/faces';
 import { MOOD_STYLE, type AnimeSting, type BoxVfx, type MoodView } from '../battle/mood';
@@ -152,7 +153,7 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
     <div class="bh-remain"><small>REMAIN DISTANCE</small><div class="bh-seg"><span class="bh-ghost">88.8</span><span data-k="remain">!0.0</span></div><em>km</em></div>
     <div class="bh-pos" data-k="pos">
       <div class="bh-pos-rank" data-k="posRank"><b data-k="posValue">-</b><span>/2</span></div>
-      <div class="bh-pos-km"><i data-k="posBar"></i><div class="bh-seg"><span class="bh-ghost">88.8</span><span data-k="posKm">!0.0</span></div><em>km</em></div>
+      <div class="bh-pos-km"><i data-k="posBar"></i><div class="bh-seg"><span class="bh-ghost">88.8</span><span data-k="posKm">!0.0</span></div><em data-k="posUnit">km</em></div>
       <div class="bh-pos-time"><small>TOTAL TIME</small><b data-k="posTime">0'00"00</b></div>
     </div>
     <div class="bh-adv" data-k="adv"><small>ADVANTAGE</small><b data-k="advArrow"></b><div class="bh-seg"><span class="bh-ghost">888</span><span data-k="advValue">!!0</span></div><em>m</em></div>
@@ -241,10 +242,17 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
     text('posValue', position);
     if (el.posRank.dataset.pos !== position) el.posRank.dataset.pos = position;
     const left = battle ? Math.max(0, battle.remain + Math.max(0, battle.gap)) : null; // the rival ahead: its gap more to go
-    text('posKm', kmText(left === null ? null : left / 1000));
+    if (rule === 'laps') {
+      const lap = battle ? raceLap(battle.previous[0] - battle.start, battle.length / RACE_LAPS) : 1;
+      text('posKm', `${lap}/${RACE_LAPS}`);
+      text('posUnit', lap === RACE_LAPS ? 'FINAL LAP' : 'LAP');
+    } else {
+      text('posKm', kmText(left === null ? null : left / 1000));
+      text('posUnit', 'km');
+    }
     setVar(el.posBar, '--left', battle && battle.length > 0 ? Math.min(1, (left ?? 0) / battle.length).toFixed(3) : '1');
     text('posTime', raceTime(battle?.elapsed ?? 0));
-    text('advValue', pad(Math.min(999, Math.abs(view.gap)), 3));
+    text('advValue', pad(Math.min(rule === 'laps' ? 9999 : 999, Math.abs(view.gap)), 3));
     const lead = duel ? (view.gap < -0.5 ? '1' : view.gap > 0.5 ? '0' : '') : '';
     text('advArrow', lead === '1' ? '▲' : lead === '0' ? '▼' : '');
     if (el.adv.dataset.lead !== lead) el.adv.dataset.lead = lead;
@@ -305,11 +313,11 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
       el.playerFill.parentElement!.classList.toggle('low', rule === 'sp' && sp0 <= BATTLE.low);
       el.rivalFill.parentElement!.classList.toggle('low', rule === 'sp' && sp1 <= BATTLE.low);
       // Counter: the gap in metres, with who leads once the duel is on.
-      text('counter', pad(Math.min(999, Math.abs(view.gap)), 3));
+      text('counter', pad(Math.min(rule === 'laps' ? 9999 : 999, Math.abs(view.gap)), 3));
       text('arrow', view.phase.phase === 'duel' || view.phase.phase === 'result' ? (view.gap < -0.5 ? '▲' : view.gap > 0.5 ? '▼' : '') : '');
       const remain = battle ? battle.remain / 1000 : null;
       text('remain', kmText(remain));
-      if (rule === 'race') pointToPoint(view);
+      if (rule !== 'sp') pointToPoint(view);
       root.classList.toggle('final', !!battle?.finalStretch);
       // The rival on screen: the R chevron over its roof, or the edge arrow when it is out of the frame.
       const marker = view.marker;

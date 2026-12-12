@@ -26,7 +26,11 @@ import { setRoadObstacles, wagonCut, type RoadObstacle } from './obstacles';
 import { createHeartRoad, heartStages, HEART_LENGTH, type HeartRoad, type HeartRoadId } from './heartRoads';
 import { KUROTAKE } from './kurotake';
 
-export type CircuitId = 'coast' | 'touge' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
+import { grandPrix, type GrandPrixId } from './tracks/grandPrix';
+import { C1_INNER } from './tracks/c1Inner';
+import { AUTUMN_RING } from './autumnRing';
+
+export type CircuitId = GrandPrixId | 'c1-inner' | 'autumn-ring-mini' | 'coast' | 'touge' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
 
 export interface CircuitConfig {
   id: CircuitId;
@@ -46,7 +50,7 @@ export interface CircuitConfig {
   trafficScale: number;
   /** Multiplies the course's clock: seconds at the start and at each checkpoint. */
   timeScale: { start: number; bonus: number };
-  /** Time of day of the circuit (every stage runs at night). */
+  /** Time of day of the circuit used in gameplay. */
   defaultTime: TimeOfDay;
   /** Start banner and finish banner texts. */
   startBanner: [string, string];
@@ -79,7 +83,9 @@ export interface CircuitConfig {
   wallNote?: string;
   /** Wagons standing on the road (R357): solid, the cars hit them and the rivals and the traffic go around them. */
   obstacles?: readonly RoadObstacle[];
+  pointToPointOnly?: boolean;
   heartRoad?: HeartRoad;
+  lapLength?: number;
 }
 
 /** One tunnel: course distances of its portals, and the names on the portal sign. */
@@ -349,7 +355,7 @@ const HIGHWAY_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
   },
   easy: {
     name: 'LATE NIGHT', jp: 'レイトナイト', flowLabel: 'ONE WAY', densityLabel: 'LIGHT',
-    text: 'Light late-night traffic moves in your direction. Change lanes while staying on the throttle.',
+    text: 'Light traffic moves in your direction. Change lanes while staying on the throttle.',
     traffic: { count: 14, oncomingLanes: [], oncomingShare: 0, speed: [80, 120], spacing: 75 },
     time: { start: 50, bonus: 36 },
   },
@@ -526,7 +532,7 @@ const UNDERGROUND_COURSES: Partial<Record<CourseConfig['id'], CourseVariant | nu
   },
   normal: {
     name: 'NIGHT FREIGHT', jp: '夜間物流', tag: 'MEDIUM · 中', flowLabel: 'ONE WAY', densityLabel: 'MEDIUM',
-    text: 'Cars and overnight deliveries fill the tunnel. Pick a gap before each rough section.',
+    text: 'Cars and delivery vans fill the tunnel. Pick a gap before each rough section.',
     traffic: { count: 20, oncomingLanes: [], oncomingShare: 0, speed: [75, 115], spacing: 55 },
     time: { start: 82, bonus: 71 },
   },
@@ -623,7 +629,7 @@ const GHOSTLINE_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
   },
   easy: {
     name: 'SUNDAY SERVICE', jp: '日曜ダイヤ', tag: 'BEGINNER · 初級',
-    text: 'Light Sunday-night traffic moves in your direction, with plenty of time to go around the parked railcars.',
+    text: 'Light Sunday traffic moves in your direction, with plenty of time to go around the parked railcars.',
     time: { start: 98, bonus: 63 },
   },
   normal: {
@@ -665,7 +671,7 @@ function heartCircuit(id: HeartRoadId): CircuitConfig {
     profile: { roadHalfWidth: 8.2, shoulderHalfWidth: 9.0, edgeLineOffset: 7.9, railOffset: 9.6, length: HEART_LENGTH, gradeShare: 0.55 },
     track: () => heartRoad.track, lanes: COAST_LANES,
     trafficScale: casino ? 0.9 : coast ? 0.8 : 0.65, timeScale: { start: 0.94, bonus: 0.87 },
-    defaultTime: 'night', startBanner: [name, 'TAXI RUSH'], finishBanner: ['FINISH', name],
+    defaultTime: 'day', startBanner: [name, 'TAXI RUSH'], finishBanner: ['FINISH', name],
     previewShare: [0.045, 0.225, 0.43, 0.66, 0.84], tunnels: [], tunnelHill: false,
   };
 }
@@ -675,7 +681,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
     id: 'coast', name: 'COSTA ROSSA', jp: 'コスタ・ロッサ', tag: 'SEASIDE · 海岸線', place: 'RIVIERA · ITALIA', accent: '#29e7ff',
     text: 'Follow 17.5 km of fast coastal turns through a mountain pass, sea cliffs, and the red cape.',
     stages: COAST_STAGES, profile: COAST_PROFILE, track: () => COAST_TRACK, lanes: COAST_LANES,
-    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'night',
+    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'day',
     startBanner: ['COSTA ROSSA', 'RIVIERA AZZURRA · ITALIA'], finishBanner: ['TRAGUARDO', 'LA STRADA È TUA'],
     previewShare: [0.035, 0.437, 0.666, 0.86, 0.2],
     tunnelHill: true,
@@ -686,7 +692,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
   },
   {
     id: 'touge', name: 'TSUKIMI TOUGE', jp: '月見峠ダウンヒル', tag: 'DOWNHILL · 峠', place: 'MOUNTAINS · JAPAN', accent: '#ffe14d',
-    text: 'A narrow, uneven mountain descent at night with two-way traffic and five back-to-back hairpins.',
+    text: 'A narrow, uneven mountain descent with two-way traffic and five back-to-back hairpins.',
     stages: TOUGE_STAGES, profile: TOUGE_PROFILE, lanes: [-2.7, 2.7],
     track: lazyTrack(() => createTrack({
       heading: pieceHeading(-300, TOUGE_LENGTH + 900, TOUGE_PIECES, 30),
@@ -694,7 +700,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
       start: -300, end: TOUGE_LENGTH + 800, step: 2,
     })),
     // A pure drift downhill: no traffic on any course, the levels only change the clock (the pass's own runs, R244).
-    trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'night',
+    trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'day',
     courses: TOUGE_COURSES,
     startBanner: ['TSUKIMI TOUGE', 'DOWNHILL · 月見峠'], finishBanner: ['GOAL', 'MIZUUMI · 湖畔'],
     previewShare: [0.04, 0.33, 0.56, 0.8, 0.18],
@@ -706,7 +712,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
   },
   {
     id: 'sakura', name: 'HANAFUBUKI TOUGE', jp: '花吹雪峠ダウンヒル', tag: 'SAKURA DOWNHILL · 桜', place: 'KASUMI-DAKE · JAPAN', accent: '#ff8fc8',
-    text: 'Drift through 12.9 km of cherry blossoms, wide uneven roads, switchbacks, blind crests, and petals in the headlights.',
+    text: 'Drift through 12.9 km of cherry blossoms, wide uneven roads, switchbacks, blind crests, and petals blowing across the asphalt.',
     stages: SAKURA_STAGES, profile: SAKURA_PROFILE, lanes: SAKURA_LANES,
     track: lazyTrack(() => createTrack({
       heading: pieceHeading(-300, SAKURA_LENGTH + 900, SAKURA_PIECES, 30),
@@ -714,7 +720,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
       start: -300, end: SAKURA_LENGTH + 800, step: 2,
     })),
     // A pure drift downhill: no traffic on any course, the levels only change the clock.
-    trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'night',
+    trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'day',
     courses: SAKURA_COURSES,
     startBanner: ['HANAFUBUKI TOUGE', 'DOWNHILL · 花吹雪峠'], finishBanner: ['GOAL', 'HANAMI VALLEY · 花見谷'],
     previewShare: [0.05, 0.27, 0.52, 0.76, 0.16],
@@ -736,7 +742,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
       start: -300, end: SHIOSAI_LENGTH + 800, step: 2,
     })),
     // A pure drift run over the bridges: no traffic on any course, the levels only change the clock.
-    trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'night',
+    trafficScale: 0, timeScale: { start: 0.82, bonus: 0.95 }, defaultTime: 'day',
     courses: SHIOSAI_COURSES,
     startBanner: ['SHIOSAI SKYWAY', 'SEA BRIDGES · 潮騒'], finishBanner: ['GOAL', 'ISARIBI BAY · 漁火湾'],
     previewShare: [0.165, 0.35, 0.64, 0.77, 0.115],
@@ -749,15 +755,15 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
     ],
   },
   {
-    id: 'miami', name: 'MIDNIGHT MIAMI', jp: 'ミッドナイト・マイアミ', tag: 'CITY NIGHT · 夜の街', place: 'MIAMI · FLORIDA', accent: '#ff2d95',
-    text: 'Miami at midnight. Drift along neon-lit Ocean Drive, cross the bay, and head past Brickell to Key Biscayne.',
+    id: 'miami', name: 'MIDNIGHT MIAMI', jp: 'ミッドナイト・マイアミ', tag: 'OCEAN DRIVE · 海岸通り', place: 'MIAMI · FLORIDA', accent: '#ff2d95',
+    text: 'Drift along Miami’s palm-lined Ocean Drive, cross the bay, and head past Brickell to Key Biscayne.',
     stages: MIAMI_STAGES, profile: MIAMI_PROFILE, lanes: COAST_LANES,
     track: lazyTrack(() => createTrack({
       heading: pieceHeading(-300, MIAMI_LENGTH + 900, MIAMI_PIECES, 60),
       elevation: miamiElevation,
       start: -300, end: MIAMI_LENGTH + 800, step: 2,
     })),
-    trafficScale: 1, timeScale: { start: 0.95, bonus: 0.9 }, defaultTime: 'night',
+    trafficScale: 1, timeScale: { start: 0.95, bonus: 0.9 }, defaultTime: 'day',
     startBanner: ['MIDNIGHT MIAMI', 'OCEAN DRIVE · SOUTH BEACH'], finishBanner: ['FINISH', 'KEY BISCAYNE'],
     previewShare: [0.04, 0.3, 0.5, 0.74, 0.2],
     tunnelHill: false,
@@ -767,15 +773,15 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
     ],
   },
   {
-    id: 'highway', name: 'NEON HIGHWAY', jp: 'ネオン・ハイウェイ', tag: 'STRAIGHT · 直線', place: 'AKARI CITY · NOITE', accent: '#ff8a1e',
-    text: 'An 11 km, six-lane straight through the city at night, past glowing towers, the harbor bridge, and an elevated expressway.',
+    id: 'highway', name: 'NEON HIGHWAY', jp: 'ネオン・ハイウェイ', tag: 'STRAIGHT · 直線', place: 'AKARI CITY · JAPAN', accent: '#ff8a1e',
+    text: 'An 11 km, six-lane straight through the city, past glass towers, the harbor bridge, and an elevated expressway.',
     stages: HIGHWAY_STAGES, profile: HIGHWAY_PROFILE, lanes: HIGHWAY_LANES,
     track: lazyTrack(() => createTrack({
       heading: () => 0,
       elevation: highwayElevation,
       start: -300, end: HIGHWAY_LENGTH + 800, step: 2,
     })),
-    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'night',
+    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'day',
     startBanner: ['NEON HIGHWAY', 'AKARI CITY · 灯り市'], finishBanner: ['GOAL', 'FINAL MILE'],
     previewShare: [0.03, 0.27, 0.5, 0.7, 0.9],
     tunnelHill: false,
@@ -796,7 +802,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
       elevation: undergroundElevation,
       start: -300, end: UNDERGROUND_LENGTH + 800, step: 2,
     })),
-    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'night',
+    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'day',
     courses: UNDERGROUND_COURSES,
     startBanner: ['INFINITA UNDERGROUND', 'EXPRESSWAY · 無限地下高速'], finishBanner: ['GOAL', 'LAST LIGHT · 出口の光'],
     // One spot per run (four): the portal, the river dive, a rough S, the canal dive.
@@ -819,7 +825,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
       elevation: ghostlineElevation,
       start: -300, end: GHOSTLINE_LENGTH + 800, step: 2,
     })),
-    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'night',
+    trafficScale: 1, timeScale: { start: 1, bonus: 1 }, defaultTime: 'day',
     courses: GHOSTLINE_COURSES,
     startBanner: ['GHOST LINE', 'BRICKPORT · 高架鉄道'], finishBanner: ['GOAL', 'LAST STOP · 終点'],
     // The avenue under the El, the yard, the station shed, the station's last wagons, the last stop.
@@ -834,19 +840,26 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
   heartCircuit('lunar-coast'),
   heartCircuit('night-observatory'),
   heartCircuit('cassino-laguna'),
+  C1_INNER, AUTUMN_RING, grandPrix('nurburgring-gp'), grandPrix('monaco'), grandPrix('suzuka'),
 ]);
 
 export let CIRCUIT: CircuitConfig = CIRCUITS[0];
 
 const HEART_CIRCUITS = CIRCUITS.filter(circuit => circuit.heartRoad);
-const STANDARD_CIRCUITS = CIRCUITS.filter(circuit => !circuit.heartRoad);
+const POINT_TO_POINT_CIRCUITS = CIRCUITS.filter(circuit => !circuit.heartRoad && !circuit.lapLength);
+const STANDARD_CIRCUITS = POINT_TO_POINT_CIRCUITS.filter(circuit => !circuit.pointToPointOnly);
+const LAP_CIRCUITS = CIRCUITS.filter(circuit => circuit.lapLength);
 
-export function circuitsForMode(heart: boolean): readonly CircuitConfig[] {
-  return heart ? HEART_CIRCUITS : STANDARD_CIRCUITS;
+export type CircuitGroup = boolean | 'laps' | 'race';
+export const circuitGroup = (game: string): CircuitGroup => game === 'race' || game === 'laps' ? game : game === 'heart';
+
+export function circuitsForMode(group: CircuitGroup): readonly CircuitConfig[] {
+  if (group === 'race') return POINT_TO_POINT_CIRCUITS;
+  return group === 'laps' ? LAP_CIRCUITS : group ? HEART_CIRCUITS : STANDARD_CIRCUITS;
 }
 
-export function circuitForMode(id: string | undefined, heart: boolean): CircuitConfig {
-  const choices = circuitsForMode(heart);
+export function circuitForMode(id: string | undefined, group: CircuitGroup): CircuitConfig {
+  const choices = circuitsForMode(group);
   return choices.find(circuit => circuit.id === id) ?? choices[0];
 }
 
@@ -873,6 +886,7 @@ export function selectCircuit(id: string | null | undefined): CircuitConfig {
  * 10 m before a portal to 1 at `TUNNEL_FADE` m inside, and back down toward the exit.
  */
 export function tunnelAt(distance: number, circuit: CircuitConfig = CIRCUIT): number {
+  if (circuit.lapLength) distance = ((distance % circuit.lapLength) + circuit.lapLength) % circuit.lapLength;
   let inside = 0;
   for (const tunnel of circuit.tunnels) {
     const depth = Math.min(distance - tunnel.start, tunnel.end - distance);

@@ -59,7 +59,7 @@ async function toDuel(game) {
   throw new Error('the duel did not start');
 }
 
-/** ENTER on the count: the race (or duel) starts again behind the LET'S RACE shutter. */
+/** ENTER on the count: the race (or duel) opens the loading screen again. */
 async function continueNow(game, label) {
   const before = await view(game);
   await game.press('Enter', 150);

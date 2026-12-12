@@ -175,13 +175,28 @@ export interface CityLight {
 }
 
 export interface BackgroundHooks {
+  dispose?(): void;
   update?(elapsed: number, distance: number): void;
   setAtmosphere?(atmosphere: Atmosphere, glitterDirection: THREE.Vector3): void;
   /** Settles when what the background loads itself is in place (R357: the trains); the world's `ready` waits for it. */
   ready?: Promise<unknown>;
 }
 
-export function getRibbon(start: number, end: number, left: number | ((s: number) => number), right: number | ((s: number) => number), height = 0, segment = 5): THREE.BufferGeometry {
+type RibbonEdge = number | ((s: number) => number);
+export function getRibbon(start: number, end: number, left: RibbonEdge, right: RibbonEdge, height = 0, segment = 5): THREE.BufferGeometry {
+  return roadSection(start, end, [[left, height], [right, height]], segment);
+}
+
+/** A continuous shoulder with a sloped lip and a short outside face behind the posts.
+ * All six columns follow exactly the same chords as the asphalt, including fork aprons. */
+export function getRoadbed(start: number, end: number, shoulder: number, rail: number, widen: (s: number) => number, segment: number) {
+  const outer = Math.max(shoulder + 0.55, rail + 0.55);
+  const profile = [[-outer - 0.32, -1.05], [-outer, -0.19], [-shoulder, -0.035],
+    [shoulder, -0.035], [outer, -0.19], [outer + 0.32, -1.05]];
+  return roadSection(start, end, profile.map(([x, y]) => [s => x + Math.sign(x) * widen(s), y]), segment);
+}
+
+function roadSection(start: number, end: number, section: [RibbonEdge, number][], segment: number): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -189,15 +204,17 @@ export function getRibbon(start: number, end: number, left: number | ((s: number
   for (let i = 0; i <= steps; i++) {
     const s = THREE.MathUtils.lerp(start, end, i / steps);
     const sample = getRoadSample(s);
-    for (const edge of [left, right]) {
+    for (const [edge, height] of section) {
       const offset = typeof edge === 'number' ? edge : edge(s);
       const p = sceneryPoint(sample, offset);
       positions.push(p.x, p.y + height, p.z);
       uvs.push(offset / 7, s / 7);
     }
     if (i < steps) {
-      const p = i * 2;
-      indices.push(p, p + 2, p + 1, p + 1, p + 2, p + 3);
+      for (let col = 0; col < section.length - 1; col++) {
+        const a = i * section.length + col, b = a + section.length;
+        indices.push(a, b, a + 1, a + 1, b, b + 1);
+      }
     }
   }
   const geometry = new THREE.BufferGeometry();
@@ -447,58 +464,7 @@ export function getChevronTexture(background = '#14333a', stroke = '#fff4d8'): T
   });
 }
 
-/** Sea / bay / lake surface with the sun or moon glitter path. */
-export function createWater(root: THREE.Group, centre: THREE.Vector3, level: number, size = 44000): THREE.ShaderMaterial {
-  const material = new THREE.ShaderMaterial({
-    uniforms: {
-      time: { value: 0 },
-      uDeep: { value: new THREE.Color().setRGB(0.045, 0.47, 0.56) },
-      uShallow: { value: new THREE.Color().setRGB(0.075, 0.68, 0.69) },
-      uFar: { value: new THREE.Color().setRGB(0.54, 0.77, 0.79) },
-      uGlitter: { value: 0.5 },
-      uGlitterColor: { value: new THREE.Color(1, 0.95, 0.82) },
-      uGlitterDir: { value: new THREE.Vector3(-0.5, 0.28, -0.65).normalize() },
-    },
-    vertexShader: `varying vec3 vWorld; varying float vDepth;
-      void main(){vec4 world=modelMatrix*vec4(position,1.0);vWorld=world.xyz;vec4 mv=viewMatrix*world;vDepth=-mv.z;gl_Position=projectionMatrix*mv;}`,
-    fragmentShader: `uniform float time; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uFar;
-      uniform float uGlitter; uniform vec3 uGlitterColor; uniform vec3 uGlitterDir;
-      varying vec3 vWorld; varying float vDepth;
-      void main(){
-        vec2 p=vWorld.xz;
-        float waves=sin(p.x*.19+p.y*.07+time*.7)*sin(p.y*.27-time*.6);
-        float broad=sin(p.x*.007+p.y*.004)*.5+.5;
-        vec3 color=mix(uDeep,uShallow,broad*.42+.35);
-        float fine=pow(max(0.,sin(p.x*.7+p.y*.09+time*.3)*sin(p.y*.5-time*.3)),22.);
-        float level=dot(uShallow,vec3(.33));
-        color+=(waves*.014+fine*.09)*clamp(level*1.6,.12,1.);
-        // Sun / moon glitter path: reflection of the view ray off a rippled surface.
-        vec3 view=normalize(vWorld-cameraPosition);
-        vec3 n=normalize(vec3(waves*.07+sin(p.x*1.3+time*1.4)*.035,1.,sin(p.y*1.1-time*1.1)*.035+fine*.05));
-        float glint=pow(max(dot(reflect(view,n),uGlitterDir),0.),160.);
-        color+=uGlitterColor*glint*uGlitter*2.2;
-        color=mix(color,uFar,smoothstep(700.,3400.,vDepth)*.75);
-        gl_FragColor=vec4(color,1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  });
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(size, size), material);
-  water.rotation.x = -Math.PI / 2;
-  water.position.set(centre.x, level, centre.z);
-  root.add(water);
-  return material;
-}
-
-/** Copy the time of day into a water material. */
-export function setWaterAtmosphere(water: THREE.ShaderMaterial, atmosphere: Atmosphere, glitterDirection: THREE.Vector3): void {
-  water.uniforms.uDeep.value.copy(atmosphere.seaDeep);
-  water.uniforms.uShallow.value.copy(atmosphere.seaShallow);
-  water.uniforms.uFar.value.copy(atmosphere.seaFar);
-  water.uniforms.uGlitter.value = atmosphere.glitter;
-  water.uniforms.uGlitterColor.value.copy(atmosphere.glitterColor);
-  water.uniforms.uGlitterDir.value.copy(glitterDirection);
-}
+export { createWater, setWaterAtmosphere } from './water';
 
 /** Centre of the race (start + finish midpoint), for planes and far scenery. */
 export function raceCentre(length: number): THREE.Vector3 {

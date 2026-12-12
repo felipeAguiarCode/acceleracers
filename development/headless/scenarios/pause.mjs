@@ -1,6 +1,6 @@
 // pause (R301, R331): the pause menu and the main menu's OPTIONS screen. OPTIONS: every page and submenu, walked with
 // the keyboard (ENTER opens, ESC goes back one level): a screenshot, the rows with their icon and the text cut by the
-// screen. The pause (R331): the four buttons side by side over the frozen race with its data, then OPTIONS tab by tab
+// screen. The pause (R331): the five buttons side by side over the frozen race with its data, then OPTIONS tab by tab
 // (E/Q, a mouse click on a tab), every card with its icon, title, description and value, an open card (the value
 // changed live with the arrows and put back), a key waiting to be rebound (cancelled with ESC), a mouse click on a
 // button and ESC back to the race. Reports text cut by the screen or by its own card.
@@ -111,11 +111,11 @@ async function visitPause(game, report) {
   };
   await game.sleep(700);
   const main = await look('main');
-  // The four buttons stand side by side: one row, left to right, no overlap.
+  // The five buttons stand side by side: one row, left to right, no overlap.
   const boxes = main.buttons.map(button => button.layout);
-  const row = boxes.length === 4 && boxes.every(b => Math.abs(b[1] - boxes[0][1]) <= 1) && boxes.every((b, i) => i === 0 || b[0] >= boxes[i - 1][0] + boxes[i - 1][2]);
+  const row = boxes.length === 5 && boxes.every(b => Math.abs(b[1] - boxes[0][1]) <= 1) && boxes.every((b, i) => i === 0 || b[0] >= boxes[i - 1][0] + boxes[i - 1][2]);
   console.log('buttons side by side', row, JSON.stringify(boxes));
-  if (!row) throw new Error('the four pause buttons are not side by side');
+  if (!row) throw new Error('the five pause buttons are not side by side');
   // Arrow right twice: OPTIONS, ENTER opens the tabs.
   await game.press('ArrowRight', 200);
   await game.press('ArrowRight', 200);
@@ -159,7 +159,7 @@ async function visitPause(game, report) {
   await game.press('Escape', 600);
   const after = await readPause(game);
   console.log('rebind', JSON.stringify({ waiting: waiting.cards.find(card => card.selected), after: after.cards.find(card => card.selected) }));
-  // ESC: back to the four buttons on OPTIONS; a mouse click on RESUME RACE goes back to the race.
+  // ESC: back to the five buttons on OPTIONS; a mouse click on RESUME RACE goes back to the race.
   await game.press('Escape', 600);
   const back = await readPause(game);
   console.log('ESC from the tabs ->', back.view, 'selected', back.buttons.find(button => button.selected)?.label);

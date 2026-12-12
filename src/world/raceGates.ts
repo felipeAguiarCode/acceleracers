@@ -203,6 +203,7 @@ export function createRaceGates(materials: Materials, accent: string, markAsphal
     const top = roof === null ? (goal ? 9.15 : start ? 8.65 : 8.15) : roof - 0.22;
     const panelHeight = roof === null ? (goal ? 2.5 : start ? 2.4 : 2.05) : 1.87;
     const panelY = top - panelHeight / 2;
+    gate.userData.gantryLight = { height: panelY, color: goal ? '#ffbc67' : start ? '#74ffaa' : accent };
     const bottom = top - panelHeight;
     const border = goal ? warm : start ? green : cold;
     const parts = new Map<THREE.Material, THREE.Matrix4[]>();

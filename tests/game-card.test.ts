@@ -113,7 +113,7 @@ test('R298: the race duel is called POINT-TO-POINT wherever the player sees it; 
   assert.equal(GAME_LABEL.race, 'POINT-TO-POINT');
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.match(menu, /\{ id: 'race', en: 'Point-to-Point', jp: 'ポイント・トゥ・ポイント',/);
-  assert.match(read('src', 'main.ts'), /ruleJp: rule === 'race' \? 'ポイント・トゥ・ポイント' : 'アウトラン'/);
+  assert.match(read('src', 'main.ts'), /rule === 'race' \? 'ポイント・トゥ・ポイント' : 'アウトラン'/);
   // No old name left in the game's code, styles or page.
   const walk = (dir: string): string[] => readdirSync(resolve(project, dir), { withFileTypes: true })
     .flatMap(item => item.isDirectory() ? walk(`${dir}/${item.name}`) : /\.(ts|css|html)$/.test(item.name) ? [`${dir}/${item.name}`] : []);

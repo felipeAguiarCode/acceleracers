@@ -45,29 +45,121 @@ function addHighlight(material: THREE.MeshToonMaterial, highlight: Highlight): v
     shader.uniforms.uSpecThreshold = { value: highlight.threshold };
     shader.uniforms.uRim = { value: highlight.rim };
     shader.uniforms.uRimColor = { value: rimColor };
-    shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float uSpec;\nuniform float uSpecThreshold;\nuniform float uRim;\nuniform vec3 uRimColor;\nvoid main() {')
-      .replace('#include <opaque_fragment>', `
-        #if NUM_DIR_LIGHTS > 0
-        {
-          vec3 viewDirection = normalize(vViewPosition);
-          vec3 halfDirection = normalize(directionalLights[0].direction + viewDirection);
-          float band = smoothstep(uSpecThreshold, uSpecThreshold + 0.012, dot(normal, halfDirection));
-          float facing = 1.0 - max(dot(normal, viewDirection), 0.0);
-          float rim = smoothstep(0.66, 0.7, facing) * max(dot(normal, directionalLights[0].direction) * 0.5 + 0.5, 0.25);
-          // Scaled by the key light (sun by day, moon at night) so highlights never glow on their own.
-          vec3 keyLight = min(directionalLights[0].color / 2.6, vec3(1.0));
-          outgoingLight += (vec3(band * uSpec) + uRimColor * rim * uRim) * keyLight;
-        }
-        #endif
-        #include <opaque_fragment>`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_toon_pars_fragment>', `
+      #include <lights_toon_pars_fragment>
+      uniform float uSpec, uSpecThreshold, uRim;
+      uniform vec3 uRimColor;
+      void vehicleLight(IncidentLight light, vec3 position, vec3 n, vec3 view, vec3 coat, ToonMaterial surface, inout ReflectedLight result) {
+        RE_Direct_Toon(light, position, n, view, coat, surface, result);
+        float nl = saturate(dot(n, light.direction));
+        float nh = saturate(dot(n, normalize(light.direction + view)));
+        float edge = pow(1.0 - saturate(dot(n, view)), 3.0);
+        float band = smoothstep(uSpecThreshold - 0.06, uSpecThreshold + 0.01, nh);
+        float gloss = 0.30 * band + 1.35 * pow(nh, 88.0);
+        result.directSpecular += light.color * nl * (
+          uSpec * gloss * (0.72 + 0.65 * edge) + uRimColor * uRim * edge * 0.28);
+      }
+      #undef RE_Direct
+      #define RE_Direct vehicleLight
+    `).replace('#include <opaque_fragment>', `
+      outgoingLight += reflectedLight.directSpecular;
+      #if NUM_HEMI_LIGHTS > 0
+        // Sky reflected in the clearcoat and windows, coloured by the active sky or tunnel fill.
+        vec3 reflection = reflect(-normalize(vViewPosition), normal);
+        float sky = smoothstep(-0.18, 0.36, dot(reflection, hemisphereLights[0].direction));
+        float fresnel = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5);
+        outgoingLight += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, sky)
+          * uRim * (0.06 + 0.62 * fresnel);
+      #endif
+      #include <opaque_fragment>`);
   };
   material.customProgramCacheKey = () => `toon-highlight-${highlight.specular}-${highlight.threshold}-${highlight.rim}`;
+}
+
+/** One clock for the moving patches of light over near and distant leaf clusters. */
+export const foliageTime = { value: 0 };
+function addFoliage(material: THREE.MeshToonMaterial): void {
+  const barkMap = material.userData.barkMap as THREE.Texture | undefined;
+  const layered = !!material.userData.layerLeaves, fringe = !!material.userData.needleFringe;
+  material.customProgramCacheKey = () => 'toon-foliage-' + !!barkMap + '-' + layered + '-' + fringe;
+  material.onBeforeCompile = shader => {
+    shader.uniforms.uFoliageTime = foliageTime;
+    if (barkMap || fringe) {
+      shader.vertexShader = 'attribute vec3 treeGrain; varying vec3 vTreeGrain;\n' +
+        shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vTreeGrain = treeGrain;');
+      shader.fragmentShader = 'varying vec3 vTreeGrain;\n' + shader.fragmentShader;
+    }
+    shader.vertexShader = 'varying vec2 vLeafPatch;\n' + shader.vertexShader.replace('#include <project_vertex>', `
+      #include <project_vertex>
+      vec4 leaf = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        leaf = instanceMatrix * leaf;
+      #endif
+      vLeafPatch = leaf.xz * 0.64 + vec2(leaf.y * 0.46, -leaf.y * 0.31);
+    `);
+    if (barkMap) {
+      // These GLBs combine trunk and foliage in a single draw. The author baked the species'
+      // bark and leaf colours into each vertex when the original materials were merged.
+      shader.uniforms.uBark = { value: barkMap };
+      shader.fragmentShader = 'uniform sampler2D uBark;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+        vec4 beforeLeaves = diffuseColor;
+        #include <map_fragment>
+        float green = smoothstep(.94, 1.20, vColor.g / max(.001, vColor.r));
+        vec3 bark = beforeLeaves.rgb * (.52 + .82 * texture2D(uBark, vTreeGrain.xy).rgb);
+        diffuseColor.rgb = mix(bark, diffuseColor.rgb, green);
+      `);
+    }
+    shader.fragmentShader = 'uniform float uFoliageTime; varying vec2 vLeafPatch;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      ${fringe ? `// Break up the flat lower outline of simple conifers into sprays of needles.
+        float twig = .57 * sin(vLeafPatch.x * 8.2 + vLeafPatch.y * 2.6)
+                   + .43 * sin(vLeafPatch.y * 13.4 - vLeafPatch.x * 4.6);
+        float closeUp = 1. - smoothstep(.08, .45, max(fwidth(vLeafPatch.x), fwidth(vLeafPatch.y)));
+        // A flat underside can share all its vertices with the lip. Only notch the
+        // sloping faces that interpolate from an edge towards the solid crown.
+        if (fwidth(vTreeGrain.z) > .0001 && vTreeGrain.z + .006 < twig * .065 * closeUp ${barkMap ? '* green' : ''}) discard;
+        diffuseColor.rgb *= 1. + closeUp * (.16 * twig + .09 * (1. - vTreeGrain.z));
+      ` : ''}
+      ${layered ? 'diffuseColor.rgb *= .77 + .45 * texture2D(bumpMap, vBumpMapUv).r;' : ''}
+      vec2 gust = vLeafPatch * .63 + vec2(.36, -.19) * uFoliageTime;
+      float shade = sin(gust.x + .8 * sin(gust.y * .47)) * sin(gust.y + .64 * sin(gust.x * .61));
+      float glade = smoothstep(-.46, .66, shade);
+      diffuseColor.rgb *= mix(vec3(.82, .88, .96), vec3(1.19, 1.12, 1.01), glade);
+    `);
+  };
 }
 
 export interface ToonOptions {
   /** Which highlight, if any, a material gets (by its name). */
   highlight?: (material: THREE.Material) => Highlight | null;
+}
+
+/** Keep the stepped diffuse shading. Each real light contributes a reflection with its own colour,
+ * shadow and falloff, including the sun, headlamps and roadside fixtures. */
+function addSurfaceReflection(material: THREE.MeshToonMaterial, finish: 'asphalt' | 'metal'): void {
+  const compile = material.onBeforeCompile.bind(material);
+  const baseKey = material.customProgramCacheKey();
+  material.customProgramCacheKey = () => baseKey + '-' + finish;
+  material.onBeforeCompile = (shader, renderer) => {
+    compile(shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_toon_pars_fragment>', `
+      #include <lights_toon_pars_fragment>
+      void surfaceLight(IncidentLight light, vec3 position, vec3 n, vec3 view, vec3 coat, ToonMaterial surface, inout ReflectedLight result) {
+        RE_Direct_Toon(light, position, n, view, coat, surface, result);
+        vec3 halfVector = normalize(light.direction + view);
+        float ndh = saturate(dot(n, halfVector));
+        float grazing = 1.0 - saturate(dot(n, view));
+        float facing = saturate(dot(n, light.direction));
+        // The dry aggregate gives a broad, faint sheen. Polished rails catch a narrower bright streak.
+        float sheen = ${finish === 'metal'
+          ? 'pow(ndh, 58.0) * (0.28 + 0.55 * grazing)'
+          : 'pow(ndh, 20.0) * (0.025 + 0.17 * grazing * grazing) * (0.55 + 2.0 * min(surface.diffuseColor.g, 0.35))'};
+        result.directSpecular += light.color * facing * sheen;
+      }
+      #undef RE_Direct
+      #define RE_Direct surfaceLight
+    `).replace('#include <opaque_fragment>', 'outgoingLight += reflectedLight.directSpecular;\n#include <opaque_fragment>');
+  };
 }
 
 /** Converts one material (cached per source material so shared materials stay shared). */
@@ -84,7 +176,10 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
     emissiveIntensity: source.emissiveIntensity,
     emissiveMap: source.emissiveMap,
     alphaMap: source.alphaMap,
+    bumpMap: source.bumpMap,
+    bumpScale: source.bumpScale,
     normalMap: source.normalMap,
+    normalScale: source.normalScale,
     transparent: source.transparent,
     opacity: source.opacity,
     side: source.side,
@@ -97,8 +192,24 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
     fog: source.fog,
   });
   toon.userData = { ...source.userData, toonSource: source.uuid };
-  const highlight = options.highlight?.(source);
-  if (highlight) addHighlight(toon, highlight);
+  const finish = source.userData.surfaceFinish;
+  const highlight = !finish && options.highlight?.(source);
+  if (source.userData.foliage) addFoliage(toon);
+  else if (highlight) addHighlight(toon, highlight);
+  if (source.userData.raceWear) {
+    toon.customProgramCacheKey = () => 'toon-race-asphalt';
+    toon.onBeforeCompile = shader => {
+      shader.vertexShader = 'attribute vec2 raceWear; varying vec2 vRaceWear;\n' + shader.vertexShader.replace(
+        '#include <uv_vertex>', '#include <uv_vertex>\n vRaceWear = raceWear;');
+      shader.fragmentShader = 'varying vec2 vRaceWear;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+        #include <map_fragment>
+        float path = 1.0 - smoothstep(0.6, 3.5, abs(vRaceWear.x));
+        float tyres = 1.0 - smoothstep(0.08, 0.56, abs(abs(vRaceWear.x) - 0.82));
+        diffuseColor.rgb *= 1.0 - (0.075 + 0.17 * vRaceWear.y) * path - 0.075 * tyres * path;
+      `);
+    };
+  }
+  if (finish) addSurfaceReflection(toon, finish);
   cache.set(source, toon);
   cache.set(toon, toon);
   return toon;

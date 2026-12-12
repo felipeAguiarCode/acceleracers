@@ -424,7 +424,7 @@ export const SAKURA_THEME: WorldTheme = {
   },
   background(root, materials) {
     const centre = raceCentre(TOTAL_LENGTH);
-    const water = createWater(root, centre, RIVER_LEVEL, 30000);
+    const water = createWater(root, centre, RIVER_LEVEL, 30000, .64);
     const { massif, pagoda } = sakuraMassif();
     root.add(massifMesh(massif, materials.massif));
     addForest(root, massif, pagoda, materials);

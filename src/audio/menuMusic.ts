@@ -6,16 +6,15 @@
  * from the title to the setup, streamed in pieces by a radio of its own (src/audio/music.ts, one song that loops from
  * its riff), and goes away when the menus are left, so a race never holds its decoded pieces.
  *
- * LET'S RACE (R348) cuts it like a cabinet: the song dives through a lowpass and drops to silence by the shutter's
- * slam (MENU_CUT), under the call's arcade sound, then its radio is let go. Back in the menus it starts again from the
- * top.
+ * Starting a race fades the menu song through a lowpass before releasing its radio.
+ * Returning to the menus restarts the song.
  */
 import { createEurobeatRadio, type EurobeatRadio } from './music';
 
 export const MENU_MANIFEST_URL = 'assets/audio/music/menu.json';
 
 /**
- * The LET'S RACE cut: `dive` s from full to silence (the shutter slams 0.2 s into the call), the lowpass falling from
+ * The start-of-race cut: `dive` s from full to silence, the lowpass falling from
  * `from` to `to` Hz over it; the radio is let go `release` s after the cut. A stop without a cut (a screen that is not
  * a menu) fades with the radio's own release and lets it go after `idle` s.
  */
@@ -26,7 +25,7 @@ export interface MenuMusicDebug { alive: boolean; playing: boolean; cut: boolean
 export interface MenuMusic {
   /** Call every frame: true while the menus' song should play. */
   update(playing: boolean): void;
-  /** LET'S RACE: dive to silence by the slam, then let go; it plays again once the menus stop and ask again. */
+  /** Start of a race: dive to silence, then let go; it plays again once the menus stop and ask again. */
   cut(): void;
   debug(): MenuMusicDebug;
   dispose(): void;

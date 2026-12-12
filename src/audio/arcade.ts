@@ -14,12 +14,8 @@ import { frequencyForNote as hz, playBrass, playFm, playNoise, playTone, type Sy
 import { COIN_CREDITS } from '../ui/credits';
 
 /** rev / rev-move: a short real engine blip when something is chosen / the selection moves in the main menus (R168). */
-/** lets-race (R328): the shutter slamming shut before the NOW LOADING and the cabinet's sting under the call. */
 /** credit (R346): a coin that goes in and buys credits: the coin falling, then the new-credits ring (coin: the chime). */
-/** R348: LET'S RACE's power-down zap (Hz, s) as the menus' song stops, and the chip fanfare after the stab (semitones over A4). */
-export const LETS_RACE_ZAP = { from: 1760, to: 70, time: 0.2 } as const;
-export const LETS_RACE_CHIPS = [24, 28, 31, 36, 40] as const;
-export type UiCue = 'cursor' | 'change' | 'confirm' | 'cancel' | 'error' | 'coin' | 'credit' | 'start' | 'shutter' | 'wipe' | 'rev' | 'rev-move' | 'count' | 'count-last' | 'lets-race';
+export type UiCue = 'cursor' | 'change' | 'confirm' | 'cancel' | 'error' | 'coin' | 'credit' | 'start' | 'shutter' | 'wipe' | 'rev' | 'rev-move' | 'count' | 'count-last';
 export type ResultCue = 'goal' | 'record' | 'timeup';
 /**
  * OUTRUN cues (R204, R210, R212): the headlight relay clicking twice (the rival's flash at the line), the
@@ -274,33 +270,6 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
           playNoise(kit, ui, now + 0.085, 0.035, 0.07, 2600, 'bandpass', 1500, 1.2);
           playTone(kit, ui, 900, now + 0.085, 0.03, 0.03, 'square', 400);
           break;
-        case 'lets-race': {
-          // R328: the steel panels rush in (air) and slam (a low thud, a metal clang), then the cabinet's sting under
-          // "LET'S RACE!": a fast rising square run into a big brass stab with a bell on top, a kick and a crash. The
-          // car's own quick rev plays with it (audio.playRev, main.ts).
-          const slam = now + 0.2;
-          // R348: the cabinet's "music off" as the menus' song dives to silence (src/audio/menuMusic.ts): a falling
-          // square zap with a detuned saw twin and a noise sweep down to the slam, then a chip fanfare after the stab.
-          playTone(kit, ui, LETS_RACE_ZAP.from, now, LETS_RACE_ZAP.time, 0.05, 'square', LETS_RACE_ZAP.to);
-          playTone(kit, ui, LETS_RACE_ZAP.from * 1.012, now + 0.006, LETS_RACE_ZAP.time, 0.03, 'sawtooth', LETS_RACE_ZAP.to * 1.1);
-          playNoise(kit, ui, now, LETS_RACE_ZAP.time, 0.05, 6000, 'bandpass', 260, 2);
-          sweep(now, 0.22, 0.05);
-          playTone(kit, ui, 150, slam, 0.22, 0.2, 'sine', 38);
-          playNoise(kit, ui, slam, 0.12, 0.12, 520, 'lowpass');
-          clink(1240, slam, 0.28, 0.06);
-          clink(1870, slam + 0.006, 0.2, 0.04);
-          [A4 + 12, A4 + 16, A4 + 19, A4 + 24, A4 + 28].forEach((note, index) => blip(note, slam + 0.05 + index * 0.045, 0.05, 0.06));
-          const stab = slam + 0.3;
-          brass(chord(A4 + 12), stab, 0.55, 0.26, 4800);
-          brass([A4], stab, 0.55, 0.12, 2400);
-          bell(A4 + 24, stab, 0.8, 0.09);
-          bell(A4 + 31, stab + 0.06, 0.7, 0.05);
-          kick(stab, 0.3);
-          cymbal(stab, 0.9, 0.07);
-          layer('ui-start', 0.25, stab - now);
-          LETS_RACE_CHIPS.forEach((note, index) => blip(A4 + note, stab + 0.36 + index * 0.05, index === LETS_RACE_CHIPS.length - 1 ? 0.26 : 0.05, 0.07));
-          break;
-        }
         case 'start':
           brass(chord(A4 + 12), now, 0.32, 0.22, 4200);
           bell(A4 + 24, now + 0.02, 0.6, 0.08);

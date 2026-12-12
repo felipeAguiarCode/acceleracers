@@ -5,7 +5,7 @@
  * - Rivals have expression sets (R213): one portrait per expression, cut from the project owner's sheets by
  *   development/assets/crop-rival-sheets.py into assets/faces/<id>/<expression>.webp and listed under "sets" in
  *   assets/faces/index.json. A box shows one expression and can change it (crossfade) at any time.
- * - Single photos still work (`"faces": ["player.webp", …]`): the player's face, for one.
+ * - Rivals can also have a single photo. The player uses a solid silhouette.
  * - Without either, an original line silhouette (head and shoulders, a little different per driver).
  * The list keeps the browser from asking for files that are not there.
  */
@@ -225,7 +225,10 @@ export function faceBox(id: string, name: string, options: { size?: FaceSize; si
   box.dataset.face = id;
   const portrait = document.createElement('div');
   portrait.className = 'face-portrait';
-  portrait.innerHTML = silhouette(id);
+  const player = options.side === 'player';
+  portrait.innerHTML = player
+    ? '<svg viewBox="0 0 80 80" aria-hidden="true"><path fill="#000" d="M0 80c1-11 6-17 18-21l11-4 3-6c-5-4-7-9-8-16-2-12 4-23 16-24 12-1 20 9 19 21l2 8-4 2c-1 6-4 11-8 13l3 4 12 5c10 4 15 10 16 18Z"/></svg>'
+    : silhouette(id);
   box.append(portrait);
   if (options.label !== false) {
     const caption = document.createElement('span');
@@ -233,6 +236,7 @@ export function faceBox(id: string, name: string, options: { size?: FaceSize; si
     caption.textContent = name;
     box.append(caption);
   }
+  if (player) return box;
   const state: FaceState = { id, name, portrait, expressions: null, wanted: options.expression ?? 'neutral', shown: null };
   states.set(box, state);
   void faceExpressions(id).then(list => {

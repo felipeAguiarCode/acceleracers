@@ -3,7 +3,7 @@
 .ct-root {
   position: fixed;
   inset: 0;
-  z-index: 44; /* under the LET'S RACE shutter (45), over the result screens */
+  z-index: 44; /* over the result screens */
   overflow: hidden;
   color: #fff;
   font-family: var(--cab-display);

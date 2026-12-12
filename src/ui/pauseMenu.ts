@@ -1,11 +1,11 @@
 /**
  * Pause menu (R331), after a console racer's pause: the race stays frozen behind a black film, the race's title and its
- * data are on show, and four big buttons stand side by side in the middle (RESUME RACE, RESTART RACE, OPTIONS, QUIT
+ * data are on show, and five buttons stand side by side in the middle (RESUME RACE, RESTART RACE, OPTIONS, HUD, QUIT
  * RACE, the short pause of R301). OPTIONS is a settings screen in the console style: the groups of menuOptions.ts as
  * tabs along the top (GAME SETTINGS, CAMERA, CONTROLLER, SOUND, DISPLAY; Q/E or LB/RB, or a click), each group a grid
  * of dark cards with a line icon, a title, its Japanese caption, a short description and the current value. Opening a
  * card shows its choices (changed live with the arrows, closed with ENTER or ESC); a key or gamepad-button card waits
- * for the new key in place ("PRESS A KEY"); RESTORE DEFAULTS runs at once. ESC goes back one level and, on the four
+ * for the new key in place ("PRESS A KEY"); RESTORE DEFAULTS runs at once. ESC goes back one level and, on the main
  * buttons, resumes the race. Keyboard, gamepad and mouse throughout. Original layout in the menus' palette (charcoal
  * glass, red for what is chosen, chrome, yellow and teal touches): src/styles/wangan.css, `.pz-`.
  */
@@ -14,6 +14,8 @@ import { ACTIONS, KEYBOARD_PRESETS, DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, keyL
 import { METER_TYPES, METER_TYPE_LABELS, type MeterType } from './meters';
 import { groupLevel, groupVolumes, type SoundGroup, type Volumes } from '../audio/mixer';
 import { GROUP_OPTIONS, OPTION_GROUPS, OPTION_TEXT, PAUSE_TEXT, menuIconHtml, type MenuIcon, type OptionGroup, type OptionKey } from './menuOptions';
+import { HUD_PARTS, type createHudPreferences } from './hudPreferences';
+import { TIMES_OF_DAY, type TimeOfDay } from '../render/atmosphere';
 import { PERF_CORNERS, PERF_LEVELS } from './perfOverlay';
 
 export type MenuEdge = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'prevTab' | 'nextTab';
@@ -43,6 +45,8 @@ export interface PauseMenuHost {
   rumble: Setting<number> & { labels: string[] };
   /** The stylish rank (D → SSS) on the race HUD: hidden by default to keep the screen clean (R183). */
   styleRank: Setting<boolean>;
+  hud: ReturnType<typeof createHudPreferences>;
+  lighting: Setting<TimeOfDay>;
   /** The car's own meter or the racing meter (R200). */
   meter: Setting<MeterType>;
   sound: Setting<boolean>;
@@ -59,9 +63,11 @@ export interface PauseMenuHost {
 }
 
 /** The four buttons, then one tab per OPTIONS group. */
-type Page = 'main' | OptionGroup;
-const PARENT: Record<Page, Page | null> = { main: null, game: 'main', camera: 'main', controller: 'main', sound: 'main', display: 'main', developer: 'main' };
-const TABS: OptionGroup[] = OPTION_GROUPS.map(group => group.id);
+type PauseTab = OptionGroup | 'hud';
+type Page = 'main' | PauseTab;
+const groups = [...OPTION_GROUPS, { id: 'hud' as const, ...PAUSE_TEXT.hud }];
+const PARENT: Record<Page, Page | null> = { main: null, game: 'main', camera: 'main', controller: 'main', sound: 'main', display: 'main', developer: 'main', hud: 'main' };
+const TABS: PauseTab[] = groups.map(group => group.id);
 
 interface BaseItem { id: string; label: string; jp: string; hint: string; icon: MenuIcon }
 type Item =
@@ -114,7 +120,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   let busy = false;
   let rebinding: Action | null = null;
   let padRebinding: PadAction | null = null;
-  const remembered: Record<Page, number> = { main: 0, game: 0, camera: 0, controller: 0, sound: 0, display: 0, developer: 0 };
+  const remembered: Record<Page, number> = { main: 0, game: 0, camera: 0, controller: 0, sound: 0, display: 0, developer: 0, hud: 0 };
   let lastTab: OptionGroup = 'game';
   const BAR_STEPS = 10;
   const bars = Array.from({ length: BAR_STEPS + 1 }, (_, level) => `${level * 10}%`);
@@ -188,13 +194,25 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       { kind: 'action', id: 'resume', ...PAUSE_TEXT.resume, run: () => host.resume() },
       { kind: 'action', id: 'restart', ...PAUSE_TEXT.restart, run: () => host.restart() },
       { kind: 'page', id: 'options', ...PAUSE_TEXT.options, page: 'game' },
+      { kind: 'page', id: 'hud', ...PAUSE_TEXT.hud, page: 'hud' },
       { kind: 'action', id: 'garage', ...PAUSE_TEXT.quit, run: () => host.garage() },
     ],
     game: groupItems('game'),
     camera: groupItems('camera'),
     controller: [...keyboard, ...groupItems('controller'), defaults],
     sound: groupItems('sound'),
-    display: groupItems('display'),
+    display: [...groupItems('display'), {
+      kind: 'choice', id: 'lighting', label: 'TIME OF DAY', jp: '時間帯', icon: 'display',
+      hint: 'Choose the lighting for your races.',
+      options: () => TIMES_OF_DAY.map(time => time === 'cycle' ? 'DAY TO NIGHT' : time.toUpperCase()),
+      index: () => TIMES_OF_DAY.indexOf(host.lighting.get()),
+      choose: index => host.lighting.set(TIMES_OF_DAY[index]),
+    }],
+    hud: [...HUD_PARTS.map(([id, label]): Item => ({
+      kind: 'choice', id: 'hud-' + id, label: label.toUpperCase(), icon: 'display', jp: '表示',
+      hint: 'Show or hide ' + label.toLowerCase() + ' during a race.', options: () => ['OFF', 'ON'],
+      index: () => onOff(host.hud.get(id)), choose: index => host.hud.set(id, index === 1),
+    })), shared.styleRank],
     developer: groupItems('developer'),
   };
 
@@ -249,10 +267,10 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   const keys = root.querySelector<HTMLElement>('[data-keys]')!;
   const restartAnimation = (node: Element | null | undefined, name: string) => { if (!node) return; node.classList.remove(name); void (node as HTMLElement).offsetWidth; node.classList.add(name); };
 
-  tabs.innerHTML = OPTION_GROUPS.map(group => `<li><button type="button" class="pz-tab" data-tab="${group.id}">${menuIconHtml(group.icon)}<span>${group.label}</span></button></li>`).join('');
+  tabs.innerHTML = groups.map(group => `<li><button type="button" class="pz-tab" data-tab="${group.id}">${menuIconHtml(group.icon)}<span>${group.label}</span></button></li>`).join('');
   tabs.querySelectorAll<HTMLElement>('[data-tab]').forEach(node => node.addEventListener('click', () => {
     if (busy) return;
-    const next = node.dataset.tab as OptionGroup;
+    const next = node.dataset.tab as PauseTab;
     if (next !== page) { sound('change'); showTab(next); }
   }));
   root.querySelectorAll<HTMLElement>('[data-tab-step]').forEach(node => node.addEventListener('click', () => { if (!busy) stepTab(Number(node.dataset.tabStep)); }));
@@ -312,7 +330,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       node.classList.toggle('now', on);
       node.setAttribute('aria-selected', String(on));
     });
-    tabJp.textContent = OPTION_GROUPS.find(group => group.id === page)?.jp ?? '';
+    tabJp.textContent = groups.find(group => group.id === page)?.jp ?? '';
     gridWrap.scrollTop = 0;
     restartAnimation(grid, 'pz-in');
   }
@@ -421,10 +439,10 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     render();
   }
 
-  function showTab(next: OptionGroup): void {
+  function showTab(next: PauseTab): void {
     remembered[page] = cursor;
     page = next;
-    lastTab = next;
+    if (next !== 'hud') lastTab = next;
     cursor = remembered[next];
     detail = -1;
     render();
@@ -433,14 +451,14 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   function stepTab(step: number): void {
     if (page === 'main') return;
     if (detail >= 0) { detail = -1; }
-    const at = TABS.indexOf(page as OptionGroup);
+    const at = TABS.indexOf(page as PauseTab);
     sound('change');
     showTab(TABS[(at + step + TABS.length) % TABS.length]);
   }
 
   async function activate(): Promise<void> {
     const item = pages[page][cursor];
-    if (item.kind === 'page') { sound('confirm'); remembered.main = cursor; page = lastTab; cursor = remembered[lastTab]; detail = -1; builtPage = null; render(); return; }
+    if (item.kind === 'page') { sound('confirm'); remembered.main = cursor; page = item.page === 'hud' ? 'hud' : lastTab; cursor = remembered[page]; detail = -1; builtPage = null; render(); return; }
     if (item.kind === 'choice') { sound('confirm'); detail = cursor; render(); return; }
     if (item.kind === 'action') {
       // The decide flash on the button or card, then the action (resume, restart, menu, defaults).

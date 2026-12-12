@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { HEART_CONNECTOR_END, HEART_STAGE_METRES, type HeartArea, type HeartRoad } from '../heartRoads';
 import { getRoadSample, sceneryPoint, type Track } from '../track';
-import { addInstances, getMatrix, getTerrainStrip } from './common';
+import { getTerrainStrip } from './common';
 import { sceneryLoader } from './sceneryLoader';
 import { collectResources, disposeResources } from '../render/dispose';
+import { makeSpray, SPLASH_LIFETIME } from './wildlifeSplash';
+import type { Atmosphere } from '../render/atmosphere';
 import { LAGUNA_SEA_LEVEL } from './cassinoLaguna';
 
 const BEACH = 12;
 const BIRD_COUNT = 9;
-const RIPPLE = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 
 export type WildlifeSplash = 'breach' | 'landing' | 'roar';
 export type WildlifeCue = (splash: WildlifeSplash, pan: number, kind: SeaAnimal) => void;
@@ -94,72 +95,22 @@ export function overTaxiWater(road: HeartRoad, x: number, z: number, radius = 0)
 }
 
 export function addTaxiWater(group: THREE.Group, road: HeartRoad, area: HeartArea, start: number, end: number,
-  material: THREE.Material, highlights: THREE.Material): void {
+  material: THREE.Material): void {
   const zone = waterZones(road).find(zone => zone.area === area);
   if (!zone) return;
   start = Math.max(start, zone.start);
   end = Math.min(end, zone.end);
   if (end <= start) return;
-  const deep = new THREE.Color('#76a8bf');
-  const rim = new THREE.Color('#3d7379');
-  const water = new THREE.Color();
-  const ripples: THREE.Matrix4[] = [];
+  const bank = new THREE.Color();
   for (const side of [-1, 1]) {
     const offsets = (side < 0 ? [1, 0.85, 0.35, 0] : [0, 0.35, 0.85, 1])
       .map(fraction => (s: number) => side * (BEACH + (waterWidth(zone, s) - BEACH) * fraction));
-    const geometry = getTerrainStrip(start, end, offsets, (s, lateral, _index, y) => ({
-      y: y - zone.drop,
-      color: water.copy(deep).lerp(rim, THREE.MathUtils.smoothstep(Math.abs(lateral), waterWidth(zone, s) * 0.68, waterWidth(zone, s))
-        * (0.65 + Math.sin(s / 22) * 0.27)),
-    }), 14);
+    const geometry = getTerrainStrip(start, end, offsets, (s, lateral, _index, y) => {
+      const bankDistance = Math.min(Math.abs(lateral) - BEACH, waterWidth(zone, s) - Math.abs(lateral));
+      return { y: y - zone.drop, color: bank.setScalar(1 - THREE.MathUtils.smoothstep(bankDistance, 0, 9)) };
+    }, 14);
     group.add(new THREE.Mesh(geometry, material));
-    for (let s = Math.ceil(start / 9) * 9; s < end; s += 9) {
-      const width = waterWidth(zone, s);
-      if (width < 30) continue;
-      const lateral = THREE.MathUtils.lerp(BEACH + 3, width - 8, .5 + .43 * Math.sin(s * .492 + side));
-      const length = 3 + 8 * (.5 + .5 * Math.cos(s * .19));
-      ripples.push(getMatrix(s, side * lateral, -zone.drop + .035, new THREE.Vector3(length, 1, .25), .16 * Math.sin(s)));
-    }
   }
-  addInstances(group, RIPPLE, highlights, ripples);
-}
-
-function makeSpray(parent: THREE.Group, count: number, scale: number) {
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 36).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: '#c9eaf4', transparent: true, opacity: 0, depthWrite: false }));
-  const drops = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
-    new THREE.MeshBasicMaterial({ color: '#c0e8f6', transparent: true, opacity: 0, depthWrite: false }), count);
-  const pose = new THREE.Object3D();
-  drops.frustumCulled = false;
-  drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  parent.add(ring, drops);
-  const hide = () => { ring.visible = drops.visible = false; };
-  hide();
-  return {
-    hide,
-    update(origin: THREE.Vector3, age: number) {
-      if (age < 0 || age > 1.65) { hide(); return; }
-      ring.visible = drops.visible = true;
-      ring.position.copy(origin);
-      ring.position.y += .08;
-      ring.scale.setScalar(scale * (1.5 + age * 6.5));
-      ring.material.opacity = .7 * (1 - age / 1.65);
-      drops.material.opacity = .9 * (1 - age / 1.65);
-      for (let index = 0; index < count; index++) {
-        const angle = index * 2.39996;
-        const speed = scale * (2.8 + index % 7 * .9);
-        const lift = scale * (6 + index % 5 * 1.9);
-        pose.position.set(origin.x + Math.cos(angle) * speed * age,
-          origin.y + Math.max(-.2, lift * age - 10 * age ** 2),
-          origin.z + Math.sin(angle) * speed * age);
-        const size = .24 * (1 - age / 1.65);
-        pose.scale.set(size, size * 1.8, size);
-        pose.updateMatrix();
-        drops.setMatrixAt(index, pose.matrix);
-      }
-      drops.instanceMatrix.needsUpdate = true;
-    },
-  };
 }
 
 export function makeFlock(parent: THREE.Group) {
@@ -270,6 +221,7 @@ function animateBody(kind: 'orca' | 'shark', scene: THREE.Group, bounds: THREE.B
 }
 
 const SERPENT_TAIL_DELAY = 0.36;
+const serpentSway = (phase: number, along = 0) => 2.15 * Math.sin(19 * phase - along * 2.5);
 
 function articulateSerpent(scene: THREE.Group, pivot: THREE.Group) {
   const head = new THREE.Group();
@@ -337,7 +289,7 @@ function articulateSerpent(scene: THREE.Group, pivot: THREE.Group) {
     for (let i = 0; i <= rings; i++) {
       const along = i / rings;
       const t = phase - along * SERPENT_TAIL_DELAY;
-      const wave = 2.15 * Math.sin(19 * t - along * 2.5);
+      const wave = serpentSway(t, along);
       const y = rise * t * (1 - t) - dive + slope * (t - 0.5);
       const z = (t - 0.5) * span;
       tangent.set(40.85 * Math.cos(19 * t - along * 2.5), rise * (1 - 2 * t) + slope, span).normalize();
@@ -410,8 +362,8 @@ export function createTaxiWildlife(parent: THREE.Group, road: HeartRoad, dispose
       }
     } catch (error) { console.warn(`Taxi Rush ${kind} could not be loaded`, error); }
   }));
-  const entry = makeSpray(root, 34, 1);
-  const exit = makeSpray(root, 52, 1.42);
+  const entry = makeSpray(root, false);
+  const exit = makeSpray(root, true);
   const trail = makeDropletTrail(root);
   trail.hide();
   const flock = makeFlock(root);
@@ -437,6 +389,10 @@ export function createTaxiWildlife(parent: THREE.Group, road: HeartRoad, dispose
 
   return {
     ready,
+    setAtmosphere(atmosphere: Atmosphere) {
+      entry.setAtmosphere(atmosphere);
+      exit.setAtmosphere(atmosphere);
+    },
     reset(random?: () => number) {
       plan = planTaxiWildlife(road, random);
       active = null;
@@ -497,6 +453,12 @@ export function createTaxiWildlife(parent: THREE.Group, road: HeartRoad, dispose
             splashFrom.lerpVectors(jumpFrom, jumpTo, breach + reach);
             splashTo.lerpVectors(jumpFrom, jumpTo, landing + reach);
             crossing.rotation.y = Math.atan2(jumpTo.x - jumpFrom.x, jumpTo.z - jumpFrom.z);
+            if (kind === 'leviathan') {
+              const acrossX = (jumpTo.z - jumpFrom.z) / span, acrossZ = -(jumpTo.x - jumpFrom.x) / span;
+              const out = serpentSway(breach), back = serpentSway(landing);
+              splashFrom.x += acrossX * out; splashFrom.z += acrossZ * out;
+              splashTo.x += acrossX * back; splashTo.z += acrossZ * back;
+            }
           }
         }
       }
@@ -528,9 +490,9 @@ export function createTaxiWildlife(parent: THREE.Group, road: HeartRoad, dispose
         if (!brokeWater && phase >= breach) { brokeWater = true; cue?.('breach', -side, kind); }
         if (kind === 'leviathan' && !roared && phase >= 0.33) { roared = true; cue?.('roar', -side * 0.3, kind); }
         if (!hitWater && phase >= landing) { hitWater = true; cue?.('landing', side, kind); }
-        entry.update(splashFrom, age - profile.duration * breach);
-        exit.update(splashTo, age - profile.duration * landing);
-        if (age > profile.duration + 1.65) { shown.pivot.visible = false; active = null; }
+        entry.update(splashFrom, age - profile.duration * breach, crossing.rotation.y, profile.size);
+        exit.update(splashTo, age - profile.duration * landing, crossing.rotation.y, profile.size);
+        if (age > Math.max(submergedAt * profile.duration, landing * profile.duration + SPLASH_LIFETIME)) { shown.pivot.visible = false; active = null; }
       }
       const weather = road.weather(distance);
       if (weather.event === 'birds' && weather.offset >= 0 && weather.offset < 450 && weather.stage !== flockStage) {

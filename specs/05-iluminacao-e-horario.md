@@ -55,7 +55,7 @@ O brilho, a luz de spot e os fachos nascem na lente, para o jogador e para o riv
 - uma **mancha de luz no asfalto** à frente, que acompanha a altura da pista, só no asfalto e no acostamento (`src/render/headBeams.ts`).
 Tudo é feito com malhas aditivas, sem luz nova, então não recompila material. Testado em `tests/car-lights.test.ts` e no navegador headless e sem som com vários carros, de frente, de cima e o rival por trás.
 
-## R272 · 2026-12-04 19:00 · 📌 Regra permanente
+## R272 · 2026-12-04 19:00 · ↪️ Substituído
 
 > Todas as pistas são sempre à noite.
 
@@ -63,4 +63,24 @@ Tudo é feito com malhas aditivas, sem luz nova, então não recompila material.
 - [x] Toda pista, atual ou futura, roda sempre à noite; não há opção de dia.
 - [x] O cenário de cada pista nova é pensado e conferido à noite: luzes, brilho e contraste.
 
-**Como ficou:** Todas as pistas são sempre à noite: o jogo fixa o horário noturno (`renderer.setTimeOfDay('night')` em `src/main.ts`), e toda pista nova é desenhada e conferida à noite.
+**Como ficou:** O pedido R360 substituiu a regra de horário fixo pela escolha de dia ou noite em qualquer pista.
+
+## R360 · 2026-12-11 13:41 · ✅ Feito
+
+> eu quero que todas as fases tenham a possibilidade de escolher se vai ser dia ou de noite, capriche na iluminação noturna e quando de dia capriche nos efeitos de brilho de sol rebatendo
+
+**Critérios de aceite:**
+- [x] Escolher dia ou noite na seleção de qualquer pista.
+- [x] Ver reflexos do sol nas superfícies durante o dia e a pista iluminada pela lua, pelos postes e pelos faróis à noite.
+
+**Como ficou:** O seletor Horário aparece em todas as modalidades na tela de circuitos. Ele compartilha a preferência salva com o menu de pausa. O sol e a lua orientam sombras e reflexos. Asfalto, metal e água respondem de formas diferentes à luz, e os faróis acendem também nos túneis durante o dia.
+
+## R361 · 2026-12-11 13:59 · ✅ Feito
+
+> depois de selecionar a pista deve ter um menu de horario, por default é a noite
+
+**Critérios de aceite:**
+- [x] Abrir uma tela de horário entre a confirmação da pista e a próxima etapa de cada modalidade.
+- [x] Destacar Noite a cada nova seleção de pista e aplicar o horário confirmado à corrida.
+
+**Como ficou:** Após confirmar a pista, o jogador vê o menu Horário da corrida com Noite selecionada. As setas mostram a iluminação no próprio circuito e Enter ou um clique confirma a escolha. Voltar da etapa seguinte preserva a escolha confirmada.

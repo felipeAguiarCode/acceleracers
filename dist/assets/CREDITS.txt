@@ -891,3 +891,28 @@ CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
 Caminhão adaptado para plataforma aberta, com toras do Nature Kit 2.1 de Kenney (CC0 1.0), recoloridas e fixadas com fueiros metálicos. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.
 
 Os seis modelos receberam pneus circulares, novos materiais e placas originais. O furgão ganhou frisos e ferragens nas portas de carga. O baú recebeu pintura independente da cabine. Os caminhões ganharam marcações refletivas e as toras receberam cintas e texturas de casca e anéis.
+
+Grand Prix venue models: Racing Kit 1.2 by Kenney (CC0). https://opengameart.org/content/racing-kit
+Grand Prix centreline data adapted from F1 Circuits by Tomislav Bacinger (MIT). https://github.com/bacinger/f1-circuits
+Licenses: assets/licenses/kenney-racing-kit.txt and assets/licenses/f1-circuits-MIT.txt
+
+Race and Taxi Rush road, verge and paddock textures
+Poly Haven, CC0 1.0. Diffuse colour and OpenGL normal maps resized to WebP and colour graded for the game.
+https://polyhaven.com/a/asphalt_track
+https://polyhaven.com/a/asphalt_04
+https://polyhaven.com/a/grass_ground
+https://polyhaven.com/a/rough_concrete
+Canopy detail adapted from Forest Leaves 02, also CC0: https://polyhaven.com/a/forest_leaves_02
+https://polyhaven.com/license
+
+Rosso Coast original art: broadleaf clusters, cedar sprays, palm fronds and bark relief.
+
+C1 Inner, Tokyo
+Map data © OpenStreetMap contributors, Open Database License 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Adapted databases distributed under ODbL 1.0 with this game:
+assets/maps/c1-alignment.json (inward carriageway) and assets/maps/c1-tokyo.json (city geometry).
+Seven building models adapted from City Kit (Commercial) 2.1 by Kenney, CC0 1.0.
+https://kenney.nl/assets/city-kit-commercial
+assets/licenses/c1-city-kit.txt

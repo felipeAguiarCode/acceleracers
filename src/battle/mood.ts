@@ -71,7 +71,7 @@ export interface MoodCar {
 
 export interface MoodInput {
   phase: 'grid' | 'duel' | 'result';
-  rule: 'sp' | 'race';
+  rule: import('./rules').BattleRule;
   /** Rival distance − player distance (m): positive, the rival leads. */
   gap: number;
   /** Mean speed of the two (km/h): turns the gap into seconds. */

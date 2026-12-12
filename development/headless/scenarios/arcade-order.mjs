@@ -2,18 +2,18 @@
 import assert from 'node:assert/strict';
 import { withStorage } from '../driver.mjs';
 
-export default async function arcadeOrder(game, { modes = 'sp,race,challenge,heart' } = {}) {
+export default async function arcadeOrder(game, { modes = 'sp,race,challenge,heart,laps' } = {}) {
   const selected = selector => game.evaluate(`document.querySelector(${JSON.stringify(selector)})?.getAttribute('aria-label')`);
   async function go(key, target) {
     await game.tap(key);
-    const until = Date.now() + 10000;
+    const until = Date.now() + 30000;
     while (await game.screen() !== target && Date.now() < until) await game.sleep(80);
     assert.equal(await game.screen(), target, `${key} should open ${target}`);
     await game.sleep(360);
   }
   for (const mode of modes.split(',')) {
-    const duel = mode === 'sp' || mode === 'race';
-    await withStorage(game, { 'rosso-driver-name': 'TESTE', 'rosso-game-type': mode, 'rosso-circuit': 'coast' });
+    const duel = mode === 'sp' || mode === 'race' || mode === 'laps';
+    await withStorage(game, { 'rosso-driver-name': 'TESTE', 'rosso-game-type': mode, 'rosso-circuit': 'coast', 'rosso-battle-distance': 'short' });
     await game.waitFor(state => state.assetsReady, 90000);
     await game.waitFor(state => !state.mobileWarning);
     await game.press('Digit1', 900);
@@ -21,19 +21,36 @@ export default async function arcadeOrder(game, { modes = 'sp,race,challenge,hea
     await go('Enter', 'arcade');
     if (mode !== 'heart') await go('Enter', 'maker');
     await go('Enter', 'car');
+    const initialCar = await selected('.cab-strip-card.selected');
     await game.press('ArrowRight', 420);
+    const carDeadline = Date.now() + 20000;
+    while (await selected('.cab-strip-card.selected') === initialCar && Date.now() < carDeadline) await game.sleep(80);
     const car = await selected('.cab-strip-card.selected');
-    assert.ok(car, 'selected player car');
+    assert.ok(car && car !== initialCar, 'the car carousel advanced');
+    const rival = () => game.evaluate("document.querySelector('.cab-rival-card.selected')?.dataset.rival");
     if (duel) {
       await go('Enter', 'rival');
+      const previous = await rival();
       await game.press('ArrowRight', 350);
+      const until = Date.now() + 8000;
+      while (await rival() === previous && Date.now() < until) await game.sleep(100);
+      assert.notEqual(await rival(), previous, 'rival carousel advanced');
     }
-    const rival = () => game.evaluate("document.querySelector('.cab-rival-card.selected')?.dataset.rival");
     const chosenRival = duel && await rival();
     if (duel) assert.ok(chosenRival);
     await go('Enter', 'track');
     await game.press('ArrowRight', 450);
-    await go('Enter', 'course');
+    if (mode === 'laps') assert.deepEqual(await game.evaluate("Array.from(document.querySelectorAll('[data-circuit]'), n => n.dataset.circuit)"), ['autumn-ring-mini','nurburgring-gp','monaco','suzuka']);
+    await go('Enter', 'time');
+    const lighting = () => game.evaluate("document.querySelector('[data-lighting][aria-pressed=true]').dataset.lighting");
+    assert.equal(await lighting(), 'night', mode + ' begins at night');
+    await game.press('ArrowRight');
+    const dayDeadline = Date.now() + 5000;
+    while (await lighting() !== 'day' && Date.now() < dayDeadline) await game.sleep(80);
+    assert.equal(await lighting(), 'day', mode + ' previews day with the right arrow');
+    await go('Enter', mode === 'laps' ? 'duel-settings' : 'course');
+    await go('Escape', 'time');
+    assert.equal(await lighting(), 'day', mode + ' restores the confirmed time on back');
     await go('Escape', 'track');
     if (duel) {
       await go('Escape', 'rival');
@@ -43,11 +60,18 @@ export default async function arcadeOrder(game, { modes = 'sp,race,challenge,hea
     assert.equal(await selected('.cab-strip-card.selected'), car);
     if (duel) await go('Enter', 'rival');
     await go('Enter', 'track');
-    await go('Enter', 'course');
+    await go('Enter', 'time');
+    assert.equal(await lighting(), 'night', mode + ' resets to night after confirming the circuit again');
+    if (mode !== 'laps') await go('Enter', 'course');
     if (duel) {
       await go('Enter', 'duel-settings');
+      if (mode === 'race' || mode === 'sp') {
+        const distance = await game.evaluate("document.querySelector('[data-set=distance].on')?.dataset.choice");
+        assert.equal(distance, mode === 'race' ? 'full' : 'short');
+      }
       await game.press('ArrowDown');
-      await game.press('ArrowDown');
+      if (mode !== 'laps') await game.press('ArrowDown');
+      else assert.equal(await game.evaluate("document.querySelectorAll('[data-set=distance]').length"), 0);
     }
     await go('Enter', 'setup');
     await go('Escape', duel ? 'duel-settings' : 'course');

@@ -485,7 +485,7 @@ function environment(n, x) {
         (d.environment[id] ??= {})[k] = v;
       });
   const time = o.time ?? x.raw.time,
-    phase = getDayPhase(time, x.distance),
+    phase = getDayPhase(time, x.distance, x.track.length),
     air = createAtmosphere().get(phase),
     sky = skyLookAt(x.raw.id, x.distance);
   let p = section(n, 'Iluminação e céu');

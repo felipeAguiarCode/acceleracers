@@ -348,7 +348,20 @@ const KUROTAKE_SKY: CircuitSky = {
   ],
 };
 
-export const SKIES: Readonly<Record<CircuitId, CircuitSky>> = { coast: COAST, touge: TOUGE, sakura: SAKURA, kurotake: KUROTAKE_SKY, shiosai: SHIOSAI, miami: MIAMI, highway: HIGHWAY, underground: UNDERGROUND, ghostline: GHOSTLINE, 'lunar-coast': LUNAR_COAST, 'night-observatory': OBSERVATORY, 'cassino-laguna': LAGUNA };
+const AUTUMN_SKY: CircuitSky = {
+  ...COAST, character: 'Copper light above the maple woods and the illuminated paddock at dusk.',
+  base: { ...COAST.base, horizon: [0.19, 0.059, 0.032], stars: 0.55, cloudCover: 0.27 }, stages: [],
+};
+export const SKIES: Readonly<Record<CircuitId, CircuitSky>> = { 'autumn-ring-mini': AUTUMN_SKY,
+  'c1-inner': { ...HIGHWAY, character: 'A silver moon over Tokyo and a warm band of office light around the horizon.',
+    placement: { ...HIGHWAY.placement, moon: { azimuth: 118, elevation: 17, size: .94 } },
+    base: { ...HIGHWAY.base, cityGlow: .40, haze: .22, cloudCover: .26, horizon: [.075,.09,.16],
+      glow: [.41,.39,.35], glowStrength: .42, city: [.48,.38,.28], moonColor: [.87,.93,1],
+      cloudLit: [.19,.22,.31], cloudUnder: [.21,.22,.28], hazeColor: [.20,.23,.30] },
+    stages: [{},{cityGlow:.57},{cloudCover:.32},{cityGlow:.28},{cityGlow:.48}] },
+  'nurburgring-gp': { ...TOUGE, character: 'Cool, clear air above the firs in the Eifel hills.', base: { ...TOUGE.base, haze: 0.17 }, stages: [] },
+  monaco: { ...COAST, character: 'Low maritime haze over the buildings and harbour.', base: { ...COAST.base, cityGlow: 0.48 }, stages: [] },
+  suzuka: { ...SAKURA, character: 'Soft scattered cloud over the Suzuka parkland.', base: { ...SAKURA.base, cloudCover: 0.24 }, stages: [] }, coast: COAST, touge: TOUGE, sakura: SAKURA, kurotake: KUROTAKE_SKY, shiosai: SHIOSAI, miami: MIAMI, highway: HIGHWAY, underground: UNDERGROUND, ghostline: GHOSTLINE, 'lunar-coast': LUNAR_COAST, 'night-observatory': OBSERVATORY, 'cassino-laguna': LAGUNA };
 
 /** The resolved look, as THREE colours and numbers (reused, no garbage per frame). */
 export type SkyLook = { [K in keyof SkyLookSpec]: SkyLookSpec[K] extends Rgb ? THREE.Color : number };

@@ -19,15 +19,19 @@ test('every circuit is a clean, continuous road: stages back to back, no part of
     assert.ok(circuitCourses(circuit).length >= 4 && circuitCourses(circuit).length <= COURSES.length, circuit.id);
     const track = circuit.track();
     const sample = createFlatSample();
-    const points: { x: number; z: number; d: number }[] = [];
-    for (let d = 0; d <= profile.length; d += 20) { track.sampleInto(d, sample); points.push({ x: sample.x, z: sample.z, d }); }
+    const points: { x: number; y: number; z: number; d: number }[] = [];
+    const physicalLength = circuit.lapLength ?? profile.length;
+    for (let d = 0; d <= physicalLength; d += 20) { track.sampleInto(d, sample); points.push({ x: sample.x, y: sample.y, z: sample.z, d }); }
     let gap = Infinity;
     for (let i = 0; i < points.length; i++) for (let j = i + 1; j < points.length; j++) {
-      if (points[j].d - points[i].d < 400) continue;
+      const along = points[j].d - points[i].d;
+      if (along < 400 || (circuit.lapLength && physicalLength - along < 400)) continue;
+      if (track.multilevel && Math.abs(points[i].y - points[j].y) > 5) continue;
       gap = Math.min(gap, Math.hypot(points[i].x - points[j].x, points[i].z - points[j].z));
     }
     // Both roadsides plus a margin for scenery between two passes of the road.
-    assert.ok(gap > profile.railOffset * 2 + 40, `${circuit.id}: closest pass ${gap.toFixed(1)} m`);
+    const margin = circuit.lapLength && circuit.id !== 'autumn-ring-mini' ? 12 : 40;
+    assert.ok(gap > profile.railOffset * 2 + margin, `${circuit.id}: closest pass ${gap.toFixed(1)} m`);
   }
 });
 

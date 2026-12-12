@@ -1,13 +1,33 @@
 // duel-screens (R298): the duel's own screens with the game's name in them, checked for clipped text: the NOW LOADING
-// header, the VS screen and the result (VITÓRIA / DERROTA). Starts a CHALLENGE, then a duel with __rossoDebug.battle.
+// header, the VS screen and the result (VITÓRIA / DERROTA). Start a paid duel from its setup screen.
 // options: --rule=race|sp --rival=agent-nitro --circuit=coast --win=1 (1: the rival wins: since R337 the CONTINUE?
 //          screen comes instead of the sheet and is the one checked; 0: the player wins, and the sheet waits for the
 //          magazine cover)
-import { clippedText, startRace } from '../driver.mjs';
+import assert from 'node:assert/strict';
+import { clippedText, withStorage } from '../driver.mjs';
 
-export default async function duelScreens(game, { rule = 'race', rival = 'agent-nitro', circuit = 'coast', win = '1' } = {}) {
-  await startRace(game, { circuit, course: 'free' });
-  await game.evaluate(`window.__rossoDebug.battle(${JSON.stringify({ rival, rule, course: 'free', difficulty: 'normal', distance: 'short' })})`);
+export default async function duelScreens(game, { rule = 'race', rival = 'agent-nitro', circuit = 'coast', win = '1', introOnly = 'false' } = {}) {
+  await withStorage(game, { 'rosso-driver-name': 'TESTE', 'rosso-game-type': rule, 'rosso-rival': rival,
+    'rosso-circuit': circuit, 'rosso-course': 'free', 'rosso-battle-distance': 'short' });
+  await game.waitFor(s => s.assetsReady && !s.mobileWarning, 90000);
+  await game.debug('menus', 'setup');
+  await game.press('Digit1');
+  await game.evaluate("document.querySelector('.cab-start').click()");
+  await game.waitFor(s => s.loading, 20000);
+  assert.equal(await game.evaluate("document.querySelector('.lr-root') === null"), true);
+  // Read the plates while they are on screen even if writing the screenshot takes several seconds.
+  await game.evaluate(`window.__duelPlates = new Promise(resolve => {
+    const observe = () => {
+      const player = document.querySelector('#versus-overlay:not(.hidden) .face-player');
+      const rival = document.querySelector('#versus-overlay .face-rival img');
+      if (player && rival?.naturalWidth && window.__rossoDebug.battleState()?.versus?.time >= 2.55) {
+        resolve({ fill: player.querySelector('path')?.getAttribute('fill'), photo: !!player.querySelector('img'),
+          rivalImages: document.querySelectorAll('#versus-overlay .face-rival img').length });
+      }
+      else requestAnimationFrame(observe);
+    };
+    observe();
+  }); true`);
   const report = {};
   let loadingShot = false, versusShot = false;
   for (let i = 0; i < 400; i++) {
@@ -22,9 +42,17 @@ export default async function duelScreens(game, { rule = 'race', rival = 'agent-
     if (state.mode === 'arrival') await game.debug('battleSkipArrival');
     if (state.mode === 'versus') {
       if (!versusShot) {
-        // The VS fills in over about 1.5 s.
-        await game.sleep(1800);
+        await game.evaluate(`new Promise(resolve => {
+          const settle = () => {
+            const view = window.__rossoDebug.battleState()?.versus;
+            if (!view || view.time >= 2.55) resolve(true);
+            else requestAnimationFrame(settle);
+          };
+          settle();
+        })`);
         await game.shot(`${rule}-versus`);
+        const faces = await game.evaluate("Promise.race([window.__duelPlates, new Promise(resolve => setTimeout(() => resolve(null), 3000))])");
+        assert.deepEqual(faces, { fill: '#000', photo: false, rivalImages: 1 });
         report.versus = await clippedText(game, '#versus-overlay', { boxSelector: 'body' });
         // The band's lines: one line each, inside the band and on screen (R298: the Japanese line wrapped and ran off the top).
         report.versusBand = await game.evaluate(`(() => {
@@ -46,6 +74,8 @@ export default async function duelScreens(game, { rule = 'race', rival = 'agent-
     }
     await game.sleep(200);
   }
+  assert.ok(loadingShot && versusShot, 'both pre-race screens appeared');
+  if (introOnly === 'true') return;
   // The duel HUD at speed (R300: the POINT-TO-POINT position block at the top left), with the rival just ahead and behind.
   await game.down('KeyW');
   await game.sleep(2500);

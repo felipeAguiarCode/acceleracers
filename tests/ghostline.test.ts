@@ -39,7 +39,7 @@ async function onGhostLine<T>(body: () => T | Promise<T>): Promise<T> {
   }
 }
 
-test('R357: a new circuit: 13.1 km in four stages of 3.2-3.3 km at night, four lanes, original names', () => {
+test('R357: a new circuit: 13.1 km in four stages of 3.2-3.3 km in daylight, four lanes, original names', () => {
   const circuit = ghostline();
   assert.equal(circuit.name, 'GHOST LINE');
   assert.equal(circuit.profile.length, 13100);
@@ -49,7 +49,7 @@ test('R357: a new circuit: 13.1 km in four stages of 3.2-3.3 km at night, four l
     if (i) assert.equal(stage.start, circuit.stages[i - 1].end);
   });
   assert.deepEqual(circuit.stages.map(stage => stage.name), ['Rivet Avenue', 'Boxcar Yard', 'Vesper St. Station', 'Last Stop']);
-  assert.equal(circuit.defaultTime, 'night');
+  assert.equal(circuit.defaultTime, 'day');
   assert.deepEqual([...circuit.lanes!], [-6.15, -2.05, 2.05, 6.15]);
   assert.equal(circuit.tunnelHill, false, 'no hill over the station: a shed in the city');
   assert.deepEqual(circuit.tunnels.map(t => [t.start, t.end]), [[GHOSTLINE_STATION.start, GHOSTLINE_STATION.end]], 'the station shed is the only covered stretch');

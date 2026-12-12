@@ -3,7 +3,7 @@ import { CARS, LAUNCH, STAGES, TOTAL_DISTANCE, applyLaunch, carForMode, carTitle
 import { paintColor } from './paints';
 import { createRaceRenderer, type RivalView, type ViewMode } from './renderer';
 import { ROSSO_TRACK, getRoadSample } from './track';
-import { CIRCUIT, CIRCUITS, circuitCourse, circuitForMode, circuitTime, selectCircuit, tunnelRushAt } from './circuits';
+import { CIRCUIT, CIRCUITS, circuitCourse, circuitGroup, circuitForMode, circuitTime, selectCircuit, tunnelRushAt } from './circuits';
 import { HEART_CONNECTOR_END, commitHeartFork } from './heartRoads';
 import { LANES, configureTraffic, createTraffic, oncomingLanesOf, resetTraffic } from './traffic';
 import { createLegacySimulation, createSimulation, requestedModel, type Simulation } from './simulation';
@@ -18,7 +18,7 @@ import { PAD, PAD_BINDABLE, assignPadButton, createInput, keyLabel, loadBindings
 import { loadRacingWheel } from './racingWheel';
 import { showWheelSetup } from './ui/wheelSetup';
 import { createPauseMenu, type MenuEdge, type PauseInfo } from './ui/pauseMenu';
-import { DRIVER_NAME_KEY, GAME_LABEL, LICENSE_HELMET_FILE, circuitShot, createArcadeMenu, isDuelGame, licenseClass, type ArcadeMenu, type GameType, type MenuScreen } from './ui/arcadeMenu';
+import { DRIVER_NAME_KEY, GAME_LABEL, LICENSE_HELMET_FILE, circuitShot, circuitTimeShot, createArcadeMenu, isDuelGame, licenseClass, type ArcadeMenu, type GameType, type MenuScreen } from './ui/arcadeMenu';
 import { CALL_AT, PICKUP_SECONDS, SMS_AT } from './taxiTrip';
 import { createTaxiRush, taxiFrame, type TaxiEvent } from './taxiRush';
 import { taxiRatingText } from './ui/taxiStars';
@@ -42,7 +42,6 @@ import { type CourseConfig, type TrafficConfig } from './courses';
 import { createResultScreen } from './ui/resultScreen';
 import { START_LIGHTS, createStartLights, lightPhase } from './ui/startLights';
 import { createLoadingScreen } from './ui/loadingScreen';
-import { createLetsRace } from './ui/letsRace';
 import { createPadToast } from './ui/padToast';
 import { createMobileWarning } from './ui/mobileWarning';
 import { createCrashOverlay } from './ui/crashCam';
@@ -57,6 +56,8 @@ import { clampStep, createFrameGovernor, holdGovernor, loadSteps, stepGovernor, 
 import { QUALITY_LABEL, ULTRA, baseQuality, nextQuality, parseQuality, type Quality } from './render/quality';
 import { setCanvasDetail } from './world/common';
 import { TRAFFIC_POOL } from './physics/trafficPool';
+import { createHudPreferences } from './ui/hudPreferences';
+import { DEFAULT_TIME_OF_DAY, parseTimeOfDay, type LightingChoice, type TimeOfDay } from './render/atmosphere';
 import { createHud } from './ui/hud';
 import { STYLE_RANKS, createSkillChain, stepSkills, type SkillEvent } from './skills';
 import { createCoverShot } from './ui/coverShot';
@@ -154,11 +155,12 @@ const PERSONALITIES: Record<string, { year: string; line: string; handling: stri
 };
 
 // The circuit must be selected before the world, the traffic and the physics are built.
-const circuitKey = (heart: boolean) => heart ? 'rosso-heart-circuit' : 'rosso-circuit';
-function savedCircuit(heart: boolean): string {
+const circuitKey = (group: ReturnType<typeof circuitGroup>) => group === 'race' ? 'rosso-point-to-point-circuit'
+  : group === 'laps' ? 'rosso-lap-circuit' : group ? 'rosso-heart-circuit' : 'rosso-circuit';
+function savedCircuit(heart: ReturnType<typeof circuitGroup>): string {
   return circuitForMode(getSaved(circuitKey(heart), getSaved('rosso-circuit', 'coast')), heart).id;
 }
-selectCircuit(savedCircuit(getSaved('rosso-game-type', 'challenge') === 'heart'));
+selectCircuit(savedCircuit(circuitGroup(getSaved('rosso-game-type', 'challenge'))));
 
 const audio = createRaceAudio(loadVolumes());
 
@@ -269,6 +271,7 @@ let inputDevice = loadInputDevice();
 controls.preferDevice(inputDevice);
 const touchButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-input]'));
 /** Race HUD (gauges, stage line, skill chain, style rank) and the skill chain it shows. */
+const hudPreferences = createHudPreferences(getSaved, setSaved);
 const hud = createHud(getElement('hud'));
 /** Drift calls (R202): GO!, KEEP IT!… now and then in a long drift. */
 const driftCaller = createDriftCaller();
@@ -289,13 +292,15 @@ hud.setStyleVisible(styleRankVisible);
 const startLights = createStartLights(getElement('hud'));
 
 // ---------- OUTRUN / POINT-TO-POINT (R204–R211) ----------
-const parseGameType = (value: string): GameType => (value === 'sp' || value === 'race' || value === 'heart' ? value : 'challenge');
+const parseGameType = (value: string): GameType => (value === 'sp' || value === 'race' || value === 'heart' || value === 'laps' ? value : 'challenge');
 let gameType: GameType = parseGameType(getSaved('rosso-game-type', 'challenge'));
 let rivalChoice = rivalById(getSaved('rosso-rival', RIVALS[0].id)).id;
 const savedDifficulty = getSaved('rosso-battle-difficulty', 'normal');
 let battleDifficulty: Difficulty = (DIFFICULTIES as readonly string[]).includes(savedDifficulty) ? savedDifficulty as Difficulty : 'normal';
 const savedDistance = getSaved('rosso-battle-distance', 'medium');
-let battleDistance: BattleDistance = (BATTLE_DISTANCES as readonly string[]).includes(savedDistance) ? savedDistance as BattleDistance : 'medium';
+let outrunDistance: BattleDistance = (BATTLE_DISTANCES as readonly string[]).includes(savedDistance) ? savedDistance as BattleDistance : 'medium';
+const defaultBattleDistance = (game: GameType): BattleDistance => game === 'race' ? 'full' : outrunDistance;
+let battleDistance = defaultBattleDistance(gameType);
 /** Rivals beaten (the WIN stamps; all of them bring out the masked drivers, both of those their leader). Stamps of the
  * first roster (R211) carry over to who took each place (R213). */
 const rivalWins = new Set<string>((() => {
@@ -532,13 +537,15 @@ let circuitReady: Promise<void> = Promise.resolve();
 /** Switch circuit from the menu: geometry, physics rails, scenery and its usual time of day. */
 function setCircuit(id: string): void {
   if (mode !== 'garage') return;
-  const heart = gameType === 'heart';
+  const heart = circuitGroup(gameType);
   const next = circuitForMode(id, heart);
   if (CIRCUIT.id === next.id) return;
+  const courseId = CIRCUIT.lapLength ? getSaved('rosso-course', 'normal') : lastCourse.id;
   const circuit = selectCircuit(next.id);
+  renderer.setTimeOfDay(circuit.defaultTime);
   setSaved(circuitKey(heart), circuit.id);
   // The same course slot as this circuit runs it (the highway has its own runs).
-  lastCourse = circuitCourse(lastCourse.id);
+  lastCourse = circuitCourse(courseId);
   simulation.setTrack(ROSSO_TRACK);
   state = createGame(selectedCar, transmission);
   circuitReady = renderer.setCircuit().catch(error => {
@@ -661,8 +668,8 @@ function showLoading(course: CourseConfig, duel?: string, heart = false): void {
     padBindings: controls.padBindings,
     circuit: CIRCUIT.name,
     circuitJp: CIRCUIT.jp,
-    photo: circuitShot(CIRCUIT.id),
-    course: duel ? `${course.name} · ${duel}` : heart ? `${course.name} · TAXI RUSH` : course.name,
+    photo: circuitTimeShot(CIRCUIT.id, lightingSetting.get()),
+    course: CIRCUIT.lapLength && duel ? `${duel} · 3 LAPS` : duel ? `${course.name} · ${duel}` : heart ? `${course.name} · TAXI RUSH` : course.name,
     car: `${car.brand.toUpperCase()} ${car.name.toUpperCase()} · ${transmission === 'manual' ? 'MT' : 'AT'}`,
     tip: duel ? 'Hold your revs in the PERFECT zone until green. Your rival is aiming for a perfect launch too.'
       : heart ? 'Watch the phone for passenger requests. Earn up to five stars at each checkpoint.'
@@ -674,29 +681,20 @@ function showLoading(course: CourseConfig, duel?: string, heart = false): void {
   });
 }
 
-/**
- * LET'S RACE (R328): a new race from the menus or the result screen opens with the cabinet's shutter call, the car's
- * quick rev and an arcade sting; the NOW LOADING goes up behind the closed shutter. A restart from the pause (a quick
- * retry) and the test hooks go straight to the loading screen.
- */
-const letsRace = createLetsRace();
-async function startRace(requested = lastCourse, intro = false): Promise<void> {
-  if (raceLoading || letsRace.active || !assetReady || !physicsReady || loadingFailed || (mode !== 'garage' && mode !== 'paused' && mode !== 'result')) return;
+async function startRace(requested = lastCourse, paidStart = false): Promise<void> {
+  if (raceLoading || !assetReady || !physicsReady || loadingFailed || (mode !== 'garage' && mode !== 'paused' && mode !== 'result')) return;
   const allowedCar = carForMode(selectedCar, gameType === 'heart');
   if (allowedCar.id !== selectedCar) void setCar(allowedCar.id);
-  if (intro) {
-    // R348: the menus' song dives to silence by the shutter's slam, under the call's arcade sound.
+  if (paidStart) {
     audio.cutMenuMusic();
-    audio.playUi('lets-race');
     audio.playRev(selectedCar);
-    await letsRace.play();
   }
   CIRCUIT.heartRoad?.reset();
   heartChosenAt = -Infinity;
   heartForkNotice = -1;
-  const course = circuitCourse(requested.id);
+  const course = circuitCourse(gameType === 'laps' ? 'free' : requested.id);
   lastCourse = course;
-  setSaved('rosso-course', course.id);
+  if (gameType !== 'laps') setSaved('rosso-course', course.id);
   resetInputs();
   endCrash();
   crashCooldown = 0;
@@ -713,7 +711,6 @@ async function startRace(requested = lastCourse, intro = false): Promise<void> {
   const profile = rivalById(rivalChoice);
   showLoading(course, battleRun ? `${GAME_LABEL[gameType]} VS ${profile.nick}` : undefined, heartRun);
   const facesReady = battleRun ? preloadFaces(profile.id) : heartRun ? hud.prepareHeartPhone() : Promise.resolve();
-  letsRace.open();
   simulation.setTrack(ROSSO_TRACK);
   await circuitReady;
   renderer.resetTaxiWildlife();
@@ -749,7 +746,7 @@ async function startRace(requested = lastCourse, intro = false): Promise<void> {
   if (duel && rival) {
     duel.reset([state, rival], traffic);
     session = createBattleSession(duel, state, rival, traffic, ROSSO_TRACK, getHandling(profile.carId), {
-      rule: gameType === 'race' ? 'race' : 'sp', distance: battleDistance, difficulty: battleDifficulty, rival: profile, rivalGrip,
+      rule: gameType === 'laps' ? 'laps' : gameType === 'race' ? 'race' : 'sp', distance: battleDistance, difficulty: battleDifficulty, rival: profile, rivalGrip,
       oncoming: oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined), seed: state.rngState,
     });
     battleFinished = false;
@@ -1032,7 +1029,7 @@ function startVersus(): void {
   mode = 'versus';
   setHidden('hud', true);
   setHidden('touch-controls', true);
-  // The VS is drawn first (R220); its impact lands when the chrome fills in (updateVersus).
+  // The two letters enter on the first cue. Their meeting triggers the impact.
   audio.playBattle('vs-draw');
   versusImpact = false;
   versusPlayer = null;
@@ -1041,13 +1038,13 @@ function startVersus(): void {
   captureRivalPose();
   interpolationAlpha = 1;
   const power = (config: { maxSpeed: number; acceleration: number }) => `${Math.round(config.maxSpeed)} KM/H`;
-  const rule = gameType === 'race' ? 'race' : 'sp';
+  const rule = session.setup.rule;
   versus.show({
     player: { id: 'player', name: driverName(), nick: driverName(), level: licenseClass(bestScore), car: carTitle(state.car).toUpperCase(), power: power(state.car), color: '#ff8a1e' },
     rival: { id: profile.id, name: profile.name, nick: profile.nick, nickJp: profile.nickJp, level: profile.level, car: carTitle(car).toUpperCase(), power: power(session.rival.car), color: rivalAccent(profile) },
-    circuit: CIRCUIT.name, circuitJp: CIRCUIT.jp, course: lastCourse.name, courseJp: lastCourse.jp,
-    rule: GAME_LABEL[rule], ruleJp: rule === 'race' ? 'ポイント・トゥ・ポイント' : 'アウトラン',
-    distance: DISTANCE_LABEL[session.setup.distance], difficulty: DIFFICULTY_LABEL[session.setup.difficulty], confirmKey: confirmGlyph(),
+    circuit: CIRCUIT.name, circuitJp: CIRCUIT.jp, course: rule === 'laps' ? 'CLUB CIRCUIT' : lastCourse.name, courseJp: rule === 'laps' ? '周回' : lastCourse.jp,
+    rule: GAME_LABEL[rule], timeJp: { night: '夜', day: '昼', cycle: '昼から夜' }[lightingSetting.get()], ruleJp: rule === 'laps' ? 'レース' : rule === 'race' ? 'ポイント・トゥ・ポイント' : 'アウトラン',
+    distance: session.setup.rule === 'laps' ? '3 LAPS' : DISTANCE_LABEL[session.setup.distance], difficulty: DIFFICULTY_LABEL[session.setup.difficulty], confirmKey: confirmGlyph(),
     // Lateral is positive to the driver's right: a rival with a smaller one waits on the left of the frame.
     rivalSide: session.rival.lateral < state.lateral ? 'left' : 'right',
   }, beginStartLights);
@@ -1060,8 +1057,7 @@ function rollingRpm(config: GameState['car'], speedKmh: number): number {
 
 /**
  * The VS screen (R220): both cars roll in together from behind the camera, braking side by side to their slots;
- * then the player revs freely and the rival blips its throttle twice, as at its arrival. The impact plays when the
- * drawn VS fills in.
+ * then the player revs freely and the rival blips its throttle twice, as at its arrival.
  */
 function updateVersus(dt: number): void {
   versus.update(dt);
@@ -1323,7 +1319,7 @@ function finishBattle(): void {
     rivalLine: said, rivalFace: talkFace(profile.temper, win ? 'lost' : 'won'),
     sp: [spShare(battle, 0), spShare(battle, 1)], maxLead: [battle.maxLead[0], battle.maxLead[1]], contacts: battle.contacts,
     hits: [battle.hits[0], battle.hits[1]], bestDrift: state.bestDrift, driftPoints: state.driftPoints, drifts: state.driftsBanked, elapsed: battle.elapsed,
-    difficulty: DIFFICULTY_LABEL[session.setup.difficulty], distance: DISTANCE_LABEL[session.setup.distance], unlock,
+    difficulty: DIFFICULTY_LABEL[session.setup.difficulty], distance: session.setup.rule === 'laps' ? '3 LAPS' : DISTANCE_LABEL[session.setup.distance], unlock,
   }, win ? () => battleCover(profile) : undefined);
 }
 
@@ -1463,9 +1459,7 @@ function updateInput(dt: number): void {
     device: controls.device, padStyle: controls.padStyle, bindings: controls.bindings, padBindings: controls.padBindings, wheel: controls.wheelName || undefined,
     wheelButtons: controls.racingWheel?.buttons,
   });
-  // Loading screen (R187/R196): it cannot be skipped and nothing reaches the game meanwhile (nor the LET'S RACE call
-  // before it, R328).
-  if (raceLoading || letsRace.active) return;
+  if (raceLoading) return;
   if (mode === 'garage') {
     // The arcade menu owns navigation. Enter sends both start and confirm: count it once.
     if (infoDialog.open) {
@@ -1693,6 +1687,8 @@ async function showCredits(): Promise<void> {
     }
     getElement('dialog-content').innerHTML = `<div class="eyebrow">CRÉDITOS & RECURSOS</div><h2>MIDNIGHT MIAMI DRIFT</h2><p>Modelos gratuitos da comunidade, integrados e otimizados para o navegador. A garagem usa modelos detalhados para pilotagem e versões leves para miniaturas. A frota de trânsito tem modelos próprios, incluindo um madeireiro montado com toras do Nature Kit de Kenney (CC0 1.0).</p><h3>CARROS · MODELOS 3D</h3><div id="vehicle-credits-list"></div><p class="note">Modificações: simplificação de malha, recompressão Draco, escala, orientação, pintura e materiais; nos japoneses, nos clássicos dos anos 80, no 911, no táxi e nas viaturas, as rodas foram separadas para girar; o AE86 perdeu o letreiro de loja da porta e as placas originais, o RX-7 FD de rua perdeu as letras do fabricante de pneus, a Dino 246 GTS é a Dino 246 convertida em spider targa (sem o teto, vidros abaixados), o 911 ganhou uma pintura de corrida própria na textura e o táxi, um emblema próprio “MIAMI CAB” no lugar do nome de uma empresa real. Os modelos de trânsito usam menos polígonos e texturas.</p><h3>CENÁRIOS</h3><p>Kenney (Nature Kit, City Kit Suburban e Commercial, Tower Defense Kit), Quaternius e KayKit City Builder Bits (Kay Lousberg), sob <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>. Sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, via <a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a>: “Telephone pole” por Poly by Google, “Japanese Stone Lamp” por Flopsi, “Torii Gate” por Hattie Stroud, “Low poly vending machine” por Anastasiia Ku, “Lifeguard Tower” por Daniel Doran, “Cattail” por Poly by Google, “red lantern” por Sophie Kim, “Pagoda” por Poly by Google, “cypress tree” por Andrea Zvinakis, “Queen Palm Tree” por Poly by Google, “Japanese Train Station” por Andrew-John Hickman e “Concrete Barrier” por J-Toastie. As árvores da descida Hanafubuki são de Quaternius (CC0): “Twisted Tree” e “Tree” recoloridas em flor de cerejeira, “Willow” como cerejeira-chorona (com fios de flor pendentes desenhados para o jogo), “Maple Trees” como bordo japonês vermelho e “Pine” como cedro da serra. Kurotake Downhill usa os mapas de cor <a href="https://polyhaven.com/a/mossy_rock" target="_blank" rel="noopener">Mossy Rock</a> e <a href="https://polyhaven.com/a/forest_leaves_02" target="_blank" rel="noopener">Forest Leaves 02</a>, de Rob Tuytel para Poly Haven (CC0). A estrada, o relevo das serras, as pétalas, os prédios de Miami e o mar são gerados pelo jogo. Na Ghost Line, os vagões vêm de modelos do Sketchfab sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: “Subway Car (R62A)” por Subin, “Railroad Car” por Alana G e “Graffiti Railway Tank” por Yaroslav Dubovikov (simplificados; o interior do metrô removido, o vagão de carga esticado e as marcas do tanque borradas). Os tijolos, a brita e a madeira dos dormentes do leito da ferrovia são texturas do <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0). O elevado, a estação e os prédios são desenhados pelo jogo. No céu, a Lua e o brilho da Via Láctea vêm das texturas do <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (INOVE, baseadas em dados da NASA), sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adaptadas; estrelas, nuvens, névoa e relâmpagos são desenhados pelo jogo.</p><h3>SOM</h3><p>Motores, pneus, batidas, vento e sons de interface: gravações <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a> de criadores da Freesound, OpenGameArt e Kenney. Loop de pneu “Car tire squeal skid loop”, por audible-edge (Tom Haigh), edição de loop de qubodup, sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. As 30 faixas originais da rádio eurobeat e a música dos menus (RISING DREAM AGAIN) são compostas e sintetizadas pelo próprio projeto, sem samples, sem letras e sem músicas de terceiros. Lista completa em <a href="./assets/CREDITS.txt" target="_blank" rel="noopener">CREDITS.txt</a>.</p><h3>TECNOLOGIA & TIPOGRAFIA</h3><p><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> · MIT. <a href="https://rapier.rs" target="_blank" rel="noopener">Rapier</a> · Apache 2.0. Barlow, Barlow Condensed, Saira, Dela Gothic One, M PLUS 1p, Yuji Syuku, Shippori Mincho B1 e DSEG7 · SIL Open Font License. Logotipo, capacete do cartão da licença, telas, efeitos e interface são produzidos para este jogo.</p><h3>LOGOTIPOS</h3><p>Logotipos Ferrari, Lamborghini e McLaren das telas de montadora e de carro: arquivos do <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> em domínio público, marcas registradas de seus titulares. Toyota, Mazda, Nissan, Honda, Porsche e Police aparecem só com o nome, em letreiro próprio do jogo. A pintura de corrida do 911 (branco, verde e vermelho) é original, sem logotipo de patrocinador; “Miami Cab” é uma frota fictícia. As viaturas têm pinturas genéricas, sem órgão policial real; Fairheaven, Negotiator, Phoenix, Thunderbolt, Urban e Saba são marcas fictícias do autor dos modelos.</p><p class="note">Projeto independente inspirado em corridas arcade. All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners. Não há vínculo oficial com as fabricantes nem com outros jogos.</p>`;
     getElement('vehicle-credits-list').append(list);
+    getElement('dialog-content').insertAdjacentHTML('beforeend',
+      '<h3>C1 INNER · TÓQUIO</h3><p>Traçado e mapa urbano © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Os dados adaptados da <a href="./assets/maps/c1-alignment.json" download>rodovia</a> e da <a href="./assets/maps/c1-tokyo.json" download>cidade</a> estão disponíveis sob a ODbL 1.0. Sete edifícios do <a href="https://kenney.nl/assets/city-kit-commercial" target="_blank" rel="noopener">City Kit Commercial de Kenney</a> foram adaptados sob CC0.</p>');
   } catch { getElement('dialog-content').innerHTML = '<h2>CREDITS</h2><p>Car models use CC BY 4.0 and CC BY 3.0. Kenney and Quaternius scenery uses CC0, Poly Pizza uses CC BY 3.0, and Three.js uses MIT. See the full credits in <a href="./assets/VEHICLE_CREDITS.txt">VEHICLE_CREDITS.txt</a>.</p>'; }
 }
 
@@ -1929,8 +1925,7 @@ function animate(timestamp: number): void {
   } : null;
   // The speed lines are drawn inside the game's frame (R293): their triangles are built before it.
   speedLines.render(mode === 'paused' ? 0 : dt, { speedKmh: view.speed, drifting: state.drifting, twoWheel: leanAmount(state.twoWheel), draft: state.draft, tunnel: tunnelRushAt(state.distance), active: mode === 'race' && crashLeft === 0 });
-  // R342: under the title's print and video (opaque, the whole screen) the 3D scene is not drawn: nobody sees it, and
-  // it took the GPU and the CPU from the video (headless: 0.22 s of video per second with it, see the R342 note).
+  // The title and time picker cover the viewport with captured footage.
   const covered = titleCover && mode === 'garage' && !!menu?.coversScene();
   sceneCovered = covered;
   if (!covered) renderer.render(rolling ?? view, traffic, mode, mode === 'paused' || mode === 'result' ? 0 : effectsDt, timestamp / 1000, cameraMode, interpolationAlpha, {
@@ -2000,8 +1995,7 @@ function animate(timestamp: number): void {
     closing: Math.sign(gap) * (state.speed - heard.speed) / 3.6,
   } : null;
   audio.update(rolling ?? (pickup ? view : state), mode === 'race' || mode === 'countdown' || mode === 'arrival' || mode === 'versus', dt, input, traffic.cars, rivalSound);
-  // R347: the menus' song on the menu screens (title to setup); not under the LET'S RACE shutter nor the NOW LOADING.
-  audio.updateMenuMusic(mode === 'garage' && !letsRace.active && !raceLoading);
+  audio.updateMenuMusic(mode === 'garage' && !raceLoading);
   rumble.update(dt, {
     active: mode === 'race', speedKmh: state.speed, drifting: state.drifting, slip: state.slip, scraping: state.scraping, offRoad: state.offRoad,
     twoWheel: leanAmount(state.twoWheel), twoWheelScrape: state.twoWheel.scrape * Math.min(1, state.speed / 200), twoWheelUnstable: state.twoWheel.side ? instability(state.twoWheel) : 0,
@@ -2096,7 +2090,21 @@ function pauseInfo(): PauseInfo {
   const game = session ? `${GAME_LABEL[gameType]} VS ${rivalById(rivalChoice).nick}` : GAME_LABEL[taxiRush ? 'heart' : 'challenge'];
   return { title: CIRCUIT.name.toUpperCase(), jp: CIRCUIT.jp, subtitle: `${lastCourse.name.toUpperCase()} · ${game}`, rows };
 }
+const studioPreview = location.pathname.startsWith('/preview/');
+const savedLighting = getSaved('rosso-track-lighting', studioPreview ? 'circuit' : DEFAULT_TIME_OF_DAY);
+let lightingChoice: LightingChoice = studioPreview && savedLighting === 'circuit' ? 'circuit' : parseTimeOfDay(savedLighting);
+renderer.setLightingOverride(lightingChoice);
+const lightingSetting = {
+  get: (): TimeOfDay => lightingChoice === 'circuit' ? content.environment[CIRCUIT.id]?.time ?? CIRCUIT.defaultTime : lightingChoice,
+  set(value: TimeOfDay) {
+    lightingChoice = value;
+    renderer.setLightingOverride(value);
+    setSaved('rosso-track-lighting', value);
+  },
+};
 pauseMenu = createPauseMenu(getElement('pause-overlay'), {
+  hud: hudPreferences,
+  lighting: lightingSetting,
   resume: () => setPaused(false),
   info: pauseInfo,
   restart: () => void startRace(),
@@ -2175,6 +2183,7 @@ window.addEventListener('keydown', event => { coinSlot.handleKey(event); }, true
 credits.onChange(() => continueScreen.refreshCredits());
 
 menu = createArcadeMenu(garageRoot, {
+  lighting: lightingSetting,
   getCar: () => selectedCar,
   setCar: id => void setCar(id),
   getTransmission: () => transmission,
@@ -2254,17 +2263,24 @@ menu = createArcadeMenu(garageRoot, {
     get: () => gameType,
     set: value => {
       gameType = value;
+      battleDistance = defaultBattleDistance(value);
       setSaved('rosso-game-type', value);
       if (value === 'heart' && carForMode(selectedCar, true).id !== selectedCar) {
         void setCar(carForMode(getSaved('rosso-taxi-car', 'miami-cab'), true).id);
       }
-      if (!!CIRCUIT.heartRoad !== (value === 'heart')) setCircuit(savedCircuit(value === 'heart'));
+      if (circuitForMode(CIRCUIT.id, circuitGroup(value)) !== CIRCUIT) setCircuit(savedCircuit(circuitGroup(value)));
     },
   },
   battleAvailable: () => physicsReady && simulation.model !== 'legacy',
   rival: { get: () => rivalChoice, set: id => { rivalChoice = rivalById(id).id; setSaved('rosso-rival', rivalChoice); } },
   battleDifficulty: { get: () => battleDifficulty, set: value => { battleDifficulty = value; setSaved('rosso-battle-difficulty', value); } },
-  battleDistance: { get: () => battleDistance, set: value => { battleDistance = value; setSaved('rosso-battle-distance', value); } },
+  battleDistance: {
+    get: () => battleDistance,
+    set: value => {
+      battleDistance = value;
+      if (gameType === 'sp') { outrunDistance = value; setSaved('rosso-battle-distance', value); }
+    },
+  },
   rivalWins: () => rivalWins,
   // The cabinet's wheel and pedals on the ARCADE MODE screen follow the live driving input (R303, R304).
   steer: () => input.steer,
@@ -2274,8 +2290,8 @@ menu = createArcadeMenu(garageRoot, {
 void renderer.thumbnails.then(thumbnails => { carThumbnails = thumbnails; menu?.refresh(); });
 
 setTransmission(transmission);
-// Every stage runs at night (moonlight, street lamps, headlights).
-renderer.setTimeOfDay('night');
+// The circuit supplies the base time when the player selects its default lighting.
+renderer.setTimeOfDay(CIRCUIT.defaultTime);
 setQuality(quality);
 setSound(soundPreferred);
 // Music on by default (the eurobeat radio); the choice in the options is remembered.
@@ -2358,12 +2374,13 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
     previewSeed = seed >>> 0;
     setTransmission(gear); setCameraMode(camera); setQuality(quality);
   },
-  async race(options: { circuit?: string; course?: string; car?: string; game?: 'challenge' | 'heart' | 'taxi' } = {}) {
+  async race(options: { circuit?: string; course?: string; car?: string; game?: GameType | 'taxi' } = {}) {
     gameType = options.game === 'taxi' ? 'heart' : options.game ?? 'challenge';
+    battleDistance = defaultBattleDistance(gameType);
     if (options.car || gameType === 'heart') await setCar(carForMode(options.car ?? getSaved('rosso-taxi-car', 'miami-cab'), gameType === 'heart').id);
     if (mode !== 'garage') returnToGarage();
     menu?.hide();
-    if (options.circuit || !!CIRCUIT.heartRoad !== (gameType === 'heart')) setCircuit(options.circuit ?? savedCircuit(gameType === 'heart'));
+    setCircuit(options.circuit ?? savedCircuit(circuitGroup(gameType)));
     await circuitReady;
     return startRace(circuitCourse((options.course ?? lastCourse.id) as typeof lastCourse.id));
   },
@@ -2402,11 +2419,11 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
     gameType = options.rule === 'race' ? 'race' : 'sp';
     if (options.car) await setCar(options.car);
     if (options.rival) rivalChoice = rivalById(options.rival).id;
-    if (options.distance) battleDistance = options.distance;
+    battleDistance = options.distance ?? defaultBattleDistance(gameType);
     if (options.difficulty) battleDifficulty = options.difficulty;
-    if (CIRCUIT.heartRoad) {
+    if (circuitForMode(CIRCUIT.id, circuitGroup(gameType)) !== CIRCUIT) {
       if (mode !== 'garage') returnToGarage();
-      setCircuit(savedCircuit(false));
+      setCircuit(savedCircuit(circuitGroup(gameType)));
     }
     if (mode === 'race' || mode === 'countdown') setPaused(true);
     if (mode === 'garage') menu?.hide();
@@ -2486,7 +2503,7 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   /** R344: the performance overlay: sets its level / corner when given (not saved) and returns what it shows. */
   perf(level?: number, corner?: number) { if (level !== undefined) perfOverlay.setLevel(level); if (corner !== undefined) perfOverlay.setCorner(corner); return perfOverlay.debug(); },
   /** R346: one coin in, as the 1 key does: 'in', or 'full' with the box at its limit; the credits after it. */
-  /** R347/R348: start the race from the menus as START does: LET'S RACE (the menus' song cut), then the NOW LOADING. */
+  /** Start from the menus as START does, including the credit and menu music. */
   menuStart() { if (mode !== 'garage' || !credits.spend()) return false; void startRace(lastCourse, true); return true; },
   /** R347: back to the menus (as QUIT does), on this screen. */
   menus(screen: MenuScreen = 'mode') { returnToGarage(screen); return mode; },
@@ -2710,6 +2727,8 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   },
   /** The sky dome's current values (R283): circuit look, moon, flash. */
   sky() { return renderer.debugSky(); },
+  /** Set the race lighting for in-game stills without reloading the circuit. */
+  lighting(time: LightingChoice) { renderer.setLightingOverride(time); },
   /** The circuit on now: id, race length (m) and the course cards' preview shares (R310: the circuit card prints). */
   circuit() { return { id: CIRCUIT.id, total: TOTAL_DISTANCE, previewShare: [...CIRCUIT.previewShare] }; },
   roadAudit(from: number, to: number, step = 20) {

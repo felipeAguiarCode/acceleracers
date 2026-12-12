@@ -9,7 +9,7 @@ import { getRoadSample, roadPoint, ROAD_HALF_WIDTH, SHOULDER_HALF_WIDTH, TOTAL_L
 import { createRoadClearance } from '../src/world/clearance';
 import { blocksRoad, isCleared, keepClear, setClearZones, setRoadClearance, type Chunk, type Materials } from '../src/world/common';
 import { tunnelClearZones } from '../src/world/tunnels';
-import { TOUGE_THEME, VERGE_OFFSET, alleyHairpins, buildMassif, massifHeight, roadsideRise, sharpBends, tougeZone, wallSide } from '../src/world/touge';
+import { TOUGE_THEME, tougeVerge, alleyHairpins, buildMassif, massifHeight, roadsideRise, sharpBends, tougeZone, wallSide } from '../src/world/touge';
 
 const touge = () => CIRCUITS.find(circuit => circuit.id === 'touge')!;
 
@@ -69,6 +69,7 @@ test('the mountain terrain stays below the lower road at the Hairpin Alley switc
 test('R244: the roadside rises up the cut on the mountain side and falls away on the valley side', () => {
   selectCircuit('touge');
   try {
+    assert.ok(Math.abs(tougeVerge() - (SHOULDER_HALF_WIDTH - 0.05)) < 1e-9, 'terrain overlaps the active shoulder');
     let checked = 0;
     const cuts: number[][] = [[], [], [], []];
     for (let s = 200; s < TOTAL_LENGTH - 400; s += 37) {
@@ -152,7 +153,7 @@ test('R244: no new roadside piece stands on the asphalt, and the downloaded scen
     // Trees and grass stand on the ground they are drawn on (the verge rise), never floating over a drop.
     for (const chunk of chunks) for (const model of [...birchModels, 'touge_maple', 'touge_susuki']) for (const p of chunk.placements[model]) {
       const side: 1 | -1 = p.lateral > 0 ? 1 : -1;
-      const d = Math.abs(p.lateral) - VERGE_OFFSET;
+      const d = Math.abs(p.lateral) - tougeVerge();
       assert.ok(Math.abs(p.height - roadsideRise(p.distance, side, d)) < 1.5, `${model} at ${p.distance.toFixed(0)} floats`);
     }
   } finally {

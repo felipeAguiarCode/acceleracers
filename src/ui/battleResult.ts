@@ -15,7 +15,7 @@ export interface BattleResultDriver { id: string; name: string; nick: string; co
 export interface BattleResultData {
   win: boolean;
   reason: BattleReason;
-  rule: 'sp' | 'race';
+  rule: import('../battle/rules').BattleRule;
   player: BattleResultDriver;
   rival: BattleResultDriver;
   /** Final SP shares 0..1 (OUTRUN). */
@@ -135,7 +135,7 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
         (data.win ? right : left).classList.add('loser');
         const title = document.createElement('div');
         title.className = 'br-title';
-        title.innerHTML = `<b>${data.win ? 'VICTORY' : 'DEFEAT'}</b><small>${data.rule === 'sp' ? 'OUTRUN' : 'POINT-TO-POINT'} · ${reasonText(data.reason, data.win)}</small>`;
+        title.innerHTML = `<b>${data.win ? 'VICTORY' : 'DEFEAT'}</b><small>${data.rule === 'laps' ? 'RACE · 3 LAPS' : data.rule === 'sp' ? 'OUTRUN' : 'POINT-TO-POINT'} · ${reasonText(data.reason, data.win)}</small>`;
         head.append(left, title, right);
         const stats = document.createElement('div');
         stats.className = 'br-stats';

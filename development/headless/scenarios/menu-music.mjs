@@ -3,7 +3,7 @@
 //   quality; saved in rosso-quality and back after a reload;
 //   the menus' song: nothing before the first key, then playing on the title (the track, its position moving, the
 //   music bus level), still the same start on MODE SELECT;
-//   LET'S RACE (debug menuStart, as START does): the song dives to silence by the slam and is let go; the call's voices;
+//   Race start (debug menuStart, as START does): the song fades under the loading screen;
 //   the race: no menu song, the radio's song instead; drifts banked and one lost in the wall, then GOAL: the result's
 //   DRIFT POINTS equals the confirmed drifts; back in the menus the song plays again from the top.
 // Text clipped at the title's edges and on the result sheet. With sound since R350 (--mute to silence the run).
@@ -85,7 +85,7 @@ export default async function menuMusic(game) {
   if (!mode?.menu?.playing || mode.menu.starts !== 1) problems.push(`MODE SELECT: ${JSON.stringify(mode?.menu)}`);
   await game.shot(`${tag}-03-mode`);
 
-  // ---- R348: LET'S RACE cuts it ----
+  // ---- R348: loading cuts it ----
   const before = await audio();
   const started = await game.debug('menuStart');
   const dive = [];
@@ -93,12 +93,12 @@ export default async function menuMusic(game) {
   for (let i = 0; i < 14; i++) {
     const s = await audio();
     dive.push(`${Date.now() - t0} ms: ${s.menu.alive ? (s.menu.cut ? 'cut' : 'on') : 'gone'} · voices ${s.voices} · out ${s.level}`);
-    if (i === 3) await game.shot(`${tag}-04-lets-race`);
+    if (i === 3) await game.shot(`${tag}-04-loading`);
     await game.sleep(90);
   }
-  report('LET\'S RACE (started ' + started + ')', dive.join(' | '));
+  report('Loading (started ' + started + ')', dive.join(' | '));
   const after = await audio();
-  report('after LET\'S RACE', after.menu);
+  report('after loading starts', after.menu);
   if (after.menu.cuts !== 1 || after.menu.alive) problems.push(`the cut: ${JSON.stringify(after.menu)}`);
   if (!(after.voices >= 0) || before.menu.cuts !== 0) problems.push('voices');
 

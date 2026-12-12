@@ -1,14 +1,13 @@
 // R321/R333: no shaking between the options on the wheel screens; R322/R323: the circuit print and the course box as
 // plain boxes; R324/R325: the makers in the middle with the wheel under them, no band; R326: the car select always on
 // the hi-res model, with a spinner while it loads; R327: the rival's board lower, no count, the short model on the cards;
-// R328: the LET'S RACE shutter; R329/R330/R334: sharper cars, track and traffic on the high quality; R331: the console
+// Direct loading; R329/R330/R334: sharper cars, track and traffic on the high quality; R331: the console
 // pause and its options grid; R332: the RIVAL SELECT's parked rival in a car park.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { WHEEL, createWheel, stepWheel } from '../src/ui/steeringWheel';
-import { LETS_RACE } from '../src/ui/letsRace';
 import { HIGH_LOAD_STEPS, LOAD_STEPS, loadSteps } from '../src/render/frameGovernor';
 import { SHARPNESS, setTextureSharpness, sharpTexture, textureSharpness } from '../src/render/sharpTextures';
 
@@ -65,15 +64,14 @@ test('R327: the rival board sits lower, the count is gone and each card shows th
   assert.match(menu, /<span class="cab-cc-label"><em>\$\{escape\(rival\.nick\)\}<\/em><b class="cab-rival-model">\$\{escape\(car\.short\)\}<\/b><\/span>/);
 });
 
-test('R328: LET\'S RACE closes, calls and opens on the NOW LOADING, with its own sound', () => {
-  assert.ok(LETS_RACE.close + LETS_RACE.hold < 1.5, 'the call is short');
+test('Starting a race opens loading before its first asynchronous wait', () => {
   const main = read('src', 'main.ts');
-  assert.match(main, /letsRace\.open\(\)/);
-  assert.match(read('src', 'audio', 'arcade.ts'), /'lets-race'/);
-  assert.match(read('src', 'styles', 'controls.css'), /LET'S RACE \(R328\)/);
+  const start = main.slice(main.indexOf('async function startRace('), main.indexOf('await circuitReady;', main.indexOf('async function startRace(')));
+  assert.match(start, /showLoading\(course,/);
+  assert.doesNotMatch(start, /\bawait\b|letsRace|lets-race/);
 });
 
-test('R331: the pause is four buttons over the frozen race and OPTIONS a tabbed grid of cards', () => {
+test('R331: the pause is five buttons over the frozen race and OPTIONS a tabbed grid of cards', () => {
   const pause = read('src', 'ui', 'pauseMenu.ts');
   assert.match(pause, /<ol class="pz-buttons" data-buttons aria-label="Pause"><\/ol>/);
   assert.match(pause, /<dl class="pz-data" data-race-data><\/dl>/);

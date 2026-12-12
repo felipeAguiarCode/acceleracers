@@ -5,11 +5,20 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CIRCUITS } from '../src/circuits';
-import { circuitShot } from '../src/ui/arcadeMenu';
+import { circuitShot, circuitTimeShot } from '../src/ui/arcadeMenu';
+import { TIMES_OF_DAY } from '../src/render/atmosphere';
 
 const project = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'utf8');
 
+test('Every circuit ships distinct in-game stills for all selectable times', () => {
+  assert.deepEqual(TIMES_OF_DAY, ['night', 'day', 'cycle']);
+  for (const circuit of CIRCUITS) {
+    const shots: Buffer[] = TIMES_OF_DAY.map(time => readFileSync(resolve(project, 'dist', circuitTimeShot(circuit.id, time))));
+    for (const shot of shots) assert.equal(shot.toString('ascii', 8, 12), 'WEBP', circuit.id);
+    assert.equal(new Set(shots.map(shot => shot.toString('base64'))).size, 3, circuit.id);
+  }
+});
 test('R309: the Wangan sheet is loaded after the others and styles every menu screen but the title', () => {
   const html = read('src', 'index.html');
   const links = [...html.matchAll(/<link rel="stylesheet" href="\.\/styles\/([\w-]+)\.css">/g)].map(match => match[1]);
@@ -74,7 +83,7 @@ test('R310: CIRCUIT SELECT cards carry an in-game print of each circuit, the map
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.match(menu, /<img class="cab-track-shot" src="\$\{circuitShot\(circuit\.id\)\}" alt="" draggable="false" loading="lazy">/);
   // The card: the Japanese name on top, the length at the foot; the chosen one's tag in the yellow label.
-  assert.match(menu, /<em>\$\{km\(circuit\.profile\.length\)\} KM<\/em><b>\$\{escape\(circuit\.jp\)\}<\/b>/);
+  assert.match(menu, /<em>\$\{km\(circuit\.lapLength \?\? circuit\.profile\.length\)\} KM<\/em><b>\$\{escape\(circuit\.jp\)\}<\/b>/);
   // The board: name, place, the circuit's text, the facts and the map (grey plate, red route).
   assert.match(menu, /<div class="cab-track-side"><p class="cab-track-text" data-r="trackText"><\/p><dl class="cab-facts" data-r="trackFacts"><\/dl><\/div>\s*<div class="cab-track-map"><canvas width="900" height="420" data-r="trackMap"><\/canvas><\/div>/);
   assert.match(menu, /setText\('trackText', circuit\.text\);/);

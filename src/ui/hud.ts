@@ -22,7 +22,7 @@ import { taxiRatingText } from './taxiStars';
 import { createHeartPhone, type HeartForkView } from './heartPhone';
 import { createHeartRoutePreview, type HeartRoutePreview } from './heartRoutePreview';
 import { STAGES, TOTAL_DISTANCE, type GameState } from '../game';
-import { getRoadSample } from '../track';
+import { getRoadSample, ROSSO_TRACK, createFlatSample, type Track } from '../track';
 import { COMMON, getHandling } from '../physics/handling';
 import { STYLE_RANKS, chainTimeLeft, chainTotal, styleProgress, type SkillChain, type SkillEvent } from '../skills';
 import { carMeter, limiterRpm, stepNeedle, sweepShare, type CarMeter, type MeterStyle, type MeterType, type Needle } from './meters';
@@ -766,10 +766,46 @@ export function createHud(root: HTMLElement): RaceHud {
 /** The HUD's light accent (hud.css --accent): player arrow and checkpoint rings on the radar. */
 const MAP_ACCENT = '#4fdcff';
 
+// The club circuit fits on one stationary map. Both dots refer to the same physical lap.
+const lapMaps = new WeakMap<Track, { points: { x: number; z: number }[]; midX: number; midZ: number; span: number }>();
+function drawLapMap(ctx: CanvasRenderingContext2D, width: number, height: number, lap: number, state: GameState, rival: MapRival | null) {
+  let map = lapMaps.get(ROSSO_TRACK);
+  if (!map) {
+    const points = [], sample = createFlatSample();
+    for (let s = 0; s < lap; s += 4) {
+      ROSSO_TRACK.sampleInto(s, sample);
+      points.push({ x: sample.x, z: sample.z });
+    }
+    const xs = points.map(p => p.x), zs = points.map(p => p.z);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    map = { points, midX: (x0 + x1) / 2, midZ: (z0 + z1) / 2, span: Math.max(x1 - x0, z1 - z0) };
+    lapMaps.set(ROSSO_TRACK, map);
+  }
+  const scale = (Math.min(width, height) - 28) / map.span;
+  const screenX = (z: number) => width / 2 - (z - map.midZ) * scale;
+  const screenY = (x: number) => height / 2 + (x - map.midX) * scale;
+  ctx.beginPath();
+  for (const [i, p] of map.points.entries()) {
+    if (!i) ctx.moveTo(screenX(p.z), screenY(p.x));
+    else ctx.lineTo(screenX(p.z), screenY(p.x));
+  }
+  ctx.closePath(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#15161a'; ctx.lineWidth = 6; ctx.stroke();
+  ctx.strokeStyle = '#f8e8d4'; ctx.lineWidth = 2.8; ctx.stroke();
+  const line = map.points[0];
+  ctx.fillStyle = '#ffb246'; ctx.fillRect(screenX(line.z) - 2, screenY(line.x) - 6, 4, 12);
+  for (const car of [rival, { distance: state.distance, color: '#ffffff' }]) {
+    if (!car) continue;
+    const pos = getRoadSample(car.distance).position;
+    ctx.beginPath(); ctx.arc(screenX(pos.z), screenY(pos.x), 5.2, 0, Math.PI * 2);
+    ctx.fillStyle = car.color; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = '#1c1a18'; ctx.stroke();
+  }
+}
+
 function drawMinimap(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement, state: GameState, rival: MapRival | null = null): void {
   const width = canvas.width, height = canvas.height;
   const cx = width / 2, cy = height * 0.6, scale = 0.2;
   ctx.clearRect(0, 0, width, height);
+  if (ROSSO_TRACK.lapLength) return drawLapMap(ctx, width, height, ROSSO_TRACK.lapLength, state, rival);
   const current = getRoadSample(state.distance);
   const forward = current.forward;
   const right = current.right;

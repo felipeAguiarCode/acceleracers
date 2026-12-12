@@ -1,5 +1,5 @@
 /**
- * Time of day: night (default, every stage), day (the classic sunny run that warms up toward the end) or a
+ * Time of day: night (the default), day (a sunny run that warms up toward the end) or a
  * day → night run (stages 1–2 day, stage 3 golden hour, dusk on the cliffs of stage 4, night at the cape).
  *
  * `getDayPhase` turns the setting and the race distance into two factors (warmth, night); `getAtmosphere`
@@ -10,8 +10,11 @@ import * as THREE from 'three';
 
 export type TimeOfDay = 'night' | 'day' | 'cycle';
 export const TIMES_OF_DAY: readonly TimeOfDay[] = ['night', 'day', 'cycle'];
+export type LightingChoice = 'circuit' | TimeOfDay;
 export const TIME_OF_DAY_LABELS: Record<TimeOfDay, string> = { night: 'NOITE', day: 'DIA', cycle: 'DIA → NOITE' };
 export const DEFAULT_TIME_OF_DAY: TimeOfDay = 'night';
+/** Low over the water on the coastal straight, high enough to light the road over a crest. */
+export const SKY_SUN = new THREE.Vector3(-0.46, 0.36, 0.88).normalize();
 
 export function parseTimeOfDay(value: string | null | undefined): TimeOfDay {
   return TIMES_OF_DAY.includes(value as TimeOfDay) ? value as TimeOfDay : DEFAULT_TIME_OF_DAY;
@@ -26,10 +29,11 @@ export interface DayPhase {
 
 const smooth = THREE.MathUtils.smoothstep;
 
-export function getDayPhase(time: TimeOfDay, distance: number): DayPhase {
+export function getDayPhase(time: TimeOfDay, distance: number, raceLength = 17500): DayPhase {
   if (time === 'night') return { warmth: 0, night: 1 };
   if (time === 'day') return { warmth: smooth(distance, 9000, 16500) * 0.52, night: 0 };
-  return { warmth: smooth(distance, 5200, 8800), night: smooth(distance, 10600, 13200) };
+  const progress = distance / raceLength;
+  return { warmth: smooth(progress, 0.30, 0.50), night: smooth(progress, 0.60, 0.76) };
 }
 
 export interface Atmosphere {
@@ -76,10 +80,10 @@ const DAY: Atmosphere = {
   skyTop: rgb(0.14, 0.56, 0.76), skyHorizon: rgb(0.69, 0.86, 0.86), skyGlow: rgb(1, 0.83, 0.56), glow: 0,
   sunDisk: 1, moonDisk: 0, stars: 0,
   fog: hex('#b5d5d5'), fogNear: 240, fogFar: 1450,
-  hemiSky: hex('#f3faff'), hemiGround: hex('#738f85'), hemi: 1.75,
+  hemiSky: hex('#f3faff'), hemiGround: hex('#a28e78'), hemi: 1.75,
   key: rgb(1, 0.91, 0.75), keyIntensity: 2.6, environment: 0.6,
   seaDeep: rgb(0.045, 0.47, 0.56), seaShallow: rgb(0.075, 0.68, 0.69), seaFar: rgb(0.54, 0.77, 0.79),
-  glitter: 0.5, glitterColor: rgb(1, 0.95, 0.82),
+  glitter: 0.85, glitterColor: rgb(1, 0.92, 0.72),
   cloud: hex('#fffaf0'), cloudOpacity: 0.6, smoke: hex('#e8e6e0'),
   // Threshold well above 1: only real light sources bloom (no white lane dashes, no sunlit paint).
   bloomStrength: 0.3, bloomThreshold: 1.35, glare: 0.8, glareColor: hex('#ffe2a8'), lamps: 0,
@@ -101,8 +105,8 @@ const NIGHT: Atmosphere = {
   skyTop: rgb(0.004, 0.006, 0.03), skyHorizon: rgb(0.06, 0.03, 0.13), skyGlow: rgb(0.42, 0.07, 0.34), glow: 0.9,
   sunDisk: 0, moonDisk: 1, stars: 1,
   fog: hex('#17122f'), fogNear: 90, fogFar: 1150,
-  hemiSky: hex('#5a6cb4'), hemiGround: hex('#1d1530'), hemi: 1.1,
-  key: hex('#a3b6ff'), keyIntensity: 1.0, environment: 0.18,
+  hemiSky: hex('#8198c0'), hemiGround: hex('#39364b'), hemi: 1.22,
+  key: hex('#cadaff'), keyIntensity: 1.26, environment: 0.26,
   seaDeep: rgb(0.006, 0.018, 0.045), seaShallow: rgb(0.012, 0.035, 0.075), seaFar: rgb(0.06, 0.03, 0.11),
   glitter: 1, glitterColor: rgb(0.75, 0.82, 1),
   cloud: hex('#3b3563'), cloudOpacity: 0.5, smoke: hex('#c3c8e2'),

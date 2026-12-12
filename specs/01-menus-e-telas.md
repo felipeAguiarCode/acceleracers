@@ -1946,3 +1946,31 @@ A nota técnica é `.docs/technical/title-video-cover.md`.
 - **Arquivos:** `src/ui/credits.ts`, `src/audio/arcade.ts`, `src/ui/arcadeMenu.ts`, `src/ui/resultScreen.ts` e comentários em `coinSlot.ts`, `continueScreen.ts` e `main.ts`. Cenários `coin-key` e `continue`.
 - **Testes:** `tests/r352-one-credit.test.ts` (2 testes); `tests/r346-coin-key.test.ts` atualizado.
 - **Docs e memória:** README (título, ficha a qualquer momento, CONTINUE?, rodapé, comandos), `development/README.md`, memória `coin-key-anywhere`.
+
+## R363 · 2026-12-11 17:18 · ✅ Feito
+
+> a foto do jogador deve ser uma 'sombra preta', aonde aparecer quando começa uma corrida; no versus ao iniciar a corrida tem um efeito transparente descolado, remvoa isso e melhore o efeito de versus;
+>
+> ao escolher o tempo das pistas. remova a opção 'da pista',
+> na tela de seleção do tempo da pista, deve ser prints da pista naquele tempo para facilitar o carregamento
+>
+> ao escolher uma corrida point-to-point o default deve ser o full course
+>
+> remova aquele 'lets race' antes do loading da corrida
+
+**Critérios de aceite:**
+- [x] Exibir o jogador como silhueta preta e manter o brilho do VS dentro das letras.
+- [x] Oferecer Noite, Dia e Dia → Noite com capturas reais do circuito e Noite selecionada ao entrar.
+- [x] Iniciar a seleção Point-to-Point em Full Course, com as distâncias alternativas disponíveis.
+- [x] Abrir o carregamento diretamente ao iniciar ou repetir uma corrida.
+
+**Como ficou:** O menu de horário oferece Noite, Dia e Dia → Noite. São 48 capturas WebP dos 16 circuitos. As prévias pausam o desenho 3D, e confirmar o horário inicia a montagem da pista. O Point-to-Point abre em Full Course mesmo com uma distância curta salva. A largada abre o carregamento diretamente. O VS usa letras cromadas com reflexo recortado, silhueta preta do jogador e uma única expressão do rival por quadro.
+
+## R364 · 2026-12-11 17:47 · ✅ Feito
+
+> tire o cigarro dos sprites do slowburn;
+
+**Critérios de aceite:**
+- [x] As 12 expressões do Slow Burn devem aparecer sem cigarro e sem a fumaça dele, tanto na fonte quanto no jogo.
+
+**Como ficou:** Cigarro, brasa e fumaça removidos da folha do Slow Burn. Os 12 PNGs de origem e os 12 WebPs transparentes de 256 px foram regenerados e conferidos visualmente.

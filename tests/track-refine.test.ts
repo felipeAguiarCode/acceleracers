@@ -9,7 +9,7 @@ import { createRoadClearance } from '../src/world/clearance';
 import { KENNEY_HOUSE_WINDOWS, blocksRoad, glowVariant, isCleared, keepClear, setClearZones, setRoadClearance, type Chunk, type Materials, type WorldTheme } from '../src/world/common';
 import { nearTunnel, tunnelClearZones } from '../src/world/tunnels';
 import { ANCHORAGES, BELVEDERES, BORGHI, COAST_THEME, SEA_LEVEL, coastGround, shoreLateral } from '../src/world/coast';
-import { STATION, TOUGE_THEME, VERGE_OFFSET, roadsideRise, stationSide, tougeZone } from '../src/world/touge';
+import { STATION, TOUGE_THEME, tougeVerge, roadsideRise, stationSide, tougeZone } from '../src/world/touge';
 
 /** Every chunk of a circuit, built in Node with stand-in materials (the textures need a canvas). */
 function buildChunks(id: CircuitId, theme: WorldTheme): Chunk[] {
@@ -122,7 +122,7 @@ test('R281: Tsukimi Touge gets cedars, ferns, the lit village and a halt on its 
       assert.ok(Math.abs(fern.lateral) > SHOULDER_HALF_WIDTH, 'off the road');
       assert.ok(tougeZone(fern.distance) > 0, 'the summit keeps its pampas grass');
       const side = fern.lateral > 0 ? 1 : -1;
-      const ground = roadsideRise(fern.distance, side, Math.abs(fern.lateral) - VERGE_OFFSET);
+      const ground = roadsideRise(fern.distance, side, Math.abs(fern.lateral) - tougeVerge());
       assert.ok(Math.abs(fern.height - (ground - 0.12)) < 1e-6, 'on the ground');
     }
     // The halt: one, on the uphill side, on the flat terrace, clear of the tunnel, with nothing else on its terrace.
@@ -134,7 +134,7 @@ test('R281: Tsukimi Touge gets cedars, ferns, the lit village and a halt on its 
     for (const d of [3, 8, 13, 18]) for (const ds of [-30, 0, 30]) assert.ok(Math.abs(roadsideRise(STATION.s + ds, side, d) - 0.15) < 0.02, `flat at ${ds}/${d}`);
     for (const model of ['touge_pine_tall', ...PINES, ...BIRCHES, 'touge_birch', 'touge_maple', 'sakura_cedar', 'touge_house_a', 'touge_house_b', 'touge_fern']) {
       for (const p of placementsOf(chunks, model)) {
-        const inside = Math.sign(p.lateral) === side && Math.abs(p.distance - STATION.s) < STATION.half && Math.abs(p.lateral) - VERGE_OFFSET < 20;
+        const inside = Math.sign(p.lateral) === side && Math.abs(p.distance - STATION.s) < STATION.half && Math.abs(p.lateral) - tougeVerge() < 20;
         assert.ok(!inside, `${model} at ${p.distance.toFixed(0)}: not on the halt's terrace`);
       }
     }

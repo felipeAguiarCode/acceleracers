@@ -34,7 +34,7 @@ test('R300: the position block sits at the top left: big slanted numerals, the k
   const hud = read('src', 'ui', 'battleHud.ts');
   const block = /<div class="bh-pos" data-k="pos">([\s\S]*?)\n    <\/div>/.exec(hud)?.[1] ?? '';
   assert.match(block, /<div class="bh-pos-rank" data-k="posRank"><b data-k="posValue">-<\/b><span>\/2<\/span><\/div>/);
-  assert.match(block, /<div class="bh-pos-km"><i data-k="posBar"><\/i><div class="bh-seg">.*<span data-k="posKm">.*<em>km<\/em><\/div>/);
+  assert.match(block, /<div class="bh-pos-km"><i data-k="posBar"><\/i><div class="bh-seg">.*<span data-k="posKm">.*<em data-k="posUnit">km<\/em><\/div>/);
   assert.match(block, /<small>TOTAL TIME<\/small><b data-k="posTime">/);
   assert.match(hud, /<div class="bh-adv" data-k="adv"><small>ADVANTAGE<\/small><b data-k="advArrow"><\/b>.*<span data-k="advValue">.*<em>m<\/em><\/div>/);
   const css = read('src', 'styles', 'battle.css');
@@ -55,7 +55,7 @@ test('R300: the position follows the rules\' leader, which changes only past 0.5
   // The distance left is the player's own: the rival ahead adds its gap.
   assert.match(hud, /const left = battle \? Math\.max\(0, battle\.remain \+ Math\.max\(0, battle\.gap\)\) : null;/);
   assert.match(hud, /text\('posTime', raceTime\(battle\?\.elapsed \?\? 0\)\);/);
-  assert.match(hud, /if \(rule === 'race'\) pointToPoint\(view\);/);
+  assert.match(hud, /if \(rule !== 'sp'\) pointToPoint\(view\);/);
   const battle = createBattle({ rule: 'race', length: 5000, start: 0, spMax: [100, 100] });
   const car = (distance: number): BattleCar => ({ distance, scraping: false });
   const step = (player: number, rival: number) => { stepBattle(battle, [car(player), car(rival)], [[], []], 1 / 60); return battle.leader === 0 ? 1 : 2; };

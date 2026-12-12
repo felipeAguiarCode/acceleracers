@@ -4,6 +4,7 @@ import { HEART_STAGE_METRES, heartForkGround, heartRoadIsClear, type HeartArea, 
 import { getRoadSample, sceneryPoint, SHOULDER_HALF_WIDTH } from '../track';
 import { addInstances, getMatrix, hash, KENNEY_HOUSE_WINDOWS, getTerrainStrip, type Chunk, type Materials, type WorldTheme } from './common';
 import { PALMS, BROADLEAVES, BIRCHES, PINES, treeAt, distantPine } from './trees';
+import { createWater, setWaterAtmosphere, waterMaterial } from './water';
 import { addTaxiWater, overTaxiWater } from './taxiWildlife';
 
 const COLUMNS = [-860, -660, -520, -400, -270, -172, -126, -82, -42, 0, 42, 82, 126, 172, 270, 400, 520, 660, 860];
@@ -32,7 +33,7 @@ const AREA_SETTINGS = {
 };
 
 export function addHeartAreaScenery(chunk: Chunk, area: HeartArea, materials: Materials, road: HeartRoad): void {
-  addTaxiWater(chunk.group, road, area, chunk.start, chunk.end, materials.lakeWater, materials.lakeRipple);
+  addTaxiWater(chunk.group, road, area, chunk.start, chunk.end, materials.lakeWater);
   if (area.figure === 'casino') return;
   const setting = AREA_SETTINGS[area.figure];
   const placements: THREE.Matrix4[] = [];
@@ -152,9 +153,7 @@ export function heartScenery(coast: boolean): WorldTheme {
       hemi: 0.23, tint: 0.26, environment: 0.04, pool: 0.52,
     },
     materials: () => ({
-      water: new THREE.MeshStandardMaterial({ color: '#1a3d54', roughness: 0.33, metalness: 0.19, emissive: '#071c32', emissiveIntensity: 0.35 }),
-      lakeWater: new THREE.MeshStandardMaterial({ color: '#547a9b', vertexColors: true, roughness: 0.32, metalness: 0.12, emissive: '#102b43', emissiveIntensity: 0.7 }),
-      lakeRipple: new THREE.MeshBasicMaterial({ color: '#93b3d8', transparent: true, opacity: 0.2, depthWrite: false }),
+      lakeWater: waterMaterial(.54, true),
       landmark: new THREE.MeshStandardMaterial({ color: coast ? '#d2d1bb' : '#bdcade', roughness: 0.75 }),
       landmarkTrim: new THREE.MeshStandardMaterial({ color: coast ? '#b75148' : '#486b83', roughness: 0.7 }),
       landmarkLight: new THREE.MeshBasicMaterial({ color: coast ? '#ffd293' : '#c1e7ff', toneMapped: false }),
@@ -162,13 +161,18 @@ export function heartScenery(coast: boolean): WorldTheme {
       areaRocks: new THREE.MeshStandardMaterial({ color: coast ? '#7b767a' : '#635e79', roughness: 1 }),
     }),
     background(root, materials) {
-      if (coast) {
-        const water = new THREE.Mesh(new THREE.PlaneGeometry(3600, 16500), materials.water);
-        water.rotation.x = -Math.PI / 2;
-        water.position.set(0, -3, 6500);
-        root.add(water);
-      }
-      return {};
+      const lake = materials.lakeWater as THREE.ShaderMaterial;
+      const sea = coast ? createWater(root, new THREE.Vector3(0, 0, 6500), -3, new THREE.PlaneGeometry(3600, 16500)) : null;
+      return {
+        update(elapsed) {
+          lake.uniforms.time.value = elapsed;
+          if (sea) sea.uniforms.time.value = elapsed;
+        },
+        setAtmosphere(atmosphere, direction) {
+          setWaterAtmosphere(lake, atmosphere, direction);
+          if (sea) setWaterAtmosphere(sea, atmosphere, direction);
+        },
+      };
     },
     chunk(chunk, materials) {
       const land = new THREE.Mesh(getTerrainStrip(chunk.start, chunk.end, COLUMNS, (s, lateral, i, roadY) => ({

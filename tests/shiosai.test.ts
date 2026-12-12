@@ -24,7 +24,7 @@ const shiosai = () => CIRCUITS.find(circuit => circuit.id === 'shiosai')!;
 /** Places and people of other works the circuit must not borrow (original names only). */
 const BORROWED = /wangan|shuto|rainbow\s*bridge|akashi|seto|tokyo\s*bay|aqua\s*line|bayshore|c1|daikoku|tatsumi|shibaura|yokohama|kobe/i;
 
-test('R287: a whole new circuit: about 13 km in four stages of 3 km or more, at night, original names, no traffic, five runs', () => {
+test('R287: a whole new circuit: about 13 km in four stages of 3 km or more, by day, original names, no traffic, five runs', () => {
   const circuit = shiosai();
   assert.equal(circuit.profile.length, 13000);
   assert.equal(circuit.stages.length, 4);
@@ -35,7 +35,7 @@ test('R287: a whole new circuit: about 13 km in four stages of 3 km or more, at 
   // About the size of the Hanafubuki (12.9 km), the last circuit made before it.
   const sakura = CIRCUITS.find(c => c.id === 'sakura')!;
   assert.ok(Math.abs(circuit.profile.length - sakura.profile.length) < 600, 'about the same length as the last circuit');
-  assert.equal(circuit.defaultTime, 'night');
+  assert.equal(circuit.defaultTime, 'day');
   assert.equal(circuit.lanes.length, 4, 'four lanes, room to drift side by side');
   assert.ok(circuit.profile.railOffset > circuit.profile.roadHalfWidth + 1);
   assert.equal(circuit.trafficScale, 0);

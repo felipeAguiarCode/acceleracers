@@ -183,3 +183,13 @@ Pedidos do usuário com o texto original, a data, o status e como foram atendido
 - [x] Acelerando parado no semáforo, a carroceria treme de leve e balança com o giro (torque do motor), e a câmera faz um zoom leve (aproxima/fecha o campo de visão) que cresce com o giro, no estilo da largada do NFS ProStreet; ao soltar o acelerador tudo volta.
 
 **Como ficou:** Acelerando na largada, a carroceria treme de leve: agacha na traseira, balança com o torque e tem um tremor fino (pitch, roll e altura) que cresce com o giro. A câmera chega mais perto, desce um pouco e fecha o FOV, com um tremor fino da vista (`LAUNCH_CAM` em `src/render/camera.ts`; `launchRev` no renderer). Tudo cresce com o giro e volta ao soltar o pedal ou ao largar. Conferido nos screenshots: o carro fica maior no quadro com o pé no fundo.
+
+## R365 · 2026-12-11 17:47 · ✅ Feito
+
+> a 300 por um pouco antes va adicionar gradualmente um efeito blur e fisheye na tela para melhorar a sensação de ultra velocidade
+
+**Critérios de aceite:**
+- [x] Antes dos 300 km/h, o desfoque periférico e a distorção em barril começam suavemente e aumentam com a velocidade.
+- [x] O efeito diminui ao desacelerar e mantém legíveis o ponto de fuga da pista e o HUD.
+
+**Como ficou:** O fisheye e o desfoque radial periférico crescem suavemente de 270 a 340 km/h e recuam na desaceleração. A câmera de para-choque usa intensidade menor. A curva foi verificada em corrida nas qualidades alta e leve, entre 250 e 350 km/h. Os 660 testes passaram.

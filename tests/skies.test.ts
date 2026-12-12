@@ -5,6 +5,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as THREE from 'three';
 import { CIRCUITS, type CircuitId } from '../src/circuits';
+import { getDayPhase } from '../src/render/atmosphere';
 import { COAST_PROFILE, COAST_TRACK, getRoadSample, setActiveTrack } from '../src/track';
 import {
   MOON_RADIUS, SKIES, STAGE_BLEND, cloudNoise, galaxyMatrix, lightningAt, moonDirection, skyDirection, skyLookAt, type SkyLookSpec,
@@ -15,6 +16,20 @@ const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'u
 const IDS = CIRCUITS.map(circuit => circuit.id);
 const base = (id: CircuitId) => SKIES[id].base;
 const lum = (rgb: readonly number[]) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+
+test('day and night stay fixed across every stage, and a cycle reaches night before the finish on short circuits too', () => {
+  for (const circuit of CIRCUITS) {
+    const total = circuit.profile.length;
+    for (const stage of circuit.stages) {
+      assert.equal(getDayPhase('day', stage.end, total).night, 0, circuit.id);
+      assert.equal(getDayPhase('night', stage.start, total).night, 1, circuit.id);
+    }
+    assert.equal(getDayPhase('cycle', 0, total).night, 0, circuit.id);
+    const dusk = getDayPhase('cycle', total * 0.68, total);
+    assert.ok(dusk.warmth === 1 && dusk.night > 0 && dusk.night < 1, circuit.id);
+    assert.equal(getDayPhase('cycle', total * 0.9, total).night, 1, circuit.id);
+  }
+});
 
 test('every circuit has its own night sky, with sane values', () => {
   assert.deepEqual(Object.keys(SKIES).sort(), [...IDS].sort());
@@ -72,7 +87,8 @@ test('the sky changes from stage to stage and blends smoothly across the boundar
   for (const id of IDS) {
     const stages = CIRCUITS.find(circuit => circuit.id === id)!.stages;
     const changed = SKIES[id].stages.filter(change => Object.keys(change).length > 0).length;
-    assert.ok(changed >= 3, `${id}: at least three stages with their own sky (${changed})`);
+    if (CIRCUITS.find(circuit => circuit.id === id)?.lapLength) assert.equal(changed, 0, 'same sky on every lap');
+    else assert.ok(changed >= 3, `${id}: at least three stages with their own sky (${changed})`);
     // Mid-stage, the look is exactly the stage's.
     stages.forEach((stage, index) => {
       const look = skyLookAt(id, (stage.start + stage.end) / 2);
@@ -187,14 +203,14 @@ test('the sky textures ship with source copies, licence note and credits (Solar 
 
 test('the renderer draws the circuit sky stage by stage; the old sprite clouds and the fixed moon are gone', () => {
   const renderer = read('src', 'renderer.ts');
-  assert.match(renderer, /sky\.apply\(world\.circuit, distance, atmo, time, inTunnel, weather, heading\)/);
+  assert.match(renderer, /sky\.apply\(world\.circuit, distance, atmo, time, inTunnel, weather, heading, palette\)/);
   assert.doesNotMatch(renderer, /getTexture\('cloud'\)|sky\.clouds/);
   assert.match(renderer, /glareDirection\.copy\(moon > 0\.5 \? sky\.moonDirection : SKY_SUN\)/, 'the glare follows the circuit moon');
   assert.doesNotMatch(read('src', 'render', 'atmosphere.ts'), /export const MOON_DIRECTION/);
   // Nothing reactive in the sky: petals and the like stay on Hanafubuki only (R281).
   for (const file of ['skies.ts', 'skyDome.ts']) assert.doesNotMatch(read('src', 'render', file), /petal|canop/i, file);
-  // Every circuit stays at night.
-  assert.match(read('src', 'main.ts'), /renderer\.setTimeOfDay\('night'\);/);
+  for (const circuit of CIRCUITS) assert.equal(circuit.defaultTime, 'day', circuit.id);
+  assert.match(read('src', 'main.ts'), /renderer\.setTimeOfDay\(CIRCUIT.defaultTime\);/);
   const dome = read('src', 'render', 'skyDome.ts');
   assert.match(dome, /'\.\/assets\/sky\/moon\.jpg'/);
   assert.match(dome, /'\.\/assets\/sky\/milkyway\.jpg'/);

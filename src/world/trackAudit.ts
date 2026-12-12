@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { CIRCUIT } from '../circuits';
-import { ROAD_HALF_WIDTH, ROSSO_TRACK, getRoadSample, roadPoint } from '../track';
+import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, getRoadSample, roadPoint } from '../track';
 import type { RaceWorld } from '../world';
 
 export interface TrackFinding {
   distance: number;
   lateral: number;
-  kind: 'surface-gap' | 'surface-height' | 'intrusion';
+  kind: 'surface-gap' | 'surface-height' | 'unsupported-rail' | 'intrusion';
   object?: string;
   metres?: number;
   planned?: boolean;
@@ -17,6 +17,7 @@ const SURFACE_TOLERANCE = 0.18;
 const ABOVE_MARKINGS = 0.1;
 const ROAD_SURFACE = 'driveable road surface';
 export { ROAD_SURFACE };
+export const ROADBED_SURFACE = 'shoulder and guardrail foundation';
 
 /** Samples the rendered road against the physics centreline and probes its open driving space. */
 export function auditRoad(world: RaceWorld, from: number, to: number, step: number, playerDistance: number, elapsed: number) {
@@ -34,6 +35,7 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
   let minGrade = Infinity, maxGrade = -Infinity;
   let maxSurfaceError = 0;
   const active: THREE.Mesh[] = [];
+  const beds: THREE.Mesh[] = [];
   world.root.updateWorldMatrix(true, true);
   try {
     for (let s = from + 0.37; s <= to; s += step) {
@@ -41,6 +43,7 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
         windowEnd = s + 110;
         world.update(s, elapsed);
         active.length = 0;
+        beds.length = 0;
         world.root.traverseVisible(node => {
           if (!(node instanceof THREE.Mesh)) return;
           if ([node.material].flat().every(material => !material.visible || (material.transparent && !material.depthWrite))) return;
@@ -50,12 +53,26 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
             bounds.set(node, shape.boundingBox!.clone().applyMatrix4(node.matrixWorld));
           }
           active.push(node);
+          if (node.name === ROADBED_SURFACE) beds.push(node);
         });
       }
       const sample = getRoadSample(s);
       const grade = ROSSO_TRACK.grade(s);
       minGrade = Math.min(minGrade, grade);
       maxGrade = Math.max(maxGrade, grade);
+      const rail = RAIL_OFFSET + (ROSSO_TRACK.roadWiden?.(s) ?? 0);
+      for (const lateral of [-rail, rail]) {
+        roadPoint(sample, lateral, surface);
+        ray.set(origin.copy(surface).addScaledVector(up, 0.45), down);
+        ray.far = 1;
+        const supported = beds.some(mesh => {
+          const box = bounds.get(mesh)!;
+          return surface.x >= box.min.x && surface.x <= box.max.x && surface.z >= box.min.z && surface.z <= box.max.z
+            && ray.intersectObject(mesh, false).length > 0;
+        });
+        if (!supported) findings.push({ distance: s, lateral, kind: 'unsupported-rail' });
+        samples++;
+      }
       for (const lateral of laterals) {
         samples++;
         roadPoint(sample, lateral, surface);

@@ -64,6 +64,9 @@ export interface TrackProjection {
 }
 
 export interface Track {
+  /** Distinct drivable levels can occupy the same plan coordinates. */
+  multilevel?: boolean;
+  readonly lapLength?: number;
   /** A route selection can move future rail segments while retaining the current track and vehicle bodies. */
   readonly revision?: number;
   /** Extra half-width of a shared junction, used by both driven models. */

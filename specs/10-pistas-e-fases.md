@@ -521,3 +521,36 @@ São até 2.400 pétalas deitadas no asfalto numa janela de 30 m atrás a 150 m 
 - O cenário combina cedros, sub-bosque de samambaias, rocha com musgo, placas de trecho, drenagem e dois túneis. Cada trecho tem ajustes próprios no céu.
 - Os cinco percursos conservam a descida sem trânsito. O relógio Expert oferece 587 s no total. A IA de referência completou os 19 km em 463 s, sem tocar nas defensas.
 - Validação headless em Challenge, OutRun e Point-to-Point. A varredura da pista fez 9.295 sondagens sem registrar obstruções ou falhas no asfalto. A maior diferença medida entre o asfalto renderizado e a altura usada pela física foi de cerca de 2 cm.
+
+## R362 · 2026-12-11 16:28 · ✅ Feito
+
+> melhore as texturas das matas e vegetações de todas as pistas no jogo, algumas tem parte da pista vazadas e abertas ao lado dos guardrails, arrume isso, melhore as iluminações norturnas e reflexos dos carros a luz do luar e luz de postes e etc, deixe mais texturas e efeitos nas florestas e pistas
+
+**Critérios de aceite:**
+- [x] Detalhar vegetação e superfícies das pistas.
+- [x] Fechar frestas entre pista, guardrails e terreno, inclusive em bifurcações.
+- [x] Exibir reflexos da lua e dos postes na carroceria à noite e conferir as pistas no jogo.
+
+**Como ficou:** As pistas ganharam folhagem texturizada, variação de luz nas copas e relevo no piso. Os acostamentos sustentam as defensas nas curvas e bifurcações. O terreno da Tsukimi Touge acompanha a largura correta e os troncos nos circuitos de Grand Prix respeitam as áreas de escape. A pintura e os vidros refletem o luar e a luz de postes e túneis. A varredura cobriu 16 circuitos e 24 combinações de Taxi Rush, com 293.326 sondagens e apenas os vagões previstos da Ghost Line. Os 659 testes passaram.
+
+## R366 · 2026-12-11 19:29 · ✅ Feito
+
+> melhore as texturas de agua, melhore os respingos dos animais que pulam, a agua precisa parecer mais viva e com maisn textura, a floresta tambem precisa ter mais arte final de textura, refine isso
+
+**Critérios de aceite:**
+- [x] Dar movimento e textura à água do mar, dos lagos e dos canais, de dia e à noite.
+- [x] Diferenciar a saída e a queda dos animais na água, com espuma, gotas e ondas que se dissipam.
+- [x] Dar acabamento distinto às folhagens de coníferas e árvores de folhas largas nas pistas.
+
+**Como ficou:** O mar, os rios e os lagos ganharam ondulação de vento em três escalas, espuma nas cristas e reflexos que acompanham o sol e a lua. No Taxi Rush, a saída e a queda da orca, do tubarão e do leviatã têm jatos direcionais, gotas e ondas que se dissipam. As copas receberam texturas próprias de folhas, agulhas e frondes, e os troncos ganharam relevo de casca. As 48 prévias do menu de horário foram fotografadas novamente. Os 662 testes passaram. A validação percorreu as 16 pistas e as 24 combinações de bifurcações do Taxi Rush. Das 325.226 sondagens, apenas os vagões previstos apareceram na Ghost Line.
+
+## R367 · 2026-12-12 00:24 · ✅ Feito
+
+> quero que você implemente uma pista nova no modo point to point, A C1 Inner (ou C1 Inward) é o circuito interno da rota circular da Via Expressa de Tóquio (Shuto Expressway / Shutokou), famoso na franquia Wangan Midnight, baixe novos objetos e deixe ela o mais fiel possivel a uma rodovia C1 Inner
+
+**Critérios de aceite:**
+- [x] Oferecer a C1 Inner no Point-to-Point, com percurso completo e seleção de horário.
+- [x] Reproduzir o sentido interno e as curvas de Tóquio, com túneis, viadutos, sinalização e objetos novos baixados e creditados.
+- [x] Validar a superfície, o espaço livre e o cenário com uma corrida no jogo.
+
+**Como ficou:** A C1 Inner está disponível no Point-to-Point. O Full Course percorre 13,64 km da via interna mapeada, com duas faixas de sentido único, quatro túneis, seis travessias cobertas em Ginza e linhas distintas em Shiba-kōen. A cidade incorpora contornos de 3.816 edifícios, sete modelos de Kenney em 59 locais, parques, canais, viadutos e a Tokyo Tower. A seleção de horário usa fotos do jogo e abre em Noite. O rival completou os cinco setores na simulação. A inspeção visual incluiu portais e junções, e as 17.178 sondagens encontraram zero falhas, com diferença máxima de 3,7 mm entre o asfalto e a física. Os 664 testes passaram.

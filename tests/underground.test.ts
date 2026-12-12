@@ -26,7 +26,7 @@ const underground = () => CIRCUITS.find(circuit => circuit.id === 'underground')
 /** Places of other works the circuit must not borrow (original names only). */
 const BORROWED = /wangan|shuto|c1|yaesu|bayshore|tokyo|midnight club|ridge racer|burnout/i;
 
-test('R305: a new circuit: 13.8 km in four long stages at night, three one-way lanes, original names', () => {
+test('R305: a new circuit: 13.8 km in four long stages, three one-way lanes, original names', () => {
   const circuit = underground();
   assert.equal(circuit.name, 'INFINITA UNDERGROUND EXPRESSWAY');
   assert.equal(circuit.profile.length, 13800);
@@ -36,7 +36,7 @@ test('R305: a new circuit: 13.8 km in four long stages at night, three one-way l
     if (i) assert.equal(stage.start, circuit.stages[i - 1].end);
     assert.doesNotMatch(`${stage.name} ${stage.jp}`, BORROWED);
   });
-  assert.equal(circuit.defaultTime, 'night');
+  assert.equal(circuit.defaultTime, 'day');
   assert.deepEqual([...circuit.lanes!], [-3.6, 0, 3.6]);
   assert.equal(circuit.profile.railOffset, 7.6);
   assert.equal(circuit.profile.gradeShare, 1, 'the dives and the kicks slow and speed the car');

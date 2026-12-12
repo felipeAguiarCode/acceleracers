@@ -50,12 +50,11 @@ test('VS roll-in (R220): both cars come up together from behind and stop at thei
   // They stop before the screen can be skipped is long over, and the drawn VS fills in while they roll.
   assert.ok(VERSUS_ROLL.seconds < VERSUS.seconds - 2);
   assert.ok(VERSUS.impactAt < VERSUS_ROLL.seconds && VERSUS.impactAt >= 0.9);
-  // The VS letters are traced (an SVG outline drawn in), then filled.
   const screen = readFileSync(resolve(root, 'src', 'ui', 'versusScreen.ts'), 'utf8');
   const css = readFileSync(resolve(root, 'src', 'styles', 'battle.css'), 'utf8');
-  assert.match(screen, /<text x="100" y="178"/);
-  assert.match(css, /@keyframes vs-draw \{ to \{ stroke-dashoffset: 0; \} \}/);
-  assert.match(css, /@keyframes vs-fill/);
+  assert.ok(screen.includes('clip-path="url(#vs-${letter}-face)"'));
+  assert.match(css, /\.vs-metal \{ fill: url\(#vs-metal\)/);
+  assert.doesNotMatch(css, /\.vs-mark::(?:before|after)/);
 });
 
 test('GO! (R227): the big word at the green and the announcer\'s voice, CC0 and credited', () => {

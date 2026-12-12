@@ -1,14 +1,30 @@
 // Rendered road and vehicle-clearance audit. Example: track-audit --circuit=kurotake --step=16 --at=6595,6960
+// Race: --race=true audits the lap circuit in an active duel.
+// --gameType=sp|race checks a point-to-point duel. --viewAt=<metres> photographs both road and verge while driving.
 // Taxi Rush: --taxi=true --route=LRRL chooses a branch at each fork before sweeping the corresponding route.
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { placeForPhoto } from '../driver.mjs';
 
-export default async function trackAudit(game, { circuit, step = '16', at = '', taxi = 'false', route = '' } = {}) {
+export default async function trackAudit(game, { circuit, step = '16', at = '', viewAt = '', taxi = 'false', race = 'false', gameType, route = '', batch = false } = {}) {
   if (!circuit) throw new Error('Specify --circuit=<id>');
+  if (route === 'all' && taxi === 'true') {
+    for (const path of ['LLLL','LLLR','LLRL','RLLR','LRRL','RRLR','RRRL','RRRR']) {
+      await trackAudit(game, { circuit, step, at, viewAt: path === 'LLLL' ? viewAt : '', taxi, race, route: path, batch: true });
+    }
+    return;
+  }
   await game.waitFor(state => state.assetsReady, 90000);
-  await game.debug('race', { game: taxi === 'true' ? 'taxi' : 'challenge', circuit, course: 'free' });
+  const mode = gameType ?? (race === 'true' ? 'laps' : taxi === 'true' ? 'taxi' : 'challenge');
+  await game.debug('race', { game: mode, circuit, course: 'free' });
   await game.debug('skipLoading');
+  if (['laps', 'race', 'sp'].includes(mode)) {
+    await game.waitFor(s => s.mode === 'arrival',90000);
+    await game.debug('battleSkipArrival');
+    await game.waitFor(s => s.mode === 'versus',90000);
+    await game.debug('battleSkipVersus');
+  }
   const state = await game.waitFor(s => s.mode === 'race' || (s.mode === 'countdown' && !s.loading), 90000);
   if (state.mode === 'countdown') {
     await game.debug('auditStart');
@@ -40,8 +56,34 @@ export default async function trackAudit(game, { circuit, step = '16', at = '', 
     report.maxGrade = Math.max(report.maxGrade, reading.maxGrade);
     report.findings.push(...reading.findings);
   }
-  const file = join(game.outDir, 'track-audit.json');
+  const file = join(game.outDir, batch ? 'track-audit-' + choices + '.json' : 'track-audit.json');
+  if (batch && (choices === 'LLLL' || choices === 'RRRR')) {
+    await game.debug('panel', false);
+    for (const offset of [-38, 112]) {
+      await game.debug('teleport', forks[1].chooseAt + offset, 50, 2, 0);
+      await game.debug('view', { ahead: -12, up: offset < 0 ? 4 : 13, left: 3, lookAhead: 40, road: true });
+      await game.sleep(350);
+      await game.shot(choices + '-fork-' + offset);
+    }
+    await game.debug('view', null);
+  }
   writeFileSync(file, JSON.stringify(report, null, 2));
+  if (viewAt !== '') {
+    const distance = Number(viewAt);
+    await game.debug('panel', false);
+    await game.evaluate(`document.head.append(Object.assign(document.createElement('style'), {
+      textContent: 'body:has(#garage.hidden) > :not(#viewport) { visibility: hidden !important; }'
+    })) && true`);
+    for (const [tag, side, height] of [['road', -2.7, 3.6], ['verge', 6.7, 8.4]]) {
+      await placeForPhoto(game, distance, 55, 2, 0);
+      await game.debug('view', { ahead: -11, up: height, left: side, lookAhead: 28, road: true });
+      await game.down('KeyW');
+      try { await game.waitFor(s => s.mode === 'race' && s.distance > distance + 1); }
+      finally { await game.up('KeyW'); }
+      await game.shot(tag);
+    }
+    await game.debug('view', null);
+  }
   const unexpected = report.findings.filter(finding => !finding.planned);
   console.log(circuit, choices || 'single route', report.samples, 'probes;', unexpected.length, 'unexpected findings;', file);
   if (unexpected.length) console.log(unexpected.slice(0, 8));
