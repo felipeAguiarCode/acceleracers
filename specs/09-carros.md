@@ -224,3 +224,13 @@ Números: 323 mapas aumentados, 350 só recodificados, 119 mantidos, em 91 dos 9
 Créditos: `development/models/refresh-credits.mjs` (novo) atualizou bytes e sha256 de 91 arquivos e a nota de `modifications` de 46 carros em `vehicle-credits.json`; `docs/credits.md`, `VEHICLE_CREDITS.txt` e `docs/assets.md` atualizados. Documento técnico `.docs/technical/high-quality-sharpness.md`.
 Não verificado: geometria não refeita; carros com fonte de 512 px só ganharam a recodificação.
 Testes: `tests/menus-r321-r334.test.ts` (largura dos mapas nos GLB, registro do filtro). `npm test` 497/497.
+
+## R368 · 2026-12-12 12:48 · ✅ Feito
+
+> commit tudo, na sequência implemente: quero que você deixe mais textura nos carros, lembre-se que nosso jogo tem uma uma estética cel shadding estilo jogo automodelista
+
+**Critérios de aceite:**
+- [x] Dar textura à carroceria com hachuras que acompanham os painéis e reflexos em faixas.
+- [x] Preservar as cores selecionáveis, os grafismos originais e a leitura do carro à distância.
+
+**Como ficou:** As áreas de sombra da pintura ganharam hachuras diagonais que se afinam nas pontas. A lataria e os vidros refletem o céu em faixas com brilho recortado, e as peças de fibra de carbono exibem uma trama cruzada. Os traços perdem intensidade à distância. As pinturas selecionáveis e os grafismos de fábrica usam o mesmo acabamento, com reflexos mais suaves nos modelos adesivados. Capturas em corrida com a F40, o 911 Carrera RS e o Aventador SVJ, de dia e à noite. Build, checagem de tipos e 664 testes aprovados.

@@ -6,7 +6,7 @@ Pedidos enviados enquanto um trabalho estava em andamento também entram (eles f
 
 | Status | Quantidade |
 | --- | ---: |
-| ✅ Feito | 353 |
+| ✅ Feito | 354 |
 | 🟡 Parcial | 1 |
 | ⏳ Pendente | 0 |
 | ↪️ Substituído | 9 |
@@ -25,7 +25,7 @@ Pedidos enviados enquanto um trabalho estava em andamento também entram (eles f
 | [HUD, pontuação, skill chain e ranking](06-hud-e-pontuacao.md) | 76 | — |
 | [Onomatopeias de mangá e foto de capa no goal](07-onomatopeias-e-capa.md) | 13 | — |
 | [Áudio: motor, efeitos, menus e rádio](08-audio.md) | 18 | — |
-| [Carros e modelos 3D](09-carros.md) | 21 | — |
+| [Carros e modelos 3D](09-carros.md) | 22 | — |
 | [Pistas, cenários, cursos e objetivos](10-pistas-e-fases.md) | 29 | — |
 | [Sistema, desempenho e regras gerais](11-sistema.md) | 18 | R294 |
 

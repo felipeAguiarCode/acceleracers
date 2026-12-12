@@ -6,6 +6,7 @@
  * The ink outline itself is a post effect (see post.ts), so instanced scenery needs no duplicated hulls.
  */
 import * as THREE from 'three';
+import { addCarSurface } from './carSurface';
 
 let ramp: THREE.DataTexture | null = null;
 
@@ -32,8 +33,9 @@ export interface Highlight {
   rimColor: THREE.ColorRepresentation;
 }
 
-export const HIGHLIGHTS: Record<'paint' | 'glass' | 'chrome', Highlight> = {
+export const HIGHLIGHTS: Record<'paint' | 'livery' | 'glass' | 'chrome', Highlight> = {
   paint: { specular: 0.42, threshold: 0.94, rim: 0.2, rimColor: '#ffe9c4' },
+  livery: { specular: 0.16, threshold: 0.94, rim: 0.09, rimColor: '#ffe9c4' },
   glass: { specular: 0.6, threshold: 0.91, rim: 0.16, rimColor: '#bfefff' },
   chrome: { specular: 0.38, threshold: 0.87, rim: 0.18, rimColor: '#ffffff' },
 };
@@ -196,6 +198,7 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
   const highlight = !finish && options.highlight?.(source);
   if (source.userData.foliage) addFoliage(toon);
   else if (highlight) addHighlight(toon, highlight);
+  if (source.userData.carSurface) addCarSurface(toon, source.userData.carSurface);
   if (source.userData.raceWear) {
     toon.customProgramCacheKey = () => 'toon-race-asphalt';
     toon.onBeforeCompile = shader => {

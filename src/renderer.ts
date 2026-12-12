@@ -35,6 +35,7 @@ import { createJolt, createWreckFx, poseWreck, trafficLateralAt } from './render
 import { trafficHalfHeight, trafficHalfWidth } from './wreck';
 import { createSkidMarks } from './render/skidMarks';
 import { HIGHLIGHTS, toonify, type Highlight } from './render/toon';
+import { carSurface, sharedBodyAtlas } from './render/carSurface';
 import { createPost } from './render/post';
 import { attachShadowProxy, disposeShadowProxy } from './render/shadowProxy';
 import { geometryForInstances } from './render/instanceGeometry';
@@ -278,7 +279,9 @@ const UP = new THREE.Vector3(0, 1, 0);
 const STUDIO_KEY_DIRECTION = new THREE.Vector3(-42, 74, -35).normalize();
 /** Anime highlight per car material name (paint, glass, chrome). */
 function highlightFor(material: THREE.Material): Highlight | null {
-  if (material.userData.carPaint || material.name === 'rc_paint' || Object.values(paintMaterials).includes(material.name)) return HIGHLIGHTS.paint;
+  if (material.userData.carSurface === 'paint' && material instanceof THREE.MeshStandardMaterial && material.map) return HIGHLIGHTS.livery;
+  if (material.userData.carSurface === 'paint' || material.name === 'rc_paint' || Object.values(paintMaterials).includes(material.name)) return HIGHLIGHTS.paint;
+  if (material.userData.carSurface === 'glass') return HIGHLIGHTS.glass;
   if (/glass|window/i.test(material.name)) return HIGHLIGHTS.glass;
   if (/chrome|metal|rim|wheel/i.test(material.name)) return HIGHLIGHTS.chrome;
   return null;
@@ -461,16 +464,23 @@ function normalizeModel(source: THREE.Group, car: CarConfig | TrafficModel): THR
 function setModelMaterials(object: THREE.Group, car: PaintModel, color: string, player: boolean): THREE.MeshStandardMaterial[] {
   const brakeMaterials: THREE.MeshStandardMaterial[] = [];
   const materials = new Map<THREE.Material, THREE.Material>();
-  const prepare = (original: THREE.Material): THREE.Material => {
-    if (materials.has(original)) return materials.get(original)!;
+  const base = content.cars[car.id]?.base ?? car.id;
+  const paintName = paintMaterialOf(car, base);
+  const atlas = sharedBodyAtlas[car.taxiBase ?? base];
+  const wheelMaterials = new Map<THREE.Material, THREE.Material>();
+  const prepare = (original: THREE.Material, wheel: boolean): THREE.Material => {
+    // On a single-atlas car the tyres use the same source material as the painted panels.
+    const atlasWheel = wheel && original.name === atlas;
+    const cache = atlasWheel ? wheelMaterials : materials;
+    if (cache.has(original)) return cache.get(original)!;
     const material = original.clone();
-    materials.set(original, material);
+    cache.set(original, material);
     if (!(material instanceof THREE.MeshStandardMaterial)) return material;
+    material.userData.carSurface = atlasWheel ? undefined : carSurface(material.name, paintName, atlas);
     material.envMapIntensity = player ? 0.95 : 0.65;
-    if (material.name === paintMaterialOf(car)) {
-      material.userData.carPaint = true;
+    if (material.name === paintName) {
       material.color.set(color);
-      if (!PAINT_KEEPS_MAP.has(content.cars[car.id]?.base ?? car.id)) material.map = null;
+      if (!PAINT_KEEPS_MAP.has(base)) material.map = null;
       material.metalness = 0.48;
       material.roughness = 0.23;
       if (material instanceof THREE.MeshPhysicalMaterial) {
@@ -505,7 +515,8 @@ function setModelMaterials(object: THREE.Group, car: PaintModel, color: string, 
     if (!(child instanceof THREE.Mesh)) return;
     child.castShadow = !child.userData.taxiDecal;
     child.receiveShadow = true;
-    child.material = Array.isArray(child.material) ? child.material.map(prepare) : prepare(child.material);
+    const wheel = !!atlas && !!wheelNodeOf(child, object);
+    child.material = Array.isArray(child.material) ? child.material.map(m => prepare(m, wheel)) : prepare(child.material, wheel);
   });
   return brakeMaterials;
 }
