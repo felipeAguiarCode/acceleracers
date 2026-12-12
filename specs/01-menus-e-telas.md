@@ -2003,3 +2003,19 @@ A nota técnica é `.docs/technical/title-video-cover.md`.
 - [x] Largar com os dois carros em movimento e transferir o controle ao jogador sem interromper a corrida.
 
 **Como ficou:** A abertura do Point-to-Point foi baseada na gravação do capítulo de Reina no SUPER3DX+. A tela usa a fotografia do circuito e do horário escolhidos, o retrato, o carro e a fala do rival. Os dois carros se aproximam a 120 km/h. A câmera acompanha o rival e volta à vista de pilotagem para a contagem 3–2–1. No GO, a física assume a velocidade e a marcha dos dois carros e o cronômetro começa na linha de largada. O registro da referência e a demonstração no C1 Inner estão em development/output/story-start/.
+
+## R379 · 2026-12-12 20:28 · ✅ Feito
+
+> tire aquelas pipulas nos main menus que ficam escrito 'carro, circuito rival'
+
+**Critérios de aceite:**
+- [x] Remover a faixa de etapas das telas de seleção do arcade.
+
+**Como ficou:** A faixa com as etapas de seleção saiu do cabeçalho dos menus do arcade. A navegação de ida e volta no Point-to-Point foi verificada no navegador.
+
+## R380 · 2026-12-12 20:45 · ⏳ Pendente
+
+> Movimento de carroceria por modelo; Point-to-Point full course com dificuldade e tráfego no volante, câmbio isolado, introdução em drift com celular e provocação; GPS sobre o câmbio, setas opcionais e modo história inspirado no SUPER3DX+.
+
+**Critérios de aceite:**
+- [ ] Validar a campanha, a largada, o movimento e as interfaces pelos fluxos de jogo.

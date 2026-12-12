@@ -446,7 +446,7 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge, .rh-note) { background: linear-
 }
 
 /* ---------- bottom-left: H-pattern gearbox and the square minimalist map ---------- */
-.rh-dash { position: absolute; left: 22px; bottom: 22px; display: flex; align-items: flex-end; gap: 16px; }
+.rh-dash { position: absolute; left: 22px; bottom: 14px; display: flex; flex-direction: column-reverse; align-items: center; gap: 5px; }
 .rh-gearbox { position: relative; width: 132px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .rh-gearbox svg { width: 132px; height: 106px; overflow: visible; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); }
 .rh-gate { fill: none; stroke: rgba(255, 255, 255, .82); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -465,36 +465,18 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge, .rh-note) { background: linear-
 .rh-gearbox.clunk .rh-gate { animation: rh-gate-flash .3s ease-out; }
 @keyframes rh-gear-clunk { 0% { transform: translate(0, 0); } 70% { transform: translate(0, 0); } 82% { transform: translate(1.5px, 1px); } 100% { transform: translate(0, 0); } }
 @keyframes rh-gate-flash { 0% { stroke: #ffffff; } 40% { stroke: #ffd9d9; } 100% { stroke: rgba(255, 255, 255, .82); } }
-/* Course map (GPS): a square box (aspect locked) framed like a cabinet monitor: dark glass, thin white edge, a GPS tab. */
-.rh-map {
-  position: relative;
-  flex: none;
-  width: 150px;
-  height: 150px;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 0;
-  background:
-    linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 25px 25px,
-    linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px) 0 0 / 25px 25px,
-    rgba(4, 6, 10, .62);
-  border: 2px solid rgba(255, 255, 255, .6);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(0, 0, 0, .6);
-}
-.rh-map::after {
-  content: 'GPS';
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: 1;
-  padding: 3px 9px 3px 6px;
-  font: italic 900 10px/1 'Saira', 'Barlow Condensed', sans-serif;
-  letter-spacing: 2px;
-  color: #000;
-  background: rgba(255, 255, 255, .85);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
-}
-.rh-map canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Portrait navigation handset above the shift gate. */
+.rh-map { position: relative; width: clamp(86px, 8.4vw, 132px); height: clamp(144px, 23vh, 218px);
+  box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; isolation: isolate;
+  border: 3px solid #24262c; border-radius: 17px; background: #11151c; color: white;
+  box-shadow: 0 0 0 1px #9a9da4, 0 3px 8px #0006; font-family: 'Barlow Condensed',sans-serif; }
+.rh-nav-distance { display: flex; align-items: baseline; justify-content: space-between; padding: 5px 7px 3px; gap: 2px; }
+.rh-nav-distance small { color: #9dd8e8; font-size: 8px; letter-spacing: .06em; }
+.rh-nav-distance b { font-size: 13px; }
+.rh-map canvas { width: 100%; flex: 1; min-height: 0; background: #f4f3ee; }
+.rh-nav-road { padding: 2px 5px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center;
+  color: #f3edff; background: #402d6a; font-size: 11px; font-weight: 700; }
+.rh-map::after { content: ''; position: absolute; bottom: 2px; left: 36%; width: 28%; height: 2px; border-radius: 2px; background: #fffc; }
 
 /* ---------- bottom-right: tachometer (white, red only in the red zone) ---------- */
 .rh-tach { position: absolute; right: 16px; bottom: 10px; width: 236px; height: 236px; }
@@ -739,7 +721,7 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge, .rh-note) { background: linear-
   .rh-tach-readout { top: 110px; }
   .rh-tach-readout strong { font-size: 30px; }
   .rh-gear { top: -40px; }
-  .rh-dash { display: none; }
+  .rh-dash { left: 8px; bottom: 8px; transform-origin: bottom left; transform: scale(.72); }
   .rh-style { top: 70px; transform-origin: top right; scale: .8; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -9,11 +9,12 @@ export default async function arcadeOrder(game, { modes = 'sp,race,challenge,hea
     const until = Date.now() + 30000;
     while (await game.screen() !== target && Date.now() < until) await game.sleep(80);
     assert.equal(await game.screen(), target, `${key} should open ${target}`);
+    assert.equal(await game.evaluate("document.querySelector('#garage .cab-top .cab-steps') === null"), true, `no step pills on ${target}`);
     await game.sleep(360);
   }
   for (const mode of modes.split(',')) {
     const duel = mode === 'sp' || mode === 'race' || mode === 'laps';
-    await withStorage(game, { 'rosso-driver-name': 'TESTE', 'rosso-game-type': mode, 'rosso-circuit': 'coast', 'rosso-battle-distance': 'short' });
+    await withStorage(game, { 'rosso-driver-name': 'TESTE', 'rosso-game-type': mode, 'rosso-circuit': 'coast', 'rosso-point-to-point-circuit': 'c1-inner', 'rosso-battle-distance': 'short' });
     await game.waitFor(state => state.assetsReady, 90000);
     await game.waitFor(state => !state.mobileWarning);
     await game.press('Digit1', 900);
@@ -62,18 +63,26 @@ export default async function arcadeOrder(game, { modes = 'sp,race,challenge,hea
     await go('Enter', 'track');
     await go('Enter', 'time');
     assert.equal(await lighting(), 'night', mode + ' resets to night after confirming the circuit again');
-    if (mode !== 'laps') await go('Enter', 'course');
+    if (mode !== 'laps') {
+      await go('Enter', 'course');
+      assert.equal(await game.evaluate("document.querySelectorAll('[data-route], canvas[data-r=lanes]').length"), 0);
+      if (mode === 'race') await game.shot('trafego');
+    }
     if (duel) {
       await go('Enter', 'duel-settings');
-      if (mode === 'race' || mode === 'sp') {
-        const distance = await game.evaluate("document.querySelector('[data-set=distance].on')?.dataset.choice");
-        assert.equal(distance, mode === 'race' ? 'full' : 'short');
+      if (mode === 'race') {
+        assert.equal(await game.evaluate("document.querySelectorAll('[data-set=distance]').length"), 0);
+        assert.equal(await game.evaluate("document.querySelectorAll('[data-drive-choice]').length"), 3);
+        await game.press('ArrowRight');
+        await game.shot('dificuldade');
+      } else {
+        if (mode === 'sp') assert.equal(await game.evaluate("document.querySelector('[data-set=distance].on')?.dataset.choice"), 'short');
+        await game.press('ArrowDown');
+        if (mode === 'sp') await game.press('ArrowDown');
       }
-      await game.press('ArrowDown');
-      if (mode !== 'laps') await game.press('ArrowDown');
-      else assert.equal(await game.evaluate("document.querySelectorAll('[data-set=distance]').length"), 0);
     }
     await go('Enter', 'setup');
+    if (mode === 'race') await game.shot('cambio');
     await go('Escape', duel ? 'duel-settings' : 'course');
     console.log(mode, 'car, circuit, settings and back OK', car, chosenRival || '');
   }

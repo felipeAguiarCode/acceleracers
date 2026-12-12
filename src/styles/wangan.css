@@ -866,3 +866,30 @@ body:has(#pause-overlay:not(.hidden)) :is(#hud, #sfx-layer, #race-banner, #notif
 .cab-ctl-leave { height: calc(var(--u) * 5); padding: 0 calc(var(--u) * 2.6); border-radius: 99px; color: #c3c8ce; background: linear-gradient(180deg, #55595f 0%, #34373c 46%, #1c1d21 54%, #2a2c30 100%); box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, .25); font: italic 900 calc(var(--u) * 1.9) / 1 var(--cab-display) !important; letter-spacing: .05em; white-space: nowrap; }
 .cab-ctl-leave.selected { color: #fff; background: var(--wm-red-gel); box-shadow: 0 0 0 calc(var(--u) * .25) #fff, 0 0 calc(var(--u) * 2) rgba(255, 30, 60, .7); }
 @media (prefers-reduced-motion: reduce) { .cab-ctl-chip.waiting b, .cab-ctl-button.dirty::after { animation: none; } }
+
+.cab-root .cab-drive-choices, .cab-root .cab-episode {
+  position: absolute; z-index: 3; left: 50%; top: 43%; transform: translate(-50%, -50%);
+  width: min(82%, calc(var(--u) * 128)); display: flex; gap: calc(var(--u) * 1.8);
+}
+.cab-drive-choices button, .cab-episode { font-family: var(--cab-display); color: #f7f7f7; cursor: pointer; }
+.cab-drive-choices button {
+  flex: 1; min-width: 0; padding: calc(var(--u) * 3.8) 3px; border: 2px solid #90949b;
+  border-radius: calc(var(--u) * 1.4); background: linear-gradient(155deg,#4d515b,#1c2029 70%);
+  box-shadow: 0 5px 0 #14151a; transition: transform .2s, background-color .2s;
+}
+.cab-drive-choices b { display: block; font: italic 900 clamp(15px,3vw,48px)/1 var(--cab-display); }
+.cab-root[data-screen="course"] .cab-drive-choices b { font-size: clamp(12px, 2.05vw, 32px); }
+.cab-drive-choices button:only-child { max-width: 55%; margin: auto; }
+.cab-drive-choices small { display: block; margin-top: .7em; font-weight: 750; letter-spacing: .06em; }
+.cab-drive-choices button[aria-pressed="true"] { transform: translateY(-6%) scale(1.045); background: var(--wm-red-gel); border-color: white; box-shadow: 0 5px 0 #67091b; }
+.cab-root .cab-episode { align-items: stretch; top: 42%; width: min(74%, calc(var(--u) * 102)); overflow: hidden; padding: 0; text-align: left; gap: 0; border: 2px solid #bec1ca; border-radius: 8px; background: #1a1d24; }
+.cab-episode-art { flex: 0 0 34%; position: relative; align-self: stretch; overflow: hidden; }
+.cab-episode-art > img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
+.cab-episode-art > span { position: absolute; bottom: 8px; right: 8px; display: grid; }
+.cab-episode > div { padding: calc(var(--u) * 2.6); }
+.cab-episode small, .cab-episode strong { color: #ffac9f; font-weight: 800; letter-spacing: .09em; }
+.cab-episode h3 { margin: .18em 0; font: italic 900 clamp(19px,3vw,44px)/1 var(--cab-display); }
+.cab-episode p { margin: .7em 0; font-size: clamp(12px,1.3vw,19px); }
+.cab-root .cab-setup-rows .cab-setup-row.cab-transmission,
+.cab-root .cab-transmission .cab-choice { background: transparent; border: 0; box-shadow: none; }
+.cab-root .cab-setup-row.cab-transmission::before, .cab-root .cab-setup-row.cab-transmission::after { content: none; }

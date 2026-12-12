@@ -10,6 +10,10 @@ export default async function rollingIntro(game) {
   await game.debug('race', { game: 'race', circuit: 'c1-inner', car: 'toyota-supra', course: 'free' });
   const ring = await game.waitFor(s => s.mode === 'countdown' && !s.loading && s.speed > 0, 60000);
   assert.ok(await game.evaluate("!!document.querySelector('.rc-rolling .sms.ringing')"));
+  const portrait = ".rc-rolling .rc-speaker[data-face='nana-f'] img";
+  await game.sleep(250);
+  assert.ok(await game.evaluate(`document.querySelector("${portrait}")?.naturalWidth > 0`));
+  await game.shot('telefone', { png: true });
   const lines = (await game.debug('battleState')).talk.intro;
   assert.equal(lines.length, 3);
   await game.press('Escape', 100);
@@ -33,6 +37,11 @@ export default async function rollingIntro(game) {
   await waitForBubbles('.sms-text', lines.length);
   assert.deepEqual(await game.evaluate(`Array.from(document.querySelectorAll('${stack} .sms-text'), p => p.textContent)`), lines);
   await game.sleep(550);
+  assert.ok(await game.evaluate(`(() => {
+    const face = document.querySelector("${portrait}").getBoundingClientRect();
+    const bubble = document.querySelector('${stack} .sms-card:last-child').getBoundingClientRect();
+    return face.width > 0 && face.left >= 0 && face.right <= bubble.left && bubble.right <= innerWidth;
+  })()`));
   await game.shot('conversa', { png: true });
   const moving = await game.getState();
   assert.ok(moving.mode === 'countdown' && moving.distance > ring.distance);
@@ -46,8 +55,8 @@ export default async function rollingIntro(game) {
   await game.waitFor(s => s.mode === 'countdown' && !s.loading && s.startTime > 1);
   await game.press('Enter', 100);
   const skipped = await game.getState();
-  assert.equal(skipped.startLight, 3);
-  assert.equal(await game.evaluate("!!document.querySelector('.rc-rolling')"), false);
+  assert.ok(skipped.startTime < 3 && skipped.mode === 'countdown');
+  assert.equal(await game.evaluate("!!document.querySelector('.rc-rolling')"), true);
   await game.waitFor(s => s.mode === 'race');
-  console.log('Ringing, typing, three messages, pause/resume, countdown, restart and skip passed.');
+  console.log('Ringing, typing, three messages, pause/resume, countdown, restart and mandatory intro passed.');
 }

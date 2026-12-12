@@ -591,11 +591,14 @@
 @keyframes rc-bars { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .rc-skip { position: absolute; z-index: 1; top: 3vh; right: 3vw; font: 800 italic 12px/1 'Saira', sans-serif; letter-spacing: 4px; color: rgba(255, 255, 255, .72); }
 .rc-slot { position: absolute; right: 4vw; bottom: 12vh; }
-.rc-rolling .rc-slot { left: 5vw; right: auto; bottom: 13vh; }
-.rc-rolling .sms { left: 0; bottom: 0; translate: none; width: min(430px, 47vw); }
+.rc-rolling .rc-slot { left: 4vw; right: auto; bottom: 13vh; display: flex; align-items: flex-end; gap: clamp(10px, 1.35vw, 22px); }
+.rc-rolling .rc-speaker { --face: var(--rival); flex: none; }
+.rc-speaker .face-portrait { width: clamp(52px, min(9vw, 14vh), 112px); border-width: 3px; border-radius: 4px; }
+.rc-rolling .sms { position: relative; left: auto; bottom: auto; translate: none; width: min(410px, 41vw); }
+.rc-rolling .sms-ring { justify-self: start; }
 body:has(#pause-overlay:not(.hidden)) .rc-rolling { visibility: hidden; }
 @media (max-width: 640px) {
-  .rc-rolling .sms { width: min(370px, 78vw); }
+  .rc-rolling .sms { width: min(350px, 66vw); }
 }
 .rc-card {
   position: relative; width: min(540px, 46vw); padding: 14px 18px 12px 24px; overflow: hidden;
@@ -979,3 +982,9 @@ body:has(#pause-overlay:not(.hidden)) .rc-rolling { visibility: hidden; }
 .story-box .who-b { color: #74c0fc; }
 .rp-bubble .who-a { color: #d9480f; }
 .rp-bubble .who-b { color: #1c6fd6; }
+
+.rc-rolling .sms { display: flex; align-items: flex-end; gap: 16px; }
+.rc-rolling .sms-ring, .rc-rolling .sms.landed .sms-ring { position: relative; inset: auto; flex: 0 0 32px; align-self: flex-end; margin-bottom: 4px; }
+.rc-rolling .sms.landed .sms-ring { animation: none; opacity: 1; transform: none; }
+.rc-rolling .sms .sms-stack { flex: 1; min-width: 0; align-items: flex-start; animation: none; }
+.rc-rolling .sms-card:last-child::after { display: block; left: -28px; bottom: 23px; border: 0; width: 30px; height: 16px; background: #dfe4ec; clip-path: polygon(0 90%,100% 0,100% 100%); }

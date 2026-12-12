@@ -450,9 +450,9 @@
         {
           "url": "/assets/models/ferrari-dino-gts.glb",
           "role": "player",
-          "bytes": 1011704,
-          "sha256": "7b5faa9669cc34f91b8689a3a357c8c7f37fadf7efbe3f9763d3bdc850cb48d4",
-          "triangles": 74318,
+          "bytes": 1011716,
+          "sha256": "b37dd68376a310ac707d24c4597de80dd758715c53585be3df39cc74b4e5032d",
+          "triangles": 74314,
           "bounds": {
             "min": [
               -64.61013793945312,
@@ -470,9 +470,9 @@
         {
           "url": "/assets/models/ferrari-dino-gts-lod.glb",
           "role": "lod",
-          "bytes": 145212,
-          "sha256": "671b0d25e108860f0754fcf1c6860520c4b4a50f7ff493c1df26d59c87e31f8c",
-          "triangles": 9643,
+          "bytes": 145268,
+          "sha256": "70c84bef6473af89da4892eb0e675ea07318786e34cd0fd59b5c173e47a60213",
+          "triangles": 9645,
           "bounds": {
             "min": [
               -64.54853057861328,
@@ -490,9 +490,9 @@
         {
           "url": "/assets/models/ferrari-dino-gts-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 260504,
-          "sha256": "72030ca48806062e4146d3699b818cc9f2bbc8b2102e2b4cb8faec0c5bf81e67",
-          "triangles": 9643,
+          "bytes": 260560,
+          "sha256": "ea467e7f06e90a65d670513d47e7c0bebb01a720c54eb3e827f9ba60be8d86d1",
+          "triangles": 9645,
           "bounds": {
             "min": [
               -64.54853057861328,

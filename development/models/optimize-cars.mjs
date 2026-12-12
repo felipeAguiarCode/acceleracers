@@ -381,6 +381,25 @@ async function build(car, lod) {
   });
   await doc.transform(flatten());
   bake(doc, car.yaw);
+  if (car.id === 'ferrari-dino-gts') {
+    // The source puts both broad roll-up door panes in carpaint. The narrow pillars beside them are painted trim.
+    const glass = doc.getRoot().listMaterials().find(material => material.getName() === 'glass');
+    let panes = 0;
+    for (const { mesh, prim } of allPrimitives(doc)) {
+      if (prim.getMaterial()?.getName() !== 'rc_paint') continue;
+      const parts = components(prim, 1e-4);
+      const windows = parts.filter(p => Math.abs(p.centre[0]) > 40 && p.min[1] > 50 && p.max[1] < 77
+        && p.min[2] > -43 && p.max[2] < 0 && p.size[2] > 35);
+      if (!windows.length) continue;
+      const body = parts.filter(part => !windows.includes(part));
+      mesh.addPrimitive(subPrimitive(doc, prim, body.flatMap(part => part.tris)));
+      mesh.addPrimitive(subPrimitive(doc, prim, windows.flatMap(part => part.tris)).setMaterial(glass));
+      mesh.removePrimitive(prim);
+      prim.dispose();
+      panes += windows.length;
+    }
+    if (!glass || panes !== 2) throw new Error('Expected the two Dino GTS door panes and cabin glass material.');
+  }
   if (car.bodyHalfWidth) {
     for (const { mesh, prim } of allPrimitives(doc)) {
       const parts = components(prim, 1e-5);

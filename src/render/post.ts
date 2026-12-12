@@ -11,6 +11,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { highSpeedEffect } from './bodyMotion';
 
 export const POST = {
   ink: { strength: 0.85, low: 0.012, high: 0.03, fadeStart: 90, fadeEnd: 260, color: new THREE.Color('#14102a') },
@@ -22,7 +23,7 @@ export const POST = {
    * Dynamic fisheye: barrel distortion that grows with speed (0 below `start`, `amount` at `full`). The corners
    * stay pinned, so the frame never shows a border; the HUD is DOM and is not distorted.
    */
-  fisheye: { start: 270, full: 340, amount: 0.185, blur: 0.040 },
+  fisheye: { start: 270, full: 340, amount: 0.185, blur: 0.040, extraAmount: 0.12, extraBlur: 0.05 },
   /**
    * The slipstream's wind tunnel (R292, NFS Underground 2 style): at full charge a strong radial blur that reaches
    * further in than the speed blur (from `inner` to `outer`, in screen heights from the centre), the edges cooled
@@ -229,8 +230,9 @@ export function speedLensIntensity(speedKmh: number): number {
 
 function setSpeedLens(uniforms: typeof SpeedBlurShader.uniforms, speedKmh: number, scale: number): void {
   const lens = speedLensIntensity(speedKmh);
-  uniforms.uFisheye.value = POST.fisheye.amount * lens * scale;
-  uniforms.uLensBlur.value = POST.fisheye.blur * lens * scale;
+  const fast = highSpeedEffect(speedKmh);
+  uniforms.uFisheye.value = (POST.fisheye.amount * lens + POST.fisheye.extraAmount * fast) * scale;
+  uniforms.uLensBlur.value = (POST.fisheye.blur * lens + POST.fisheye.extraBlur * fast) * scale;
 }
 
 /**

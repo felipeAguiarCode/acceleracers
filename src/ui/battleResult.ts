@@ -32,6 +32,7 @@ export interface BattleResultData {
   distance: string;
   /** Set when this win revealed the boss. */
   unlock?: string;
+  story?: boolean;
   /** What the rival says about it (R232) and the face it says it with. */
   rivalLine?: string;
   rivalFace?: string;
@@ -104,7 +105,7 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
       const run = ++token;
       showing = true;
       sheetOpen = false;
-      selected = 0;
+      selected = data.story ? 1 : 0;
       root.replaceChildren();
       window.clearInterval(typer);
       line = data.rivalLine ?? '';
@@ -155,7 +156,7 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
         list.className = 'br-actions';
         ACTIONS.forEach((action, index) => {
           const item = document.createElement('li');
-          item.textContent = action.label;
+          item.textContent = data.story && action.id === 'other' ? 'EPISÓDIOS' : action.label;
           item.addEventListener('click', () => { selected = index; paint(); choose(); });
           list!.append(item);
         });

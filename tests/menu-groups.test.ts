@@ -97,6 +97,7 @@ test('R301: ENTER opens a level and ESC goes back one, in the pause and in OPTIO
   assert.match(options, /if \(optionsGroup < 0\) \{ host\.playUi\('confirm'\); decide\('\.cab-row\.selected', \(\) => openOptionsGroup\(row\)\); return; \}/);
   assert.match(options, /row = up \? optionsGroupRow : 0;/);
   // The title follows the level and the breadcrumb says where it is.
-  assert.match(options, /const heading = group \? \{ title: group\.label, jp: group\.jp \}\s*: taxiSelect \? \{ title: 'TAXI SELECT', jp: HEADINGS\.car\.jp \} : HEADINGS\[screen\];/);
+  assert.match(options, /const heading = group \? \{ title: group\.label, jp: group\.jp \}/);
+  assert.match(options, /taxiSelect \? \{ title: 'TAXI SELECT', jp: HEADINGS\.car\.jp \} : HEADINGS\[screen\]/);
   assert.match(pause, /tabJp\.textContent = groups\.find\(group => group\.id === page\)\?\.jp/);
 });

@@ -29,7 +29,7 @@ test('R321/R333: the wheel screens do not shake: a critically damped wheel, no k
   assert.equal(crossed, false, 'never past the centre');
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.doesNotMatch(menu, /kickWheel/);
-  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup';/);
+  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup' \|\| screen === 'course' \|\| screen === 'story' \|\| difficultyWheel\(\);/);
   const cabinet = read('src', 'styles', 'cabinet.css');
   assert.match(cabinet, /R333: the chevron on the side of a move only lights up/);
   assert.match(cabinet, /R321: the row stays still when the game changes/);

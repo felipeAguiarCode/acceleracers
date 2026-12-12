@@ -4408,6 +4408,54 @@
     "Permitir ler a sequência e passar à contagem com os carros em movimento."
    ],
    "note": "O celular toca enquanto os dois carros se aproximam no Point-to-Point. A conversa usa as falas originais de cada rival, os balões em perspectiva, os pontos de digitação e o som de cada mensagem. A última fica na tela para leitura antes do 3–2–1. É possível pular a conversa com o botão de confirmar. Nas conversas longas, os carros ajustam a velocidade da aproximação para chegar à contagem a 120 km/h. Pausa, retomada e reinício foram conferidos no C1 Inner com três mensagens da Nana F."
+  },
+  {
+   "id": 377,
+   "ts": "2026-12-12T18:31:58.947Z",
+   "theme": "03-camera-e-velocidade",
+   "status": "feito",
+   "text": "commit tudo antes de continuar; quero que essa intro pré corrida mostre a fotinha do personagem o icone do telefone tocando e depois aparecendo as mensagens do lado dele, como era antes; além disso, quero que você controle a minha instancia do 'Super3DX+' aonde tem wangan maximum tune 3, dependendo da velocidade a carroceria da umas mexidas, filme algumas partes da instancia do 'Super3DX+' e veja como esse shake se comporta, e quero que implemente isso no nosso jogo, não quero que você altere a nossa jogabilidade estilo outrun 2, quero apenas mais movimentos para não deixar o carro muito duro; o carro rosa da 'rose' esta com um bug na textura dos vidros laterais, arrume isso; deixe mais efeitos de linhas de movimento e em altas velocidades >3000 um efeito de blur maior e fisheye e a carroceria mexendo mais;",
+   "criteria": [
+    "Exibir o retrato do rival junto ao telefone e às mensagens na abertura.",
+    "Filmar a referência e aplicar movimentos visuais à carroceria preservando a física.",
+    "Corrigir os vidros laterais da Dino GTS da Rose.",
+    "Intensificar as linhas de movimento e os efeitos de velocidade acima do limite confirmado de 300 km/h."
+   ],
+   "note": "O retrato acompanha o telefone, a digitação e as mensagens em 3D na largada lançada. As gravações de Hakone e da Wangan Line orientaram a oscilação visual da carroceria. Acima de 300 km/h, o movimento, as linhas, o desfoque periférico e o fisheye aumentam gradualmente até 345 km/h. Os dois vidros das portas da Ferrari Dino 246 GTS da Rose usam o material do vidro da cabine, nos três modelos de corrida e tráfego."
+  },
+  {
+   "id": 378,
+   "ts": "2026-12-12T20:10:28.085Z",
+   "theme": "03-camera-e-velocidade",
+   "status": "feito",
+   "text": "o comportamento de shake esta muito fake e repetitivo, deixe mais natural e deve ter um efeito variado por carro; e mais ocasinal do que repetitivo, deixe mais fluido e natural e cada carro deve ter o seu de acordo com um fator de peso;",
+   "criteria": [
+    "Intercalar irregularidades breves e trechos de rodagem estáveis.",
+    "Variar a amplitude e a acomodação da carroceria conforme o peso de cada carro."
+   ],
+   "note": "A carroceria do jogador e do rival responde às quatro rodas com amortecimento definido pela massa e pelo entre-eixos do carro. Cada circuito tem desníveis visuais esparsos em posições fixas. Inclinação, frenagem e mudança de direção carregam a suspensão, e a câmera acompanha parte do movimento vertical. Na Neon Highway a 230 km/h, o mesmo desnível deslocou a carroceria do AE86 cerca de 45 mm e a do M5 cerca de 25 mm. O movimento também foi verificado em duelo acima de 300 km/h e em pausa."
+  },
+  {
+   "id": 379,
+   "ts": "2026-12-12T20:28:00.157Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "tire aquelas pipulas nos main menus que ficam escrito 'carro, circuito rival'",
+   "criteria": [
+    "Remover a faixa de etapas das telas de seleção do arcade."
+   ],
+   "note": "A faixa com as etapas de seleção saiu do cabeçalho dos menus do arcade. A navegação de ida e volta no Point-to-Point foi verificada no navegador."
+  },
+  {
+   "id": 380,
+   "ts": "2026-12-12T20:45:17.748Z",
+   "theme": "01-menus-e-telas",
+   "status": "pendente",
+   "text": "Movimento de carroceria por modelo; Point-to-Point full course com dificuldade e tráfego no volante, câmbio isolado, introdução em drift com celular e provocação; GPS sobre o câmbio, setas opcionais e modo história inspirado no SUPER3DX+.",
+   "criteria": [
+    "Validar a campanha, a largada, o movimento e as interfaces pelos fluxos de jogo."
+   ],
+   "note": ""
   }
  ]
 }

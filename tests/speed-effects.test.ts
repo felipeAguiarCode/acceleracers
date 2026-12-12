@@ -9,6 +9,8 @@ import { nearTunnel, tunnelClearZones } from '../src/world/tunnels';
 import { createLightTrails, LIGHT_TRAILS, trailGoal } from '../src/render/lightTrails';
 import { createChaseRig, SHIFT_KICK, type ChaseInput } from '../src/render/camera';
 import { POST, speedLensIntensity } from '../src/render/post';
+import { BodySuspension, highSpeedEffect, mountSprungBody, roadIrregularities } from '../src/render/bodyMotion';
+import { getHandling } from '../src/physics/handling';
 import { bassRumbleAmount, dopplerRatios, RAIL_RING, SPEED_OF_SOUND } from '../src/audio/sfx';
 import { gearWhineFrequency, WHINE } from '../src/audio/engine';
 import { tunnelImpulse, TUNNEL_REVERB } from '../src/audio/mixer';
@@ -190,6 +192,89 @@ test('the speed lens builds before 300 km/h, levels off at the top and fades on 
   assert.ok(speedLensIntensity(271) < 0.001 && speedLensIntensity(339) > 0.999);
   assert.ok(POST.fisheye.amount >= 0.15 && POST.fisheye.amount <= 0.20);
   assert.ok(POST.fisheye.blur > 0 && POST.fisheye.blur <= 0.05);
+  assert.equal(highSpeedEffect(300), 0);
+  assert.ok(highSpeedEffect(315) > 0 && highSpeedEffect(315) < highSpeedEffect(330));
+  assert.equal(highSpeedEffect(345), 1);
+  assert.equal(highSpeedEffect(410), 1);
+});
+
+test('road motion moves only the sprung body and keeps wheel pivots and steering axes in place', () => {
+  const model = new THREE.Group(), source = new THREE.Group(), body = new THREE.Group();
+  model.position.set(20, 4, -13);
+  model.rotation.y = 1.2;
+  source.position.set(1, 0.5, -2);
+  source.scale.setScalar(0.5);
+  source.rotation.y = -0.4;
+  model.add(source);
+  source.add(body);
+  const wheels = [source, model].map((parent, i) => {
+    const node = new THREE.Group();
+    node.position.set(i + 1, 0.6, -1);
+    node.rotation.x = 0.7;
+    parent.add(node);
+    return { node };
+  });
+  model.updateMatrixWorld(true);
+  const anchors = wheels.map(({node}) => node.matrixWorld.clone());
+  const shell = mountSprungBody(model, wheels);
+  const suspension = new BodySuspension(shell, getHandling('f40'), 'f40');
+  const car = { distance: 200, speed: 345, steering: 0.3, lateral: 0, slip: 0, yawOffset: 0 };
+  for (let i = 0; i < 30; i++) {
+    car.distance += car.speed / 3.6 / 60;
+    suspension.update(1 / 60, car, -i * 0.001, 0, 0, () => 0.01);
+  }
+  assert.ok(shell.position.y > 0.01 && shell.position.y < 0.03);
+  assert.ok(Math.abs(shell.rotation.z) > 0.001 && Math.abs(shell.rotation.z) < 0.06);
+  model.updateMatrixWorld(true);
+  wheels.forEach(({node}, i) => node.matrixWorld.elements.forEach((v, j) => assert.ok(Math.abs(v - anchors[i].elements[j]) < 1e-10)));
+  suspension.reset();
+  assert.equal(Math.abs(shell.position.y) + Math.abs(shell.rotation.x) + Math.abs(shell.rotation.z), 0);
+});
+
+test('road irregularities are sparse, route-specific, continuous at the lap seam and shared by both cars', () => {
+  const lap = 2775, sample = roadIrregularities('c1-inner', lap, lap), other = roadIrregularities('wangan-west', lap);
+  let smooth = 0, different = 0;
+  for (let d = -100; d < lap; d++) {
+    const height = sample(d, 2);
+    if (height === 0) smooth++;
+    if (height !== other(d, 2)) different++;
+    assert.ok(Math.abs(sample(d + lap, 2) - height) < 1e-10);
+  }
+  assert.ok(smooth / (lap + 100) > 0.85 && different > 80);
+  assert.equal(sample(-0.01, 2), sample(0.01, 2));
+});
+
+test('the same seam gives a lighter car a quicker, larger response, consistent across frame rates', () => {
+  const seam = (d: number) => Math.abs(d - 80) < 7 ? 0.055 * (1 - ((d - 80) / 7) ** 2) ** 3 : 0;
+  const run = (id: string, hz: number) => {
+    const shell = new THREE.Group(), suspension = new BodySuspension(shell, getHandling(id), id);
+    const car = { distance: 0, speed: 324, lateral: 0, steering: 0, slip: 0, yawOffset: 0 };
+    let peak = 0, peakTime = 0, motion = 0;
+    suspension.update(1 / hz, car, 0, 0, 0, seam);
+    for (let i = 1; i <= 5 * hz; i++) {
+      car.distance = i / hz * 90;
+      suspension.update(1 / hz, car, 0, 0, 0, seam);
+      if (shell.position.y > peak) { peak = shell.position.y; peakTime = i / hz; }
+      if (Math.abs(shell.position.y) > 0.001) motion++;
+    }
+    assert.ok(motion / (5 * hz) < 0.16 && Math.abs(shell.position.y) < 1e-9);
+    return { peak, peakTime };
+  };
+  const light = run('toyota-ae86', 120), heavy = run('bmw-m5', 120);
+  assert.ok(light.peak > heavy.peak * 1.45 && light.peakTime < heavy.peakTime);
+  for (const hz of [30, 60]) assert.ok(Math.abs(run('bmw-m5', hz).peak / heavy.peak - 1) < 0.05);
+});
+
+test('on a smooth straight the high-speed chase camera settles, then follows a suspension bump', () => {
+  const camera = new THREE.PerspectiveCamera(), rig = createChaseRig();
+  const input = { position: new THREE.Vector3(), bodyYaw: 0, travelYaw: 0, roadYaw: 0, grade: 0,
+    speedKmh: 335, steering: 0, slip: 0, roadHeave: 0 };
+  for (let i = 0; i < 180; i++) rig.update(camera, input, 1 / 60);
+  const pos = camera.position.clone(), orientation = camera.quaternion.clone();
+  for (let i = 0; i < 60; i++) rig.update(camera, input, 1 / 60);
+  assert.ok(camera.position.distanceTo(pos) < 1e-8 && camera.quaternion.angleTo(orientation) < 1e-7);
+  rig.update(camera, { ...input, roadHeave: 0.03 }, 1 / 60);
+  assert.ok(camera.position.y > pos.y && camera.quaternion.angleTo(orientation) > 0.0001);
 });
 
 test('audio maths: Doppler, bass rumble, gear whine, guardrail ring', () => {
@@ -264,4 +349,26 @@ test('R190: tail light trails stay on through a drift, dimmer, and are soft line
   assert.equal(across[0], 1);
   assert.equal(across[1], -1);
   trails.dispose();
+});
+
+test('individual suspensions settle flat on straights and bank differently through the same loaded corner', () => {
+  function trace(id: string, speed: number) {
+    const shell = new THREE.Group(), suspension = new BodySuspension(shell, getHandling(id), id);
+    const car = { distance: 0, speed, steering: 0, lateral: 0, slip: 0, yawOffset: 0 };
+    const tick = (heading: number) => {
+      car.distance += speed / 216;
+      suspension.update(1 / 60, car, heading, 0, 0, () => 0);
+    };
+    tick(0);
+    assert.equal(shell.rotation.z, 0);
+    for (let i = 1; i <= 90; i++) tick(-i * speed / 216 / 420);
+    const roll = shell.rotation.z;
+    for (let i = 0; i < 180; i++) tick(-90 * speed / 216 / 420);
+    assert.ok(Math.abs(shell.rotation.z) < 1e-6);
+    return roll;
+  }
+  const models = ['toyota-ae86', 'miami-cab', 'f40', 'ferrari-dino-gts'];
+  const corners = models.map(id => trace(id, 200));
+  assert.equal(new Set(corners.map(x => x.toFixed(5))).size, models.length);
+  assert.ok(Math.abs(trace('miami-cab', 100)) < Math.abs(corners[1]));
 });

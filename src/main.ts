@@ -1,3 +1,4 @@
+import { EPISODES, clearedEpisodes, type StoryEpisode } from './battle/story';
 import { content } from './content/catalog';
 import { CARS, LAUNCH, STAGES, TOTAL_DISTANCE, applyLaunch, carForMode, carTitle, createGame, getResultRank, revInPlace, shiftGear, type GameState, type GameEvent, type Transmission, type GameInput } from './game';
 import { paintColor } from './paints';
@@ -26,7 +27,7 @@ import { ROAD_OBSTACLES } from './obstacles';
 import { BATTLE_DISTANCES, DISTANCE_METERS, ROLLING_START, createBattleSession, gridLanes, placeOnGrid, type BattleDistance, type BattleSession, type BattleStepResult } from './battle/session';
 import { ARRIVAL, VERSUS_ROLL, arrivalPose, launchSpread, rivalLaunchPedal, rivalLaunchShare, versusRoll, type ArrivalShot } from './battle/arrival';
 import { createRivalCard } from './ui/rivalCard';
-import { createTalk, createTalkMemory, introSeconds, passStyle, phoneTimeline, sayIntro, sayLine, sayMessage, stepTalk, talkFace, typeSeconds, type PhoneKind, type TalkEvent, type TalkState } from './battle/talk';
+import { createTalk, createTalkMemory, introSeconds, passStyle, phoneTimeline, rollingIntro, sayIntro, sayLine, sayMessage, stepTalk, talkFace, typeSeconds, type PhoneKind, type TalkEvent, type TalkState } from './battle/talk';
 import { RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint, unlockedBy, type RivalProfile } from './battle/rivals';
 import { createMood, stepMood, type LaunchGrade as MoodLaunch, type MoodEvent, type MoodState, type MoodView } from './battle/mood';
 import { faceExpressions, preloadFaces } from './battle/faces';
@@ -291,6 +292,11 @@ const startLights = createStartLights(getElement('hud'));
 
 // ---------- OUTRUN / POINT-TO-POINT (R204–R211) ----------
 const parseGameType = (value: string): GameType => (value === 'sp' || value === 'race' || value === 'heart' || value === 'laps' ? value : 'challenge');
+let storyEpisode: StoryEpisode | null = null;
+let storyRadioIndex = 0;
+const storyKey = () => 'rosso-story-v1-' + driverName();
+const storyCleared = () => clearedEpisodes(getSaved(storyKey(), '0'));
+
 let gameType: GameType = parseGameType(getSaved('rosso-game-type', 'challenge'));
 let rivalChoice = rivalById(getSaved('rosso-rival', RIVALS[0].id)).id;
 const savedDifficulty = getSaved('rosso-battle-difficulty', 'normal');
@@ -542,7 +548,7 @@ function setCircuit(id: string): void {
   const courseId = CIRCUIT.lapLength ? getSaved('rosso-course', 'normal') : lastCourse.id;
   const circuit = selectCircuit(next.id);
   renderer.setTimeOfDay(circuit.defaultTime);
-  setSaved(circuitKey(heart), circuit.id);
+  if (!storyEpisode) setSaved(circuitKey(heart), circuit.id);
   // The same course slot as this circuit runs it (the highway has its own runs).
   lastCourse = circuitCourse(courseId);
   state = createGame(selectedCar, transmission);
@@ -598,19 +604,6 @@ function setRacingUI(active: boolean): void {
     getElement('notification').classList.remove('visible');
     getElement('speed-vignette').style.opacity = '0';
     shownVignette = '0';
-  }
-}
-
-/** Course select preview: the traffic loops around the previewed spot (no rules, no collisions). */
-let previewDistance = 0;
-function previewTraffic(dt: number): void {
-  const step = Math.min(dt, 0.05);
-  for (const car of traffic.cars) {
-    car.previousDistance = car.distance;
-    car.distance += car.direction * car.speed / 3.6 * step;
-    if (car.distance < previewDistance - 60) car.distance += 1000;
-    else if (car.distance > previewDistance + 940) car.distance -= 1000;
-    car.previousDistance = car.distance;
   }
 }
 
@@ -701,7 +694,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   heartForkNotice = -1;
   const course = circuitCourse(gameType === 'laps' ? 'free' : requested.id);
   lastCourse = course;
-  if (gameType !== 'laps') setSaved('rosso-course', course.id);
+  if (!storyEpisode && gameType !== 'laps') setSaved('rosso-course', course.id);
   resetInputs();
   endCrash();
   crashCooldown = 0;
@@ -737,6 +730,10 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   state = createGame(selectedCar, transmission, previewSeed, 0, circuitTime(CIRCUIT, course.time), noTraffic, {
     ...run, rules: battleRun ? 'battle' : heartRun ? 'heart' : 'challenge',
   });
+  if (storyEpisode) {
+    const tune = Math.floor(storyCleared() / 3);
+    state.car = { ...state.car, acceleration: state.car.acceleration * (1 + tune * 0.025) };
+  }
   const grid = content.tracks[CIRCUIT.id]?.grid;
   if (grid) { state.distance = state.courseStart = grid.distance; state.lateral = grid.solo; }
   taxiRush = heartRun ? createTaxiRush({
@@ -1212,7 +1209,8 @@ function endArrival(): void {
 
 /** The rival texts during the tracking shot. The last bubble stays up to be read before the countdown. */
 function beginRollingStart(): void {
-  arrivalLines = rivalTalk ? sayIntro(rivalTalk) : [];
+  storyRadioIndex = 0;
+  arrivalLines = rivalTalk ? rollingIntro(rivalTalk, storyEpisode?.message) : [];
   rollingTalkEnd = arrivalLines.length ? introSeconds(arrivalLines) : 0;
   startTime = 0;
   rivalInput = { throttle: .28, brake: 0, steer: 0, handbrake: false };
@@ -1223,12 +1221,10 @@ function beginRollingStart(): void {
 
 function updateRollingStart(duel: BattleSession, dt: number): void {
   const green = rollingTalkEnd + ROLLING_START.countdown;
-  const before = startTime;
   startTime = Math.min(green, startTime + dt);
   const left = green - startTime;
   duel.rollToLine(left, rollingTalkEnd);
   if (startTime < rollingTalkEnd) {
-    if (before < ARRIVAL.skipAfter && startTime >= ARRIVAL.skipAfter) rivalCard.skippable(true, confirmGlyph());
     rivalCard.update(dt);
     return;
   }
@@ -1363,6 +1359,15 @@ function finishBattle(): void {
   }
   // Its say on the sheet (R232): its loser's line when the player won, else mocking or "let's race again".
   const said = rivalTalk ? sayLine(rivalTalk, win ? 'lost' : 'won') : undefined;
+  if (win && storyEpisode) {
+    const episode = EPISODES.indexOf(storyEpisode);
+    const cleared = storyCleared();
+    if (episode === cleared) {
+      setSaved(storyKey(), String(cleared + 1));
+      const chapterEnd = (cleared + 1) % 3 === 0;
+      unlock = [unlock, cleared + 1 === EPISODES.length ? 'HISTÓRIA CONCLUÍDA' : 'PRÓXIMO EPISÓDIO LIBERADO', chapterEnd ? 'OFICINA · +2,5% DE ACELERAÇÃO NA HISTÓRIA' : ''].filter(Boolean).join(' · ');
+    }
+  }
   if (!win) {
     // A lost duel (R337): the arcade CONTINUE? count, the rival mocking under it; CONTINUE runs the same duel again.
     continueScreen.show({
@@ -1375,7 +1380,7 @@ function finishBattle(): void {
   }
   audio.playBattle('win');
   battleResult.show({
-    win, reason: outcome.reason, rule: session.setup.rule,
+    story: !!storyEpisode, win, reason: outcome.reason, rule: session.setup.rule,
     player: { id: 'player', name: driverName(), nick: driverName(), color: '#ff8a1e' },
     rival: { id: profile.id, name: profile.name, nick: profile.nick, color: rivalAccent(profile), nickJp: profile.nickJp },
     rivalLine: said, rivalFace: talkFace(profile.temper, win ? 'lost' : 'won'),
@@ -1550,11 +1555,6 @@ function updateInput(dt: number): void {
   }
   if (mode === 'arrival') {
     if ((edges.includes('confirm') || edges.includes('start')) && arrivalTime >= ARRIVAL.skipAfter) { audio.playUi('confirm'); endArrival(); }
-    return;
-  }
-  if (mode === 'countdown' && session?.setup.rule === 'race' && startTime >= ARRIVAL.skipAfter && startTime < rollingTalkEnd && edges.includes('confirm')) {
-    audio.playUi('confirm');
-    startTime = rollingTalkEnd;
     return;
   }
   if (mode === 'result') {
@@ -2003,6 +2003,7 @@ function animate(timestamp: number): void {
     rearView: controls.rearView,
     outrun: gameType === 'sp',
     rival: rivalView, arrival: mode === 'arrival' && arrivalState ? { shot: arrivalShot } : null,
+    rollingTime: startTime,
     rollingShot: !raceLoading && session?.setup.rule === 'race' && (mode === 'countdown' || (mode === 'paused' && pausedMode === 'countdown')) && startTime < rollingTalkEnd,
     pickupLine: pickup ? state.distance : undefined, taxiCones: taxiRush?.cones,
     wildlifeCue: audio.playWildlifeSplash,
@@ -2052,6 +2053,17 @@ function animate(timestamp: number): void {
       if (cue.type === 'taunt') { battleHud.taunt(cue.line, talkFace(session.setup.rival.temper, 'crash'), cue.seconds); audio.playBattle('taunt'); }
       else battleHud.phone(cue.messages);
     }
+    const battle = session.battle;
+    if (storyEpisode && battle && phase === 'duel' && !battle.outcome && storyRadioIndex < storyEpisode.radio.length
+      && crashLeft === 0 && !battleHud.talking && rivalTalk.time >= Math.max(rivalTalk.tauntUntil, rivalTalk.phoneEnd) + 1) {
+      const progress = (state.distance - battle.start) / battle.length;
+      if (progress >= (storyRadioIndex === 0 ? 0.18 : 0.72)) {
+        const line = storyEpisode.radio[storyRadioIndex++];
+        const duration = typeSeconds(line) + 2.4;
+        rivalTalk.tauntUntil = rivalTalk.time + duration;
+        battleHud.taunt(line, 'talk', duration);
+      }
+    }
   }
   if (session && mode !== 'result') battleHud.talk(mode === 'race' && crashLeft === 0 ? dt : 0);
   if (session && mode !== 'result') {
@@ -2075,7 +2087,6 @@ function animate(timestamp: number): void {
   });
   if (mode === 'garage') {
     menu?.update(dt);
-    if (menu?.screen === 'course') previewTraffic(dt);
     if (debugPanel && !debugPanel.hidden) updateDebug();
   }
   else {
@@ -2083,7 +2094,7 @@ function animate(timestamp: number): void {
     hudAccumulator += dt;mapAccumulator += dt;
     updateHud(mode === 'paused' ? 0 : dt);
     if (hudAccumulator > .06) { updateDebug(); hudAccumulator = 0; }
-    if (mapAccumulator > .16) {
+    if (mapAccumulator > .16 && hudPreferences.get('map')) {
       hud.drawMap(state, session ? { distance: session.rival.distance, lateral: session.rival.lateral, color: rivalAccent(session.setup.rival) } : null);
       mapAccumulator = 0;
     }
@@ -2222,7 +2233,7 @@ const results = createResultScreen(getElement('result-overlay'), {
 const battleResult = createBattleResult(getElement('battle-result'), {
   // REVANCHE: the same rival and setup (a credit, like CONTINUE); OUTRO RIVAL: back to the RIVAL SELECT.
   rematch: continueRace,
-  otherRival: () => returnToGarage('rival'),
+  otherRival: () => returnToGarage(storyEpisode ? 'story' : 'rival'),
   menu: () => returnToGarage(credits.count ? 'mode' : 'title'),
   playUi: cue => audio.playUi(cue),
   talkBlip: () => audio.playBattle('talk'),
@@ -2311,12 +2322,6 @@ menu = createArcadeMenu(garageRoot, {
   setCircuit,
   getPaint,
   setPaint,
-  previewCourse: (id, distance) => {
-    // Course select backdrop: the chosen course's traffic (density, oncoming cars) rolling past the camera.
-    if (mode !== 'garage') return;
-    applyCourseTraffic(circuitCourse(id), undefined, distance - 200);
-    previewDistance = distance;
-  },
   start: id => { credits.spend(); void startRace(circuitCourse(id), true); },
   showCredits: () => void showCredits(),
   setView: view => renderer.setGarageView(view),
@@ -2344,13 +2349,36 @@ menu = createArcadeMenu(garageRoot, {
       if (circuitForMode(CIRCUIT.id, circuitGroup(value)) !== CIRCUIT) setCircuit(savedCircuit(circuitGroup(value)));
     },
   },
+  story: {
+    active: () => storyEpisode !== null,
+    cleared: storyCleared,
+    leave: () => {
+      if (!storyEpisode) return;
+      storyEpisode = null;
+      gameType = parseGameType(getSaved('rosso-game-type', 'challenge'));
+      rivalChoice = rivalById(getSaved('rosso-rival', RIVALS[0].id)).id;
+      const preferred = getSaved('rosso-battle-difficulty', 'normal') as Difficulty;
+      battleDifficulty = DIFFICULTIES.includes(preferred) ? preferred : 'normal';
+      battleDistance = defaultBattleDistance(gameType);
+    },
+    select: index => {
+      const episode = EPISODES[index];
+      if (!episode || index > storyCleared()) return;
+      storyEpisode = episode;
+      gameType = 'race';
+      battleDistance = 'full';
+      rivalChoice = episode.rival;
+      battleDifficulty = episode.difficulty;
+      setCircuit(episode.circuit);
+    },
+  },
   battleAvailable: () => physicsReady && simulation.model !== 'legacy',
   rival: { get: () => rivalChoice, set: id => { rivalChoice = rivalById(id).id; setSaved('rosso-rival', rivalChoice); } },
   battleDifficulty: { get: () => battleDifficulty, set: value => { battleDifficulty = value; setSaved('rosso-battle-difficulty', value); } },
   battleDistance: {
     get: () => battleDistance,
     set: value => {
-      battleDistance = value;
+      battleDistance = gameType === 'race' ? 'full' : value;
       if (gameType === 'sp') { outrunDistance = value; setSaved('rosso-battle-distance', value); }
     },
   },
@@ -2439,6 +2467,7 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
     setTransmission(gear); setCameraMode(camera); setQuality(quality);
   },
   async race(options: { circuit?: string; course?: string; car?: string; game?: GameType | 'taxi' } = {}) {
+    storyEpisode = null;
     gameType = options.game === 'taxi' ? 'heart' : options.game ?? 'challenge';
     battleDistance = defaultBattleDistance(gameType);
     if (options.car || gameType === 'heart') await setCar(carForMode(options.car ?? getSaved('rosso-taxi-car', 'miami-cab'), gameType === 'heart').id);
@@ -2480,10 +2509,11 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
    * battleSkipArrival(), battleSkipVersus()).
    */
   async battle(options: { rival?: string; rule?: 'sp' | 'race'; distance?: BattleDistance; difficulty?: Difficulty; car?: string; course?: string } = {}) {
+    storyEpisode = null;
     gameType = options.rule === 'race' ? 'race' : 'sp';
     if (options.car) await setCar(options.car);
     if (options.rival) rivalChoice = rivalById(options.rival).id;
-    battleDistance = options.distance ?? defaultBattleDistance(gameType);
+    battleDistance = gameType === 'race' ? 'full' : options.distance ?? defaultBattleDistance(gameType);
     if (options.difficulty) battleDifficulty = options.difficulty;
     if (circuitForMode(CIRCUIT.id, circuitGroup(gameType)) !== CIRCUIT) {
       if (mode !== 'garage') returnToGarage();

@@ -99,7 +99,10 @@ export function createRivalCard(parent: HTMLElement, sound?: (cue: PhoneSound) =
     rolling(speaker, lines) {
       root.classList.remove('hidden');
       root.classList.add('rc-rolling');
-      slot.replaceChildren(sms.root);
+      root.style.setProperty('--rival', speaker.color);
+      const portrait = faceBox(speaker.id, speaker.nick, { label: false, expression: 'talk' });
+      portrait.classList.add('rc-speaker');
+      slot.replaceChildren(portrait, sms.root);
       sms.say(speaker, lines);
     },
     update(dt) { sms.update(dt); },

@@ -37,6 +37,8 @@ import { createSkidMarks } from './render/skidMarks';
 import { HIGHLIGHTS, toonify, type Highlight } from './render/toon';
 import { carSurface, sharedBodyAtlas } from './render/carSurface';
 import { VehicleReflections } from './render/vehicleReflections';
+import { BodySuspension, mountSprungBody, roadIrregularities } from './render/bodyMotion';
+import { getHandling } from './physics/handling';
 import { createPost } from './render/post';
 import { attachShadowProxy, disposeShadowProxy } from './render/shadowProxy';
 import { geometryForInstances } from './render/instanceGeometry';
@@ -79,6 +81,7 @@ export interface RenderExtras {
   arrival?: ArrivalView | null;
   /** Track the moving opponent from the front quarter before the driving countdown. */
   rollingShot?: boolean;
+  rollingTime?: number;
   /** The start line (course distance) the arrival and VS cameras hold on while the cars roll in (R220). */
   line?: number;
   /** The player's brake pedal while its car is shown rolling in (VS screen, R220): lights the brake lamps. */
@@ -806,6 +809,9 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   let launchRev = 0;
   let bodyPitch = 0;
   let bodyRoll = 0;
+  let surfaceCircuit = CIRCUIT;
+  let surfaceHeight = roadIrregularities(CIRCUIT.id, CIRCUIT.profile.length, CIRCUIT.lapLength);
+  let playerSuspension: BodySuspension | null = null;
   let previousSpeed = 0;
   let throttleInput = 0;
   let styleRank = -1;
@@ -867,6 +873,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   let rivalBrakes: THREE.MeshToonMaterial[] = [];
   let rivalHalfWidth = 0.92;
   let rivalRoll = 0;
+  let rivalSuspension: BodySuspension | null = null;
   let rivalPitch = 0;
   let rivalAccel = 0;
   let rivalPrevSpeed = 0;
@@ -1118,6 +1125,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
    * alone, gives its buffers back. R294: the menu rival's proxy used to stay on the GPU after every duel or race.
    */
   function clearRivalBody(): void {
+    rivalSuspension = null;
     if (rivalBody.children.length) { forgetToon(toonCache, collectResources(rivalBody).materials); disposeShadowProxy(rivalBody); }
     rivalBody.clear();
   }
@@ -1176,6 +1184,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     rivalBrakes = brakes.map(material => cache.get(material) as THREE.MeshToonMaterial).filter(Boolean);
     rivalBody.add(model);
     rivalWheels = findWheels(model);
+    rivalSuspension = new BodySuspension(mountSprungBody(model, rivalWheels), getHandling(car.id), car.id);
     attachShadowProxy(model);
     rivalId = car.id;
     titleRivalPaint = '';
@@ -1232,19 +1241,21 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     rivalGroup.rotation.set(-Math.atan2(sample.forward.y, Math.hypot(sample.forward.x, sample.forward.z)), yaw, 0, 'YXZ');
     rivalGroup.visible = true;
     // The arrival at the start line (R212) is driven like the race: smoke, marks, trails and lamps all run.
-    const racing = mode === 'race' || mode === 'arrival';
+    const racing = mode === 'race' || mode === 'arrival' || (mode === 'countdown' && s.drifting);
     const live = racing || mode === 'paused' || mode === 'countdown' || versus;
     if (dt > 0 && live) {
       rivalAccel += (clamp((s.speed - rivalPrevSpeed) / dt, -120, 120) - rivalAccel) * (1 - Math.exp(-6 * dt));
     }
     rivalPrevSpeed = s.speed;
+    if (live && mode !== 'paused') rivalSuspension?.update(dt, s, sample.heading, sample.forward.y, rivalAccel, surfaceHeight);
+    else if (!live && mode !== 'result') rivalSuspension?.reset();
     // Revving at the start lights: the body squats and trembles with the revs, as the player's does.
     const revGoal = mode === 'countdown' || mode === 'arrival' || versus ? clamp((s.rpm - LAUNCH.idle) / Math.max(1, s.car.redline - LAUNCH.idle), 0, 1) * (s.speed < 1 ? 1 : 0) : 0;
     if (mode !== 'paused') rivalRev += (revGoal - rivalRev) * (1 - Math.exp(-(revGoal > rivalRev ? 7 : 3.5) * dt));
     const tremble = rivalRev > 1e-3 && mode !== 'paused' ? rivalRev : 0;
     const now = performance.now() / 1000;
-    rivalRoll = THREE.MathUtils.lerp(rivalRoll, (live ? -s.steering * s.speed / 350 * 0.025 : 0) + rivalRev * 0.007, 1 - Math.exp(-8 * dt));
-    rivalPitch = THREE.MathUtils.lerp(rivalPitch, live ? clamp(-rivalAccel * 0.00045 - rivalRev * 0.011, -0.025, 0.025) : 0, 1 - Math.exp(-8 * dt));
+    rivalRoll = THREE.MathUtils.lerp(rivalRoll, rivalRev * 0.007, 1 - Math.exp(-8 * dt));
+    rivalPitch = THREE.MathUtils.lerp(rivalPitch, -rivalRev * 0.011, 1 - Math.exp(-8 * dt));
     // A perfect start lifts its nose too (R193), pivoting on the rear axle.
     const lift = mode === 'race' ? launchLiftAngle(s.launchLift) : 0;
     const rearAxle = s.car.length / 2 - 0.82;
@@ -1519,7 +1530,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
    * The player's model per template, built once (clone + paint + toon) and reused on every return to that car:
    * a car change in the garage is then a swap of ready meshes, not a rebuild, and the material caches stop growing.
    */
-  interface PreparedCar { model: THREE.Group; brakes: THREE.MeshToonMaterial[]; paints: THREE.MeshToonMaterial[]; wheels: WheelNode[] }
+  interface PreparedCar { model: THREE.Group; suspension: BodySuspension; brakes: THREE.MeshToonMaterial[]; paints: THREE.MeshToonMaterial[]; wheels: WheelNode[] }
   const preparedCars = new Map<THREE.Object3D, PreparedCar>();
   function prepareCar(car: CarConfig, template: THREE.Group): PreparedCar {
     let entry = preparedCars.get(template);
@@ -1536,7 +1547,9 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       }
     });
     // Wheels measured once, at rest (a spun wheel's bounding box reads a larger radius).
-    entry = { model, brakes: brakes.map(material => cache.get(material) as THREE.MeshToonMaterial), paints, wheels: findWheels(model) };
+    const wheels = findWheels(model);
+    const suspension = new BodySuspension(mountSprungBody(model, wheels), getHandling(car.id), car.id);
+    entry = { model, suspension, brakes: brakes.map(material => cache.get(material) as THREE.MeshToonMaterial), paints, wheels };
     // R293: the car's shadow in one or two draw calls (src/render/shadowProxy.ts), after the wheels are found.
     attachShadowProxy(model);
     preparedCars.set(template, entry);
@@ -1783,7 +1796,9 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     if (!template) return;
     shownTemplate = template;
     while (chassis.children.length) chassis.remove(chassis.children[0]);
-    const { model, brakes, paints, wheels: carWheels } = prepareCar(car, template);
+    const { model, suspension, brakes, paints, wheels: carWheels } = prepareCar(car, template);
+    if (playerSuspension !== suspension) suspension.reset();
+    playerSuspension = suspension;
     brakeMaterials = brakes;
     paintMaterials = paints;
     for (const material of paints) material.color.set(paintOverride.get(car.id) ?? car.color);
@@ -1876,6 +1891,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   }
 
   function resetView(): void {
+    playerSuspension?.reset();
+    rivalSuspension?.reset();
     crash = null;
     wreckFx.reset();
     jolt.reset();
@@ -2824,7 +2841,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       const drive: Drive = menu
         ? { active: menu.drifting, speedKmh: menu.speed * 3.6, slip: menu.slip, drifting: menu.drifting, multiplier: menu.drifting ? 2 : 1, steering: menu.steering }
         : versus ? { active: false, speedKmh: 0, slip: 0, drifting: false, multiplier: 1, steering: 0 }
-        : { active: mode === 'race', speedKmh: state.speed, slip: state.slip, drifting: state.drifting, multiplier: state.multiplier, steering: state.steering };
+        : { active: mode === 'race' || (!!extras?.rollingShot && state.drifting), speedKmh: state.speed, slip: state.slip, drifting: state.drifting, multiplier: state.multiplier, steering: state.steering };
       carGroup.rotation.set(-Math.atan2(pose.forward.y, Math.hypot(pose.forward.x, pose.forward.z)), yaw, 0, 'YXZ');
       // Car select garage (R311): the platform is level whatever the road's grade; the studio stands on the road
       // point under the car, and the stage lights stay put around it while the car (their parent) turns.
@@ -2860,13 +2877,14 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         smoothedAccel += (clamp(accel, -120, 120) - smoothedAccel) * (1 - Math.exp(-6 * dt));
       }
       previousSpeed = state.speed;
+      if (racing || mode === 'arrival') playerSuspension?.update(dt, state, pose.heading, pose.forward.y, smoothedAccel, surfaceHeight);
+      else if (mode !== 'paused' && mode !== 'result') playerSuspension?.reset();
       // Revving at the start lights (R181): the body squats on its rear and rocks a little against the engine's
       // torque, with a fine tremble that grows with the revs; it all settles when the pedal comes off.
       const revGoal = (mode === 'countdown' && state.speed < 1) || mode === 'arrival' || versus ? clamp((state.rpm - LAUNCH.idle) / Math.max(1, state.car.redline - LAUNCH.idle), 0, 1) : 0;
       if (mode !== 'paused') launchRev += (revGoal - launchRev) * (1 - Math.exp(-(revGoal > launchRev ? 7 : 3.5) * dt));
-      const roll = mode === 'race' ? -state.steering * state.speed / 350 * 0.025 : 0;
-      bodyRoll = THREE.MathUtils.lerp(bodyRoll, roll + launchRev * 0.007, 1 - Math.exp(-8 * dt));
-      bodyPitch = THREE.MathUtils.lerp(bodyPitch, racing ? clamp(-smoothedAccel * 0.00045 - launchRev * 0.011, -0.025, 0.025) : 0, 1 - Math.exp(-8 * dt));
+      bodyRoll = THREE.MathUtils.lerp(bodyRoll, launchRev * 0.007, 1 - Math.exp(-8 * dt));
+      bodyPitch = THREE.MathUtils.lerp(bodyPitch, -launchRev * 0.011, 1 - Math.exp(-8 * dt));
       const tremble = launchRev > 1e-3 && mode !== 'paused' ? launchRev : 0;
       // Perfect start (R193): the front lifts a little off the line, pivoting on the rear tyres, and settles.
       const lift = racing ? launchLiftAngle(state.launchLift) : 0;
@@ -2981,6 +2999,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
             position: carGroup.position, bodyYaw: yaw, travelYaw, roadYaw: pose.heading, grade: pose.forward.y,
             speedKmh: state.speed, accel: smoothedAccel / 3.6, slip: state.slip, steering: state.steering, drifting: state.drifting, driftTime: state.driftTime,
             curvature: mode === 'race' ? pose.curvature : 0,
+            roadHeave: playerSuspension?.shell.position.y,
             twoWheel: twoWheelShown.side * twoWheelShown.lean, twoWheelUnstable: twoWheelShown.unsettled,
             launchRev, draft: mode === 'race' ? state.draft ?? 0 : 0,
           }, dt, state.car.id);
@@ -3008,11 +3027,14 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       wasLookingBack = lookingBack === true;
       if (extras?.rollingShot && duelFrame && !debugCamera) {
         const rival = duelFrame.state;
-        const side = Math.sign(state.lateral - rival.lateral) || 1;
-        roadPoint(getRoadSample(rival.distance + 4.8), rival.lateral + side * 3.4, camera.position);
-        camera.position.y += 1.2;
-        debugLook.copy(rivalGroup.position);
-        debugLook.y += .65;
+        const reveal = THREE.MathUtils.smoothstep(extras.rollingTime ?? 0, 0, 1.2);
+        // Keep the lens inside the occupied lanes, including narrow elevated routes with high parapets.
+        const cameraLane = THREE.MathUtils.lerp(state.lateral, rival.lateral, 0.82 - 0.58 * reveal);
+        const ahead = Math.max(state.distance, rival.distance) + 10 - 3.5 * reveal;
+        roadPoint(getRoadSample(ahead), cameraLane, camera.position);
+        camera.position.y += 1.15 + (1 - reveal) * 0.75;
+        debugLook.copy(rivalGroup.position).lerp(carGroup.position, 0.38);
+        debugLook.y += .7;
         camera.lookAt(debugLook);
       }
       if (extras?.pickupLine !== undefined && !debugCamera) {
@@ -3240,6 +3262,12 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     resetTaxiWildlife(random) { world?.wildlife?.reset(random); },
     wildlifeStats() { return world?.wildlife?.debug() ?? null; },
     setCircuit() {
+      if (surfaceCircuit !== CIRCUIT) {
+        surfaceCircuit = CIRCUIT;
+        surfaceHeight = roadIrregularities(CIRCUIT.id, CIRCUIT.profile.length, CIRCUIT.lapLength);
+        playerSuspension?.reset();
+        rivalSuspension?.reset();
+      }
       // R335: the same circuit is built again when the generated textures' detail changed (ULTRA on or off).
       if (!world) return Promise.resolve();
       if (world.circuit === CIRCUIT.id && worldDetail === getCanvasDetail()) return circuitBuild;

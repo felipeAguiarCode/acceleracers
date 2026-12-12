@@ -70,16 +70,21 @@ for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run']) te
     const conversation = 12;
     const total = conversation + ROLLING_START.countdown;
     session.rollToLine(total, conversation);
-    let approach = player.distance;
-    assert.ok(approach >= circuit.track().start && player.speed > 0);
+    let approach = player.distance, froze = false, alongside = false;
+    assert.ok(rival.distance < player.distance);
     for (let left = total - .25; left >= ROLLING_START.countdown; left -= .25) {
-      const priorSpeed = player.speed;
       session.rollToLine(left, conversation);
-      assert.ok(player.distance > approach);
-      assert.ok(Math.abs(player.distance - approach - (priorSpeed + player.speed) / 2 / 3.6 * .25) < .001);
-      assert.equal(rival.speed, player.speed);
+      assert.ok(player.distance >= approach);
+      if (player.distance === approach && player.speed === 0) {
+        froze = true;
+        assert.ok(Math.abs(player.yawOffset) > .1 && Math.abs(rival.yawOffset) > .2);
+      }
+      if (Math.abs(rival.distance - player.distance) < .1) alongside = true;
+      assert.ok(rival.speed >= player.speed);
       approach = player.distance;
     }
+    assert.ok(froze && alongside);
+    assert.equal(rival.distance - player.distance, ROLLING_START.rivalLead);
     assert.equal(player.speed, ROLLING_START.speed);
     session.rollToLine(1);
     assert.ok(player.distance > approach && player.distance < 0);

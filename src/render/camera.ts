@@ -24,7 +24,7 @@ export interface CameraPreset {
   sink: number;
   /** Metres of lag per m/s² of longitudinal acceleration (hard throttle pulls back, braking closes in). */
   surge: number;
-  /** High-speed shake amplitude in metres (road rumble + buzz). */
+  /** How much high-speed suspension travel feeds into this camera. */
   rumble: number;
   lookAhead: number;
   lookHeight: number;
@@ -93,14 +93,6 @@ export const SPEED_FEEL = {
   curve: 1.25,
   rumbleStart: 150,
   rumbleFull: 320,
-  /**
-   * NFS Underground-style speed shake: a small, fast rotational jitter of the view from `shakeStart` (km/h),
-   * full at `shakeFull`. Angles in radians (pitch / yaw); rotation reads far better on screen than position.
-   */
-  shakeStart: 200,
-  shakeFull: 330,
-  shakePitch: 0.0042,
-  shakeYaw: 0.0026,
   /** Hard-acceleration lag clamp (metres). */
   surgeMax: 0.7,
 };
@@ -184,6 +176,8 @@ export interface ChaseInput {
   roadYaw: number;
   /** Road grade (dy/ds), so the look-at point follows climbs. */
   grade: number;
+  /** Vertical displacement of the player's sprung body in metres. */
+  roadHeave?: number;
   speedKmh: number;
   /** Filtered longitudinal acceleration (m/s²), for the surge. */
   accel?: number;
@@ -250,7 +244,6 @@ export function createChaseRig() {
   let surge = 0;
   /** The slipstream's charge as the view feels it (eased). */
   let draftFelt = 0;
-  const jitter = new THREE.Vector3();
   let initialized = false;
   let presetIndex = 0;
   let cinematicEnabled = true;
@@ -343,24 +336,21 @@ export function createChaseRig() {
         target.copy(input.position).add(lookOffset);
       }
 
-      // Shake: impacts (decaying) plus a light high-speed shake — a slow road wobble and a fine buzz.
+      // The lens picks up a fraction of the suspension travel. A smooth straight has no camera shake.
       shakeTime += dt;
       const rumble = THREE.MathUtils.smoothstep(input.speedKmh, SPEED_FEEL.rumbleStart, SPEED_FEEL.rumbleFull) * preset.rumble;
+      const roadLift = (input.roadHeave ?? 0) * rumble;
+      camera.position.y += roadLift * 12;
+      target.y += roadLift * 4;
       const impact = shake * 0.35;
-      if (impact + rumble > 1e-4) {
+      if (impact > 1e-4) {
         const t = shakeTime;
         shakeOffset.set(
           Math.sin(t * 47.3) * 0.6 + Math.sin(t * 89.1) * 0.4,
           Math.sin(t * 61.7) * 0.5 + Math.sin(t * 113.9) * 0.3,
           0,
         ).multiplyScalar(impact);
-        jitter.set(
-          Math.sin(t * 5.3) * 0.45 + Math.sin(t * 8.9 + 1.3) * 0.3 + Math.sin(t * 41.7) * 0.18,
-          Math.sin(t * 6.7 + 0.4) * 0.4 + Math.sin(t * 11.3) * 0.3 + Math.sin(t * 53.1) * 0.22,
-          0,
-        ).multiplyScalar(rumble);
-        camera.position.add(shakeOffset).add(jitter);
-        target.addScaledVector(jitter, 0.35);
+        camera.position.add(shakeOffset);
       }
       shake *= Math.exp(-5.5 * dt);
 
@@ -381,14 +371,7 @@ export function createChaseRig() {
       camera.up.copy(UP);
       camera.lookAt(target);
       if (Math.abs(roll + cornerRoll) > 1e-4) camera.rotateZ(roll + cornerRoll);
-      // Speed shake (NFSU): uneven sums of fast sines so it buzzes without a visible rhythm; eased in by speed.
-      const speedShake = THREE.MathUtils.smoothstep(input.speedKmh, SPEED_FEEL.shakeStart, SPEED_FEEL.shakeFull);
-      if (speedShake > 1e-3 && preset.rumble > 0) {
-        const t = shakeTime;
-        const scale = speedShake * speedShake * (preset.rumble / 0.022);
-        camera.rotateX((Math.sin(t * 71.3) * 0.5 + Math.sin(t * 113.7 + 0.7) * 0.32 + Math.sin(t * 23.9 + 2.1) * 0.18) * SPEED_FEEL.shakePitch * scale);
-        camera.rotateY((Math.sin(t * 83.1 + 1.1) * 0.55 + Math.sin(t * 131.3) * 0.28 + Math.sin(t * 29.3 + 0.4) * 0.17) * SPEED_FEEL.shakeYaw * scale);
-      }
+      if (roadLift) camera.rotateX(roadLift * 3);
 
       // Revving at the lights: the engine's tremble through the view, finer and faster than the speed shake.
       if (rev > 1e-3) {

@@ -1,0 +1,150 @@
+import * as THREE from 'three';
+import type { GameState } from '../game';
+import type { HandlingConfig } from '../physics/handling';
+import { sequence } from './petals';
+
+/** Shared ramp for the additional lens, lines and suspension motion above 300 km/h. */
+export const highSpeedEffect = (kmh: number) => THREE.MathUtils.smoothstep(kmh, 300, 345);
+
+/** Give the shell a suspension pivot. Wheel mounts keep their authored transforms and steering axes. */
+export function mountSprungBody(model: THREE.Group, wheels: readonly { node: THREE.Object3D }[]): THREE.Group {
+  model.updateWorldMatrix(true, true);
+  const inverse = model.matrixWorld.clone().invert();
+  const shell = new THREE.Group();
+  const mounts = new Map<THREE.Object3D, THREE.Group>();
+  for (const { node } of wheels) {
+    const parent = node.parent!;
+    let mount = mounts.get(parent);
+    if (!mount) {
+      mount = new THREE.Group();
+      mount.matrixAutoUpdate = false;
+      mount.matrix.multiplyMatrices(inverse, parent.matrixWorld);
+      mounts.set(parent, mount);
+    }
+    mount.add(node);
+  }
+  shell.add(...model.children.slice());
+  model.add(shell, ...mounts.values());
+  return shell;
+}
+
+type RoadHeight = (distance: number, lateral: number) => number;
+
+/** Sparse, rounded hollows and rises in metres. Both cars sample the same surface, including on later laps. */
+export function roadIrregularities(circuit: string, length: number, lapLength?: number): RoadHeight {
+  const cells = Math.max(1, Math.round((lapLength ?? length) / 180));
+  const span = (lapLength ?? length) / cells;
+  let seed = 2166136261;
+  for (const letter of circuit) seed = Math.imul(seed ^ letter.charCodeAt(0), 16777619);
+  const random = sequence(seed);
+  const patches = Array.from({ length: cells }, () => {
+    if (random() < 0.38) return null;
+    return {
+      center: span * (0.16 + random() * 0.68),
+      halfWidth: 4 + random() * 8,
+      height: (0.024 + random() * 0.045) * (random() < 0.5 ? -1 : 1),
+      skew: (random() - 0.5) * 1.7,
+    };
+  });
+  return (distance, lateral) => {
+    const index = Math.floor(distance / span);
+    const patch = patches[lapLength ? THREE.MathUtils.euclideanModulo(index, cells) : index];
+    if (!patch) return 0;
+    const u = (distance - index * span - patch.center + THREE.MathUtils.clamp(lateral, -14, 14) * patch.skew) / patch.halfWidth;
+    return Math.abs(u) < 1 ? patch.height * (1 - u * u) ** 3 : 0;
+  };
+}
+
+/** Render-only heave (m), pitch and roll (rad), driven by wheel contacts and weight transfer. */
+export class BodySuspension {
+  private readonly travel = new THREE.Vector3();
+  private readonly velocity = new THREE.Vector3();
+  private readonly target = new THREE.Vector3();
+  private readonly offset = new THREE.Vector3();
+  private readonly response: number;
+  private readonly omega: number;
+  private readonly halfBase: number;
+  private readonly dampingRatio: number;
+  private readonly rollGain: number;
+  private readonly pitchGain: number;
+  private readonly speedStiffness: number;
+  private previousDistance = NaN;
+  private previousGrade = 0;
+  private previousCourse = 0;
+
+  constructor(readonly shell: THREE.Group, setup: HandlingConfig, model: string) {
+    const inverseMass = THREE.MathUtils.clamp(1400 / setup.mass, 0.55, 1.85);
+    this.response = Math.sqrt(inverseMass);
+    // Grip, polar inertia and axle spacing distinguish a soft saloon from a short, stiff sports car.
+    const stiffness = THREE.MathUtils.clamp((setup.gripAccel - 16) / 9, 0, 1);
+    const inertiaRadius = Math.sqrt(setup.inertia / setup.mass);
+    let seed = 1;
+    for (const c of model) seed = Math.imul(seed, 31) + c.charCodeAt(0);
+    const trim = sequence(seed);
+    this.omega = (8.5 + stiffness * 6 + trim() * 1.5) * this.response;
+    this.dampingRatio = 0.62 + 0.19 * stiffness + trim() * 0.11;
+    this.rollGain = (0.038 - 0.022 * stiffness) * inertiaRadius * (0.88 + trim() * 0.24);
+    this.pitchGain = (2.55 / setup.wheelbase) * (1.3 - 0.6 * stiffness + trim() * 0.15);
+    this.speedStiffness = 0.07 + stiffness * 0.18;
+    this.halfBase = setup.wheelbase * 0.5;
+  }
+
+  reset(): void {
+    if (Number.isNaN(this.previousDistance)) return;
+    this.previousDistance = NaN;
+    this.travel.set(0, 0, 0);
+    this.velocity.set(0, 0, 0);
+    this.shell.position.y = 0;
+    this.shell.rotation.set(0, 0, 0);
+  }
+
+  update(dt: number, car: Pick<GameState, 'distance' | 'speed' | 'lateral' | 'steering' | 'slip' | 'yawOffset'>,
+    heading: number, grade: number, accelKmhS: number, heightAt: RoadHeight): void {
+    if (dt <= 0) return;
+    if (Math.abs(car.distance - this.previousDistance) > 30) this.reset();
+    const fresh = Number.isNaN(this.previousDistance);
+    const start = fresh ? car.distance : this.previousDistance;
+    const speed = car.speed / 3.6;
+    // Measure the direction of travel: countersteering in a slide can point the wheels the other way.
+    const course = heading - car.yawOffset + car.slip;
+    const turn = THREE.MathUtils.euclideanModulo(this.previousCourse - course + Math.PI, 2 * Math.PI) - Math.PI;
+    const cornerLoad = fresh ? 0 : THREE.MathUtils.clamp(turn * speed / (dt * 9.81), -1.4, 1.4);
+    const gradeLoad = fresh ? 0 : THREE.MathUtils.clamp((grade - this.previousGrade) * speed / (dt * 9.81), -1, 1);
+    this.previousDistance = car.distance;
+    this.previousGrade = grade;
+    this.previousCourse = course;
+    const moving = THREE.MathUtils.smoothstep(car.speed, 1, 35);
+    const roadGain = moving * this.response * (0.5 + 0.5 * THREE.MathUtils.smoothstep(car.speed, 30, 200) + 0.35 * highSpeedEffect(car.speed));
+    const lean = -(this.rollGain * cornerLoad + 0.006 * car.steering * Math.min(car.speed / 350, 1)) / this.response;
+    const brakingPitch = fresh ? 0 : THREE.MathUtils.clamp(-accelKmhS * 0.00045 * this.pitchGain, -0.025, 0.025) * moving / this.response;
+
+    // Exact damped-spring step for a held target. Sample between frames so a
+    // short seam still reaches the front and rear axle separately on a 30 Hz display.
+    const steps = Math.max(1, Math.ceil(dt * 60));
+    const step = dt / steps;
+    const omega = this.omega * (1 + this.speedStiffness * THREE.MathUtils.smoothstep(car.speed, 65, 320));
+    const damped = omega * Math.sqrt(1 - this.dampingRatio ** 2);
+    const decay = Math.exp(-this.dampingRatio * omega * step);
+    const angle = damped * step;
+    const cosine = decay * Math.cos(angle);
+    const sine = decay * Math.sin(angle) / damped;
+    const damping = this.dampingRatio * omega * sine;
+    const left = car.lateral - 0.8, right = car.lateral + 0.8;
+    for (let i = 0; i < steps; i++) {
+      const station = start + (car.distance - start) * (i + 0.5) / steps;
+      const frontLeft = heightAt(station + this.halfBase, left), frontRight = heightAt(station + this.halfBase, right);
+      const rearLeft = heightAt(station - this.halfBase, left), rearRight = heightAt(station - this.halfBase, right);
+      const front = (frontLeft + frontRight) * 0.5, rear = (rearLeft + rearRight) * 0.5;
+      this.target.set(
+        roadGain * (front + rear) * 0.5 - 0.017 * gradeLoad / this.response,
+        roadGain * (rear - front) / (2 * this.halfBase) + brakingPitch,
+        roadGain * (frontLeft + rearLeft - frontRight - rearRight) / (2 * (right - left)) + lean,
+      );
+      this.offset.copy(this.travel).sub(this.target);
+      this.travel.copy(this.target).addScaledVector(this.offset, cosine + damping).addScaledVector(this.velocity, sine);
+      this.velocity.multiplyScalar(cosine - damping).addScaledVector(this.offset, -omega * omega * sine);
+    }
+    this.shell.position.y = this.travel.x;
+    this.shell.rotation.set(this.travel.y, 0, this.travel.z);
+  }
+}

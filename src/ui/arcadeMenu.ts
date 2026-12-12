@@ -1,3 +1,4 @@
+import { EPISODES } from '../battle/story';
 /**
  * Front-end menus laid out like the start menu of a modern Japanese touge/highway arcade cabinet. Since R309 every
  * screen but the title wears the look of the highway cabinets' select screens (src/styles/wangan.css: light silver
@@ -24,14 +25,11 @@
  */
 import { QUALITIES, QUALITY_LABEL, type Quality } from '../render/quality';
 import { DEFAULT_TIME_OF_DAY, TIMES_OF_DAY, TIME_OF_DAY_LABELS, type TimeOfDay } from '../render/atmosphere';
-import { CARS, TAXIS, STAGES, TOTAL_DISTANCE, byPower, carForMode, carTitle, type CarConfig, type Transmission } from '../game';
+import { CARS, TAXIS, byPower, carForMode, carTitle, type CarConfig, type Transmission } from '../game';
 import { METER_TYPES, METER_TYPE_LABELS, type MeterType } from './meters';
-import { COURSE_LEVELS } from '../courses';
 import { content } from '../content/catalog';
 import { CIRCUIT, circuitGroup, circuitsForMode, circuitCourses, type CircuitConfig } from '../circuits';
-import { getRoadSample } from '../track';
 import { drawCircuitMap, MAP_WIDTH, MAP_HEIGHT } from './circuitMap';
-import { LANES, oncomingLanesOf } from '../traffic';
 import { PAINT_VISIBLE, paintChoices, paintWindow, type Paint } from '../paints';
 import { stripLayout } from './stripLayout';
 import type { GarageView } from '../renderer';
@@ -41,7 +39,7 @@ import { GROUP_OPTIONS, OPTION_GROUPS, OPTION_TEXT, PAUSE_TEXT, menuIconHtml, ty
 import { coinRate, creditLabel, credits } from './credits';
 import { PERF_CORNERS, PERF_LEVELS } from './perfOverlay';
 import { faceBox, setFaceExpression } from '../battle/faces';
-import { BOSS, STYLE_LABEL, rivalAccent, rivalCar, rivalPaint, rivalSp, selectableRivals, type RivalProfile } from '../battle/rivals';
+import { BOSS, rivalById, STYLE_LABEL, rivalAccent, rivalCar, rivalPaint, rivalSp, selectableRivals, type RivalProfile } from '../battle/rivals';
 import { DIFFICULTIES, type Difficulty } from '../battle/rubberBand';
 import { BATTLE_DISTANCES, DISTANCE_METERS, type BattleDistance } from '../battle/session';
 import { WHEEL, createWheel, pedalHtml, stepWheel, steeringWheelHtml, wheelLeds } from './steeringWheel';
@@ -51,7 +49,7 @@ import {
   moveFocus, padGlyphStyle, padName, padStatus, sameDraft, type ControlDraft, type Focus, type SetupDevice,
 } from './controlsSetup';
 
-export type MenuScreen = 'title' | 'license' | 'mode' | 'arcade' | 'track' | 'time' | 'course' | 'maker' | 'car' | 'rival' | 'duel-settings' | 'setup' | 'options' | 'controls';
+export type MenuScreen = 'title' | 'license' | 'story' | 'mode' | 'arcade' | 'track' | 'time' | 'course' | 'maker' | 'car' | 'rival' | 'duel-settings' | 'setup' | 'options' | 'controls';
 /** What ARCADE plays (R204): the run against the clock, or a 1x1 duel by SP or to the line. */
 export type GameType = 'challenge' | 'sp' | 'race' | 'heart' | 'laps';
 export const isDuelGame = (type: GameType): boolean => type === 'sp' || type === 'race' || type === 'laps';
@@ -97,8 +95,6 @@ export interface ArcadeMenuHost {
   getCircuit(): string;
   setCircuit(id: string): void;
   lighting: Setting<TimeOfDay>;
-  /** Course select backdrop: show this course's traffic around `distance`. */
-  previewCourse(id: string, distance: number): void;
   /** Starts a race on this course (the caller spends the credit). */
   start(courseId: string): void;
   /**
@@ -132,6 +128,7 @@ export interface ArcadeMenuHost {
   /** ARCADE game (R204) and whether the duels can run (they need the Rapier physics). */
   gameType: Setting<GameType>;
   battleAvailable(): boolean;
+  story: { active(): boolean; cleared(): number; select(index: number): void; leave(): void };
   /** OUTRUN: the rival chosen, the difficulty, the distance and the rivals already beaten (WIN stamps). */
   rival: Setting<string>;
   battleDifficulty: Setting<Difficulty>;
@@ -199,13 +196,11 @@ const GLYPHS: Record<PadStyle, { confirm: string; back: string; tabs: [string, s
 };
 const LEGAL = 'All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners.';
 
-/** Lane diagram on the course board. */
-const LANE_COLORS = { same: '#3fd6ff', oncoming: '#ff3048', player: '#ffb000' };
-
 /** Mode tiles: label, Japanese caption, line icon (24 × 24, original) and description. */
 const MODES = [
   // ARCADE: a racing steering wheel (rim, hub and three spokes), an icon like the other modes, no car picture (R175).
   { id: 'arcade', label: 'ARCADE', en: 'Arcade Mode', jp: 'アーケード', icon: 'M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 1 0 0-19M12 9.2a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 1 0 0-5.6M2.9 10.4 9.3 11.4M14.7 11.4 21.1 10.4M12 14.8v6.7M10.6 2.6h2.8', text: 'Race the clock in Time Attack, take on Taxi Rush fares, or duel a rival in Outrun and Point-to-Point. Choose Race for three-lap circuit duels.' },
+  { id: 'story', label: 'STORY', en: 'Modo História', jp: 'ストーリー', icon: 'M3 4h7l2 2 2-2h7v14h-7l-2 2-2-2H3zM12 6v14', text: 'Corra as noites de Rosso Coast. Cada vitória abre um episódio e cada capítulo melhora seu motor.' },
   { id: 'license', label: 'LICENSE', en: 'Driver License', jp: '免許証', icon: 'M2 5h20v14H2zM5 9h5v6H5zM13 9h6M13 12h6M13 15h4', text: 'Your driver card shows your name, class (C → S), and record.' },
   { id: 'options', label: 'OPTIONS', en: 'Config & Options', jp: '設定', icon: 'M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 1 0 12 8.5M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1', text: 'Adjust game, camera, controller, sound, and display settings.' },
   // R336: CONTROLS in place of HOW TO PLAY (the drift guide opens from its TECHNIQUES button).
@@ -256,7 +251,7 @@ export const GAME_INFO: Record<GameType, { lead: string; rules: readonly string[
     rules: [
       'The corner HUD shows your position (1/2 or 2/2), distance left, and time.',
       'The duel has no SP. Crashes and rival contact cost speed.',
-      'A 1 km lead ends the race. Choose your rival, difficulty, and distance before the start.',
+      'A 1 km lead ends the race. Choose your rival and difficulty for the full course.',
     ],
     win: 'Cross the finish line before your rival.',
   },
@@ -293,10 +288,8 @@ const DISTANCE_TEXT: Record<BattleDistance, { label: string; note: string }> = {
  */
 export const GAME_LABEL: Record<GameType, string> = { challenge: 'TIME ATTACK', sp: 'OUTRUN', race: 'POINT-TO-POINT', heart: 'TAXI RUSH', laps: 'RACE' };
 
-const STEPS: { screen: MenuScreen; label: string }[] = [
-  { screen: 'mode', label: 'MODE' }, { screen: 'arcade', label: 'GAME' }, { screen: 'maker', label: 'MAKER' },
-  { screen: 'car', label: 'CAR' }, { screen: 'rival', label: 'RIVAL' }, { screen: 'track', label: 'CIRCUIT' },
-  { screen: 'time', label: 'HORÁRIO' }, { screen: 'course', label: 'COURSE' }, { screen: 'duel-settings', label: 'DUEL' }, { screen: 'setup', label: 'TRANSMISSION' },
+const STEPS: readonly MenuScreen[] = [
+  'mode', 'arcade', 'maker', 'car', 'rival', 'track', 'time', 'course', 'duel-settings', 'setup',
 ];
 
 /** Heading per screen: Latin title and Japanese caption. */
@@ -304,10 +297,11 @@ const HEADINGS: Record<MenuScreen, { title: string; jp: string }> = {
   title: { title: '', jp: '' },
   license: { title: 'ENTRY', jp: 'ドライバー登録' },
   mode: { title: 'MODE SELECT', jp: 'モードセレクト' },
+  story: { title: 'MODO HISTÓRIA', jp: 'ストーリー' },
   arcade: { title: 'ARCADE MODE', jp: 'アーケードモード' },
   track: { title: 'CIRCUIT SELECT', jp: 'サーキットセレクト' },
   time: { title: 'HORÁRIO DA CORRIDA', jp: '時間帯選択' },
-  course: { title: 'COURSE SELECT', jp: 'コースセレクト' },
+  course: { title: 'TRÁFEGO', jp: '交通量選択' },
   maker: { title: 'MAKER SELECT', jp: 'メーカーセレクト' },
   car: { title: 'CAR SELECT', jp: 'カーセレクト' },
   rival: { title: 'RIVAL SELECT', jp: 'ライバルセレクト' },
@@ -322,10 +316,11 @@ const PROMPTS: Record<MenuScreen, { jp: string; en: string }> = {
   title: { jp: '', en: '' },
   license: { jp: '名前を入力してください', en: 'ENTER DRIVER NAME' },
   mode: { jp: 'メニューを選んでください', en: 'SELECT MODE' },
+  story: { jp: '物語を選んでください', en: 'ESCOLHA O EPISÓDIO' },
   arcade: { jp: 'ハンドルで選んでください', en: 'STEER TO SELECT A GAME' },
   track: { jp: 'サーキットを選んでください', en: 'SELECT A CIRCUIT' },
   time: { jp: '時間帯を選んでください', en: 'ESCOLHA O HORÁRIO' },
-  course: { jp: 'コースを選んでください', en: 'SELECT A COURSE' },
+  course: { jp: '交通量を選んでください', en: 'ESCOLHA A DENSIDADE DO TRÁFEGO' },
   maker: { jp: 'メーカーを選んでください', en: 'SELECT A MANUFACTURER' },
   car: { jp: '車両を選んでください', en: 'SELECT A CAR AND COLOR' },
   rival: { jp: 'ライバルを選んでください', en: 'SELECT A RIVAL' },
@@ -449,21 +444,18 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   let rivalIndex = 0;
   /** Duels (R204): the RIVAL step and the two extra setup rows (DIFFICULTY, DISTANCE) come in. */
   const isBattle = () => isDuelGame(host.gameType.get()) && host.battleAvailable();
-  const arcadeSteps = () => STEPS.filter(item => (item.screen !== 'rival' && item.screen !== 'duel-settings') || isBattle())
-    .filter(item => item.screen !== 'maker' || !taxiMode())
-    .filter(item => item.screen !== 'course' || host.gameType.get() !== 'laps');
+  const difficultyWheel = () => screen === 'duel-settings' && host.gameType.get() === 'race';
+  const arcadeSteps = (): readonly MenuScreen[] => host.story.active() ? ['mode', 'story', 'maker', 'car', 'setup'] : STEPS.filter(step => (step !== 'rival' && step !== 'duel-settings') || isBattle())
+    .filter(step => step !== 'maker' || !taxiMode())
+    .filter(step => step !== 'course' || host.gameType.get() !== 'laps');
   function nextArcadeStep(): MenuScreen {
     const steps = arcadeSteps();
-    return steps[steps.findIndex(item => item.screen === screen) + 1].screen;
+    return steps[steps.indexOf(screen) + 1];
   }
   let rivalPoseTimer = 0;
   const rivalList = (): RivalProfile[] => selectableRivals(host.rivalWins());
   const startRow = 1;
   const duelNextRow = () => host.gameType.get() === 'laps' ? 1 : 2;
-  /** Course board lane diagram: scroll phase (s) and seeded cars per course (about count / 3). */
-  let laneTime = 0;
-  let laneCars: { lane: number; y: number; rate: number; oncoming: boolean }[][] = [];
-  let previewed: string | null = null;
   let drawnMap = -1;
   let built: MenuScreen | null = null;
   let wheelAt = 0;
@@ -541,7 +533,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const items = screen === 'car'
       ? taxiMode() ? [hint(key(glyph.lr), 'TAXI')] : [hint(key(glyph.lr), 'CAR'), hint(key(glyph.ud), 'COLOR'), hint(key(glyph.tabs[0]) + key(glyph.tabs[1]), 'MAKER')]
       : screen === 'time' ? [hint(key(glyph.lr), 'HORÁRIO')]
-      : screen === 'setup' || screen === 'duel-settings' || screen === 'options' ? [hint(key(glyph.ud), 'ITEM'), hint(key(glyph.lr), 'CHANGE')]
+      : screen === 'setup' || (screen === 'duel-settings' && !difficultyWheel()) || screen === 'options' ? [hint(key(glyph.ud), 'ITEM'), hint(key(glyph.lr), 'CHANGE')]
       : screen === 'controls' ? [hint(key(glyph.dirs), 'ITEM'), hint(key(glyph.tabs[0]) + key(glyph.tabs[1]), 'APARELHO'), ...(style === 'keyboard' ? [hint(key('DEL'), 'LIMPAR')] : [])]
       : onCockpit() ? [hint(key(glyph.lr), 'VOLANTE')]
       : [hint(key(glyph.dirs), 'SELECIONAR')];
@@ -584,21 +576,18 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const group = screen === 'options' ? OPTION_GROUPS[optionsGroup] : undefined;
     const taxiSelect = screen === 'car' && taxiMode();
     const heading = group ? { title: group.label, jp: group.jp }
-      : taxiSelect ? { title: 'TAXI SELECT', jp: HEADINGS.car.jp } : HEADINGS[screen];
-    const prompt = PROMPTS[screen];
-    const visibleSteps = arcadeSteps();
-    const step = visibleSteps.findIndex(item => item.screen === screen);
-    // OPTIONS shows where it is instead of the arcade steps: OPTIONS › CAMERA (R301).
-    const steps = screen === 'options'
+      : difficultyWheel() ? { title: 'DIFICULDADE', jp: '難易度' } : taxiSelect ? { title: 'TAXI SELECT', jp: HEADINGS.car.jp } : HEADINGS[screen];
+    const prompt = difficultyWheel() ? { jp: '難易度選択', en: 'ESCOLHA A DIFICULDADE' } : PROMPTS[screen];
+    const optionsCrumbs = screen === 'options'
       ? `<ol class="cab-steps cab-crumbs">${[HEADINGS.options.title, ...(group ? [group.label] : [])].map((label, index, all) => `<li class="${index === all.length - 1 ? 'now' : 'done'}"><span>${label}</span></li>`).join('')}</ol>`
-      : step < 0 ? '' : `<ol class="cab-steps">${visibleSteps.map((item, index) => `<li class="${index < step ? 'done' : index === step ? 'now' : ''}"><span>${item.label}</span></li>`).join('')}</ol>`;
+      : '';
     const timed = SELECT_TIME[screen] !== undefined;
     return `
       <div class="cab-bg" aria-hidden="true"><i class="cab-bg-shade"></i><i class="cab-bg-manga"><img data-r="mangaCar" alt="" draggable="false"></i><i class="cab-bg-window"></i><i class="cab-bg-band"></i><i class="cab-bg-scan"></i></div>
       ${screen === 'car' || screen === 'rival' ? CAR_LOADING : ''}
       <header class="cab-top">
         <div class="cab-top-title"><b class="cab-top-ask">${prompt.jp}</b><h2>${heading.title}</h2><small>${heading.jp}</small></div>
-        ${steps}
+        ${optionsCrumbs}
         ${timed ? timerHtml() : ''}
       </header>
       ${playerCard()}
@@ -888,7 +877,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
 
   /** The screens with the cabinet's steering wheel. */
   function onCockpit(): boolean {
-    return screen === 'arcade' || screen === 'mode' || screen === 'maker' || screen === 'setup';
+    return screen === 'arcade' || screen === 'mode' || screen === 'maker' || screen === 'setup' || screen === 'course' || screen === 'story' || difficultyWheel();
   }
 
   /** A move on the wheel screen: the wheel swings that way, the arrow on that side flashes, light runs along the rim. */
@@ -1053,57 +1042,30 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
 
   // ---------- course ----------
-  function buildLaneCars(): void {
-    laneCars = circuitCourses().map((course, courseNumber) => {
-      const cars: { lane: number; y: number; rate: number; oncoming: boolean }[] = [];
-      const scaled = Math.round(course.traffic.count * CIRCUIT.trafficScale);
-      const shown = scaled === 0 ? 0 : Math.max(3, Math.round(scaled / 3));
-      const oncomingLanes = oncomingLanesOf(course.traffic);
-      let seed = 977 + courseNumber * 131;
-      const next = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-      for (let i = 0; i < shown; i++) {
-        const oncoming = !!course.traffic.wrongWay || (oncomingLanes.length > 0 && ((i + 1) * 0.618034) % 1 < course.traffic.oncomingShare);
-        const lanes = oncoming ? oncomingLanes : LANES.map((_, index) => index).filter(lane => !oncomingLanes.includes(lane));
-        cars.push({ lane: lanes[Math.floor(next() * lanes.length)], y: next(), rate: oncoming ? 0.55 + next() * 0.25 : 0.12 + next() * 0.12, oncoming });
-      }
-      return cars;
-    });
+  const wheelControls = () => steeringWheelHtml() + pedalHtml('brake') + pedalHtml('accel');
+  function wheelChoices(items: readonly { label: string; note: string }[]) {
+    return frame(`<div class="cab-drive-choices">${items.map(({ label, note }, i) =>
+      `<button type="button" data-drive-choice="${i}"><b>${escape(label)}</b><small>${escape(note)}</small></button>`).join('')}</div>${wheelControls()}`, 'cab-drive-body cab-wheel-body');
   }
 
-  function courseLetter(level: number): string { return level === 0 ? 'F' : String.fromCharCode(64 + level); }
+  function trafficChoices() {
+    const courses = circuitCourses();
+    return isBattle() && CIRCUIT.trafficScale === 0 ? courses.slice(0, 1) : courses;
+  }
 
   function buildCourse(): string {
-    buildLaneCars();
-    const plates = circuitCourses().map((course, index) => {
-      const level = course.level === 0 ? '<span class="cab-stars free">FREE</span>'
-        : `<span class="cab-stars" title="Difficulty ${course.level}/${COURSE_LEVELS}">${'★'.repeat(course.level)}<i>${'★'.repeat(COURSE_LEVELS - course.level)}</i></span>`;
-      return `<li class="cab-plate cab-course cab-cc" data-i="${index}" data-level="${course.level}" data-confirm="1" style="--i:${index}">
-        <span class="cab-cc-art"><b class="cab-course-letter">${courseLetter(course.level)}</b>${level}</span>
-        <span class="cab-cc-tag">${escape(course.tag.split(' · ')[0])}</span>
-        <span class="cab-cc-label"><em>${escape(course.name)}</em><b>${escape(course.jp)}</b></span>
-      </li>`;
-    }).join('');
-    return frame(`<ul class="cab-ring cab-list cab-courses">${plates}</ul>
-      <section class="cab-board cab-course-board">
-        <header class="cab-board-head"><b data-r="courseName"></b><em data-r="courseTag"></em></header>
-        <div class="cab-track-side"><p class="cab-track-text" data-r="courseText"></p><div class="cab-course-view"><canvas width="220" height="170" data-lanes="0" data-r="lanes"></canvas><dl class="cab-facts" data-r="courseFacts"></dl></div></div>
-        <div class="cab-route"><canvas width="900" height="70" data-route="1"></canvas></div>
-      </section>`, 'cab-course-body');
+    const density = ['Livre', 'Leve', 'Moderado', 'Intenso', 'Extremo'];
+    return wheelChoices(trafficChoices().map(course => ({
+      label: CIRCUIT.trafficScale === 0 ? course.level ? `Nível ${course.level}` : 'Livre' : density[course.level],
+      note: CIRCUIT.trafficScale === 0 ? isBattle() ? 'SEM TRÁFEGO' : `VIA LIVRE · ${course.time.start} s` : course.name,
+    })));
   }
 
-  function courseFacts(index: number): string {
-    const courses = circuitCourses();
-    const course = courses[index];
-    const maxCount = Math.max(...courses.map(item => item.traffic.count));
-    const empty = Math.round(course.traffic.count * CIRCUIT.trafficScale) === 0;
-    const density = empty ? 0 : Math.max(1, Math.round(course.traffic.count / maxCount * 6));
-    const twoWay = !empty && (course.traffic.oncomingLanes.length > 0 || !!course.traffic.wrongWay);
-    const time = { start: Math.round(course.time.start * CIRCUIT.timeScale.start), bonus: Math.round(course.time.bonus * CIRCUIT.timeScale.bonus) };
-    return `<div><dt>TRAFFIC</dt><dd><span class="cab-meter" aria-hidden="true">${'<i class="on"></i>'.repeat(density)}${'<i></i>'.repeat(6 - density)}</span>${empty ? 'ZERO' : course.densityLabel}</dd></div>
-      <div><dt>FLOW</dt><dd class="${twoWay ? 'cab-two-way' : ''}">${empty && !CIRCUIT.courses ? 'DRIFT ONLY' : course.flowLabel}</dd></div>
-      <div><dt>TIME</dt><dd>${time.start}s · +${time.bonus}s</dd></div>
-      <div><dt>LEVEL</dt><dd>${course.level === 0 ? 'FREE PRACTICE' : `${course.level} / ${COURSE_LEVELS}`}</dd></div>
-      <div><dt>DISTANCE</dt><dd>${km(TOTAL_DISTANCE)} KM</dd></div>`;
+  function buildStory(): string {
+    return frame(`<button class="cab-episode" type="button" data-episode>
+      <span class="cab-episode-art"><img data-r="episodePhoto" alt=""><span data-r="episodeFace"></span></span><div><small data-r="chapter"></small><h3 data-r="episodeTitle"></h3>
+      <b data-r="episodeRival"></b><p data-r="episodeText"></p><strong data-r="episodeStatus"></strong></div>
+    </button>${wheelControls()}`, 'cab-drive-body cab-wheel-body');
   }
 
   // ---------- maker ----------
@@ -1336,7 +1298,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   function buildSetup(): string {
     const car = currentCar();
     const battle = isBattle();
-    const rival = battle ? rivalList().find(item => item.id === host.rival.get()) ?? rivalList()[0] : null;
+    const rival = battle ? rivalById(host.rival.get()) : null;
     return frame(`
       <div class="cab-summary"><span>${escape(CIRCUIT.name)} · ${host.gameType.get() === 'laps' ? '3 LAPS' : escape(circuitCourses()[courseIndex].name)}${rival ? ` · ${GAME_LABEL[host.gameType.get()]} VS ${escape(rival.nick)}` : host.gameType.get() === 'heart' ? ' · TAXI RUSH' : ''}</span><b>${escape(car.brand.toUpperCase())} ${escape(car.name.toUpperCase())}</b></div>
       <div class="cab-setup-rows">
@@ -1348,6 +1310,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
 
   function buildDuelSettings(): string {
+    if (difficultyWheel()) return wheelChoices(DIFFICULTIES.map(value => DIFFICULTY_TEXT[value]));
     return frame(`<div class="cab-setup-rows">
       <div class="cab-setup-row" data-row="0" style="--i:0">
         <span class="cab-setup-label">DIFFICULTY<small>難易度</small></span>
@@ -1674,7 +1637,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     }
   }
 
-  const BUILDERS: Record<MenuScreen, () => string> = { title: buildTitle, license: buildLicense, mode: buildMode, arcade: buildGames, track: buildTrack, time: buildTime, course: buildCourse, maker: buildMaker, car: buildCar, rival: buildRivals, 'duel-settings': buildDuelSettings, setup: buildSetup, options: buildOptions, controls: buildControls };
+  const BUILDERS: Record<MenuScreen, () => string> = { title: buildTitle, license: buildLicense, mode: buildMode, arcade: buildGames, track: buildTrack, time: buildTime, course: buildCourse, story: buildStory, maker: buildMaker, car: buildCar, rival: buildRivals, 'duel-settings': buildDuelSettings, setup: buildSetup, options: buildOptions, controls: buildControls };
 
   const q = <T extends Element = HTMLElement>(selector: string) => root.querySelector<T>(selector);
   const qa = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector));
@@ -1682,107 +1645,6 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   const setHtml = (key: string, value: string) => { const node = q(`[data-r="${key}"]`); if (node && node.innerHTML !== value) node.innerHTML = value; };
 
   /** Whole-route strip on the course board: the stages in alternating tones, checkpoints, start and goal. */
-  function drawRoute(): void {
-    const canvas = q<HTMLCanvasElement>('canvas[data-route]');
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    const points: { x: number; z: number; d: number }[] = [];
-    for (let d = 0; d <= TOTAL_DISTANCE; d += 50) { const p = getRoadSample(d).position; points.push({ x: p.x, z: p.z, d }); }
-    const minX = Math.min(...points.map(p => p.x)), maxX = Math.max(...points.map(p => p.x));
-    const minZ = Math.min(...points.map(p => p.z)), maxZ = Math.max(...points.map(p => p.z));
-    const w = canvas.width, h = canvas.height, m = 12;
-    // Draw along the longer extent, left → right.
-    const alongZ = maxZ - minZ >= maxX - minX;
-    const spanA = alongZ ? maxZ - minZ : maxX - minX, spanB = alongZ ? maxX - minX : maxZ - minZ;
-    const scale = Math.min((w - m * 2) / Math.max(1, spanA), (h - m * 2) / Math.max(1, spanB));
-    const px = (p: { x: number; z: number }) => alongZ
-      ? [m + (p.z - minZ) * scale, h / 2 + (p.x - (minX + maxX) / 2) * scale] as const
-      : [m + (maxX - p.x) * scale, h / 2 + (p.z - (minZ + maxZ) / 2) * scale] as const;
-    ctx.clearRect(0, 0, w, h);
-    ctx.lineCap = ctx.lineJoin = 'round';
-    const stroke = (from: number, to: number, width: number, color: string) => {
-      ctx.beginPath();
-      points.filter(p => p.d >= from && p.d <= to).forEach((p, index) => { const [x, y] = px(p); if (index) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
-      ctx.lineWidth = width; ctx.strokeStyle = color; ctx.stroke();
-    };
-    // R310: the cabinets' grey-map colours, as on the circuit map: red stages over a white and charcoal casing.
-    stroke(0, TOTAL_DISTANCE, 11, 'rgba(30, 32, 36, .85)');
-    stroke(0, TOTAL_DISTANCE, 7, '#ffffff');
-    STAGES.forEach((stage, index) => stroke(stage.start, stage.end, 4, index % 2 ? '#c4001c' : '#ff2a44'));
-    for (const stage of STAGES.slice(1)) {
-      const [x, y] = px(getRoadSample(stage.start).position);
-      ctx.fillStyle = '#16171a'; ctx.fillRect(x - 5, y - 5, 10, 10);
-      ctx.fillStyle = '#ffd200'; ctx.fillRect(x - 3.5, y - 3.5, 7, 7);
-    }
-    const [sx, sy] = px(getRoadSample(0).position);
-    const [fx, fy] = px(getRoadSample(TOTAL_DISTANCE).position);
-    ctx.fillStyle = '#16171a'; ctx.beginPath(); ctx.arc(sx, sy, 6.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ff3048'; ctx.beginPath(); ctx.arc(fx, fy, 5, 0, Math.PI * 2); ctx.fill();
-  }
-
-  /**
-   * Course board lane diagram: the lanes seen from above, the player (amber) in a right lane, traffic going our
-   * way (cyan, slowly falling back) and oncoming traffic (red, rushing down the left lanes).
-   */
-  function drawLanes(): void {
-    const laneCount = LANES.length;
-    for (const canvas of qa('canvas[data-lanes]') as unknown as HTMLCanvasElement[]) {
-      const ctx = canvas.getContext('2d');
-      if (!ctx) continue;
-      const index = Number(canvas.dataset.lanes);
-      const course = circuitCourses()[index];
-      const oncomingLanes = oncomingLanesOf(course.traffic);
-      // Wrong way: the whole road flows at the player, a one-way road (no centre line).
-      const twoWay = oncomingLanes.length > 0 && !course.traffic.wrongWay;
-      const w = canvas.width, h = canvas.height;
-      const road = laneCount >= 6 ? 168 : laneCount === 4 ? 136 : 92, left = (w - road) / 2, lane = road / laneCount;
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = 'rgba(6, 8, 14, .95)';
-      ctx.fillRect(left, 0, road, h);
-      ctx.fillStyle = 'rgba(255,255,255,.75)';
-      ctx.fillRect(left - 3, 0, 3, h);
-      ctx.fillRect(left + road, 0, 3, h);
-      // Lane lines scroll with the player's speed; a two-way road (or a mountain pass) gets a solid double centre line.
-      const scroll = (laneTime * 90) % 18;
-      for (let i = 1; i < laneCount; i++) {
-        const x = left + i * lane;
-        if (i === laneCount / 2 && (twoWay || laneCount === 2)) {
-          ctx.fillStyle = '#ffd23a';
-          ctx.fillRect(x - 3, 0, 2, h);
-          ctx.fillRect(x + 1, 0, 2, h);
-          continue;
-        }
-        ctx.fillStyle = 'rgba(255,255,255,.45)';
-        for (let y = -18 + scroll; y < h; y += 18) ctx.fillRect(x - 1, y, 2, 9);
-      }
-      for (const car of laneCars[index] ?? []) {
-        const travel = car.oncoming ? car.rate : -car.rate;
-        const y = (((car.y + laneTime * travel) % 1) + 1) % 1 * (h + 30) - 15;
-        const x = left + (car.lane + 0.5) * lane;
-        ctx.fillStyle = car.oncoming ? LANE_COLORS.oncoming : LANE_COLORS.same;
-        ctx.fillRect(x - 6, y - 10, 12, 20);
-        ctx.fillStyle = 'rgba(0,0,0,.75)';
-        ctx.fillRect(x - 4, car.oncoming ? y + 2 : y - 6, 8, 4);
-      }
-      for (let i = 0; i < laneCount; i++) {
-        const oncoming = oncomingLanes.includes(i);
-        const x = left + (i + 0.5) * lane;
-        ctx.fillStyle = 'rgba(0,0,0,.8)';
-        ctx.fillRect(x - 9, 2, 18, 16);
-        ctx.fillStyle = oncoming ? LANE_COLORS.oncoming : LANE_COLORS.same;
-        ctx.beginPath();
-        if (oncoming) { ctx.moveTo(x - 6, 6); ctx.lineTo(x + 6, 6); ctx.lineTo(x, 15); }
-        else { ctx.moveTo(x - 6, 15); ctx.lineTo(x + 6, 15); ctx.lineTo(x, 6); }
-        ctx.fill();
-      }
-      const px = left + (laneCount - 1.5) * lane, py = h - 20;
-      ctx.fillStyle = LANE_COLORS.player;
-      ctx.beginPath(); ctx.moveTo(px, py - 12); ctx.lineTo(px + 8, py + 10); ctx.lineTo(px - 8, py + 10); ctx.closePath(); ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.stroke();
-    }
-  }
-
   function build(): void {
     root.dataset.screen = screen;
     root.innerHTML = BUILDERS[screen]();
@@ -1791,7 +1653,18 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     if (screen === 'track') for (const button of qa('[data-track-step]')) {
       button.addEventListener('click', () => move(button.dataset.trackStep === '-1' ? 'left' : 'right'));
     }
-    if (screen === 'course') { drawRoute(); drawLanes(); }
+    for (const button of qa('[data-drive-choice]')) button.addEventListener('click', () => {
+      if (locked) return;
+      const index = Number(button.dataset.driveChoice);
+      const current = screen === 'course' ? courseIndex : DIFFICULTIES.indexOf(host.battleDifficulty.get());
+      if (current === index) { confirm(); return; }
+      turnWheel(index - current);
+      if (screen === 'course') courseIndex = index;
+      else host.battleDifficulty.set(DIFFICULTIES[index]);
+      host.playUi('change');
+      render();
+    });
+    q('[data-episode]')?.addEventListener('click', confirm);
     if (screen === 'controls') bindControls();
     if (screen === 'title') playTitleVideo();
     if (screen === 'car') {
@@ -1868,7 +1741,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         if (pedal.dataset.pedal === 'accel') confirm(); else back();
       });
       // The mouse wheel over the cards (ARCADE MODE) or the medallions (MODE SELECT) turns the wheel.
-      const stage = q('.cab-games') ?? q('.cab-modes');
+      const stage = q('.cab-games') ?? q('.cab-modes') ?? q('.cab-drive-choices') ?? q('.cab-episode');
       stage?.addEventListener('wheel', event => {
         event.preventDefault();
         const now = performance.now();
@@ -2059,19 +1932,28 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       const scene = q<HTMLImageElement>('.cab-time-scene');
       if (scene && scene.getAttribute('src') !== path) scene.src = path;
       for (const button of qa('[data-lighting]')) button.setAttribute('aria-pressed', String(button.dataset.lighting === choice));
-    } else if (screen === 'course') {
-      layoutRing('.cab-course', courseIndex);
-      flashSelected('.cab-course.selected');
-      const course = circuitCourses()[courseIndex];
-      setText('courseName', `${courseLetter(course.level)} · ${course.name}`);
-      setText('courseTag', `${course.jp} · ${course.tag}`);
-      setText('courseText', course.text);
-      setHtml('courseFacts', courseFacts(courseIndex));
-      const lanes = q<HTMLCanvasElement>('[data-r="lanes"]');
-      if (lanes && lanes.dataset.lanes !== String(courseIndex)) { lanes.dataset.lanes = String(courseIndex); drawLanes(); }
-      const distance = Math.round((CIRCUIT.previewShare[courseIndex] ?? 0.1) * TOTAL_DISTANCE);
-      host.setView({ shot: 'course', distance });
-      if (previewed !== course.id) { previewed = course.id; host.previewCourse(course.id, distance); }
+    } else if (screen === 'course' || difficultyWheel()) {
+      const index = screen === 'course' ? courseIndex : DIFFICULTIES.indexOf(host.battleDifficulty.get());
+      qa('[data-drive-choice]').forEach((btn, i) => btn.setAttribute('aria-pressed', String(index === i)));
+      host.setView({ shot: 'showroom' });
+    } else if (screen === 'story') {
+      const episode = EPISODES[cursor];
+      const photo = q<HTMLImageElement>('[data-r="episodePhoto"]')!;
+      const path = circuitShot(episode.circuit);
+      if (photo.getAttribute('src') !== path) photo.src = path;
+      setText('chapter', `CAP. ${Math.floor(cursor / 3) + 1} · ${episode.chapter.toUpperCase()}`);
+      setText('episodeTitle', episode.title);
+      const circuit = circuitsForMode(circuitGroup('race')).find(track => track.id === episode.circuit);
+      const rival = rivalById(episode.rival);
+      const portrait = q<HTMLElement>('[data-r="episodeFace"]')!;
+      if (portrait.dataset.id !== rival.id) {
+        portrait.dataset.id = rival.id;
+        portrait.replaceChildren(faceBox(rival.id, rival.nick, { label: false, expression: 'signature' }));
+      }
+      setText('episodeRival', rival.nick + ' · ' + (circuit?.name ?? ''));
+      setText('episodeText', episode.message);
+      setText('episodeStatus', `${cursor + 1} / ${EPISODES.length} · ${cursor < host.story.cleared() ? 'REJOGAR' : cursor === host.story.cleared() ? 'CORRER' : 'BLOQUEADO'}`);
+      host.setView({ shot: 'showroom' });
     } else if (screen === 'maker') {
       // R325: no band with the count and the maker's text any more; the pedals show their keys.
       setText('accelKey', pedalKey('accel'));
@@ -2117,6 +1999,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     // battling sideways behind the panels. The circuit selector has its own opaque map.
     if (screen === 'title') host.setView({ shot: 'scenery' });
     else if (screen === 'license' || screen === 'mode' || screen === 'arcade' || screen === 'options' || screen === 'controls') host.setView({ shot: 'battle' });
+    if (onCockpit()) { setText('accelKey', pedalKey('accel')); setText('brakeKey', pedalKey('brake')); }
     if (screen !== 'title') renderFrame();
     updateKeys();
     renderTimer();
@@ -2197,11 +2080,13 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       trackIndex = Math.max(0, current);
     }
     if (next === 'course') {
-      if (!back) courseIndex = Math.max(0, circuitCourses().findIndex(course => course.id === host.getCourse()));
-      previewed = null;
+      if (!back) courseIndex = Math.max(0, trafficChoices().findIndex(course => course.id === host.getCourse()));
+
     }
     if (next === 'arcade') cursor = Math.max(0, GAMES.findIndex(game => game.id === host.gameType.get()));
-    if (next === 'arcade' || next === 'mode' || next === 'maker' || next === 'setup') {
+    if (next === 'mode' || next === 'title' || next === 'arcade' || next === 'story') host.story.leave();
+    if (next === 'story') cursor = Math.min(host.story.cleared(), EPISODES.length - 1);
+    if (onCockpit()) {
       // The wheel comes up still, on its centre (R333: no shake as it appears); the pedals wait to be let go.
       Object.assign(wheel, createWheel());
       wheelDrag = null;
@@ -2259,6 +2144,10 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       case 'mode': {
         const mode = MODES[cursor].id;
         host.playUi('confirm');
+        if (mode === 'story') {
+          if (!host.battleAvailable()) { host.playUi('error'); return; }
+          goTo('story'); return;
+        }
         if (mode === 'credits') { host.showCredits(); return; }
         decide('.cab-mode.selected', () => goTo(mode === 'arcade' ? 'arcade' : mode === 'license' ? 'license' : mode === 'controls' ? 'controls' : 'options'));
         return;
@@ -2287,10 +2176,18 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         host.playUi('confirm');
         decide('[data-lighting][aria-pressed="true"]', confirmTime);
         return;
-      case 'course': host.playUi('confirm'); decide('.cab-course.selected', () => goTo(nextArcadeStep())); return;
+      case 'course': host.playUi('confirm'); goTo(nextArcadeStep()); return;
+      case 'story':
+        if (cursor > host.story.cleared() || !host.battleAvailable()) { host.playUi('error'); return; }
+        host.story.select(cursor);
+        courseIndex = Math.max(0, circuitCourses().findIndex(c => c.id === EPISODES[cursor].traffic));
+        host.playUi('confirm');
+        goTo('maker');
+        return;
       case 'maker': host.playUi('confirm'); decide('.cab-maker.selected', () => { pickMakerCar(); goTo('car'); }); return;
       case 'car': host.playUi('confirm'); host.playRev(host.getCar()); decide('.cab-strip-card.selected', () => goTo(nextArcadeStep())); return;
       case 'duel-settings':
+        if (difficultyWheel()) { host.playUi('confirm'); goTo('setup'); return; }
         if (row === duelNextRow()) { host.playUi('confirm'); decide('.cab-start', () => goTo('setup')); return; }
         host.playUi('confirm'); row += 1; render(); return;
       case 'setup':
@@ -2317,8 +2214,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     // CONTROLS (R336): asks first when something is not saved.
     if (screen === 'controls') { if (!ctl.capturing) ctlLeave(); return; }
     const steps = arcadeSteps();
-    const target = screen === 'mode' ? 'title' : screen === 'license' || screen === 'options' ? 'mode'
-      : steps[steps.findIndex(item => item.screen === screen) - 1]?.screen;
+    const target = screen === 'mode' ? 'title' : screen === 'license' || screen === 'options' || screen === 'story' ? 'mode'
+      : steps[steps.indexOf(screen) - 1];
     if (!target) return;
     host.playUi('cancel');
     goTo(target, true);
@@ -2387,8 +2284,19 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       trackIndex = (trackIndex + step + count) % count;
     } else if (screen === 'time') {
       cursor = (cursor + step + TIMES_OF_DAY.length) % TIMES_OF_DAY.length;
+    } else if (screen === 'story') {
+      if (vertical) return;
+      cursor = (cursor + step + EPISODES.length) % EPISODES.length;
+      turnWheel(step);
+    } else if (difficultyWheel()) {
+      if (vertical) return;
+      turnWheel(step);
+      change(step); return;
     } else if (screen === 'course') {
-      courseIndex = (courseIndex + step + circuitCourses().length) % circuitCourses().length;
+      if (vertical) return;
+      turnWheel(step);
+      const count = trafficChoices().length;
+      courseIndex = (courseIndex + step + count) % count;
     } else if (screen === 'maker') {
       // R324: the wheel turns left and right; ↑ / ↓ are the pedals.
       if (vertical) return;
@@ -2513,7 +2421,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
           if (seen !== ctl.padSeen) { ctl.padSeen = seen; ctl.pad = pad; render(); }
         }
       }
-      if (screen === 'course') { laneTime += dt; drawLanes(); }
+
       if (screen !== 'title' && !q<HTMLImageElement>('[data-r="mangaCar"]')?.getAttribute('src')) renderFrame();
       const total = SELECT_TIME[screen];
       // The clock stands still while a help dialog is open or the screen is changing.

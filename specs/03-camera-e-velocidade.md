@@ -193,3 +193,25 @@ Pedidos do usuário com o texto original, a data, o status e como foram atendido
 - [x] O efeito diminui ao desacelerar e mantém legíveis o ponto de fuga da pista e o HUD.
 
 **Como ficou:** O fisheye e o desfoque radial periférico crescem suavemente de 270 a 340 km/h e recuam na desaceleração. A câmera de para-choque usa intensidade menor. A curva foi verificada em corrida nas qualidades alta e leve, entre 250 e 350 km/h. Os 660 testes passaram.
+
+## R377 · 2026-12-12 18:31 · ✅ Feito
+
+> commit tudo antes de continuar; quero que essa intro pré corrida mostre a fotinha do personagem o icone do telefone tocando e depois aparecendo as mensagens do lado dele, como era antes; além disso, quero que você controle a minha instancia do 'Super3DX+' aonde tem wangan maximum tune 3, dependendo da velocidade a carroceria da umas mexidas, filme algumas partes da instancia do 'Super3DX+' e veja como esse shake se comporta, e quero que implemente isso no nosso jogo, não quero que você altere a nossa jogabilidade estilo outrun 2, quero apenas mais movimentos para não deixar o carro muito duro; o carro rosa da 'rose' esta com um bug na textura dos vidros laterais, arrume isso; deixe mais efeitos de linhas de movimento e em altas velocidades >3000 um efeito de blur maior e fisheye e a carroceria mexendo mais;
+
+**Critérios de aceite:**
+- [x] Exibir o retrato do rival junto ao telefone e às mensagens na abertura.
+- [x] Filmar a referência e aplicar movimentos visuais à carroceria preservando a física.
+- [x] Corrigir os vidros laterais da Dino GTS da Rose.
+- [x] Intensificar as linhas de movimento e os efeitos de velocidade acima do limite confirmado de 300 km/h.
+
+**Como ficou:** O retrato acompanha o telefone, a digitação e as mensagens em 3D na largada lançada. As gravações de Hakone e da Wangan Line orientaram a oscilação visual da carroceria. Acima de 300 km/h, o movimento, as linhas, o desfoque periférico e o fisheye aumentam gradualmente até 345 km/h. Os dois vidros das portas da Ferrari Dino 246 GTS da Rose usam o material do vidro da cabine, nos três modelos de corrida e tráfego.
+
+## R378 · 2026-12-12 20:10 · ✅ Feito
+
+> o comportamento de shake esta muito fake e repetitivo, deixe mais natural e deve ter um efeito variado por carro; e mais ocasinal do que repetitivo, deixe mais fluido e natural e cada carro deve ter o seu de acordo com um fator de peso;
+
+**Critérios de aceite:**
+- [x] Intercalar irregularidades breves e trechos de rodagem estáveis.
+- [x] Variar a amplitude e a acomodação da carroceria conforme o peso de cada carro.
+
+**Como ficou:** A carroceria do jogador e do rival responde às quatro rodas com amortecimento definido pela massa e pelo entre-eixos do carro. Cada circuito tem desníveis visuais esparsos em posições fixas. Inclinação, frenagem e mudança de direção carregam a suspensão, e a câmera acompanha parte do movimento vertical. Na Neon Highway a 230 km/h, o mesmo desnível deslocou a carroceria do AE86 cerca de 45 mm e a do M5 cerca de 25 mm. O movimento também foi verificado em duelo acima de 300 km/h e em pausa.

@@ -23,7 +23,36 @@ export const BATTLE_DISTANCES: readonly BattleDistance[] = ['short', 'medium', '
 // R249: longer duels, closer to the minute-or-three of a Tokyo Xtreme Racer SP battle (they were 3 and 6 km).
 export const DISTANCE_METERS: Record<BattleDistance, number> = { short: 5000, medium: 9000, full: Infinity };
 
-export const ROLLING_START = { speed: 120, countdown: 3, rivalLead: 8 };
+export const ROLLING_START = { speed: 120, countdown: 3, rivalLead: 8, arrival: 1.2, hold: 0.85 };
+
+/** Integrated shot timing: brake into a slide, hold the first message, then accelerate through the pass. */
+export function rollingPose(left: number, talk: number, runway: number) {
+  const { speed, countdown, arrival, hold, rivalLead } = ROLLING_START;
+  const cruise = speed / 3.6;
+  const t = Math.max(0, talk + countdown - left);
+  const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+  const ease = (n: number) => { const u = clamp01(n); return u * u * (3 - 2 * u); };
+  const release = 1.5;
+  const resume = Math.max(arrival + hold, talk - release);
+  const slow = 2.2;
+  const entrySpeed = 19;
+  const entry = Math.min(t, arrival);
+  const roll = Math.max(0, Math.min(t, resume) - arrival - hold);
+  const surge = Math.max(0, Math.min(release, t - resume));
+  const travelled = entrySpeed * entry * (1 - entry / (2 * arrival)) + slow * roll
+    + slow * surge + (cruise - slow) * surge * surge / (2 * release);
+  const shotLength = entrySpeed * arrival / 2 + slow * (resume - arrival - hold + release) + (cruise - slow) * release / 2;
+  const countdownRoad = Math.min(runway, cruise * countdown);
+  const scale = Math.min(1, Math.max(0, runway - countdownRoad - 6) / shotLength);
+  const gap = -4.5 * (1 - ease(t / arrival)) + rivalLead * ease((t - resume) / release);
+  const drift = (0.42 + 0.58 * ease(t / arrival)) * (1 - ease((t - arrival - hold) / 1.7));
+  if (left <= countdown) return { behind: countdownRoad * clamp01(left / countdown), speed, gap: rivalLead, drift: 0, entryOffset: 0, closing: 0 };
+  const rate = t < arrival ? entrySpeed * (1 - t / arrival) : t < arrival + hold ? 0 : slow + (cruise - slow) * surge / release;
+  const approach = clamp01(t / arrival), pass = clamp01((t - resume) / release);
+  const closing = 4.5 * 6 * approach * (1 - approach) / arrival + rivalLead * 6 * pass * (1 - pass) / release;
+  return { behind: countdownRoad + (shotLength - travelled) * scale, speed: rate * scale * 3.6,
+    gap, drift, entryOffset: 1 - ease(approach), closing: closing * 3.6 };
+}
 
 export interface BattleSetupOptions {
   rule: BattleRule;
@@ -103,12 +132,15 @@ export function placeOnGrid(player: GameState, rival: GameState, slots: { player
 }
 
 export function createBattleSession(duel: DuelModel, player: GameState, rival: GameState, traffic: TrafficState, track: Track, handling: HandlingConfig, setup: BattleSetupOptions): BattleSession {
+  if (setup.rule === 'race') setup = { ...setup, distance: 'full' };
   const phase = createPhase();
   const band = createRubberBand();
   const driver = createDriver(setup.rival, setup.seed);
   resetDriver(driver, rival.lateral);
   let battle: BattleState | null = null;
   const startLine = player.courseStart;
+  const playerLane = player.lateral, rivalLane = rival.lateral;
+  const laneSide = Math.sign(playerLane - rivalLane) || 1;
   const held: GameInput = { throttle: 0, brake: 1, steer: 0, handbrake: false };
 
   /** Debug (R342): inputs that replace the AI's (title video capture). */
@@ -119,24 +151,19 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
     set battle(value) { battle = value; },
     rollToLine(secondsLeft, conversationSeconds = 0) {
       if (setup.rule !== 'race' || phase.phase !== 'grid') return;
-      const metresPerSecond = ROLLING_START.speed / 3.6;
-      const talkLeft = Math.max(0, secondsLeft - ROLLING_START.countdown);
-      const runwaySeconds = Math.max(0, (startLine - track.start) / metresPerSecond - ROLLING_START.countdown);
-      let travelSeconds = Math.max(0, secondsLeft);
-      let speed = ROLLING_START.speed;
-      if (talkLeft > 0 && conversationSeconds > runwaySeconds) {
-        // Long threads use the same road. Cruise more slowly, then reach 120 before the first digit.
-        const ramp = Math.min(1, runwaySeconds);
-        const cruise = (runwaySeconds - ramp / 2) / (conversationSeconds - ramp / 2);
-        const rampLeft = Math.min(talkLeft, ramp);
-        const extraSpeed = ramp > 0 ? (1 - cruise) * (1 - rampLeft / ramp) : 0;
-        speed *= cruise + extraSpeed;
-        travelSeconds = ROLLING_START.countdown + talkLeft * cruise + rampLeft * ((1 - cruise) + extraSpeed) / 2;
-      }
-      const distance = Math.max(track.start, startLine - travelSeconds * metresPerSecond);
-      player.distance = distance;
-      rival.distance = distance + ROLLING_START.rivalLead;
+      const pose = rollingPose(secondsLeft, conversationSeconds, Math.max(0, startLine - track.start));
+      player.distance = startLine - pose.behind;
+      rival.distance = Math.max(track.start, player.distance + pose.gap);
+      const side = laneSide;
+      player.lateral = playerLane - side * pose.entryOffset * 0.55;
+      rival.lateral = rivalLane + side * pose.entryOffset * 0.35;
+      player.yawOffset = side * pose.drift * 0.18;
+      rival.yawOffset = side * pose.drift * 0.29;
       for (const car of [player, rival]) {
+        car.slip = car.yawOffset;
+        car.drifting = Math.abs(car.slip) > 0.07 && pose.speed > 12;
+        car.steering = -car.yawOffset * 1.6;
+        const speed = pose.speed + (car === rival ? pose.closing : 0);
         if (car.speed === speed) continue;
         car.speed = speed;
         car.gear = 1;

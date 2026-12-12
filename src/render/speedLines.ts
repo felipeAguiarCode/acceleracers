@@ -11,6 +11,7 @@
  * on two wheels and on boosts.
  */
 import * as THREE from 'three';
+import { highSpeedEffect } from './bodyMotion';
 
 export interface SpeedLinesInput {
   speedKmh: number;
@@ -55,7 +56,7 @@ export const SPEED_LINES = {
   startKmh: 90,
   fullKmh: 300,
   /** Streaks spawned per second at full level, and the pool size. */
-  spawnRate: { high: 420, low: 190 },
+  spawnRate: { high: 475, low: 210 },
   slots: { high: 240, low: 110 },
   /** Clear middle: the closest a point may come to the focus, as a fraction of the half-diagonal. */
   clearRadius: 0.36,
@@ -66,9 +67,9 @@ export const SPEED_LINES = {
   tipFar: 0.82,
   maxAlpha: 0.62 * (content.effects.lines ?? 1),
   /** Outer (thick) end width in px at 1280 wide. */
-  width: [0.7, 2.4] as const,
+  width: [0.8, 2.7] as const,
   /** Chance a streak comes with a near-parallel sibling (anime bundles). */
-  bundle: 0.4,
+  bundle: 0.46,
   driftBoost: 0.3,
   twoWheelBoost: 0.15,
   /** In a full slipstream: this much more (R254; toned down and no longer tinted in R292, the tunnel does the work). */
@@ -125,6 +126,7 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
   let vertexCount = 0;
   let quality: 'high' | 'low' = 'high';
   let streaks: Streak[] = [];
+  let free: Streak[] = [];
   let intensity = 0;
   let boost = 0;
   let focusX = 0.5;
@@ -136,6 +138,7 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
 
   const allocate = () => {
     streaks = Array.from({ length: SPEED_LINES.slots[quality] }, () => ({ active: false, angle: 0, tip: 0, speed: 0, width: 0, alpha: 0, age: 0, life: 1 }));
+    free = streaks.slice();
   };
   /** Angle drawn by rejection against the weight: sides and sky dense, the bottom sparse. */
   const pickAngle = () => {
@@ -146,7 +149,7 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
     return random() < 0.5 ? Math.PI : 0;
   };
   const spawnAt = (angle: number, level: number, sibling: boolean) => {
-    const streak = streaks.find(candidate => !candidate.active);
+    const streak = free.pop();
     if (!streak) return;
     streak.active = true;
     streak.angle = angle;
@@ -222,9 +225,8 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
       boost = Math.max(0, boost - step * 1.6);
       focusX += ((0.5 + (input.focusX ?? 0)) - focusX) * (1 - Math.exp(-3 * step));
       const level = Math.min(1.5, intensity + boost);
-      const anyActive = streaks.some(streak => streak.active);
       vertexCount = 0;
-      if (level < 0.02 && !anyActive) { finish(); return; }
+      if (level < 0.02 && free.length === streaks.length) { finish(); return; }
       const cx = focusX * width;
       const cy = SPEED_LINES.focusY * height;
       const reach = Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy));
@@ -232,31 +234,28 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
 
       // More lines the faster you go (rate grows faster than the level).
       if (step > 0) {
-        spawnCarry += SPEED_LINES.spawnRate[quality] * Math.min(1, level) ** 1.5 * step * (1 + boost);
+        const density = 1 + 0.35 * highSpeedEffect(input.speedKmh);
+        spawnCarry += SPEED_LINES.spawnRate[quality] * Math.min(1, level) ** 1.5 * step * (1 + boost) * density;
         while (spawnCarry >= 1) { spawn(Math.min(1, level)); spawnCarry -= 1; }
       }
       const alphaScale = SPEED_LINES.maxAlpha * Math.min(1, 0.3 + level);
-      // One batch per opacity bucket keeps it to a handful of fills a frame.
-      const buckets: Streak[][] = [[], [], [], []];
       for (const streak of streaks) {
         if (!streak.active) continue;
         streak.age += step;
         const t = streak.age / streak.life;
-        if (t >= 1 || streak.tip >= 1) { streak.active = false; continue; }
+        if (t >= 1 || streak.tip >= 1) {
+          streak.active = false;
+          free.push(streak);
+          continue;
+        }
         // The point slides back out toward the edge: the lines stream outward.
         streak.tip += streak.speed * step * (0.4 + streak.tip);
         const envelope = Math.min(1, t * 7) * Math.min(1, (1 - t) * 5);
         const alpha = alphaScale * streak.alpha * envelope;
         if (alpha < 0.03) continue;
-        buckets[Math.min(3, Math.floor((alpha / SPEED_LINES.maxAlpha) * 4))].push(streak);
+        needle(cx, cy, reach, streak.angle, streak.tip + 0.02, 1.05, streak.width * 2.2 * scale, alpha * 0.14);
+        needle(cx, cy, reach, streak.angle, streak.tip, 1.05, streak.width * 0.5 * scale, alpha);
       }
-      buckets.forEach((bucket, index) => {
-        if (!bucket.length) return;
-        const alpha = ((index + 0.75) / 4) * SPEED_LINES.maxAlpha;
-        // A faint halo so the thin lines read over bright sky, then the crisp white needle.
-        for (const streak of bucket) needle(cx, cy, reach, streak.angle, streak.tip + 0.02, 1.05, streak.width * 2.2 * scale, alpha * 0.14);
-        for (const streak of bucket) needle(cx, cy, reach, streak.angle, streak.tip, 1.05, streak.width * 0.5 * scale, alpha);
-      });
       finish();
     },
     pulse(amount) { boost = Math.min(0.9, boost + amount); },

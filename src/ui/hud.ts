@@ -22,7 +22,7 @@ import { taxiRatingText } from './taxiStars';
 import { createHeartPhone, type HeartForkView } from './heartPhone';
 import { createHeartRoutePreview, type HeartRoutePreview } from './heartRoutePreview';
 import { STAGES, TOTAL_DISTANCE, type GameState } from '../game';
-import { getRoadSample, ROSSO_TRACK, createFlatSample, type Track } from '../track';
+import { getRoadSample, ROSSO_TRACK, createFlatSample } from '../track';
 import { COMMON, getHandling } from '../physics/handling';
 import { STYLE_RANKS, chainTimeLeft, chainTotal, styleProgress, type SkillChain, type SkillEvent } from '../skills';
 import { carMeter, limiterRpm, stepNeedle, sweepShare, type CarMeter, type MeterStyle, type MeterType, type Needle } from './meters';
@@ -146,7 +146,10 @@ const MARKUP = `
   </div>
   <div class="rh-dash">
     <div class="rh-gearbox" data-k="gearbox"><svg viewBox="0 0 120 96" data-k="gearSvg" aria-hidden="true"></svg><span class="rh-gearbox-mode" data-k="gearMode">MT</span></div>
-    <div class="rh-map"><canvas id="minimap" width="240" height="240" aria-label="Mapa do trecho"></canvas></div>
+    <div class="rh-map" aria-label="Navegação">
+      <div class="rh-nav-distance"><small>DESTINO</small><b data-k="navRemaining"></b></div>
+      <canvas id="minimap" width="200" height="244" aria-label="Mapa da rota"></canvas>
+      <span class="rh-nav-road" data-k="navRoad"></span></div>
   </div>
   <div class="rh-revs" data-k="revs"><svg viewBox="0 0 140 140" data-k="revsSvg" aria-hidden="true"></svg><svg class="rh-live" viewBox="0 0 140 140" data-k="revsLive" aria-hidden="true"></svg><svg class="rh-needle" viewBox="0 0 140 140" data-k="revsNeedle" aria-hidden="true"></svg></div>
   <div class="rh-tach" data-k="tach">
@@ -197,7 +200,7 @@ export function createHud(root: HTMLElement): RaceHud {
   const map = root.querySelector<HTMLCanvasElement>('#minimap')!;
   // This small map updates six times a second. A CPU-backed canvas keeps its path rasterization off the race's GPU queue.
   const mapContext = map.getContext('2d', { willReadFrequently: true })!;
-  const mapMask = createMapMask(map.width, map.height);
+  const mapBlocks = navigationBlocks(mapContext);
   const text = (key: string, value: string) => { if (el[key].textContent !== value) el[key].textContent = value; };
   /** An inline style written only when it changes (R293: the same value again still restyles the element). */
   const setStyle = (node: HTMLElement, property: 'transform' | 'width' | 'left', value: string) => { if (node.style[property] !== value) node.style[property] = value; };
@@ -729,7 +732,11 @@ export function createHud(root: HTMLElement): RaceHud {
       nowPlayingUntil = performance.now() + seconds * 1000;
       el.np.classList.add('on');
     },
-    drawMap(state, rival) { drawMinimap(mapContext, mapMask, state, rival ?? null); },
+    drawMap(state, rival) {
+      drawMinimap(mapContext, mapBlocks, state, rival ?? null);
+      text('navRemaining', ((Math.max(0, TOTAL_DISTANCE - state.distance)) / 1000).toFixed(1) + ' km');
+      text('navRoad', STAGES[state.stageIndex]?.name ?? '');
+    },
   };
 
   /** Rally-style call: grade 3 (tight) … 6 (flat out) from the corner radius. */
@@ -768,47 +775,33 @@ export function createHud(root: HTMLElement): RaceHud {
 /** The HUD's light accent (hud.css --accent): player arrow and checkpoint rings on the radar. */
 const MAP_ACCENT = '#4fdcff';
 
-// The club circuit fits on one stationary map. Both dots refer to the same physical lap.
-const lapMaps = new WeakMap<Track, { points: { x: number; z: number }[]; midX: number; midZ: number; span: number }>();
-function drawLapMap(ctx: CanvasRenderingContext2D, width: number, height: number, lap: number, state: GameState, rival: MapRival | null) {
-  let map = lapMaps.get(ROSSO_TRACK);
-  if (!map) {
-    const points = [], sample = createFlatSample();
-    for (let s = 0; s < lap; s += 4) {
-      ROSSO_TRACK.sampleInto(s, sample);
-      points.push({ x: sample.x, z: sample.z });
-    }
-    const xs = points.map(p => p.x), zs = points.map(p => p.z);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-    map = { points, midX: (x0 + x1) / 2, midZ: (z0 + z1) / 2, span: Math.max(x1 - x0, z1 - z0) };
-    lapMaps.set(ROSSO_TRACK, map);
+/** Cache a schematic street tile; the route and both cars use actual track coordinates. */
+function navigationBlocks(ctx: CanvasRenderingContext2D) {
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 160;
+  const ink = tile.getContext('2d')!;
+  ink.fillStyle = '#f4f3ee';
+  ink.fillRect(0, 0, 160, 160);
+  const columns = [0, 43, 110, 160], rows = [0, 71, 109, 160];
+  for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) {
+    ink.fillStyle = x === 0 && y === 1 ? '#ccdfcf' : '#e0e2dc';
+    ink.fillRect(columns[x] + 2, rows[y] + 2, columns[x + 1] - columns[x] - 4, rows[y + 1] - rows[y] - 4);
   }
-  const scale = (Math.min(width, height) - 28) / map.span;
-  const screenX = (z: number) => width / 2 - (z - map.midZ) * scale;
-  const screenY = (x: number) => height / 2 + (x - map.midX) * scale;
-  ctx.beginPath();
-  for (const [i, p] of map.points.entries()) {
-    if (!i) ctx.moveTo(screenX(p.z), screenY(p.x));
-    else ctx.lineTo(screenX(p.z), screenY(p.x));
-  }
-  ctx.closePath(); ctx.lineJoin = 'round'; ctx.strokeStyle = '#15161a'; ctx.lineWidth = 6; ctx.stroke();
-  ctx.strokeStyle = '#f8e8d4'; ctx.lineWidth = 2.8; ctx.stroke();
-  const line = map.points[0];
-  ctx.fillStyle = '#ffb246'; ctx.fillRect(screenX(line.z) - 2, screenY(line.x) - 6, 4, 12);
-  for (const car of [rival, { distance: state.distance, color: '#ffffff' }]) {
-    if (!car) continue;
-    const pos = getRoadSample(car.distance).position;
-    ctx.beginPath(); ctx.arc(screenX(pos.z), screenY(pos.x), 5.2, 0, Math.PI * 2);
-    ctx.fillStyle = car.color; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = '#1c1a18'; ctx.stroke();
-  }
+  return ctx.createPattern(tile, 'repeat');
 }
 
-function drawMinimap(ctx: CanvasRenderingContext2D, mask: HTMLCanvasElement, state: GameState, rival: MapRival | null = null): void {
+function drawMinimap(ctx: CanvasRenderingContext2D, blocks: CanvasPattern | null, state: GameState, rival: MapRival | null): void {
   const { width, height } = ctx.canvas;
-  const cx = width / 2, cy = height * 0.6, scale = 0.2;
-  ctx.clearRect(0, 0, width, height);
-  if (ROSSO_TRACK.lapLength) return drawLapMap(ctx, width, height, ROSSO_TRACK.lapLength, state, rival);
+  const cx = width / 2, cy = height * 0.71, scale = 0.25;
   const current = getRoadSample(state.distance);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(current.heading);
+  const xOffset = (current.position.x * scale) % 160, zOffset = (current.position.z * scale) % 160;
+  ctx.translate(xOffset, zOffset);
+  ctx.fillStyle = blocks ?? '#eeeee8';
+  ctx.fillRect(-550, -550, 1100, 1100);
+  ctx.restore();
   const forward = current.forward;
   const right = current.right;
   const sample = createFlatSample();
@@ -829,9 +822,10 @@ function drawMinimap(ctx: CanvasRenderingContext2D, mask: HTMLCanvasElement, sta
     ctx.stroke();
   };
   ctx.lineJoin = ctx.lineCap = 'round';
-  // Minimalist: a thin light line for the route, the driven part dimmer.
-  stroke(behind, 3, 'rgba(255,255,255,.32)');
-  stroke(ahead, 3.2, 'rgba(255,255,255,.92)');
+  // The bright route is the remaining drive.
+  stroke(behind, 8, '#a9a6b1');
+  stroke(ahead, 10, '#fcfbff');
+  stroke(ahead, 6.5, '#743be5');
   // Checkpoints and the finish ahead.
   for (const stage of STAGES) {
     const offset = stage.end - state.distance;
@@ -849,34 +843,9 @@ function drawMinimap(ctx: CanvasRenderingContext2D, mask: HTMLCanvasElement, sta
     ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2);
     ctx.fillStyle = rival.color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(8,10,14,.9)'; ctx.stroke();
   }
-  // Player arrow.
-  // Player: a plain white arrow with a thin dark edge (Forza Horizon style, no glow).
+  // Keep the driver visible against the route and the rival.
   ctx.save(); ctx.translate(cx + state.lateral * 0.5, cy); ctx.rotate(state.yawOffset);
   ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(7.5, 8); ctx.lineTo(0, 3.5); ctx.lineTo(-7.5, 8); ctx.closePath();
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,10,14,.85)'; ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore();
-  ctx.save();
-  ctx.globalCompositeOperation = 'destination-in';
-  ctx.drawImage(mask, 0, 0);
-  ctx.restore();
-}
-
-/** The map's edge fade is the same on every draw. Bake both gradients when creating the HUD. */
-function createMapMask(width: number, height: number): HTMLCanvasElement {
-  const mask = document.createElement('canvas');
-  mask.width = width;
-  mask.height = height;
-  const ctx = mask.getContext('2d', { willReadFrequently: true })!;
-  const edge = width * 0.1;
-  const fadeX = ctx.createLinearGradient(0, 0, width, 0);
-  fadeX.addColorStop(0, 'rgba(0,0,0,0)'); fadeX.addColorStop(edge / width, 'rgba(0,0,0,1)');
-  fadeX.addColorStop(1 - edge / width, 'rgba(0,0,0,1)'); fadeX.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = fadeX;
-  ctx.fillRect(0, 0, width, height);
-  ctx.globalCompositeOperation = 'destination-in';
-  const fadeY = ctx.createLinearGradient(0, 0, 0, height);
-  fadeY.addColorStop(0, 'rgba(0,0,0,0)'); fadeY.addColorStop(edge / height, 'rgba(0,0,0,1)');
-  fadeY.addColorStop(1 - edge / height, 'rgba(0,0,0,1)'); fadeY.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = fadeY;
-  ctx.fillRect(0, 0, width, height);
-  return mask;
+  ctx.lineWidth = 6; ctx.strokeStyle = '#496878'; ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#26bde6'; ctx.fill(); ctx.restore();
 }

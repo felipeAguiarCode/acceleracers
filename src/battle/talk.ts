@@ -1,3 +1,4 @@
+import { PURSUIT_LINES } from './pursuitLines';
 /**
  * The rival talks (R228–R233, R240–R243): which of its lines (src/battle/lines.ts) comes out, and when.
  *
@@ -277,6 +278,16 @@ export function sayLine(talk: TalkState, kind: 'crash' | 'won' | 'lost'): string
 /** The intro (R243): its bubbles. */
 export function sayIntro(talk: TalkState): string[] {
   return send(talk, pickLine(talk, 'intro'), 'intro');
+}
+
+export function rollingIntro(talk: TalkState, storyLine?: string): string[] {
+  const opening = sayIntro(talk);
+  const choices = PURSUIT_LINES[talk.id];
+  const key = talk.id + '/pursuit';
+  const previous = talk.memory.get(key)?.[0];
+  const index = previous === undefined ? Math.floor(random(talk) * choices.length) : 1 - previous;
+  talk.memory.set(key, [index]);
+  return [...(storyLine ? [storyLine, ...opening.slice(0, 1)] : opening.slice(0, 2)), choices[index]];
 }
 
 /** A phone message's bubbles. */

@@ -47,7 +47,7 @@ export function createHudPreferences(read: (key: string, fallback: string) => st
   style.id = 'hud-visibility';
   document.head.append(style);
   const key = (part: HudPart) => 'rosso-hud-visible-' + part;
-  for (const [part] of HUD_PARTS) if (read(key(part), '1') === '0') hidden.add(part);
+  for (const [part] of HUD_PARTS) if (read(key(part), part === 'corner' ? '0' : '1') === '0') hidden.add(part);
   function apply() {
     const selectors: string[] = HUD_PARTS.filter(([part]) => hidden.has(part)).map(([, , selector]) => selector);
     if (hidden.has('chain') && hidden.has('angle')) selectors.push('.rh-chain');
