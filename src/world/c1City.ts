@@ -259,7 +259,7 @@ export function tokyoBackdrop(root: THREE.Group, m: Materials): BackgroundHooks 
           const height = rampNodes[roadIndex][pointIndex].y;
           // The point-to-point road owns the merge surface. Both structures keep a
           // full car of vertical clearance wherever mapped carriageways cross in plan.
-          const near = Math.abs(sample.lateral) < width * 0.5 + 6.2;
+          const near = Math.abs(sample.lateral) < width * 0.5 + C1_INNER.profile.railOffset + 0.8;
           const gap = height - c1Height(sample.distance);
           if (near && Math.abs(gap) < 7.2) {
             flush();

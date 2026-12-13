@@ -17,6 +17,7 @@ ROUTES = {
     "hanshin-run": [(135.495306, 34.682055), (135.509641, 34.691311), (135.502855, 34.655723)],
 }
 STEP = 12
+OSAKA_PORT_FINISH = (135.47351, 34.67525)
 OUT = Path(__file__).resolve().parents[2] / "dist/assets/maps/wangan-alignments.json"
 
 
@@ -68,5 +69,12 @@ if __name__ == "__main__":
         query = {"locations": [{"lon": x, "lat": y} for x, y in route], "costing": "auto", "units": "kilometers"}
         url = "https://valhalla1.openstreetmap.de/route?" + urlencode({"json": json.dumps(query)})
         with urlopen(url, timeout=45) as response:
-            result[name] = alignment(json.load(response)["trip"]["legs"])
+            legs = json.load(response)["trip"]["legs"]
+        if name == "hanshin-run":
+            # Follow the Loop Line through Minatomachi, then Route 16 past Awaza towards the port.
+            points = ";".join(f"{lon},{lat}" for lon, lat in [route[-1], OSAKA_PORT_FINISH])
+            url = f"https://routing.openstreetmap.de/routed-car/route/v1/driving/{points}?overview=full&geometries=polyline6"
+            with urlopen(url, timeout=45) as response:
+                legs.append({"shape": json.load(response)["routes"][0]["geometry"]})
+        result[name] = alignment(legs)
     OUT.write_bytes((json.dumps(result, separators=(",", ":")) + "\n").encode("utf8"))

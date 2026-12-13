@@ -1,12 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CIRCUITS, CIRCUIT, circuitCourses, circuitTime, selectCircuit } from '../src/circuits';
+import { CIRCUITS, CIRCUIT, circuitCourses, circuitsForMode, circuitTime, selectCircuit } from '../src/circuits';
 import { STAGES, TOTAL_DISTANCE } from '../src/stages';
 import { ROAD_HALF_WIDTH, ROSSO_TRACK, createFlatSample } from '../src/track';
 import { LANES } from '../src/traffic';
 import { COURSES } from '../src/courses';
 import { CARS, createChallenge, createGame } from '../src/game';
 import { PAINTS, paintChoices, paintColor } from '../src/paints';
+
+test('every full-course point-to-point duel has three usable lanes or more and ten physical kilometres', () => {
+  try {
+    assert.deepEqual(circuitsForMode('race').map(circuit => circuit.id),
+      CIRCUITS.filter(circuit => !circuit.heartRoad && !circuit.lapLength).map(circuit => circuit.id));
+    for (const choice of circuitsForMode('race')) {
+      const circuit = selectCircuit(choice.id, 'race');
+      assert.equal(circuit, choice);
+      assert.equal(TOTAL_DISTANCE, circuit.profile.length);
+      assert.ok(LANES.length >= 3, circuit.id);
+      for (const [i, lane] of LANES.entries()) {
+        assert.ok(Math.abs(lane) + 1.4 <= circuit.profile.roadHalfWidth, circuit.id);
+        if (i) assert.ok(lane - LANES[i - 1] >= 3, circuit.id);
+      }
+      const sample = createFlatSample();
+      let previous = { ...ROSSO_TRACK.sampleInto(0, sample) }, metres = 0;
+      for (let end = 10; end < TOTAL_DISTANCE + 10; end += 10) {
+        ROSSO_TRACK.sampleInto(Math.min(TOTAL_DISTANCE, end), sample);
+        metres += Math.hypot(sample.x - previous.x, sample.z - previous.z);
+        previous = { ...sample };
+      }
+      assert.ok(metres >= 10000, circuit.id + ' ' + metres);
+    }
+    assert.equal(selectCircuit('touge', false).profile.length, 8000);
+    assert.equal(LANES.length, 2);
+  } finally { selectCircuit('coast'); }
+});
 
 test('every circuit is a clean, continuous road: stages back to back, no part of it crossing another', () => {
   for (const circuit of CIRCUITS) {

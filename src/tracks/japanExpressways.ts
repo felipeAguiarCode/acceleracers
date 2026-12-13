@@ -94,9 +94,9 @@ const surveys: Record<ExpresswayId, Survey> = {
     name: 'HANSHIN OSAKA',
     jp: '阪神高速・環状線',
     place: 'OSAKA · JAPAN',
-    tag: '1 · LOOP LINE',
+    tag: '1 / 16 · OSAKA PORT',
     accent: '#f18eb3',
-    text: 'Start at Utsubo, thread the Nakanoshima river bends, then turn south past Honmachi for the sprint to Minatomachi.',
+    text: 'From Utsubo, follow the Nakanoshima river bends to Minatomachi. Take the westbound Route 16 at Awaza for the run towards Osaka Port.',
     levels: [
       [0, 13],
       [850, 15],
@@ -108,6 +108,11 @@ const surveys: Record<ExpresswayId, Survey> = {
       [6060, 20],
       [6670, 14],
       [7371, 12],
+      [8250, 16],
+      [9500, 14],
+      [10300, 22],
+      [11250, 17],
+      [12900, 14],
     ],
     checkpoints: [
       ['utsubo', 'Utsubo', '靱', 0],
@@ -115,10 +120,11 @@ const surveys: Record<ExpresswayId, Survey> = {
       ['honmachi', 'Honmachi', '本町', 3400],
       ['dotonbori', 'Dotonbori', '道頓堀', 5350],
       ['minato', 'Minatomachi', '湊町', 6570],
+      ['awaza', 'Awaza Junction', '阿波座', 10180],
     ],
     tunnels: [],
     startBanner: ['HANSHIN', 'UTSUBO'],
-    finishBanner: ['MINATOMACHI', 'OSAKA'],
+    finishBanner: ['OSAKA PORT LINE', 'KUJO'],
     previewShare: [0.028, 0.245, 0.473, 0.714, 0.91],
   },
 };
@@ -127,7 +133,7 @@ function expressway(id: ExpresswayId): CircuitConfig {
   const map = alignments[id],
     survey = surveys[id];
   const wide = id === 'wangan-west';
-  const half = wide ? 5.9 : 4.6;
+  const half = wide ? 5.9 : 5.6;
   const traffic = { oncomingLanes: [], oncomingShare: 0 };
   let track: Track | undefined;
   return {
@@ -140,7 +146,7 @@ function expressway(id: ExpresswayId): CircuitConfig {
     text: survey.text + ' Map © OpenStreetMap contributors.',
     pointToPointOnly: true,
     defaultTime: 'day',
-    lanes: wide ? [-3.65, 0, 3.65] : [-1.85, 1.85],
+    lanes: wide ? [-3.65, 0, 3.65] : [-3.5, 0, 3.5],
     profile: {
       length: map.length,
       roadHalfWidth: half,
@@ -157,7 +163,7 @@ function expressway(id: ExpresswayId): CircuitConfig {
       ]),
     ),
     track: () =>
-      (track ??= createTrack({
+      (track ??= Object.assign(createTrack({
         start: -320,
         end: map.length + 800,
         step: 2,
@@ -175,7 +181,7 @@ function expressway(id: ExpresswayId): CircuitConfig {
             [b, z] = levels[i];
           return y + (z - y) * smoothstep(a, b, s);
         },
-      })),
+      }), { multilevel: id === 'hanshin-run' })),
     tunnels: survey.tunnels,
     tunnelHill: false,
     seaLevel: 0,
@@ -185,7 +191,7 @@ function expressway(id: ExpresswayId): CircuitConfig {
     trafficScale: wide ? 1 : 0.74,
     timeScale: { start: Math.max(0.72, map.length / 17000), bonus: Math.max(0.64, map.length / 17000) },
     courses: {
-      normal: { text: wide ? 'Pick a gap across the three bayside lanes.' : 'Work past slower cars on the two expressway lanes.', flowLabel: 'ONE WAY', traffic },
+      normal: { text: wide ? 'Pick a gap across the three bayside lanes.' : 'Work past slower cars on the three expressway lanes.', flowLabel: 'ONE WAY', traffic },
       hard: { name: 'EXPRESS RUN', jp: '急行', text: 'Pass the evening traffic between junctions.', flowLabel: 'ONE WAY', traffic },
       expert: { name: 'LAST EXPRESS', jp: '最終便', text: 'Hold your line through the busiest stretches before the final exit.', flowLabel: 'ONE WAY', traffic },
     },

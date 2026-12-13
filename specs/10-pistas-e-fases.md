@@ -513,15 +513,6 @@ São até 2.400 pétalas deitadas no asfalto numa janela de 30 m atrás a 150 m 
 - `tests/ghostline.test.ts`, com o teste novo do leito e o teste dos vagões e dos créditos atualizados;
 - `npm test` 584/584, `tsc` limpo, `npm run build` ok.
 
-
-## Kurotake Downhill
-
-- Circuito noturno de 19 km para os modos regulares. Os cinco trechos somam cerca de 840 m de queda. A base do traçado vem da seed 28 do gerador touge.
-- Faixa dupla central e 13,2 m de asfalto. As curvas de raio médio, as transições e os 16 grampos dão ritmos diferentes ao drift ao longo da descida.
-- O cenário combina cedros, sub-bosque de samambaias, rocha com musgo, placas de trecho, drenagem e dois túneis. Cada trecho tem ajustes próprios no céu.
-- Os cinco percursos conservam a descida sem trânsito. O relógio Expert oferece 587 s no total. A IA de referência completou os 19 km em 463 s, sem tocar nas defensas.
-- Validação headless em Challenge, OutRun e Point-to-Point. A varredura da pista fez 9.295 sondagens sem registrar obstruções ou falhas no asfalto. A maior diferença medida entre o asfalto renderizado e a altura usada pela física foi de cerca de 2 cm.
-
 ## R362 · 2026-12-11 16:28 · ✅ Feito
 
 > melhore as texturas das matas e vegetações de todas as pistas no jogo, algumas tem parte da pista vazadas e abertas ao lado dos guardrails, arrume isso, melhore as iluminações norturnas e reflexos dos carros a luz do luar e luz de postes e etc, deixe mais texturas e efeitos nas florestas e pistas
@@ -563,3 +554,12 @@ São até 2.400 pétalas deitadas no asfalto numa janela de 30 m atrás a 150 m 
 - [x] Três percursos urbanos distintos e exclusivos do modo Point to Point, com referências identificadas, miniaturas e validação de superfície e espaço livre.
 
 **Como ficou:** Wangan West (22,94 km), Yokohane Down (16,03 km) e Hanshin Osaka (7,37 km) seguem as vias reais do OpenStreetMap. As referências da Bandai Namco, o importador e os créditos da base ODbL estão em docs/credits.md. Cada circuito tem cinco setores, fluxo de mão única e fotos próprias para as três opções de horário. A IA completou todas as provas. A varredura do asfalto e do espaço de circulação fez 24.745 sondagens sem obstruções e com diferença máxima de 1,47 mm. Foram inspecionadas capturas da ponte Tsurumi Tsubasa, dos portais duplos, do pedágio, dos canais e do viaduto urbano.
+
+## R391 · 2026-12-13 02:18 · ✅ Feito
+
+> garanta que todos os circuitos do point to point tenham pelo menos 3 pistas ali de alternância, que nenhuma seja menor do que 10km; use a instância do 'Super3DX+' para ver o efeito do icone acima do R, e dos efeitos do céu para melhorar o céu de todas as pistas
+
+**Critérios de aceite:**
+- [x] Três faixas lado a lado e pelo menos 10 km de traçado físico em cada circuito do Point-to-Point. Conferir o marcador do rival e o céu em corrida.
+
+**Como ficou:** Os treze percursos completos têm de três a seis faixas. Tsukimi percorre 10,4 km no duelo e a Hanshin segue até Kujō, totalizando 12,881 km. O céu usa luz direcional nas nuvens e névoa baixa. O marcador do rival combina R, reflexo animado e seta dourada. A câmera e as sondas conferiram as vias reformadas.

@@ -9,6 +9,8 @@ import { addMaterial, collectResources, disposeResources } from './render/dispos
 import { EDGE_LINE_OFFSET, RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint, setActiveTrack, type RoadSample } from './track';
 import { indexSceneryLights, type FixtureIndex } from './render/sceneryLights';
 import { C1_THEME } from './world/c1';
+import { KASUMI_THEME } from './world/kasumiExpressway';
+import { AONAMI_THEME } from './world/aonamiCrossway';
 import { applyCourseSurfaces, detailTreeGeometry, isFoliageModel, leafTextureFile, type FoliageTexture } from './world/surfaceTextures';
 import type { Atmosphere } from './render/atmosphere';
 import { STAGES } from './stages';
@@ -49,7 +51,7 @@ import { AUTUMN_THEME } from './world/autumn';
 
 import { expresswayTheme } from './world/japanExpressways';
 
-export const THEMES: Record<CircuitId, WorldTheme> = { 'wangan-west': expresswayTheme('wangan-west'), 'yokohane-down': expresswayTheme('yokohane-down'), 'hanshin-run': expresswayTheme('hanshin-run'), 'c1-inner': C1_THEME, 'autumn-ring-mini': AUTUMN_THEME, 'nurburgring-gp': gpTheme('nurburgring-gp'), monaco: gpTheme('monaco'), suzuka: gpTheme('suzuka'), coast: COAST_THEME, touge: TOUGE_THEME, sakura: SAKURA_THEME, kurotake: KUROTAKE_THEME, shiosai: SHIOSAI_THEME, miami: MIAMI_THEME, highway: HIGHWAY_THEME, underground: UNDERGROUND_THEME, ghostline: GHOSTLINE_THEME, 'lunar-coast': heartScenery(true), 'night-observatory': heartScenery(false), 'cassino-laguna': CASSINO_LAGUNA_THEME };
+export const THEMES: Record<CircuitId, WorldTheme> = { 'wangan-west': expresswayTheme('wangan-west'), 'yokohane-down': expresswayTheme('yokohane-down'), 'hanshin-run': expresswayTheme('hanshin-run'), 'c1-inner': C1_THEME, 'kasumi-expressway': KASUMI_THEME, 'aonami-crossway': AONAMI_THEME, 'autumn-ring-mini': AUTUMN_THEME, 'nurburgring-gp': gpTheme('nurburgring-gp'), monaco: gpTheme('monaco'), suzuka: gpTheme('suzuka'), coast: COAST_THEME, touge: TOUGE_THEME, sakura: SAKURA_THEME, kurotake: KUROTAKE_THEME, shiosai: SHIOSAI_THEME, miami: MIAMI_THEME, highway: HIGHWAY_THEME, underground: UNDERGROUND_THEME, ghostline: GHOSTLINE_THEME, 'lunar-coast': heartScenery(true), 'night-observatory': heartScenery(false), 'cassino-laguna': CASSINO_LAGUNA_THEME };
 const CHUNK_LENGTH = 300;
 /** Three updates world matrices even below hidden groups. A chunk outside the draw distance
  * can defer that walk until it is shown again. Explicit world-space queries still work. */
@@ -242,6 +244,7 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
   }
   // Lane lines halfway between lane centres; the middle one (if any) is the centre line.
   const boundaries = LANES.slice(1).map((lane, index) => (lane + LANES[index]) / 2);
+  const divider = boundaries[Math.floor(LANES.length / 2) - 1];
   // R358: no paint on a road that is not asphalt (the Ghost Line's track bed).
   const paint = theme.roadPaint !== false && !circuit.lapLength;
   for (let s = Math.ceil(chunk.start / DASH_SPACING) * DASH_SPACING; paint && s < chunk.end; s += DASH_SPACING) {
@@ -250,7 +253,7 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
       const matrix = getMatrix(middle, lateral * (1 + widen(middle) / ROAD_HALF_WIDTH), 0.027, new THREE.Vector3(1, 1, 1));
       matrix.multiply(new THREE.Matrix4().makeRotationX(-Math.atan(ROSSO_TRACK.grade(middle))));
       matrix.scale(new THREE.Vector3(0.15, 0.014, DASH_LENGTH));
-      if (Math.abs(lateral) < 0.01) centreDashes.push(matrix); else dashes.push(matrix);
+      if (lateral === divider) centreDashes.push(matrix); else dashes.push(matrix);
     }
   }
   for (let s = Math.ceil(chunk.start / 26) * 26; s < chunk.end; s += 26) {
@@ -275,7 +278,7 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
   addInstances(chunk.group, cubes, materials.white, dashes);
   chunk.centreDashes = theme.solidCentre || !paint ? null : addInstances(chunk.group, cubes, materials.white, centreDashes);
   // Two-way centre: two solid yellow lines (hidden until a two-way course is picked, always on a mountain pass).
-  chunk.centreLines = (paint ? [-0.2, 0.2] : []).map(offset => {
+  chunk.centreLines = (paint && divider !== undefined ? [divider - 0.2, divider + 0.2] : []).map(offset => {
     const line = new THREE.Mesh(getRibbon(chunk.start, chunk.end, offset - 0.07, offset + 0.07, 0.024), materials.yellowLine);
     line.visible = !!theme.solidCentre;
     chunk.group.add(line);
@@ -531,6 +534,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   setClearZones(tunnelClearZones(circuit));
   // Nothing stands on the road, whatever stretch a prop was placed from (R188).
   const ringLength = circuit.lapLength ?? circuit.track().lapLength;
+  const multilevel = circuit.track().multilevel;
   const clearance = circuit.heartRoad ? null : createRoadClearance(SHOULDER_HALF_WIDTH, circuit.track(), ringLength ? 0 : -320, ringLength ?? TOTAL_LENGTH + 720);
   setRoadClearance(clearance);
   const background: BackgroundHooks = theme.background(root, materials);
@@ -613,7 +617,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     const detail = new SceneryChunk();
     group.add(detail);
     const end = ringLength ? Math.min(worldEnd, start + CHUNK_LENGTH) : start + CHUNK_LENGTH;
-    if (ringLength) group.userData.trackCentre = getRoadSample((start + end) / 2).position;
+    if (ringLength || multilevel) group.userData.trackCentre = getRoadSample((start + end) / 2).position;
     const chunk: Chunk = { group, detail, start, end, placements: Object.fromEntries(theme.models.map(name => [name, []])) };
     if (heart) {
       try {
@@ -753,16 +757,17 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
       const share = reach * (theme.reach ?? 1);
       const ahead = (quality === 'high' ? 1350 : 900) * share;
       const detail = (quality === 'high' ? 950 : 520) * share;
-      const eye = ringLength ? getRoadSample(distance).position : null;
+      const eye = ringLength || multilevel ? getRoadSample(distance).position : null;
       for (const chunk of chunks) {
-        if (eye) {
-          const range = eye.distanceTo(chunk.group.userData.trackCentre) - (chunk.end - chunk.start) / 2;
+        const range = eye ? eye.distanceTo(chunk.group.userData.trackCentre) - (chunk.end - chunk.start) / 2 : Infinity;
+        if (ringLength) {
           chunk.group.visible = range < ahead;
           chunk.detail.visible = range < detail;
           continue;
         }
-        chunk.group.visible = chunk.end > distance - 190 && chunk.start < distance + ahead;
-        chunk.detail.visible = chunk.end > distance - 100 && chunk.start < distance + detail;
+        // At an interchange a deck can be directly overhead while thousands of metres away in race distance.
+        chunk.group.visible = (chunk.end > distance - 190 && chunk.start < distance + ahead) || range < 360 * share;
+        chunk.detail.visible = (chunk.end > distance - 100 && chunk.start < distance + detail) || range < 220 * share;
       }
       for (const branch of branches) {
         if (branch.road.group.parent?.visible) {

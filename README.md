@@ -228,6 +228,8 @@ No **STRADA LIBERA** a pista fica vazia: serve para treinar o traçado e os drif
 | Circuito | Extensão | Pista | Cenário |
 | --- | --- | --- | --- |
 | **C1 INNER** · 都心環状線・内回り | 13,64 km, 5 setores | Point-to-Point, 2 faixas de sentido único | Anel interno de Tóquio, com largada e chegada em Shiba-kōen, viadutos sobre o Nihonbashi e túneis sob Chiyoda. [Traçado e fontes](docs/c1-inner.md) |
+| **KASUMI EXPRESSWAY** · 霞線 | 11,64 km, 4 setores | Time Attack, OutRun e Point-to-Point, 3 faixas de sentido único | Expressa fictícia de Tóquio, com torres no bairro comercial, túneis, cruzamentos em desnível e pátio de cargas. [Cenário e assets](docs/environment-assets.md#kasumi-expressway) |
+| **AONAMI CROSSWAY** · 青波連絡線 | 16,54 km, 5 setores | Point-to-Point, 3 faixas de sentido único | Via portuária fictícia que passa do cais a túneis abaixo do nível do mar e cruza por cima do próprio traçado. Barreiras digitais sinalizam as curvas, rampas e junções. [Cenário e assets](docs/environment-assets.md#aonami-crossway) |
 | **WANGAN WEST** · 湾岸線・西行き | 22,94 km, 5 setores | Point-to-Point, 3 faixas de sentido único | De Oi a Daikoku pela baía de Tóquio, passando pelos túneis de Haneda e pela ponte estaiada Tsurumi Tsubasa. |
 | **YOKOHANE DOWN** · 横羽線・下り | 16,03 km, 5 setores | Point-to-Point, 2 faixas de sentido único | De Heiwajima a Namamugi, pelo túnel de Haneda, o pedágio de Daishi e as zonas industriais de Kawasaki. |
 | **HANSHIN OSAKA** · 阪神高速・環状線 | 7,37 km, 5 setores | Point-to-Point, 2 faixas de sentido único | Trecho aberto do anel de Osaka, de Utsubo a Minatomachi pelas curvas de Nakanoshima e o elevado de Honmachi. |

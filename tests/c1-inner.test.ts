@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { circuitCourses, circuitGroup, circuitsForMode, selectCircuit } from '../src/circuits';
 import { hasOncoming } from '../src/courses';
 import { C1_INNER, C1_RING, C1_TUNNELS } from '../src/tracks/c1Inner';
-import { createFlatSample } from '../src/track';
+import { createFlatSample, getRoadSample, roadPoint } from '../src/track';
+import { frameRollingIntro } from '../src/render/rollingIntroCamera';
 import { createGame } from '../src/game';
 import { createTraffic } from '../src/traffic';
 import { rivalById } from '../src/battle/rivals';
@@ -39,7 +41,36 @@ test('C1 Inner follows the inward carriageway past the Tokyo districts to a dist
   );
 });
 
-for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run']) test(`the rival drives every sector of ${id} and wins at its point-to-point finish`, async () => {
+test('the rolling camera closes on the rival, keeps it in frame and reverses to show the pass', () => {
+  selectCircuit('c1-inner');
+  try {
+    const player = createGame('toyota-supra', 'manual', 1);
+    const rival = createGame('honda-nsx', 'auto', 2);
+    for (const aspect of [4 / 3, 16 / 9]) for (const side of [-1, 1]) {
+      const camera = new PerspectiveCamera(54, aspect, .1, 2000);
+      player.lateral = side * 2;
+      rival.lateral = -player.lateral;
+      function frame(time: number, gap: number) {
+        player.distance = 500 + 50 * time;
+        rival.distance = player.distance + gap;
+        const road = getRoadSample(rival.distance);
+        const subject = roadPoint(road, rival.lateral);
+        frameRollingIntro(camera, { time, passIn: 7 - time }, player, rival,
+          roadPoint(getRoadSample(player.distance), player.lateral), subject);
+        camera.updateMatrixWorld();
+        const screen = subject.clone().project(camera);
+        assert.ok(Math.abs(screen.x) < .85 && Math.abs(screen.y) < .8 && screen.z > 0 && screen.z < 1);
+        return { range: camera.position.distanceTo(subject), heading: camera.getWorldDirection(new Vector3()).dot(road.forward) };
+      }
+      const opening = frame(0, -15);
+      const close = frame(2.5, -1);
+      assert.ok(opening.range > close.range * 2.5 && close.heading < -.45);
+      assert.ok(frame(8.5, 7).heading > .7);
+    }
+  } finally { selectCircuit('coast'); }
+});
+
+for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run', 'kasumi-expressway', 'aonami-crossway']) test(`the rival drives every sector of ${id} and wins at its point-to-point finish`, async () => {
   const circuit = selectCircuit(id);
   const model = createDuelModel(await initPhysics(), circuit.track());
   try {
@@ -66,28 +97,30 @@ for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run']) te
         seed: 3,
       },
     );
-    // A three-message thread may take longer than this road's run-up at 120 km/h.
+    // A long thread uses the tracking shot, followed by the last three seconds of the actual grid approach.
     const conversation = 12;
     const total = conversation + ROLLING_START.countdown;
     session.rollToLine(total, conversation);
-    let approach = player.distance, froze = false, alongside = false;
-    assert.ok(rival.distance < player.distance);
-    for (let left = total - .25; left >= ROLLING_START.countdown; left -= .25) {
-      session.rollToLine(left, conversation);
-      assert.ok(player.distance >= approach);
-      if (player.distance === approach && player.speed === 0) {
-        froze = true;
-        assert.ok(Math.abs(player.yawOffset) > .1 && Math.abs(rival.yawOffset) > .2);
-      }
-      if (Math.abs(rival.distance - player.distance) < .1) alongside = true;
-      assert.ok(rival.speed >= player.speed);
-      approach = player.distance;
-    }
-    assert.ok(froze && alongside);
-    assert.equal(rival.distance - player.distance, ROLLING_START.rivalLead);
+    const cruise = ROLLING_START.speed / 3.6;
     assert.equal(player.speed, ROLLING_START.speed);
-    session.rollToLine(1);
-    assert.ok(player.distance > approach && player.distance < 0);
+    assert.ok(rival.distance < player.distance - 12 && Math.abs(rival.yawOffset) > .1);
+    let previous = player.distance, previousRival = rival.distance, alongside = false;
+    for (let left = total - .25; left > ROLLING_START.countdown; left -= .25) {
+      session.rollToLine(left, conversation);
+      assert.ok(Math.abs(player.distance - previous - cruise * .25) < .001);
+      assert.ok(rival.distance - previousRival >= cruise * .25 - .001);
+      assert.ok(player.speed === ROLLING_START.speed && rival.speed >= player.speed);
+      assert.ok(player.distance >= circuit.track().start && rival.distance <= circuit.track().end);
+      if (Math.abs(rival.distance - player.distance) < .1) alongside = true;
+      previous = player.distance;
+      previousRival = rival.distance;
+    }
+    assert.ok(alongside && rival.distance > player.distance);
+    for (let left = ROLLING_START.countdown; left > 0; left -= .25) {
+      session.rollToLine(left, conversation);
+      assert.ok(Math.abs(player.distance + cruise * left) < .001);
+      assert.equal(rival.distance - player.distance, ROLLING_START.rivalLead);
+    }
     assert.equal(session.battle, null);
     assert.equal(player.elapsed, 0);
     for (const car of [player, rival]) {
@@ -102,7 +135,7 @@ for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run']) te
     assert.ok(player.distance > 0 && rival.distance > ROLLING_START.rivalLead);
     assert.ok(player.speed > 115 && rival.speed > 115);
     const goal = session.battle!.start + session.battle!.length;
-    assert.ok(Math.abs(circuit.profile.length - goal) <= 10);
+    assert.equal(goal, circuit.profile.length);
     const held = { throttle: 0, brake: 1, steer: 0, handbrake: false };
     let sector = 0;
     for (let step = 0; step < 120 * 900 && !session.battle!.outcome; step++) {
@@ -116,7 +149,7 @@ for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run']) te
       assert.ok(Math.abs(rival.distance - before) < 5);
       if (sector < circuit.stages.length && rival.distance >= circuit.stages[sector].start) sector++;
     }
-    assert.equal(sector, 5);
+    assert.equal(sector, circuit.stages.length);
     assert.deepEqual(session.battle!.outcome, { winner: 1, reason: 'goal' });
     assert.ok(rival.distance >= goal);
   } finally {

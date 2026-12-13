@@ -19,7 +19,7 @@ export default async function trackAudit(game, { circuit, step = '16', at = '', 
   const mode = gameType ?? (race === 'true' ? 'laps' : taxi === 'true' ? 'taxi' : 'challenge');
   await game.debug('race', { game: mode, circuit, course: 'free' });
   await game.debug('skipLoading');
-  if (['laps', 'race', 'sp'].includes(mode)) {
+  if (['laps', 'sp'].includes(mode)) {
     await game.waitFor(s => s.mode === 'arrival',90000);
     await game.debug('battleSkipArrival');
     await game.waitFor(s => s.mode === 'versus',90000);

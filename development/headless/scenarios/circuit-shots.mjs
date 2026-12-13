@@ -12,14 +12,16 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { withStorage, placeForPhoto } from '../driver.mjs';
-const pointToPoint = new Set(['c1-inner','wangan-west','yokohane-down','hanshin-run']);
+const pointToPoint = new Set(['c1-inner','wangan-west','yokohane-down','hanshin-run','aonami-crossway']);
 const taxi = new Set(['lunar-coast','night-observatory','cassino-laguna']);
 
-const ALL = ['coast', 'touge', 'sakura', 'kurotake', 'shiosai', 'miami', 'highway', 'underground', 'ghostline', ...pointToPoint, ...taxi];
+const ALL = ['coast', 'touge', 'sakura', 'kurotake', 'shiosai', 'miami', 'highway', 'underground', 'ghostline', 'kasumi-expressway', ...pointToPoint, ...taxi];
 /** The card's point (share of the race) where previewShare[1] does not show the circuit well. */
 const SHOT_SHARE = {
   'wangan-west': .938, 'yokohane-down': .441, 'hanshin-run': .245,
   'c1-inner': 0.128, // Shiodome towers, adjacent carriageways and the bilingual direction sign
+  'kasumi-expressway': 0.080, // The Market viaduct with towers flanking the upper crossing
+  'aonami-crossway': 0.139, // Luminous barriers and the two levels of Aonami Stack
   kurotake: 0.029, // the first sweep under the cedars with the moon visible
   sakura: 0.5, // the cherry trees, the lanterns and the hazy moon (the second course opens on a bare slope)
   shiosai: 0.62, // the suspension bridge with the moon on the sea (a chevron board filled the frame)
@@ -38,12 +40,6 @@ export default async function circuitShots(game, { circuits, share, ahead = '3',
     await game.waitFor(s => s.assetsReady,90000);
     await game.debug('race', {game:pointToPoint.has(id) ? 'race' : taxi.has(id) ? 'taxi' : 'challenge', circuit:id, course:'free'});
     await game.debug('skipLoading');
-    if (pointToPoint.has(id)) {
-      await game.waitFor(s => s.mode === 'arrival',90000);
-      await game.debug('battleSkipArrival');
-      await game.waitFor(s => s.mode === 'versus',90000);
-      await game.debug('battleSkipVersus');
-    }
     const ready = await game.waitFor(s => s.mode==='race' || (s.mode==='countdown' && !s.loading),90000);
     if (ready.mode==='countdown') await game.debug('auditStart');
     await game.waitFor(s=>s.mode==='race',90000);

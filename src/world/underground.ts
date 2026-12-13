@@ -258,6 +258,15 @@ function addTube(chunk: Chunk, circuit: CircuitConfig, materials: Materials): vo
       add(street, materials.terrain);
     }
   }
+  // Behind each headwall the street crosses the buried tube. Carry it under the last row
+  // of city towers so the sky cannot show through their foundations from the open cut.
+  for (const [a, b] of [[tunnel.start, 760], [tunnel.end - 760, tunnel.end]]) {
+    const start = Math.max(chunk.start, a), end = Math.min(chunk.end, b);
+    if (start >= end) continue;
+    const color = new THREE.Color('#272b30');
+    add(getTerrainStrip(start, end, [-420, -120, -9.2, 0, 9.2, 120, 420],
+      () => ({ y: TUBE.street, color }), 16), materials.terrain);
+  }
   // The portals: a concrete headwall with the tube's opening, the name plate over the entrance.
   for (const [portal, entrance] of [[tunnel.start, true], [tunnel.end, false]] as const) {
     if (portal < chunk.start || portal >= chunk.end) continue;

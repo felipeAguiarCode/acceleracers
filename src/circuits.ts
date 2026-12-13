@@ -29,9 +29,11 @@ import { KUROTAKE } from './kurotake';
 import { grandPrix, type GrandPrixId } from './tracks/grandPrix';
 import { JAPAN_EXPRESSWAYS, type ExpresswayId } from './tracks/japanExpressways';
 import { C1_INNER } from './tracks/c1Inner';
+import { KASUMI_EXPRESSWAY } from './tracks/kasumiExpressway';
+import { AONAMI_CROSSWAY } from './tracks/aonamiCrossway';
 import { AUTUMN_RING } from './autumnRing';
 
-export type CircuitId = ExpresswayId | GrandPrixId | 'c1-inner' | 'autumn-ring-mini' | 'coast' | 'touge' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
+export type CircuitId = ExpresswayId | GrandPrixId | 'c1-inner' | 'kasumi-expressway' | 'aonami-crossway' | 'autumn-ring-mini' | 'coast' | 'touge' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
 
 export interface CircuitConfig {
   id: CircuitId;
@@ -841,14 +843,35 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
   heartCircuit('lunar-coast'),
   heartCircuit('night-observatory'),
   heartCircuit('cassino-laguna'),
-  C1_INNER, ...JAPAN_EXPRESSWAYS, AUTUMN_RING, grandPrix('nurburgring-gp'), grandPrix('monaco'), grandPrix('suzuka'),
+  C1_INNER, KASUMI_EXPRESSWAY, AONAMI_CROSSWAY, ...JAPAN_EXPRESSWAYS, AUTUMN_RING, grandPrix('nurburgring-gp'), grandPrix('monaco'), grandPrix('suzuka'),
 ]);
 
 export let CIRCUIT: CircuitConfig = CIRCUITS[0];
 
 const HEART_CIRCUITS = CIRCUITS.filter(circuit => circuit.heartRoad);
-const POINT_TO_POINT_CIRCUITS = CIRCUITS.filter(circuit => !circuit.heartRoad && !circuit.lapLength);
-const STANDARD_CIRCUITS = POINT_TO_POINT_CIRCUITS.filter(circuit => !circuit.pointToPointOnly);
+const OPEN_CIRCUITS = CIRCUITS.filter(circuit => !circuit.heartRoad && !circuit.lapLength);
+const STANDARD_CIRCUITS = OPEN_CIRCUITS.filter(circuit => !circuit.pointToPointOnly);
+// Studio additions enter this selector once their layout meets both duel requirements.
+const POINT_TO_POINT_CIRCUITS = OPEN_CIRCUITS.map(circuit => {
+  if (circuit.id === 'kurotake') return { ...circuit, lanes: [-3.8, 0, 3.8] };
+  if (circuit.id !== 'touge') return circuit;
+  // The duel uses the longer descent. Keep the timed pass and its four checkpoint clocks intact.
+  const scale = 1.3;
+  const length = Math.round(circuit.profile.length * scale);
+  return {
+    ...circuit,
+    text: 'Three lanes from Tsukimi Summit to Lake Mizuumi, with long approaches into the five hairpins.',
+    profile: { ...circuit.profile, length },
+    stages: stagesByLength(circuit.stages.map(s => [s.id, s.name, s.jp, Math.round(s.length * scale)])),
+    tunnels: circuit.tunnels.map(t => ({ ...t, start: t.start * scale, end: t.end * scale })),
+    lanes: [-3.45, 0, 3.45],
+    track: lazyTrack(() => {
+      const original = circuit.track();
+      return createTrack({ start: -320, end: length + 800, step: original.step,
+        heading: s => original.heading(s / scale), elevation: s => original.elevation(s / scale) });
+    }),
+  };
+}).filter(circuit => circuit.profile.length >= 10000 && circuit.lanes.length >= 3);
 const LAP_CIRCUITS = CIRCUITS.filter(circuit => circuit.lapLength);
 
 export type CircuitGroup = boolean | 'laps' | 'race';
@@ -869,8 +892,8 @@ export function getCircuit(id: string | null | undefined): CircuitConfig {
 }
 
 /** Make `id` the circuit every module uses (stages, centreline, road width, lanes, drift road limits). */
-export function selectCircuit(id: string | null | undefined): CircuitConfig {
-  const circuit = getCircuit(id);
+export function selectCircuit(id: string | null | undefined, group?: CircuitGroup): CircuitConfig {
+  const circuit = group === undefined ? getCircuit(id) : circuitForMode(id ?? undefined, group);
   CIRCUIT = circuit;
   setStages(circuit.stages);
   setActiveTrack(circuit.track(), circuit.profile);
