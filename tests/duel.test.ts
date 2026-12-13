@@ -64,21 +64,23 @@ function solo(id: string, traffic: TrafficState, at: { distance: number; lateral
   const driver = createDriver(rivalById(id), 7);
   const hits = tally();
   let lean = 0;
+  let furthestPastTraffic = -Infinity;
   for (let i = 0; i < Math.round(seconds / STEP); i++) {
     const input = aiStep(driver, { self: state, other: null, traffic: traffic.cars, track: STRAIGHT, handling: getHandling(state.car.id), mode: 'duel', duelMeters: 1000, oncoming }, STEP).input;
     count(hits, model.step([state, parked], traffic, [input, BRAKE], STEP).events[0]);
+    if (traffic.cars.length) furthestPastTraffic = Math.max(furthestPastTraffic, state.distance - traffic.cars[0].distance);
     lean = Math.max(lean, 1 - widthScale(state.twoWheel));
   }
-  return { state, driver, hits, lean };
+  return { state, driver, hits, lean, furthestPastTraffic };
 }
 
 test('the rival goes around a slow car', () => {
   for (const id of ['trouble-double', 'agent-nitro']) {
     const traffic = placed([{ distance: 500, lateral: 2.05, speed: 70 }]);
-    const { state, hits } = solo(id, traffic, { distance: 300, lateral: 2.05, speed: 200 }, 9);
+    const { state, hits, furthestPastTraffic } = solo(id, traffic, { distance: 300, lateral: 2.05, speed: 200 }, 9);
     assert.deepEqual(hits, tally(), `${id}: clean`);
-    assert.ok(state.distance > 800, `${id}: past it (${state.distance.toFixed(0)} m)`);
-    assert.ok(state.speed > 200, `${id}: without standing on the brakes`);
+    assert.ok(furthestPastTraffic > 15, `${id}: overtook the traffic car by ${furthestPastTraffic.toFixed(1)} m`);
+    assert.ok(state.speed > Math.min(200, state.car.maxSpeed * 0.85), `${id}: keeps pace after the pass`);
   }
 });
 

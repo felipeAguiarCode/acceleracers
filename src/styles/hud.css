@@ -326,7 +326,7 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge, .rh-note) { background: linear-
 }
 .rh-feed-item b { position: relative; display: inline-block; animation: rh-skill-wipe .24s ease-out both; }
 /* light streak sweeping across the name as it opens */
-.rh-feed-item b::after {
+.rh-feed-item:not(.bad) b::after {
   content: '';
   position: absolute;
   top: -3px;
@@ -445,8 +445,8 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge, .rh-note) { background: linear-
   animation: rh-sss-glint 3.2s ease-in-out infinite;
 }
 
-/* ---------- bottom-left: H-pattern gearbox and the square minimalist map ---------- */
-.rh-dash { position: absolute; left: 22px; bottom: 14px; display: flex; flex-direction: column-reverse; align-items: center; gap: 5px; }
+/* ---------- bottom-left: H-pattern gearbox and portrait GPS ---------- */
+.rh-dash { position: absolute; left: 22px; bottom: 14px; display: flex; flex-direction: column-reverse; align-items: center; gap: clamp(14px, 2.4vh, 24px); }
 .rh-gearbox { position: relative; width: 132px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .rh-gearbox svg { width: 132px; height: 106px; overflow: visible; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .6)); }
 .rh-gate { fill: none; stroke: rgba(255, 255, 255, .82); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -466,7 +466,7 @@ body.hud-lite #hud :is(.rh-glass, .rh-challenge, .rh-note) { background: linear-
 @keyframes rh-gear-clunk { 0% { transform: translate(0, 0); } 70% { transform: translate(0, 0); } 82% { transform: translate(1.5px, 1px); } 100% { transform: translate(0, 0); } }
 @keyframes rh-gate-flash { 0% { stroke: #ffffff; } 40% { stroke: #ffd9d9; } 100% { stroke: rgba(255, 255, 255, .82); } }
 /* Portrait navigation handset above the shift gate. */
-.rh-map { position: relative; width: clamp(86px, 8.4vw, 132px); height: clamp(144px, 23vh, 218px);
+.rh-map { position: relative; width: clamp(82px, min(8.4vw, 14.4vh), 132px); aspect-ratio: 1 / 1.95;
   box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; isolation: isolate;
   border: 3px solid #24262c; border-radius: 17px; background: #11151c; color: white;
   box-shadow: 0 0 0 1px #9a9da4, 0 3px 8px #0006; font-family: 'Barlow Condensed',sans-serif; }

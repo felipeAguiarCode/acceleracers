@@ -212,8 +212,8 @@ export function createIntroSms(sound?: (cue: PhoneSound) => void): IntroSms {
     const node = document.createElement('div');
     node.className = (first ? 'sms-card' : 'sms-card sms-more') + (emojiOnly(text) ? ' sms-emoji' : '');
     node.innerHTML = first
-      ? `<header class="sms-head"><b></b><small></small><time>${clockText()}</time></header><p class="sms-text">${markSpeakers(text)}</p><i class="sms-sheen" aria-hidden="true"></i>`
-      : `<p class="sms-text">${markSpeakers(text)}</p><time>${clockText()}</time><i class="sms-sheen" aria-hidden="true"></i>`;
+      ? `<header class="sms-head"><b></b><small></small><time>${clockText()}</time></header><p class="sms-text">${markSpeakers(text)}</p>`
+      : `<p class="sms-text">${markSpeakers(text)}</p><time>${clockText()}</time>`;
     if (first && speaker) {
       node.querySelector('b')!.textContent = speaker.nick;
       node.querySelector('small')!.textContent = speaker.nickJp;

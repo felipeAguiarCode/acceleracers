@@ -1,5 +1,5 @@
 /**
- * BANCHO BLAZE: Ryuji Kanzaki, the old-school yankee who leads the back row of Colégio Hamakaze, in a purple Silvia
+ * BANCHO BLAZE: Ryuji Kanzaki, the old-school yankee who leads the back row of Colégio Hamakaze, in a purple Chaser
  * S14. A huge pompadour (o topete), a plaster on the cheek, an embroidered uniform and a code of honour: theatrical,
  * dramatic, protects the weak, never strikes from behind, lives for the launch at the red light and respects a strong
  * rival. Talks honra, orgulho, topete, a turma and the uniform, and drops his classmates in now and then. Every line of
@@ -19,7 +19,7 @@ export const LINES: RivalLines = {
     ['A turma do fundão veio toda pra ver.', ['Até o representante largou a lição de casa pra assistir.', 'Até a Kiara tirou os óculos da cabeça pra assistir.']],
     'Bordei teu nome do lado de dentro do uniforme, {player}. Bancho só borda nome de rival que respeita.',
     ['Regra número um do yankee:', 'nunca atacar pelas costas.', 'Então eu vou te vencer de frente, olhando no olho.'],
-    'Topete em pé, Silvia roxa aquecida e honra no peito. Bora, {player}. Hoje não tem recreio.',
+    'Topete em pé, Chaser roxo aquecido e honra no peito. Bora, {player}. Hoje não tem recreio.',
     'Ninguém mexe com os mais fracos dessa cidade sem passar por mim. Você não é fraco, então vem com tudo.',
     ['O Mochi trouxe lanche pra torcida.', 'O Tayo tá filmando de cima do skate.', 'Não me faz passar vergonha na frente da turma, {player}.'],
   ],
@@ -49,7 +49,7 @@ export const LINES: RivalLines = {
     ['Sinal apagou, bancho voou!', 'Largada de yankee, {player}. Isso aqui eu treino desde o primário.'],
     'Larguei no sinal como manda o código. Nem um fio do topete saiu do lugar 👊',
     [['Saí na frente!', 'Larguei primeiro!'], 'Ninguém foge do sinal vermelho, e ninguém sai antes do bancho.'],
-    'A Silvia roxa pulou igual a turma quando bate o sinal do recreio.',
+    'O Chaser roxo pulou igual a turma quando bate o sinal do recreio.',
     ['Viu essa largada, {player}?', 'Honra de yankee se prova no primeiro metro.'],
     'Vivo pelo sinal vermelho, rival. Quando ele apaga, eu acordo.',
   ],
@@ -83,15 +83,15 @@ export const LINES: RivalLines = {
     ['Sabe quanto gel vai nesse topete?', 'Segredo de yankee. Só digo que é meio pote.'],
     'Meu uniforme tem um dragão bordado nas costas. Três semanas de agulha, sozinho.',
     ['O Mochi me perguntou se eu tava com medo.', 'Eu disse que bancho não sente medo. Sente frio na barriga com honra.'],
-    'Ontem defendi um primeiranista no pátio. Hoje defendo o orgulho da Silvia roxa.',
+    'Ontem defendi um primeiranista no pátio. Hoje defendo o orgulho do Chaser roxo.',
     ['Pergunta séria, {player}:', 'você respeita sinal vermelho?', 'Eu respeito. Fico esperando ele apagar pra voar.'],
     'A diretora já me mandou cortar o topete onze vezes. Onze vezes eu disse não.',
     [['O representante disse que corrida não é coisa de aluno.', 'O Shun disse que corrida não tá no regulamento da escola.'], 'Mas tá lá no muro, assistindo de óculos e tudo.'],
     'Faltam {left}. O fundão inteiro apostou lanche em mim. Não posso decepcionar.',
-    ['O Tayo quer que eu aprenda skate.', 'Eu disse que yankee só anda de Silvia.', 'Ele riu. Eu ri também. Honra não tira o bom humor.'],
+    ['O Tayo quer que eu aprenda skate.', 'Eu disse que yankee só anda de Chaser.', 'Ele riu. Eu ri também. Honra não tira o bom humor.'],
     'Código do bancho: proteger os fracos, encarar os fortes, nunca fugir de largada.',
     ['A Kiara diz que meu topete é dos anos 80.', 'Eu digo que estilo não tem ano.'],
-    'Comprei a Silvia entregando jornal. Cada risco nela é suor de yankee.',
+    'Comprei o Chaser entregando jornal. Cada risco nele é suor de yankee.',
     ['Ei, {player}.', 'Se alguém te perturbar nessa estrada, me avisa.', 'Rival meu ninguém incomoda. Só eu.'],
     'Esse curativo? Caí da escada salvando a pipa de um primeiranista. Valeu a pena.',
     ['Minha mãe passou o uniforme pra hoje.', ['Disse que bancho amassado não impõe respeito.', 'Falou que yankee desarrumado perde a honra.']],
@@ -102,7 +102,7 @@ export const LINES: RivalLines = {
     ['Licença, rival!', 'Te passei pela lateral, olhando no olho. Assim manda o código.'],
     'Passei! E o topete atravessou o vento primeiro.',
     [['Com licença!', 'Abre caminho!'], 'O bancho do Hamakaze tá passando.'],
-    ['Tchau, {player}!', 'Agora você só vê o roxo da Silvia e o brilho do meu orgulho.'],
+    ['Tchau, {player}!', 'Agora você só vê o roxo do Chaser e o brilho do meu orgulho.'],
     'Ultrapassagem limpa, sem encostar. Yankee de verdade não empurra ninguém.',
     ['Passei.', 'Não leva pro lado pessoal. É questão de honra.'],
     'Essa vai pro mural do fundão: o dia em que o bancho passou o {player}.',
@@ -113,7 +113,7 @@ export const LINES: RivalLines = {
     'Me passou? Tá bom. Agora eu tenho um motivo de honra pra te caçar.',
     [['Passou?!', 'Opa, passou?!'], 'Meu topete tremeu, {player}. Mas não caiu.'],
     'Respeito, rival. Mas yankee que é yankee devolve em dobro.',
-    ['Aproveita a vista.', 'Daqui a pouco o roxo da Silvia volta pro teu retrovisor.'],
+    ['Aproveita a vista.', 'Daqui a pouco o roxo do Chaser volta pro teu retrovisor.'],
     'Essa doeu no orgulho. A turma tá vendo, e eu não vou ficar quieto.',
     ['Você me passou de frente, sem truque.', 'Isso é honra. Agora aguenta a minha.'],
   ],
@@ -130,7 +130,7 @@ export const LINES: RivalLines = {
   // Phone: the PLAYER hit it (the player's fault).
   hit: [
     ['Ei! Por trás não!', 'Yankee nenhum aceita golpe pelas costas, {player}!'],
-    'Bateu na Silvia? Ela é roxa de orgulho, não de pancada!',
+    'Bateu no Chaser? Ele é roxo de orgulho, não de pancada!',
     [['Que isso, rival?!', 'Qual é, rival?!'], 'Isso foi sem honra nenhuma.'],
     'Encostou de propósito? Agora é pessoal. O código permite resposta.',
     ['Meu topete balançou.', 'Ninguém balança o topete do bancho e sai sorrindo.'],
@@ -163,9 +163,9 @@ export const LINES: RivalLines = {
   ],
   // Phone: it starts showing off far ahead (its act: drift, two wheels or both).
   show: [
-    ['Olha isso, {player}!', 'Silvia em duas rodas! Topete pro céu!'],
+    ['Olha isso, {player}!', 'Chaser em duas rodas! Topete pro céu!'],
     ['{gap} de folga.', 'Dá pra subir em duas rodas e saudar a turma.'],
-    [['Segura, topete!', 'Firme, Silvia!'], 'A roxinha vai ficar sobre duas rodas!'],
+    [['Segura, topete!', 'Firme, Chaser!'], 'O roxinho vai ficar sobre duas rodas!'],
     'Faltam {left}. Hora do número que eu ensaiei no pátio da escola: duas rodas!',
     ['Inclinado e com honra!', 'Yankee em duas rodas é tradição do fundão.'],
   ],
@@ -180,7 +180,7 @@ export const LINES: RivalLines = {
   // Phone: it passed the player SIDEWAYS in a drift.
   passDrift: [
     ['Passei de lado, rival!', 'O topete nem se mexeu.'],
-    'Silvia derrapando e o bancho sorrindo. Que ultrapassagem bonita, hein?',
+    'Chaser derrapando e o bancho sorrindo. Que ultrapassagem bonita, hein?',
     [['Fica com a fumaça, {player}!', 'Leva a fumaça de lembrança, {player}!'], 'É fumaça de orgulho de yankee.'],
     ['Contraesterço na medida!', 'Aprendi no estacionamento do colégio depois da aula.'],
     'Drift com honra: passei do teu lado, olhando no olho.',
@@ -188,7 +188,7 @@ export const LINES: RivalLines = {
   // Phone: it passed the player UP ON TWO WHEELS.
   passTwo: [
     ['Passei em duas rodas!', 'O topete raspou no teto, rival!'],
-    'Silvia empinada te passando. A turma do fundão vai surtar.',
+    'Chaser empinado te passando. A turma do fundão vai surtar.',
     [['Segura, dragão bordado!', 'Aguenta, uniforme!'], 'Te passei sobre duas rodas, {player}.'],
     ['Inclinado e passando!', 'Isso é estilo bancho, rival.'],
     'Duas rodas no chão, duas no céu. Honra no ângulo certo, {player}.',
@@ -198,7 +198,7 @@ export const LINES: RivalLines = {
     ['Me passou na reta?', 'Tá bom. Mas a largada foi minha.'],
     'Pegou meu vácuo, {player}? Esperto. Yankee respeita esperteza limpa.',
     [['Que freada!', 'Que freada tardia!'], 'Coragem de yankee. Será que você é do fundão também?'],
-    ['Passou na velocidade.', 'O motor da Silvia tá com vergonha de mim.'],
+    ['Passou na velocidade.', 'O motor do Chaser tá com vergonha de mim.'],
     'Pé embaixo e me deixou pra trás. Meu orgulho ficou parado no acostamento.',
   ],
   // Phone: the player passed it SIDEWAYS in a drift.

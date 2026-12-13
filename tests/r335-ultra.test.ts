@@ -51,7 +51,8 @@ test('R335: ULTRA draws above ALTA: 1.5×–2× the screen, the GPU\'s samples u
   assert.match(renderer, /export const shadowMapSize = \(quality: Quality\) => \(quality === 'ultra' \? ULTRA\.shadowMap : SHADOW_MAP_SIZE\);/);
   assert.match(renderer, /const msaaFor = \(samples: number\) => Math\.min\(samples, renderer\.capabilities\.maxSamples \|\| 4\);/);
   assert.match(renderer, /post\?\.setSamples\(msaaFor\(load\.msaa\)\);/);
-  assert.match(renderer, /const texel = \(SHADOW_EXTENT \* 2\) \/ sun\.shadow\.mapSize\.x;/, 'the shadow snapping follows the map size');
+  assert.match(renderer, /const extent = turntable \? TURNTABLE_SHADOW_EXTENT : SHADOW_EXTENT;/, 'the showroom fits its shadow map to the platform');
+  assert.match(renderer, /const texel = \(extent \* 2\) \/ sun\.shadow\.mapSize\.x;/, 'the shadow snapping follows the active camera and map size');
   // Everything the high quality turns on (post, flare, traffic range) is on for ULTRA too.
   assert.doesNotMatch(renderer, /quality === 'high'(?!\s*\?)/);
 });
@@ -100,9 +101,9 @@ test('R335: the generated textures are drawn at twice the resolution on ULTRA, c
   }
   // The sign draws in its logical size (it used to read the canvas' own size).
   assert.match(read('src', 'world', 'common.ts'), /const width = size, height = Math\.round\(size \* 0\.3\);/);
-  // The circuit is built again when the detail changes (menus now, a race on the way back).
-  assert.match(read('src', 'renderer.ts'), /if \(world\.circuit === CIRCUIT\.id && worldDetail === getCanvasDetail\(\)\) return circuitBuild;/);
-  assert.match(read('src', 'main.ts'), /refreshCircuitDetail\(\);\n  menu\?\.open\(screen\);/);
+  // The next race rebuilds the circuit if the generated texture resolution changed.
+  assert.match(read('src', 'renderer.ts'), /if \(worldCircuit === CIRCUIT && worldDetail === getCanvasDetail\(\)\) return circuitBuild;/);
+  assert.match(read('src', 'main.ts'), /await renderer\.setCircuit\(\);\s+await renderer\.setCar\(selectedCar, true\)/);
 });
 
 /** The GLB's images (WebP widths) and its non-image buffer views. */

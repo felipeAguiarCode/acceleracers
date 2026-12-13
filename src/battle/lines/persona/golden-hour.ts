@@ -1,6 +1,6 @@
 /**
  * GOLDEN HOUR: Kiara Miyashiro, queen of Colégio Hamakaze, long dark hair, gold hoops and sunglasses parked on her
- * head, gold RX-7 FC that hunts the slipstream. Confident and teasing, big sister to everyone: protects the younger
+ * head, gold 2000GT that hunts the slipstream. Confident and teasing, big sister to everyone: protects the younger
  * kids, needles the player with affection, talks looks, shine, the golden hour of the photos and her group of
  * friends (never an app). Calls the player "novato". Every line of GOLDEN HOUR (R340): see src/battle/lines.ts and
  * src/battle/lines/persona/index.ts.
@@ -175,7 +175,7 @@ export const LINES: RivalLines = {
     'Fiquei no seu vácuo a reta inteira. Depois foi só sair e acenar.',
     [['Freei depois de você, novato.', 'Freei mais tarde, novato.'], 'E ainda deu tempo de ajeitar os óculos.'],
     ['Reta boa, {player}.', 'Pra mim, claro. Pé embaixo e tchau.'],
-    'Motor rotativo, pé embaixo e argola balançando. Te passei com tudo.',
+    'Seis em linha, pé embaixo e argola balançando. Te passei com tudo.',
   ],
   // Phone: it passed the player SIDEWAYS in a drift.
   passDrift: [

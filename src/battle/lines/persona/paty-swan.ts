@@ -1,5 +1,5 @@
 /**
- * PATY SWAN (Patricia Swan): a Hollywood movie star who races for sport and the adrenaline rush, in a white open-top 488
+ * PATY SWAN (Patricia Swan): a Hollywood movie star who races for sport and the adrenaline rush, in a white open-top 360 Spider
  * in factory colours; shows off on two wheels. Glamorous, dramatic, charming and a little vain, she talks like she is on
  * a film set (ação, corta, tomada, close, roteiro, estreia, paparazzi) and does her own stunts: real danger beats any
  * set. Every line of PATY SWAN (R261): see src/battle/lines.ts and src/battle/lines/persona/index.ts.

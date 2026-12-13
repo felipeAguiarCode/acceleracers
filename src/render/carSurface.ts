@@ -11,6 +11,11 @@ export const sharedBodyAtlas: Readonly<Record<string, string | undefined>> = {
 
 // These imports kept the exporter's numbered material names. The same names refer to different parts on other cars.
 const cabinGlass: Readonly<Record<string, readonly string[] | undefined>> = {
+  'honda-s2000': ['Material.016'],
+  'honda-integra-sj': ['wind', 'windfront'],
+  'fiat-uno': ['Material.006'],
+  'toyota-mr2': ['Material.001'],
+  'toyota-soarer': ['Material.005'],
   'toyota-ae86': ['Material.011'],
   'honda-nsx': ['Material.004'],
   'honda-nsx-na2': ['Material.004'],
@@ -29,6 +34,16 @@ const cabinGlass: Readonly<Record<string, readonly string[] | undefined>> = {
  * and use the same ink treatment as editable paint, without changing the factory colour. */
 export function carSurface(name: string, paintName: string, model: string): CarSurface | undefined {
   if (name === paintName || name === sharedBodyAtlas[model]) return 'paint';
+  if (model === 'dodge-viper-gts' && name === 'color_2') return 'paint';
+  if (model === 'mazda-rx7-veilside') {
+    if (name === 'paint') return 'paint';
+    if (name === 'ext_glass' || name === 'ext_glass_rear_tinted' || name === 'int_glass') return undefined;
+  }
+  if (model === 'volkswagen-fusca' && name === 'fusca_ivory') return 'paint';
+  if (model === 'toyota-2000gt' && /^(clear|matte)glass$/.test(name)) return undefined;
+  if (model === 'ford-gt' && /^(black_glass|glass|detail_glass_clear)$/.test(name)) return undefined;
+  if (model === 'toyota-chaser' && name === 'Glass') return undefined; // Lamp covers. The cabin uses Windows.
+  if (model === 'toyota-86-gt' && name === 'glass.001') return undefined;
   if (/carbon/i.test(name)) return 'carbon';
   if (cabinGlass[model]?.includes(name)) return 'glass';
   if (model === 'honda-civic-ek9' && name === 'glass') return undefined; // Red taillight, distinct from "Glass".
@@ -93,8 +108,11 @@ function coatReflection(glass: boolean): string {
         // The centre stays smoked and lets the cockpit show through. The edges catch the brighter sky.
         outgoingLight *= 1.0 - .34 * uCoatLight.y * (1.0 - horizon);
         outgoingLight += (reflected + glints) * (.095 + .47 * grazing * grazing);
+        // Broad panes share a normal and can catch the whole showroom softbox at once.
+        float peak = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));
+        outgoingLight *= mix(vec3(1.0), vec3(.79, .92, 1.0), smoothstep(.18, .85, peak)) / (1.0 + 1.35 * peak);
       ` : `
-        float coat = .058 + .24 * grazing * grazing;
+        float coat = .082 + .30 * grazing * grazing;
         #ifdef USE_MAP
           // Protect lettering, tyres and black trim baked onto the same sheet as the bodywork.
           coat *= .19 + .55 * smoothstep(.018, .19, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b));

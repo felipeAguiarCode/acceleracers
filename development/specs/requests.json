@@ -4450,12 +4450,203 @@
    "id": 380,
    "ts": "2026-12-12T20:45:17.748Z",
    "theme": "01-menus-e-telas",
-   "status": "pendente",
+   "status": "feito",
    "text": "Movimento de carroceria por modelo; Point-to-Point full course com dificuldade e tráfego no volante, câmbio isolado, introdução em drift com celular e provocação; GPS sobre o câmbio, setas opcionais e modo história inspirado no SUPER3DX+.",
    "criteria": [
     "Validar a campanha, a largada, o movimento e as interfaces pelos fluxos de jogo."
    ],
-   "note": ""
+   "note": "Campanha original de três capítulos e nove episódios, progresso por piloto, diálogos e acerto de motor. P2P até a chegada, entrada em drift com celular, volante nos seletores, suspensão por modelo e GPS sobre o câmbio. Validado em navegador e na suíte do projeto."
+  },
+  {
+   "id": 381,
+   "ts": "2026-12-12T21:34:05.987Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "não queor que na intro tenha aquele efeito de congelar, os carros ja começar em alta velocidade;\n\ntem um efeito transparente saindo das caixas de dialogo da intro, remova isso, melhore os balões 3D;\n\ndeixe o gps um pouco mais pra cima da caixa de marcha, e deixe ele levemente maior em altura, para ficar em formato de iphone mesmo",
+   "criteria": [
+    "Ambos os carros percorrem a pista em alta velocidade durante a conversa e a contagem. Os balões sólidos saem do celular. O GPS é mais alto e fica mais afastado do câmbio."
+   ],
+   "note": "Na largada lançada, os carros entram a até 180 km/h e seguem em movimento enquanto o rival conversa, ultrapassa e passa pela contagem. Os balões têm faces opacas com relevo e ponta junto ao telefone. O GPS passou à proporção 1:1,95 e fica mais acima do câmbio. Largada e HUD conferidos na C1 Inner e na Wangan West."
+  },
+  {
+   "id": 382,
+   "ts": "2026-12-12T22:12:40.057Z",
+   "theme": "03-camera-e-velocidade",
+   "status": "feito",
+   "text": "no 'super3DX+' no modo '10 out run' os rivais chegam de modo bem cinematico, quero que a intro do point to point do nosso use animações como desse modo",
+   "criteria": [
+    "Apresentar o rival com uma aproximação cinematográfica inspirada no 10 Outrun, em movimento até a contagem."
+   ],
+   "note": "A entrada foi baseada em uma gravação do primeiro rival do 10 Outrun na C1 Inward do Super3DX+. A câmera inclinada fecha na dianteira durante a aproximação, acompanha o emparelhamento e corta para a traseira na última provocação. O piloto e o modelo aparecem na faixa superior. Os carros seguem em alta velocidade até o jogador assumir. Conferido na C1 Inner em 4:3 e na Wangan West em 16:9."
+  },
+  {
+   "id": 383,
+   "ts": "2026-12-12T22:34:49.059Z",
+   "theme": "06-hud-e-pontuacao",
+   "status": "feito",
+   "text": "no point to point, aquela barra vermelha deve ser substituida por uma linha branca de trajeto, em baixo uma seta com P1 apontando aonde ta o jogador e na parte de cima uma representando o rival, (tipo o que tem nesse jogo: https://i.ytimg.com/vi/fj5SEE26RPw/maxresdefault.jpg)",
+   "criteria": [
+    "Exibir uma linha branca da largada à chegada no HUD do Point-to-Point. A seta P1 aponta por baixo e a do rival por cima, cada uma acompanhando a distância do seu carro."
+   ],
+   "note": "O Point-to-Point mostra a distância percorrida em uma linha branca com chegada quadriculada. A seta azul P1 aponta por baixo e a seta rosa R por cima. Cada posição usa a distância do respectivo carro desde a largada. Verificado na C1 Inner com o jogador atrás e na liderança, inclusive a opção de exibição no menu de HUD."
+  },
+  {
+   "id": 384,
+   "ts": "2026-12-12T22:42:12.389Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "por tras dos main menus, não quero que você utilize cenas 3D pois fica muito pesado, quero prints e cenas de carros disputando e fazendo drift, use a instancia do \"Super3DX+' como base para ver como funcionam e como trancisionam; a ideia é deixar os main menus mais leves e fluidos;\n\n\ndeixe o menu de seleção de trafego mais épico e com aquele efeito do volante;\n\n\nna tela de loading remova os dados do rival e foto, deixe um preview de como são os controles (do que tiver plugado) como o mapeamento dele e o que faz cada coisa;\n\nmelhore o rubberband para deixar mais competetivo, se precisar consultar um, o do wangan esta com o codigo fonte aqui: C:\\apps\\ports\\wmm\\Super3DXPlus-1.2.3",
+   "criteria": [
+    "Usar fotografias do jogo nos menus, dirigir o seletor de tráfego com o volante, apresentar os controles conectados no loading e tornar os duelos mais disputados."
+   ],
+   "note": "R384. As transições foram observadas no Super3DX+ aberto. Menus usam capturas do Rosso Coast e retratos 2D recoloríveis de 68 carros. Navegação verificada sem quadros WebGL nem downloads GLB. O seletor de tráfego combina intensidade, fotos e o volante do gabinete. O loading apresenta comandos do dispositivo conectado, com troca ao vivo. Na simulação de retomada de 200 m a 240 km/h, o rival de nível A em Normal reduziu a distância final de 171 m para 128 m em 25 segundos."
+  },
+  {
+   "id": 385,
+   "ts": "2026-12-12T23:18:07.754Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "quero uma variedade de prints maior, alem de uma camada branca transparente por cima, e alguns textos (igual os menus do ridge racer R4)",
+   "criteria": [
+    "Exibir fotos variadas com uma camada branca translúcida e textos próprios inspirados em R4, mantendo os menus em 2D."
+   ],
+   "note": "O catálogo dos menus passou de 4 para 20 fotos do Rosso Coast. As 16 novas capturas mostram oito pistas e alternam duelos, entradas de drift, closes e vistas altas. Cada foto tem o nome da pista, um título e uma legenda em português sobre os carros em cena. A camada branca fica entre a foto e a interface. Cada seleção carrega uma imagem por vez e percorre o catálogo inteiro antes de repetir. O teste de navegação confirmou 20 fotos distintas e zero quadros WebGL."
+  },
+  {
+   "id": 386,
+   "ts": "2026-12-12T23:32:01.711Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "a pelicula branca na verdade é preta, e na tela de seleção de montadoras não deve ter nenhum print",
+   "criteria": [
+    "Aplicar uma película preta translúcida sobre os prints e usar um fundo liso no seletor de montadoras."
+   ],
+   "note": "As fotos recebem uma película preta com legendas claras. O seletor de montadoras usa um fundo grafite opaco. Foi verificado no navegador que entrar no seletor e trocar de marca não solicita fotos da galeria."
+  },
+  {
+   "id": 387,
+   "ts": "2026-12-12T23:39:06.099Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "a tela de seleção de carros deve voltar a ser como era antes, numa garagem, a tela de seleção de rivais tambem deve ser como eram antes",
+   "criteria": [
+    "Mostrar o carro escolhido na garagem giratória com a sua pintura e apresentar o rival no estacionamento ao lado de sua ficha."
+   ],
+   "note": "As duas seleções retomaram os cenários 3D originais. A plataforma gira com o carro do jogador, e a vaga dos rivais tem a iluminação de cada piloto. O carrossel carrega os retratos visíveis. O teste no navegador confirmou as trocas de modelo e pintura, o carregamento apenas dos modelos selecionados e a pausa do 3D ao sair dessas telas."
+  },
+  {
+   "id": 388,
+   "ts": "2026-12-13T00:17:13.601Z",
+   "theme": "09-carros",
+   "status": "feito",
+   "text": "Exibir os carros em alta resolução com as camadas de pintura, reflexos e cel shading no seletor. Incluir todos os Toyota da página 11 do WMMT6, o Fiat Uno com escada, o Fusca e o Pagani Zonda. Configurar velocidade, marchas, rodas e efeitos, documentar o processo na skill e redistribuir carros e falas entre rivais por dificuldade.",
+   "criteria": [
+    "Encontrar os treze Toyota e os três carros extras na garagem, conferir o modelo completo, a pintura, os vidros e as rodas e manter a progressão dos rivais."
+   ],
+   "note": "O AE86 e o Supra RZ foram revistos e 14 carros entraram na garagem. Os modelos completos aparecem individualmente no seletor, inclusive com redução de resolução ativa para corridas. O seletor foi verificado nos 16 carros e as quatro rodas do Uno foram verificadas em movimento. Os rivais receberam carros por faixa de desempenho e as falas foram revistas no telefone, na perseguição e na História. O processo de integração está documentado em rosso-new-car."
+  },
+  {
+   "id": 389,
+   "ts": "2026-12-13T01:11:49.000Z",
+   "theme": "09-carros",
+   "status": "feito",
+   "text": "esses ultimos carros adicionados não estão pegando velocidade, deixem eles equilibrados com os demais carros;\ngaranta que todos tem efeitos em carroceria;\nalguns modelos estão muito abaixo do padrão dos outros carros ou estão com defeito, reveja isso, se não encontrar um modelo bom de algum, remova o carro;\nos efeitos das lanternas traseiras não estão em todos;",
+   "criteria": [
+    "Medir aceleração e máxima dos carros revisados com os dois câmbios. Conferir a pintura, as luzes de posição e de freio e retirar os modelos que destoam da garagem."
+   ],
+   "note": "Os nove Toyota, o Uno, o Fusca e o Zonda receberam relações e aceleração de corrida. O teste Rapier acompanha cada câmbio até a última marcha. Saíram Crown Athlete, Supra A70, Aristo V300 e Celsior. O Blue Chip passou ao Soarer. O Fusca recebeu calotas estampadas, o 86 GT ganhou seis vidros separados e a 166 MM recebeu lentes nas asas traseiras. As lanternas acompanham a suspensão, com pontos medidos nas carrocerias, freio diurno e noturno e rastros ajustados à velocidade de cada carro. A pintura e o acionamento dos dois freios traseiros foram conferidos nos 78 carros no navegador."
+  },
+  {
+   "id": 390,
+   "ts": "2026-12-13T01:37:08.000Z",
+   "theme": "09-carros",
+   "status": "feito",
+   "text": "veja se consegue um modelo melhor para o fusca, e capriche nas rodas, o uno com escada tambem, veja se consegue um melhorar os detalhes no uno existente ou se encontra um modelo melhor;",
+   "criteria": [
+    "Comparar os modelos na garagem, conferir os detalhes da escada e verificar as quatro rodas de cada carro em movimento na pista."
+   ],
+   "note": "O Fusca passou a usar a carroceria de soujagah, com interior visível, pintura bicolor, frisos e rodas de cinco raios. O Uno preserva a base de 2001 de B.M.A e ganhou cabine, rodas de aço com doze aberturas, bagageiro e escada extensível com cintas. Os dois foram comparados na garagem e testados em corrida, inclusive as lentes de freio de dia e à noite."
+  },
+  {
+   "id": 391,
+   "ts": "2026-12-13T02:18:42.666Z",
+   "theme": "10-pistas-e-fases",
+   "status": "feito",
+   "text": "garanta que todos os circuitos do point to point tenham pelo menos 3 pistas ali de alternância, que nenhuma seja menor do que 10km; use a instância do 'Super3DX+' para ver o efeito do icone acima do R, e dos efeitos do céu para melhorar o céu de todas as pistas",
+   "criteria": [
+    "Três faixas lado a lado e pelo menos 10 km de traçado físico em cada circuito do Point-to-Point. Conferir o marcador do rival e o céu em corrida."
+   ],
+   "note": "Os treze percursos completos têm de três a seis faixas. Tsukimi percorre 10,4 km no duelo e a Hanshin segue até Kujō, totalizando 12,881 km. O céu usa luz direcional nas nuvens e névoa baixa. O marcador do rival combina R, reflexo animado e seta dourada. A câmera e as sondas conferiram as vias reformadas."
+  },
+  {
+   "id": 392,
+   "ts": "2026-12-13T02:18:42.666Z",
+   "theme": "09-carros",
+   "status": "feito",
+   "text": "quero que você baixe todos os carros abaixo que você conseguir e faça a configuração completa (cel shadding, efeito de rodas rodando, reflexos, cel shadding, shake da carroceria, deixar velocidades equilibradas de acordo e fazendo sentido com os demais carros, quantidades de marchas, velocidades, configurações de faróis, etc), se a skill de add carro não tiver algum processo adicione,\n\nOBS: os que não fizerem sentido trocar a cor, mantenha a skin oficial sem possibilidade de trocam, tendo uma skin única personalizada\n\nhttps://sketchfab.com/3d-models/1998-toyota-gt-one-road-version-ts020-6d367d7d27b54ab180a4c277e27e2bd7\nhttps://sketchfab.com/3d-models/2000-lamborghini-diablo-gt-adf40447a32c49e9a382a56bc5c89797\nhttps://sketchfab.com/3d-models/1995-lamborghini-diablo-sv-police-interceptor-fd08356215474c42acfe2781a82f2269\nhttps://sketchfab.com/3d-models/1971-lamborghini-miura-sv-6f6a421c3c6e4454aa625072d454edab\nhttps://sketchfab.com/3d-models/plymouth-hemi-cuda-1971-wwwvecarzcom-6ec34e5a16214b37811611b2ebb1601c\nhttps://sketchfab.com/3d-models/ferrari-daytona-sp3-wwwvecarzcom-0e2db7979f52452f8705e3ae2068e99d\nhttps://sketchfab.com/3d-models/mazda-lm-vision-wwwvecarzcom-f5af3811d7e64eb0b897ec6d4dad984f\nhttps://sketchfab.com/3d-models/alpine-vision-wwwvecarzcom-16cebf1d29b643348e6874b0b8eec33d\nhttps://sketchfab.com/3d-models/alpine-vision-wwwvecarzcom-16cebf1d29b643348e6874b0b8eec33d\nhttps://sketchfab.com/3d-models/1979-ferrari-512-bb-lm-wwwvecarzcom-cda0bcafdb714d6db720182aba6a15f3\nhttps://sketchfab.com/3d-models/plymouth-super-bird-wwwvecarzcom-1e66163415044a83937b223eaf8cfc43\nhttps://sketchfab.com/3d-models/low-poly-car-mazda-mx-5-1989-e82793ca303d4f3ca0fb2e0074214e94\nhttps://sketchfab.com/3d-models/mclaren-ultimate-vision-gt-ffaaeb3b72ac4f12a35a4753bd9cc51b\nhttps://sketchfab.com/3d-models/mercedes-sauber-c9-gt-michelin-1987-vecarzcom-8fb4c475c83e48359be301892fb0517b\nhttps://sketchfab.com/3d-models/dodge-charger-daytona-1969-custom-two-612d9f76ee8e4ae49865a88aa0716c45\nhttps://sketchfab.com/3d-models/dodge-charger-daytona-ev-2026-1fe6eaf7873145108e561746ecf0cb7e\nhttps://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a\nhttps://sketchfab.com/3d-models/2013-dodge-srt-viper-gts-patrol-5038af7f107d48258156de1c70476269\nhttps://sketchfab.com/3d-models/dodge-challenger-srt-hellcat-b1546b10be004015910fd8a676972cb8\nhttps://sketchfab.com/3d-models/dodge-charger-daytona-ev-2026-1fe6eaf7873145108e561746ecf0cb7e\nhttps://sketchfab.com/3d-models/2015-dodge-challenger-lbperformance-db846e9b985e4ae4934a5d9b6d1683f2\nhttps://sketchfab.com/3d-models/hotwheels-deora-ii-738181ba71ac4488a181305e6569a838\nhttps://sketchfab.com/3d-models/supra-mk4-1998-brian-oconner-430f01b15fcf4a11ab025c0e3becccd4\nhttps://sketchfab.com/3d-models/1999-nissan-skyline-gtr-r34-c-west-2f2f-38247650e5b94f2ea28e2638dce5572a\nhttps://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59\nhttps://sketchfab.com/3d-models/1970-dodge-charger-rt-fast-and-furious-edition-fd195aaa9dad4aefbace532050b7fca6\nhttps://sketchfab.com/3d-models/free-1972-datsun-240k-gt-b2303a552b444e5b8637fdf5169b41cb\nhttps://sketchfab.com/3d-models/free-lamborghini-v12-vision-gran-turismo-bysdc-b1d2f1c3c147400db1bde06c5baa6199\nhttps://sketchfab.com/3d-models/mclaren-ultimate-vision-gt-ffaaeb3b72ac4f12a35a4753bd9cc51b\nhttps://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9\nhttps://sketchfab.com/3d-models/updated-pagani-huayra-roadster-487f1afa65e2453695cb5114409d20f8\nhttps://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087\nhttps://sketchfab.com/3d-models/low-poly-car-chrysler-saratoga-1960-3fa89e6bf78b49aab111af4195efb6fe\nhttps://sketchfab.com/3d-models/phoenix-455-71-interceptor-low-poly-model-fbd5b96599944932a71fc8c81291253c",
+   "criteria": [
+    "Usar somente os arquivos exatos dos links e concluir com os disponíveis. Configurar rodas, materiais, lanternas, faróis, suspensão, velocidade, câmbio e a edição de cor conforme a pintura."
+   ],
+   "note": "O Trueno Zenki de Martin Trafas e o Saratoga de ROH3D entraram na garagem com retratos e três GLBs por carro. O Phoenix 455 de Daniel Zhabotinsky já estava disponível e conserva a pintura de viatura. O parecer individual dos 31 modelos está em [modelos do lote](../docs/modelos-sketchfab-point-to-point.md). A skill de veículos inclui identificação pela publicação e conferência de pinturas fixas e lentes compartilhadas."
+  },
+  {
+   "id": 393,
+   "ts": "2026-12-13T02:38:53.714Z",
+   "theme": "09-carros",
+   "status": "feito",
+   "text": "ESTOU COM O https://sketchfab.com/feed LOGADO NO MEU CHROME, VEJA SE CONSEGUE ACESSAR E TER ACESSO PARA BAIXAR MAIS MODELOS DA LISTA",
+   "criteria": [
+    "Usar a sessão autorizada do Chrome para baixar os arquivos exatos do lote que exigem login e configurar os disponíveis no jogo."
+   ],
+   "note": "O Chrome autenticado liberou os GLBs oficiais do Viper GTS, do Lancer Evolution VII e do RX-7 VeilSide Fortune. Os três entraram na garagem com retratos, quatro rodas articuladas, lentes de freio e câmbio calibrado. O Lancer e o RX-7 conservam as pinturas de filme. Os testes verificam o ID da publicação no arquivo original, as lentes nos três níveis de detalhe e a aceleração com câmbio manual e automático. As capturas no navegador confirmaram os materiais na garagem e a frenagem diurna e noturna. [Lista completa](../docs/modelos-sketchfab-point-to-point.md)."
+  },
+  {
+   "id": 394,
+   "ts": "2026-12-13T02:59:20.588Z",
+   "theme": "06-hud-e-pontuacao",
+   "status": "feito",
+   "text": "DEIXE O ICONE DO RIVAL MAIOR, COMO ERA ANTES, ALEM DISSO ELE TA SUMINDO AS VEZES, NÃO QUERO ISSO;\nQUANDO BATO E APARECER A MENSAGEM DE GUARDRAIL APARECE UM EFEITO LAMINADO ATRAS DA MENSAGEM E ATÉ SAI PRA FORA, MELHORE ISSO TIRANDO ESSE EFEITO EXTRA DESNECESSÁRIO;",
+   "criteria": [
+    "O R fica grande e acompanha o rival também quando ele sai da câmera.",
+    "O aviso de guardrail aparece sem o brilho laminado."
+   ],
+   "note": "O marcador acompanha o teto do rival e passa para a borda com direção e distância quando ele sai da câmera. A animação de brilho foi limitada às mensagens positivas. A corrida de teste conferiu seis distâncias entre −830 e 720 m e o estilo exibido no aviso."
+  },
+  {
+   "id": 395,
+   "ts": "2026-12-13T02:59:20.712Z",
+   "theme": "01-menus-e-telas",
+   "status": "feito",
+   "text": "NO MAKER SELECT E CAR SELECT:\nQUERO IGUAL AO GRAN TURISMO, NO CAR SELECT APARECE APENAS OS CARROS DAQUELA MONTADORA, SE QUISER VER OUTROS VAI TER QUE VOLTAR PARA MAKER SELECT E ESCOLHER OUTRA\n\nDEIXE O FUNDO DA MAKER SELECT COMO NA IMAGEM DE REFERENCIA, MAS O MAPA EMBAÇADO ATRÁS É BRANCO REF(https://www.gamespot.com/wp-content/uploads/original/gamespot/images/2005/052/reviews/642153-561066_20050222_002.jpg)\nDEIXE O LOGO DAS MONTADORAS EM UM BRANCO MINIMALISTA, COM O EFEITO DE VOLANTE PARA PASSAR PARA OS LADOS (https://www.gran-turismo.com/images/c/i1Bch8oU9Ex7udB.jpg);",
+   "criteria": [
+    "A seleção de montadoras usa o mapa branco desfocado e os logos brancos sobre o seletor lateral com efeito de volante.",
+    "O Car Select percorre apenas a montadora escolhida e tem um comando para voltar ao Maker Select."
+   ],
+   "note": "O mapa branco é uma imagem estática derivada da Natural Earth. O carrossel mostra as marcas em branco e responde ao volante, às setas e ao mouse. O catálogo e os comandos do Car Select ficam restritos à marca. No navegador foi conferida a navegação dentro da Honda e a troca para Porsche pelo botão de retorno."
+  },
+  {
+   "id": 396,
+   "ts": "2026-12-13T02:59:20.837Z",
+   "theme": "09-carros",
+   "status": "feito",
+   "text": "AGORA LOGADO NO SITE; PROCURE E BAIXE E CONFIGURE MAIS JDMS",
+   "criteria": [
+    "Os novos JDM ficam disponíveis nas respectivas montadoras, com transmissão e desempenho ajustados.",
+    "Pintura, vidros, rodas e lanternas funcionam na garagem e na pista. As fontes e licenças acompanham cada modelo."
+   ],
+   "note": "Entraram o Integra SJ VXi, o S2000 AP1, o Silvia S15 Spec-R e o Impreza WRX STI GDB. O S2000 veio do download autenticado oficial e os outros três de arquivos das publicações originais. Os quatro foram testados em manual e automático, na garagem, em corrida e com frenagem diurna e noturna."
+  },
+  {
+   "id": 397,
+   "ts": "2026-12-13T03:30:12.186Z",
+   "theme": "09-carros",
+   "status": "feito",
+   "text": "CELICA SUPRA E 2000GT ESTÃO COM MODELOS ABAIXO DOS DEMAIS, PROCURE MELHORES, ALÉM DISSO TAMBEM QUERO UM FORD GT",
+   "criteria": [
+    "Buscar e comparar substitutos da mesma geração para os dois Toyota.",
+    "Instalar um Ford GT jogável e conferir na garagem e em corrida os modelos usados."
+   ],
+   "note": "Os modelos do Celica Supra e do 2000GT foram substituídos pelos de Пень e Nieve5677. O Celica recebeu aros de quatro raios e separação de painéis, vidros e lentes. O MF10 recebeu níveis de detalhe de 70.486 e 9.632 triângulos. A garagem da Ford ganhou o GT de 2005 de vecarz com seis marchas e máxima de 330 km/h no jogo. Os três downloads oficiais têm atribuição CC BY 4.0. A comparação visual, os testes em corrida com as quatro rodas girando, os freios de dia e de noite e a troca de cor do GT preservando as faixas foram conferidos no navegador. Build, tipos e os 694 testes da suíte passaram."
   }
  ]
 }

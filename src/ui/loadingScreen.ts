@@ -9,9 +9,8 @@
  * steps drive the progress bar only: there is no list of them on screen (R203).
  */
 import { keyLabel, type Bindings, type Device, type PadBindings, type PadStyle } from '../input';
-import type { RacingWheelProfile, WheelAction } from '../racingWheel';
+import type { RacingWheelProfile } from '../racingWheel';
 import { keyLegend, keyboardArt, padCallouts, padDiagram } from './controlArt';
-import { faceBox } from '../battle/faces';
 
 export const LOADING = {
   /** Shortest time on screen (s): it leaves once loaded and past this, never earlier (no skipping). */
@@ -24,30 +23,33 @@ export const LOADING = {
 export const LOADING_STEPS = ['circuit', 'car', 'shaders', 'sound'] as const;
 export type LoadingStep = typeof LOADING_STEPS[number];
 
-export interface LoadingContent {
+export interface LoadingControls {
   device: Device;
   padStyle: PadStyle;
   bindings: Bindings;
   padBindings: PadBindings;
+  name?: string;
+  wheel?: boolean;
+  profile?: RacingWheelProfile;
+  attached?: string[];
+}
+
+export interface LoadingContent extends LoadingControls {
   circuit: string;
   circuitJp: string;
   photo: string;
   course: string;
   car: string;
   tip: string;
-  opponent?: { id: string; name: string; nick: string; quote: string; car: string; paint: string; photo: string | null; km: string };
 }
 
-type LoadingControls = Pick<LoadingContent, 'device' | 'padStyle' | 'bindings' | 'padBindings'> & {
-  wheel?: string;
-  wheelButtons?: RacingWheelProfile['buttons'];
-};
+type GuideMode = Device | 'wheel' | 'none';
 
 export interface LoadingScreen {
   readonly active: boolean;
   /** Progress shown, 0..1 (tests and the debug state). */
   readonly progress: number;
-  readonly mode: 'keyboard' | 'gamepad' | 'none';
+  readonly mode: GuideMode;
   show(content: LoadingContent, done: () => void): void;
   setControls(content: LoadingControls): void;
   /** One preload step finished (ticked off in the footer, moves the bar). */
@@ -61,6 +63,10 @@ export interface LoadingScreen {
 
 const escape = (text: string) => text.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!);
 
+function bindingList(rows: string[][]): string {
+  return `<ul class="ld-wheel-guide">${rows.map(([action, control]) => `<li>${escape(action)}<b>${escape(control)}</b></li>`).join('')}</ul>`;
+}
+
 export function createLoadingScreen(parent: HTMLElement = document.body): LoadingScreen {
   const element = document.createElement('section');
   element.className = 'ld-root';
@@ -73,7 +79,7 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
   let progress = 0;
   let frame = 0;
   let onDone: (() => void) | null = null;
-  let mode: 'keyboard' | 'gamepad' | 'none' = 'none';
+  let mode: GuideMode = 'none';
   let bar: HTMLElement | null = null;
   let percent: HTMLElement | null = null;
   let shownControls: LoadingControls | undefined;
@@ -115,47 +121,45 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
     setControls(content) {
       if (shownControls?.device === content.device && shownControls.padStyle === content.padStyle &&
           shownControls.bindings === content.bindings && shownControls.padBindings === content.padBindings &&
-          shownControls.wheel === content.wheel && shownControls.wheelButtons === content.wheelButtons) return;
+          shownControls.name === content.name && shownControls.wheel === content.wheel &&
+          shownControls.profile === content.profile && shownControls.attached?.join() === content.attached?.join()) return;
       const panel = element.querySelector('.ld-controls');
       if (!panel) return;
       shownControls = content;
-      mode = content.device === 'gamepad' ? 'gamepad' : 'keyboard';
-      const wheelBinding = (action: WheelAction & keyof Bindings) => {
-        const button = content.wheelButtons?.[action];
-        return button ? `Wheel button ${button.index + 1}` : content.bindings[action].map(keyLabel).join(' / ');
-      };
-      const diagram = content.wheel
-        ? `<ul class="ld-wheel-guide"><li>STEER <b>Wheel</b></li><li>ACCELERATE / BRAKE <b>Pedals</b></li><li>SHIFT UP / DOWN <b>${escape(wheelBinding('shiftUp'))} · ${escape(wheelBinding('shiftDown'))}</b></li><li>PAUSE <b>${escape(wheelBinding('pause'))}</b></li></ul>`
-        : mode === 'gamepad'
-        ? `<div class="ld-pad">${padDiagram(content.padStyle, padCallouts(content.padStyle, content.padBindings))}</div>`
-        : `<div class="ld-keys">${keyboardArt(content.bindings)}<ul class="ld-legend">${keyLegend(content.bindings).map(row => `<li style="--tone:${row.tone}"><i></i><b>${escape(row.label)}</b><span>${escape(row.keys)}</span></li>`).join('')}</ul></div>`;
+      mode = content.wheel ? 'wheel' : content.device;
       element.dataset.mode = mode;
-      panel.innerHTML = `<h2 class="ld-caption">${content.wheel ? 'RACING WHEEL' : mode === 'gamepad' ? 'CONTROLLER · コントローラー' : 'KEYBOARD · キーボード'}<small>${escape(content.wheel ?? (mode === 'gamepad' ? 'Race buttons' : 'Race keys'))}</small></h2>${diagram}`;
+      const caption = { keyboard: 'TECLADO', gamepad: 'CONTROLE', wheel: 'VOLANTE', touch: 'TOQUE' }[mode];
+      const keyboard = () => `<div class="ld-keys">${keyboardArt(content.bindings)}<ul class="ld-legend">${keyLegend(content.bindings).map(row => `<li style="--tone:${row.tone}"><i></i><b>${escape(row.label)}</b><span>${escape(row.keys)}</span></li>`).join('')}</ul></div>`;
+      let diagram: string;
+      if (mode === 'wheel' && content.profile) {
+        const profile = content.profile;
+        const key = (action: keyof Bindings) => content.bindings[action].map(keyLabel).join(' / ') || '—';
+        const input = (control: { device: string; index: number; source?: string }) =>
+          content.attached?.includes(control.device) ? `${control.source === 'axes' ? 'Eixo' : 'Botão'} ${control.index + 1}` : 'Desconectado';
+        const button = (action: 'shiftUp' | 'shiftDown' | 'pause') => {
+          const binding = profile.buttons[action];
+          return binding ? input(binding) : key(action);
+        };
+        const rows = [['Direção', input(profile.axes.steering)], ['Acelerador', input(profile.axes.throttle)],
+          ['Freio / iniciar drift', input(profile.axes.brake)], ['Subir marcha', button('shiftUp')], ['Reduzir marcha', button('shiftDown')],
+          ['Pausa', button('pause')], ['Câmera', key('camera')], ['Freio de mão', key('driftTap')], ['Duas rodas', key('twoWheel')], ['Olhar para trás', key('rearView')]];
+        diagram = `<div class="ld-wheel-layout"><div class="ld-wheel-art" aria-hidden="true"><i></i></div>${bindingList(rows)}</div>`;
+      } else if (mode === 'touch') {
+        diagram = bindingList([['Direção', '◁ / ▷'], ['Acelerador', 'GAS'], ['Freio', 'BRAKE'], ['Freio de mão', 'DRIFT'],
+          ['Subir marcha', '+'], ['Reduzir marcha', '−']]);
+      } else if (mode === 'gamepad') {
+        diagram = `<div class="ld-pad">${padDiagram(content.padStyle, padCallouts(content.padStyle, content.padBindings))}</div>`;
+      } else {
+        diagram = keyboard();
+      }
+      const captionNote = mode === 'wheel' && !content.profile ? `${content.name} · Calibre em Controles. Teclas disponíveis abaixo.` : content.name ?? '';
+      panel.innerHTML = `<h2 class="ld-caption">${caption}<small>${escape(captionNote)}</small></h2>${diagram}`;
     },
     show(content, done) {
       cancelAnimationFrame(frame);
       shownControls = undefined;
       mode = 'none';
-      const opponent = content.opponent;
-      element.classList.toggle('ld-story', !!opponent);
-      element.innerHTML = opponent ? `
-        <img class="ld-story-road" src="${escape(content.photo)}" alt="" fetchpriority="high">
-        <div class="ld-story-frame">
-          <header class="ld-story-heading">
-            <span class="ld-story-mode">POINT-TO-POINT</span>
-            <h1>${escape(opponent.nick)}</h1>
-            <p>${escape(content.circuit)} <span lang="ja">${escape(content.circuitJp)}</span></p>
-            <b>${escape(opponent.km)} KM</b>
-          </header>
-          <section class="ld-story-entry">
-            <div class="ld-story-driver"></div>
-            <h2>${escape(opponent.name)}</h2>
-            ${opponent.photo ? '<div class="ld-story-car" aria-hidden="true"></div>' : ''}
-            <small>${escape(opponent.car)}</small>
-            <blockquote lang="pt-BR">“${escape(opponent.quote)}”</blockquote>
-          </section>
-          <footer class="ld-story-foot"><strong>NOW LOADING</strong><div class="ld-bar"><span data-bar></span></div><span class="ld-percent" data-percent>0%</span></footer>
-        </div>` : `
+      element.innerHTML = `
         <div class="ld-frame">
           <header class="ld-head">
             <img class="ld-race-art" src="${escape(content.photo)}" alt="" fetchpriority="high">
@@ -169,15 +173,7 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
             <span class="ld-percent" data-percent>0%</span>
           </footer>
         </div>`;
-      if (opponent) {
-        element.querySelector('.ld-story-driver')!.append(faceBox(opponent.id, opponent.name, { label: false, expression: 'focus' }));
-        const car = element.querySelector<HTMLElement>('.ld-story-car');
-        if (car && opponent.photo) {
-          const imageUrl = new URL(opponent.photo, document.baseURI).href;
-          car.style.setProperty('--car-art', `url(${JSON.stringify(imageUrl)})`);
-          car.style.setProperty('--paint', opponent.paint);
-        }
-      } else this.setControls(content);
+      this.setControls(content);
       bar = element.querySelector<HTMLElement>('[data-bar]');
       percent = element.querySelector<HTMLElement>('[data-percent]');
       element.hidden = false;

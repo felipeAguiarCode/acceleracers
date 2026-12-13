@@ -37,14 +37,13 @@ test('R317: the clock beeps in its last ten seconds, higher in the last three, a
   assert.match(audio, /case 'count-last':\n[^\n]*\n\s*blip\(91, now, 0\.05, 0\.075\); blip\(91, now \+ 0\.075,/);
 });
 
-test('R318 (R333): the MODE SELECT has the wheel and pedals of the ARCADE MODE; the medallions no longer lean with it', () => {
+test('R318 (R333): the MODE SELECT has the wheel and pedals of the ARCADE MODE; the photos stay level', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   const css = read('src', 'styles', 'wangan.css');
-  assert.match(menu, /<ul class="cab-ring cab-modes">\$\{items\}<\/ul>\n\s*\$\{steeringWheelHtml\(\)\}\$\{pedalHtml\('brake'\)\}\$\{pedalHtml\('accel'\)\}`, 'cab-mode-body cab-wheel-body'\)/);
+  assert.match(menu, /mode: buildSelection, arcade: buildSelection/);
   assert.match(menu, /if \(onCockpit\(\)\) stepCockpit\(dt\);/);
   assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup' \|\| screen === 'course' \|\| screen === 'story' \|\| difficultyWheel\(\);/);
-  assert.match(menu, /\} else if \(screen === 'mode'\) \{\n[^\n]*\n\s*if \(vertical\) return;\n\s*cursor = \(cursor \+ step \+ MODES\.length\) % MODES\.length;\n\s*turnWheel\(step\);/);
-  assert.doesNotMatch(css, /--lean/, 'R333: the ring stands still between the options');
+  assert.doesNotMatch(css, /--lean/, 'R333: the deck stays level between the options');
 });
 
 test('R319: CREDIT is a little bigger', () => {

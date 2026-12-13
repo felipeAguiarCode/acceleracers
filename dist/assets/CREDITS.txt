@@ -921,3 +921,63 @@ Adapted bearings and sampling distances: assets/maps/wangan-alignments.json (ODb
 https://www.openstreetmap.org/copyright
 https://opendatacommons.org/licenses/odbl/1-0/
 Elevations, scenery, signs and race photography by Rosso Coast.
+
+
+Toyota, Uno, Fusca e Zonda
+Fiat Uno Mille Fire com escada — Fiat Uno 2001 por B.M.A. CC BY 4.0. https://sketchfab.com/3d-models/cf685e42e7b54f348f6d5c145f1175dc Carroceria original com frisos, grade e espelhos refinados. Cabine, bagageiro, escada extensível e cintas modelados pelo projeto. Rodas de aço estampado com doze aberturas, quatro parafusos e pneus. Faróis estriados, lentes de freio independentes e placa. Preparado para cel shading com quatro pivôs e versões Draco de jogador e de tráfego.
+Volkswagen Fusca 1300 — Beetle/Fusca (Version 1) por soujagah. CC BY 4.0. https://sketchfab.com/3d-models/cb6e82e73386448fb3b4e2dd25255a5e Carroceria em dois tons, interior preservado, vidros separados, faróis estriados, lanternas de freio e placa de época. Rodas autorais de cinco raios com pneus, porcas e aro polido. Preparado para cel shading com quatro pivôs e versões Draco de jogador e de tráfego.
+Pagani Zonda C12 — Pagani Zonda C12 por jpo1703. CC BY 4.0. https://sketchfab.com/3d-models/de954b33bc8e4552903f98941ae41be2 Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.
+Toyota 86 GT (ZN6) — toyota gt 86 por klikker228666. CC BY 4.0. https://sketchfab.com/3d-models/27aa106c5d2e4f248fdc8c351ce54554 Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.
+Toyota 2000GT (MF10) — Toyota 2000GT (MF10) 1967 por Nieve5677. CC BY 4.0. https://sketchfab.com/3d-models/toyota-2000gt-mf10-1967-5a9a443be8c645158a47989688241d3f O modelo foi rotacionado do eixo vertical Z para Y. Carroceria, vidros, cromados e lentes independentes. Rodas articuladas e dois níveis de detalhe.
+Toyota Celica Supra (MA61L) — Toyota Celica Supra XX por Пень. CC BY 4.0. https://sketchfab.com/3d-models/toyota-celica-supra-xx-b87e197f1b8e4b0da81da6d7f8f5655a As peças do atlas foram separadas em painéis repintáveis, vidros, lentes e pneus. O Rosso Coast modelou os aros de quatro raios sobre os cubos da fonte. Rodas articuladas, compressão Draco e mapas por nível de detalhe.
+Toyota MR2 GT-S (SW20) — 1996 Toyota MR2 W20 por _Sheep19. CC BY 4.0. https://sketchfab.com/3d-models/f66020ee62d741ebb0adc1ba351300db Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.
+Toyota Chaser Tourer V (JZX100) — Toyota Chaser TourerV por Swiss_Fox. CC BY 4.0. https://sketchfab.com/3d-models/ecc85a571cb64a2f94b77fae1d975b64 Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.
+Toyota Mark II Tourer V (JZX100) — Toyota Mark II Jzx100 por own.guest. CC BY 4.0. https://sketchfab.com/3d-models/383483429d0e43378b7e049804b08fc4 Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.
+Toyota Soarer 2.5GT Twin Turbo — Lexus SC300 1993 por Lexyc16. CC BY 4.0. https://sketchfab.com/3d-models/2070ca6185464d8f9dd44a59e674392b Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco. Conversão do Lexus SC300 Z30, versão de exportação, para o Toyota Soarer JZZ30.
+
+Toyota Sprinter Trueno Zenki — Toyota AE86 Sprinter Trueno Zenki por Martin Trafas. CC BY 4.0. https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9 Carroceria e janelas preparadas para cel shading e reflexos. Lanternas traseiras separadas do atlas. Os quatro pivôs giram pneus e aros com as pinças fixas. Versões de jogador e de tráfego com compressão Draco.
+
+Chrysler Saratoga Hardtop — Low Poly Car - Chrysler Saratoga 1960 por ROH3D (tedpermana no arquivo original). CC BY 4.0. https://sketchfab.com/3d-models/low-poly-car-chrysler-saratoga-1960-3fa89e6bf78b49aab111af4195efb6fe Chapas turquesa separadas do atlas de cromados e frisos para pintura editável. Vidros e lentes de freio independentes. Quatro pivôs no centro dos pneus. Versões de jogador e de tráfego com compressão Draco.
+
+Dodge Viper GTS (SR II) — 1996 Dodge Viper GTS (SR2) por ilvskf. CC BY 4.0. https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a Cenário de exposição descartado. Pintura editável com faixas separadas, quatro rodas articuladas, pinças fixas e lentes de freio. Versões de jogador e de tráfego com compressão Draco.
+
+Mitsubishi Lancer Evolution VII — PSX Mitsubishi Lancer EVO VII "2 Fast 2 Furious" por RYO. CC BY 4.0. https://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59 Atlas PSX original da pintura de filme preservado. Vidros e lanternas separados, quatro rodas articuladas. Versões de jogador e de tráfego com compressão Draco.
+
+Mazda RX-7 VeilSide Fortune — 1997 VeilSide Fortune Mazda RX-7 FD Tokyo Drift por VTDAT23. CC BY 4.0. https://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087 Pintura VeilSide laranja e preta fixa. Malhas simplificadas, quatro rodas articuladas e lanternas preservadas em todos os níveis de detalhe. Versões de jogador e de tráfego com compressão Draco.
+
+Honda Integra SJ VXi — honda Integra-SJ por Yuuri500JP. CC BY 4.0. https://sketchfab.com/3d-models/honda-integra-sj-e2615087f89a4c6083c7aa9132dafbe0 Carroceria orientada para +Z; linhas auxiliares de modelagem removidas; lentes e pintura independentes. Versões de jogador e de tráfego com compressão Draco.
+
+Honda S2000 (AP1) — [FREE] Honda S2000 - S2K por WastingMyCars. CC BY 4.0. https://sketchfab.com/3d-models/free-honda-s2000-s2k-bbcc1cbb7f774b8ab9e94639a058e188 Pintura editável, vidro de cabine e lentes de freio identificadas. Aros personalizados do autor articulados com os pneus. Versões de jogador e de tráfego com compressão Draco.
+
+Nissan Silvia Spec-R Custom (S15) — Nissan Silvia S15 Custom por Socksthecat. CC BY 4.0. https://sketchfab.com/3d-models/nissan-silvia-s15-custom-2c3481e502c24d818d23a5eb2be8dac9 Preparação de drift do autor preservada. Cubos e aros agrupados para girar com as rodas inclinadas; pintura e lentes preparadas para a iluminação do jogo. Versões de jogador e de tráfego com compressão Draco.
+
+Subaru Impreza WRX STI (GDB) — 2006 Subaru Impreza WRX STI por iammoney45. CC BY 4.0. https://sketchfab.com/3d-models/2006-subaru-impreza-wrx-sti-d2a7a11fec074476a797fec81ac4b0e8 Aros dourados e pneus reunidos em quatro pivôs; carroceria editável e lentes independentes. Versões de jogador e de tráfego com compressão Draco.
+
+Seleção de montadoras
+Mapa de continentes: Natural Earth, domínio público. https://www.naturalearthdata.com/about/terms-of-use/
+Os emblemas abaixo são marcas de seus titulares. O Wikimedia Commons identifica os desenhos como domínio público. O jogo os apresenta em máscaras monocromáticas.
+Toyota — https://commons.wikimedia.org/wiki/File:Toyota_logo_(Red).svg
+Mazda — https://commons.wikimedia.org/wiki/File:Mazda_logo_2024_(vertical).svg
+Nissan — https://commons.wikimedia.org/wiki/File:Nissan_2020_logo.svg
+Honda — https://commons.wikimedia.org/wiki/File:Honda_auto_logo.svg
+Mitsubishi — https://commons.wikimedia.org/wiki/File:Mitsubishi_logo.svg
+BMW — https://commons.wikimedia.org/wiki/File:BMW_logo_(white).svg
+Porsche — https://commons.wikimedia.org/wiki/File:Porsche_Wordmark_Logo_Black.svg
+Fiat — https://commons.wikimedia.org/wiki/File:FIAT_logo_(2020).svg
+Chrysler — https://commons.wikimedia.org/wiki/File:Chrysler_logo_alt.svg
+Dodge — https://commons.wikimedia.org/wiki/File:Dodge_Logo_2010.svg
+Volkswagen — https://commons.wikimedia.org/wiki/File:Volkswagen_logo_2019.svg
+Subaru — https://commons.wikimedia.org/wiki/File:Subaru_Logo_2024.svg
+
+Ford GT — Ford GT40 2005 | www.vecarz.com por vecarz. CC BY 4.0. https://sketchfab.com/3d-models/ford-gt40-2005-wwwvecarzcom-57225a3eeb7b4adbada7c9ab7f711724 Pintura editável com as faixas e grelhas do atlas preservadas. Quatro rodas articuladas, lentes de freio separadas, compressão Draco e mapas por nível de detalhe.
+
+Emblema Ford. Ford Motor Company, máscara monocromática. Domínio público. https://commons.wikimedia.org/wiki/File:Ford_logo_flat.svg
+
+Kasumi Expressway — dez modelos de cenário por Kenney, CC0 1.0 Universal.
+City Kit (Commercial) 2.1: https://kenney.nl/assets/city-kit-commercial
+City Kit (Industrial) 2.0: https://kenney.nl/assets/city-kit-industrial
+Os modelos kasumi_*.glb incluem as texturas originais dos pacotes.
+
+Aonami Crossway — navio de carga, rebocador e boia do Watercraft Kit por Kenney, CC0 1.0 Universal.
+https://kenney.nl/assets/watercraft-kit
+Os modelos aonami_*.glb incluem as texturas originais do pacote.

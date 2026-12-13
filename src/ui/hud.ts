@@ -148,7 +148,7 @@ const MARKUP = `
     <div class="rh-gearbox" data-k="gearbox"><svg viewBox="0 0 120 96" data-k="gearSvg" aria-hidden="true"></svg><span class="rh-gearbox-mode" data-k="gearMode">MT</span></div>
     <div class="rh-map" aria-label="Navegação">
       <div class="rh-nav-distance"><small>DESTINO</small><b data-k="navRemaining"></b></div>
-      <canvas id="minimap" width="200" height="244" aria-label="Mapa da rota"></canvas>
+      <canvas id="minimap" width="200" height="312" aria-label="Mapa da rota"></canvas>
       <span class="rh-nav-road" data-k="navRoad"></span></div>
   </div>
   <div class="rh-revs" data-k="revs"><svg viewBox="0 0 140 140" data-k="revsSvg" aria-hidden="true"></svg><svg class="rh-live" viewBox="0 0 140 140" data-k="revsLive" aria-hidden="true"></svg><svg class="rh-needle" viewBox="0 0 140 140" data-k="revsNeedle" aria-hidden="true"></svg></div>
@@ -812,8 +812,10 @@ function drawMinimap(ctx: CanvasRenderingContext2D, blocks: CanvasPattern | null
   };
   const behind: { x: number; y: number }[] = [];
   const ahead: { x: number; y: number }[] = [];
-  for (let offset = -220; offset <= 0; offset += 12) behind.push(project(Math.max(0, state.distance + offset)));
-  for (let offset = 0; offset <= 760; offset += 12) ahead.push(project(Math.min(TOTAL_DISTANCE, state.distance + offset)));
+  const behindMetres = Math.ceil((height - cy) / scale / 12) * 12;
+  const aheadMetres = Math.ceil(cy / scale / 12) * 12;
+  for (let offset = -behindMetres; offset <= 0; offset += 12) behind.push(project(Math.max(0, state.distance + offset)));
+  for (let offset = 0; offset <= aheadMetres; offset += 12) ahead.push(project(Math.min(TOTAL_DISTANCE, state.distance + offset)));
   const stroke = (points: { x: number; y: number }[], lineWidth: number, color: string) => {
     ctx.beginPath();
     points.forEach((point, index) => index ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
@@ -829,7 +831,7 @@ function drawMinimap(ctx: CanvasRenderingContext2D, blocks: CanvasPattern | null
   // Checkpoints and the finish ahead.
   for (const stage of STAGES) {
     const offset = stage.end - state.distance;
-    if (offset < 0 || offset > 760) continue;
+    if (offset < 0 || offset > aheadMetres) continue;
     const point = project(stage.end);
     ctx.beginPath(); ctx.arc(point.x, point.y, 7, 0, Math.PI * 2);
     ctx.fillStyle = '#0c0e12'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = MAP_ACCENT; ctx.stroke();
@@ -837,7 +839,7 @@ function drawMinimap(ctx: CanvasRenderingContext2D, blocks: CanvasPattern | null
   }
   // The duel rival: a dot in its colour on the route (held at the edge of the map when it is out of range).
   if (rival) {
-    const offset = clamp(rival.distance - state.distance, -220, 760);
+    const offset = clamp(rival.distance - state.distance, -behindMetres, aheadMetres);
     const point = project(clamp(state.distance + offset, 0, TOTAL_DISTANCE));
     const x = clamp(point.x + rival.lateral * 0.5, 8, width - 8), y = clamp(point.y, 8, height - 8);
     ctx.beginPath(); ctx.arc(x, y, 6.5, 0, Math.PI * 2);
@@ -845,7 +847,7 @@ function drawMinimap(ctx: CanvasRenderingContext2D, blocks: CanvasPattern | null
   }
   // Keep the driver visible against the route and the rival.
   ctx.save(); ctx.translate(cx + state.lateral * 0.5, cy); ctx.rotate(state.yawOffset);
-  ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(7.5, 8); ctx.lineTo(0, 3.5); ctx.lineTo(-7.5, 8); ctx.closePath();
+  ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(11.5, 10); ctx.lineTo(0, 6); ctx.lineTo(-11.5, 10); ctx.closePath();
   ctx.lineWidth = 6; ctx.strokeStyle = '#496878'; ctx.stroke();
   ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#26bde6'; ctx.fill(); ctx.restore();
 }

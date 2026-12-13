@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { createGame, getRpm, shiftGear, type GameEvent, type GameInput, type GameState } from '../src/game.ts';
+import { CARS, createGame, getRpm, shiftGear, type GameEvent, type GameInput, type GameState } from '../src/game.ts';
 import { ROSSO_TRACK, createTrack, getRoadSample, roadPoint, type Track } from '../src/track.ts';
 import { createTraffic, type TrafficState } from '../src/traffic.ts';
 import { createChaseRig } from '../src/render/camera.ts';
@@ -46,6 +46,24 @@ function brakeDrift(sim: Scenario, steer: number): void {
   sim.run(0.25, { ...IDLE, throttle: 1, steer: 0.2 });
   sim.run(STEP, { ...IDLE, throttle: 1, brake: 1, steer });
 }
+
+test('the tuned showroom cars pull through every gear on the race physics straight', () => {
+  for (const car of CARS.filter(c => ['Chrysler', 'Ford', 'Dodge', 'Mitsubishi', 'Subaru', 'Fiat', 'Volkswagen', 'Toyota', 'Pagani'].includes(c.brand)
+    || ['mazda-rx7-veilside', 'nissan-silvia-s15', 'honda-integra-sj', 'honda-s2000'].includes(c.id))) {
+    for (const transmission of ['auto', 'manual'] as const) {
+      const sim = scenario({ track: STRAIGHT, car: car.id, transmission, speed: 0, gear: 1, distance: 0 });
+      const throttle = { ...IDLE, throttle: 1 };
+      const shift = () => {
+        if (transmission === 'manual' && sim.state.gear < car.gears && sim.state.rpm >= car.shiftRpm) shiftGear(sim.state, 1);
+      };
+      sim.run(14, throttle, shift);
+      assert.ok(sim.state.speed >= 200, car.id + ' ' + transmission + ' after 14s: ' + sim.state.speed);
+      sim.run(16, throttle, shift);
+      assert.equal(sim.state.gear, car.gears, car.id);
+      assert.ok(sim.state.speed >= car.maxSpeed * 0.96, car.id + ' at full throttle: ' + sim.state.speed);
+    }
+  }
+});
 
 test('physics: steering right moves the car to the right of the chase-camera image', () => {
   const sim = scenario({ track: STRAIGHT, speed: 120, gear: 3, distance: 400 });

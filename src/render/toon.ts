@@ -227,6 +227,21 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
     };
   }
   if (finish) addSurfaceReflection(toon, finish);
+  // The GT atlas uses red for the repaintable panels. Keep the printed white stripes
+  // and the grille at their original colour, reusing the map sample of the toon material.
+  if (source.userData.redPaintAtlas && source.map) {
+    const baseKey = toon.customProgramCacheKey();
+    const compile = toon.onBeforeCompile.bind(toon);
+    toon.customProgramCacheKey = () => baseKey + '-red-paint-atlas';
+    toon.onBeforeCompile = (shader, renderer) => {
+      compile(shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
+        #include <map_fragment>
+        float paintMask = smoothstep(0.035, 0.19, sampledDiffuseColor.r - max(sampledDiffuseColor.g, sampledDiffuseColor.b));
+        diffuseColor.rgb = mix(sampledDiffuseColor.rgb, diffuse * min(1.2, sampledDiffuseColor.r / 0.45), paintMask);
+      `);
+    };
+  }
   cache.set(source, toon);
   cache.set(toon, toon);
   return toon;

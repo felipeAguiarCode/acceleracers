@@ -3,6 +3,39 @@ import type { LampSettings, Point } from '../content/catalog';
 
 export const mirrorLamp = ([x, y, z]: readonly number[]): Point => [-x, y, z];
 
+// Numbered or ambiguous exporter names belong to a particular car.
+const rearMaterials: Readonly<Record<string, readonly string[] | undefined>> = {
+  'ford-gt': ['detail_glass_red', 'tail_light_lod0'],
+  'toyota-celica-supra': ['rear_lens_red'],
+  'subaru-impreza-gdb': ['Taillight'],
+  'nissan-silvia-s15': ['tlgl'],
+  'honda-s2000': ['Material.007'],
+  'honda-integra-sj': ['.005'],
+  'chrysler-saratoga': ['rear_lens_red'],
+  'mitsubishi-lancer-evo-vii': ['rear_lens_red'],
+  'mazda-rx7-veilside': ['tailight'],
+  'toyota-trueno-zenki': ['rear_lens_red'],
+  'ferrari-166mm': ['RC_Stop_Lens'],
+  'volkswagen-fusca': ['fusca_stop_lens'],
+  'fiat-uno': ['uno_stop_lens'],
+  'toyota-mr2': ['Material.007'],
+  'toyota-mark-ii': ['material', 'red1', 'red2'],
+  'toyota-soarer': ['Material.006'],
+  'honda-civic-ek9': ['glass'],
+  'nissan-skyline-r33': ['Rcklichter'],
+  'nissan-silvia-s14': ['Material.010'],
+  'porsche-930': ['Material.006'],
+  'lamborghini-huracan': ['0021_DarkRed_2'],
+  'bmw-m5': ['redg'],
+};
+
+export function isRearLens(name: string, model: string): boolean {
+  // These donors also use red glass for the passive reflectors low in the bumper.
+  if (/^red_glass$/i.test(name) && ['lamborghini-huracan', 'lamborghini-revuelto', 'ferrari-sf90'].includes(model)) return false;
+  return !!rearMaterials[model]?.includes(name) ||
+    /super_brakelight|red_lights|taillight_glass|rear_light_c|toyota_supra_brake_light|gto84taillightr|^red_?glass$|^glass_?red$|^redlight$|^back_lights(?:\.|$)|^taillights$|^light_red_back$|rearlight_glass_red|lightglass_red|^rearlamp(?:-s)?$/i.test(name);
+}
+
 // Read the lens on the normalized model before it is put in the world.
 export function rearSurface(
   root: THREE.Object3D | undefined,
@@ -39,7 +72,8 @@ export function styleLenses(
     const scale = edit.frontHalo ?? 1;
     s.scale.set((cool ? 0.48 : 0.42) * scale, (cool ? 0.25 : 0.37) * scale, 1);
   }
-  for (const s of tails) {
+  for (const [index, s] of tails.entries()) {
+    s.name = index === 0 ? 'rear-lamp-right' : 'rear-lamp-left';
     s.userData.lensWidth = width * (edit.rearHalo ?? 1);
     s.userData.tail = new THREE.Color(edit.rearColor ?? tailTint).multiplyScalar(
       1.45 * (edit.rearIntensity ?? 1),
@@ -56,7 +90,7 @@ export function lightRear(glows: THREE.Sprite[], lamps: number, brake: boolean, 
     const tint = brake ? s.userData.brake : s.userData.tail;
     if (tint) s.material.color.copy(tint);
     const w = s.userData.lensWidth ?? 0.46;
-    s.material.opacity = facing * Math.min(0.98, lamps * (brake ? 0.84 : 0.66) + (brake ? 0.32 : 0.04));
+    s.material.opacity = facing * (brake ? 0.85 + 0.13 * lamps : 0.23 + 0.46 * lamps);
     s.scale.set(w * (brake ? 1.36 : 1), w * (brake ? 0.9 : 0.61), 1);
   }
 }
@@ -67,7 +101,7 @@ export function brakeEmission(lamps: number, braking: boolean, style: LampSettin
   );
 }
 
-export function getGlowTexture(): THREE.CanvasTexture {
+export function getGlowTexture(rearLens = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const ctx = canvas.getContext('2d')!;
@@ -78,6 +112,13 @@ export function getGlowTexture(): THREE.CanvasTexture {
   gradient.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 64, 64);
+  if (rearLens) {
+    // A visible lens inside the halo, including on cars with lamps baked into the body atlas.
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.roundRect(18, 26, 28, 12, 6);
+    ctx.fill();
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;

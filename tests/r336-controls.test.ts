@@ -189,7 +189,7 @@ test('R336: the draft, PADRÃO, the pad line and the markup (tabs, a card per ac
 
 test('R336: CONTROLS replaces HOW TO PLAY on MODE SELECT, opens its screen, saves through the game, fits (one line per label)', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  assert.match(menu, /\{ id: 'controls', label: 'CONTROLS', en: 'Controls', jp: '操作設定', icon: CONTROL_ICONS\.controls,/);
+  assert.match(menu, /\{ id: 'controls', label: 'CONTROLS', text:/);
   assert.doesNotMatch(menu, /id: 'howto'|label: 'HOW TO PLAY'|showControls/);
   assert.match(menu, /mode === 'controls' \? 'controls'/);
   assert.match(menu, /controls: \{ title: 'CONTROLS', jp: '操作設定' \}/);

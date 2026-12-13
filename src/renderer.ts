@@ -19,7 +19,7 @@ import { auditRoad } from './world/trackAudit';
 import type { WildlifeCue } from './world/taxiWildlife';
 import { CIRCUIT, TUNNEL_RUSH, tunnelAt, tunnelRushAt } from './circuits';
 import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, createFlatSample, getRoadSample, roadPoint, type RoadSample } from './track';
-import { brakeEmission, getGlowTexture, lightRear, rearSurface, styleLenses } from './render/vehicleOptics';
+import { brakeEmission, getGlowTexture, isRearLens, lightRear, rearSurface, styleLenses } from './render/vehicleOptics';
 import { CAR_SIRENS, flameHsl, hasCoolHeadlamps, headLamp, rearLayout } from './carLights';
 import { createExhaustFlames } from './render/exhaustFlames';
 import { createSirenLights } from './render/sirenLights';
@@ -50,6 +50,7 @@ import { createLightTrails } from './render/lightTrails';
 import { breeze, createPetals } from './render/petals';
 import { createPetalShed } from './render/petalShed';
 import { createPetalCarpet, type CarpetCar } from './render/petalCarpet';
+import { frameRollingIntro, type RollingShot } from './render/rollingIntroCamera';
 import { DEFAULT_TIME_OF_DAY, SKY_SUN, createAtmosphere, getDayPhase, type Atmosphere, type LightingChoice, type TimeOfDay } from './render/atmosphere';
 import { createSkyDome, type SkyState } from './render/skyDome';
 import { createTurntableStudio } from './render/turntableStudio';
@@ -79,9 +80,8 @@ export interface RenderExtras {
   outrun?: boolean;
   rival?: RivalView | null;
   arrival?: ArrivalView | null;
-  /** Track the moving opponent from the front quarter before the driving countdown. */
-  rollingShot?: boolean;
-  rollingTime?: number;
+  /** The rival's moving introduction before the driving countdown. */
+  rollingShot?: RollingShot;
   /** The start line (course distance) the arrival and VS cameras hold on while the cars roll in (R220). */
   line?: number;
   /** The player's brake pedal while its car is shown rolling in (VS screen, R220): lights the brake lamps. */
@@ -144,7 +144,7 @@ export interface RaceRenderer {
   /** Loading screen: compile the shaders of everything in the race scene now, so the start does not stutter. */
   prepareRace(withTraffic: boolean): Promise<void>;
   /** Menu framing: where the car is parked and how the camera shoots it (title, turntable showroom, course preview). */
-  setGarageView(view: GarageView): void;
+  setGarageView(view: GarageView, playerCar?: string): void;
   /**
    * R326/R332: while the car the menu is showing is still loading its hi-res model (the car select's turntable or the
    * RIVAL SELECT's parking bay stands empty meanwhile), the point on screen where it will stand (shares of the canvas,
@@ -166,6 +166,7 @@ export interface RaceRenderer {
   /** Top of a rear tyre on screen (fractions of the view; side +1 = right tyre), null when the car is out of sight. */
   rearTyreOnScreen(side: number): { x: number; y: number } | null;
   thumbnail(id: string): string | null;
+  captureCarPortrait(id: string): Promise<string>;
   resize(): void;
   resetView(): void;
   /** Debug: what the camera sees at a point of the view (-1..1 each way), nearest first. */
@@ -278,7 +279,7 @@ function wheelRadius(node: THREE.Object3D): number {
  */
 
 /** Paint whose texture is a livery (white base with stripes): tinted instead of replaced. */
-const PAINT_KEEPS_MAP = new Set(['ferrari-488']);
+const PAINT_KEEPS_MAP = new Set(['ferrari-488', 'fiat-uno', 'ford-gt']);
 const TRAFFIC_COLORS = ['#bdc2c7', '#344457', '#e3e0d6', '#6e3943', '#91846e', '#60696f', '#566453', '#d9dde0'];
 const UP = new THREE.Vector3(0, 1, 0);
 const STUDIO_KEY_DIRECTION = new THREE.Vector3(-42, 74, -35).normalize();
@@ -292,6 +293,7 @@ function highlightFor(material: THREE.Material): Highlight | null {
   return null;
 }
 const SHADOW_EXTENT = 37;
+const TURNTABLE_SHADOW_EXTENT = 5;
 /**
  * R293: a traffic car's small parts are drawn only near the player: under `size` m of bounding box diagonal
  * (badges, calipers, mirrors, exhaust tips) within `near` m, the mid-sized ones (lamps, wheels, spoilers) within
@@ -343,7 +345,7 @@ const TURNTABLE = { speed: 0.3, range: 1.6, height: 1.6, aim: 0.45, fov: 34, off
  */
 const PARKING = { range: 1.5, height: 0.72, aim: 0.6, fov: 32, offsetX: -200, offsetY: 30, key: 0.7, rim: 0.45, heads: 0.6 };
 /** The garage's own fill (R311): hemisphere colours and strength, and the car's reflections of the studio. */
-const STUDIO_LIGHT = { sky: '#c9d3dc', ground: '#30343a', hemi: 1.25, environment: 0.4 };
+const STUDIO_LIGHT = { sky: '#c2cedd', ground: '#30343a', hemi: .82, environment: 0.4 };
 /** Title screen: glide speed down the empty road (m/s). */
 const SCENERY_SPEED = 13;
 /** Title battle: speed (m/s), gap between the cars (m), swing period (s), peak drift angle (rad) and lateral swing (m). */
@@ -375,14 +377,17 @@ const rearOptics = new WeakMap<THREE.Group, { lenses: THREE.Vector3[]; ports: TH
 function rearPoints(template: THREE.Group, car: CarConfig) {
   const cached = rearOptics.get(template);
   if (cached) return cached;
-  const [lampX, lampY, , outlets = [], pipeY = 0.32, pipeZ] = rearLayout(car);
+  const [lampX, lampY, , outlets = [], pipeY = 0.32, pipeZ, heights] = rearLayout(car);
   const point = (x: number, y: number, gap: number) => rearSurface(template.children[0], car.length, x, y, gap);
   const result = {
     lenses: [-1, 1].map(side => {
       const p = content.cars[car.id]?.rear;
-      return p ? new THREE.Vector3(side * p[0], p[1], p[2]) : point(side * lampX, lampY, 0.027);
+      return p ? new THREE.Vector3(side * p[0], p[1], p[2]) : point(side * lampX, lampY, 0.04);
     }),
-    ports: outlets.map(x => pipeZ === undefined ? point(x, pipeY, 0.025) : new THREE.Vector3(x, pipeY, pipeZ)),
+    ports: outlets.map((x, i) => {
+      const y = heights?.[i] ?? pipeY;
+      return pipeZ === undefined ? point(x, y, 0.025) : new THREE.Vector3(x, y, pipeZ);
+    }),
   };
   rearOptics.set(template, result);
   return result;
@@ -484,8 +489,9 @@ function setModelMaterials(object: THREE.Group, car: PaintModel, color: string, 
     if (!(material instanceof THREE.MeshStandardMaterial)) return material;
     material.userData.carSurface = atlasWheel ? undefined : carSurface(material.name, paintName, surfaceModel);
     material.envMapIntensity = player ? 0.95 : 0.65;
-    if (material.name === paintName) {
+    if (material.name === paintName && (!car.fixedPaint || car.taxiBase)) {
       material.color.set(color);
+      if (surfaceModel === 'ford-gt' && material.map) material.userData.redPaintAtlas = true;
       if (!PAINT_KEEPS_MAP.has(base)) material.map = null;
       material.metalness = 0.48;
       material.roughness = 0.23;
@@ -494,7 +500,8 @@ function setModelMaterials(object: THREE.Group, car: PaintModel, color: string, 
         material.clearcoatRoughness = 0.12;
       }
     }
-    if (/glass_gray|window_glass|F40_Window|F40_Glass|^Glas_MAT$/i.test(material.name)) {
+    if (/glass_gray|window_glass|F40_Window|F40_Glass|^Glas_MAT$/i.test(material.name) ||
+        (surfaceModel === 'pagani-zonda' && material.name === 'glass')) {
       material.color.set('#223f46');
       material.transparent = true;
       material.opacity = 0.62;
@@ -503,16 +510,23 @@ function setModelMaterials(object: THREE.Group, car: PaintModel, color: string, 
       material.metalness = 0.17;
       material.side = THREE.DoubleSide;
     }
+    // A few imports have solid white or black cabin glass with no modelled interior.
+    if ((surfaceModel === 'toyota-chaser' && material.name === 'Windows') ||
+        (surfaceModel === 'toyota-mr2' && material.name === 'Material.001')) {
+      material.color.set('#253b43');
+    }
     if (/Projector_Glass/i.test(material.name)) {
       material.transparent = true;
       material.opacity = 0.42;
       material.depthWrite = false;
       material.roughness = 0.1;
     }
-    if (/super_brakelight|Red_Lights|Taillight_Glass|Rear_Light_C|Toyota_Supra_Brake_Light|Gto84taillightr|^RED_GLASS$|^GlassRed$/i.test(material.name)) {
+    if (isRearLens(material.name, surfaceModel)) {
+      material.userData.brakeLens = true;
       material.emissive.set(content.cars[car.id]?.lighting?.rearColor ?? '#ff2413');
+      material.emissiveMap ??= material.map;
       material.emissiveIntensity = 0.34;
-      if (player) brakeMaterials.push(material);
+      brakeMaterials.push(material);
     }
     if (/Tire|F40_Skin/i.test(material.name)) material.roughness = 0.9;
     return material;
@@ -555,6 +569,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   /** R293: the governor's load on top of the quality (step 0 until it says otherwise). */
   let load: RenderLoad = { ...LOAD_STEPS[0] };
   let quality: Quality = 'high';
+  let studioResolution = false;
   // R329/R330: the asphalt, the walls and the car maps at the quality's anisotropy (the GPU's best on the high one).
   setTextureSharpness(baseQuality(quality), renderer.capabilities.getMaxAnisotropy());
   /**
@@ -566,7 +581,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     ? Math.min(RENDER_RATIO.ultraMax, Math.max(window.devicePixelRatio || 1, RENDER_RATIO.ultraMin))
     : quality === 'high'
       ? Math.min(RENDER_RATIO.highMax, Math.max(window.devicePixelRatio || 1, RENDER_RATIO.highMin))
-      : Math.min(window.devicePixelRatio || 1, RENDER_RATIO.low)) * load.scale;
+      : Math.min(window.devicePixelRatio || 1, RENDER_RATIO.low)) * (studioResolution ? 1 : load.scale);
   /** R335: the scene's multisampling, at most what the GPU takes (ULTRA asks for 8×). */
   const msaaFor = (samples: number) => Math.min(samples, renderer.capabilities.maxSamples || 4);
   renderer.setPixelRatio(pixelRatio());
@@ -604,6 +619,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   let world: RaceWorld;
   function buildWorld(): RaceWorld {
     const built = createWorld(scene);
+    worldCircuit = CIRCUIT;
     worldDetail = getCanvasDetail();
     built.setQuality(baseQuality(quality));
     built.setReach(load.reach);
@@ -612,6 +628,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   }
   /** R335: the canvas detail the circuit now on show was built with. */
   let worldDetail = getCanvasDetail();
+  let worldCircuit = CIRCUIT;
   let twoWayRoad = false;
   let circuitBuild: Promise<void> = Promise.resolve();
   const sky = createSkyDome(scene, SKY_SUN);
@@ -793,6 +810,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   const vehicleReflections = new VehicleReflections();
   const toonOptions = { highlight: highlightFor, vehicleReflections };
   const toonCache = new Map<THREE.Material, THREE.Material>();
+  toonify(studio.group, toonCache, toonOptions);
   let post: ReturnType<typeof createPost> | null = null;
   /** Daytime lens flare (three's Lensflare addon) and sun glints on the player's car. */
   const sunFlare = createSunFlare();
@@ -826,6 +844,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   const keyDirection = SKY_SUN.clone();
   const glareDirection = new THREE.Vector3();
   const glowTexture = getGlowTexture();
+  const rearGlowTexture = getGlowTexture(true);
   // Headlights: one wide spot lamp in front of the car (always present so materials never recompile).
   // Linear decay: with inverse-square the patch just ahead of the bumper was ~50× the road at 15 m and
   // showed as a white blob over low roofs (AE86). Linear keeps the far road lit and the near patch tame.
@@ -948,14 +967,14 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   showroomRim.target = carGroup;
   carGroup.add(showroomKey, showroomRim);
   let showroomLevel = 0;
-  const lampSprite = (color: THREE.Color, scale: number) => {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color: color.clone(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const lampSprite = (color: THREE.Color, scale: number, parent: THREE.Group, texture: THREE.Texture) => {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, color: color.clone(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     sprite.scale.setScalar(scale);
-    tilt.add(sprite);
+    parent.add(sprite);
     return sprite;
   };
-  const tailGlows = [-1, 1].map(() => lampSprite(LIGHTS.tail, 0.9));
-  const headGlows = [-1, 1].map(() => lampSprite(LIGHTS.head, HEAD_GLOW_SIZE));
+  const tailGlows = [-1, 1].map(() => lampSprite(LIGHTS.tail, 0.9, tilt, rearGlowTexture));
+  const headGlows = [-1, 1].map(() => lampSprite(LIGHTS.head, HEAD_GLOW_SIZE, tilt, glowTexture));
   // Headlight beams (R253): two haze cones from the car's own lamps (on the body, so they pitch, roll and swing
   // with it) and a pool of light laid on the road ahead (world space). Meshes only: the light count never changes.
   const headBeams = createHeadBeams();
@@ -1125,6 +1144,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
    * alone, gives its buffers back. R294: the menu rival's proxy used to stay on the GPU after every duel or race.
    */
   function clearRivalBody(): void {
+    rivalTilt.add(...rivalTailGlows);
     rivalSuspension = null;
     if (rivalBody.children.length) { forgetToon(toonCache, collectResources(rivalBody).materials); disposeShadowProxy(rivalBody); }
     rivalBody.clear();
@@ -1158,12 +1178,13 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     // textures belong to the LOD template, which stays).
     clearRivalBody();
     const model = template.clone(true);
-    setModelMaterials(model, car, paint, false);
+    const brakes = setModelMaterials(model, car, paint, false);
     toonify(model, toonCache, toonOptions);
     rivalBody.add(model);
     rivalWheels = findWheels(model);
     attachShadowProxy(model);
-    rivalBrakes = [];
+    rivalBrakes = brakes.map(material => toonCache.get(material) as THREE.MeshToonMaterial).filter(Boolean);
+    rivalSuspension = new BodySuspension(mountSprungBody(model, rivalWheels), getHandling(car.id), car.id);
     const size = model.userData.size as THREE.Vector3 | undefined;
     rivalHalfWidth = Math.min(1.05, Math.max(0.75, (size?.x ?? 1.9) / 2 * 0.95));
     placeRivalLamps(car, size, template);
@@ -1195,6 +1216,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
 
   /** The rival's lamps on its car: tail glows, headlights on the car's own lamps (R253), beams, sirens, wake, exhaust. */
   function placeRivalLamps(car: CarConfig, size: THREE.Vector3 | undefined, template: THREE.Group): void {
+    rivalSuspension?.shell.add(...rivalTailGlows);
     const half = car.length / 2;
     const lamp = headLamp(car.id, car.length);
     rivalHeadGlows.forEach((sprite, index) => sprite.position.set((index ? 1 : -1) * lamp[0], lamp[1], lamp[2] + HEAD_GLOW_AHEAD));
@@ -1206,14 +1228,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   }
 
   /** Lamp sprites on the rival (tail, head, exhaust), like the player's. */
-  const rivalSprite = (color: THREE.Color, scale: number) => {
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    sprite.scale.setScalar(scale);
-    rivalTilt.add(sprite);
-    return sprite;
-  };
-  const rivalTailGlows = [-1, 1].map(() => rivalSprite(LIGHTS.tail.clone(), 0.9));
-  const rivalHeadGlows = [-1, 1].map(() => rivalSprite(LIGHTS.head.clone(), HEAD_GLOW_SIZE));
+  const rivalTailGlows = [-1, 1].map(() => lampSprite(LIGHTS.tail, 0.9, rivalTilt, rearGlowTexture));
+  const rivalHeadGlows = [-1, 1].map(() => lampSprite(LIGHTS.head, HEAD_GLOW_SIZE, rivalTilt, glowTexture));
   const rivalHeadBeams = createHeadBeams();
   rivalTilt.add(rivalHeadBeams.cones);
   scene.add(rivalHeadBeams.pool);
@@ -1375,7 +1391,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     if (racing || mode === 'paused') {
       rivalTailGlows.forEach((sprite, index) => sprite.getWorldPosition(rivalTrailLamps[index]));
       rivalTrails.update(mode === 'paused' ? 0 : dt, {
-        lamps: rivalTrailLamps, camera, speedKmh: s.speed, throttle: frame.throttle, accel: rivalAccel / 3.6,
+        lamps: rivalTrailLamps, camera, speedKmh: s.speed, maxSpeedKmh: s.car.maxSpeed, throttle: frame.throttle, accel: rivalAccel / 3.6,
         nitro: smoothstepRange(0, 0.3, s.shiftBoost), pulling: frame.brake < 0.2 && rivalAccel > -25 && s.collisionCooldown <= 0, drifting: s.drifting,
       });
     } else rivalTrails.update(dt, null);
@@ -1403,6 +1419,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const car = CARS.find(candidate => candidate.id === rivalId) ?? CARS[0];
     const sample = getRoadSample(rival.distance);
     const lamps = RIVAL_PARKED_LAMPS;
+    for (const material of rivalBrakes) material.emissiveIntensity = brakeEmission(lamps, false, content.cars[car.id]?.lighting);
     const toCamera = lampPoint.copy(camera.position).sub(rivalGroup.position).setY(0).normalize();
     const facing = THREE.MathUtils.smoothstep(toCamera.dot(rivalForward), 0.15, 0.6);
     lightRear(rivalTailGlows, lamps, false, toCamera.dot(rivalForward));
@@ -1543,7 +1560,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     model.traverse(part => {
       if (!(part instanceof THREE.Mesh)) return;
       for (const material of Array.isArray(part.material) ? part.material : [part.material]) {
-        if (material.name === paintMaterialOf(car) && material instanceof THREE.MeshToonMaterial && !paints.includes(material)) paints.push(material);
+        if ((!car.fixedPaint || car.taxiBase) && material.name === paintMaterialOf(car) && material instanceof THREE.MeshToonMaterial && !paints.includes(material)) paints.push(material);
       }
     });
     // Wheels measured once, at rest (a spun wheel's bounding box reads a larger radius).
@@ -1803,6 +1820,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     paintMaterials = paints;
     for (const material of paints) material.color.set(paintOverride.get(car.id) ?? car.color);
     chassis.add(model);
+    suspension.shell.add(...tailGlows);
     const size = model.userData.size as THREE.Vector3 | undefined;
     carHalfWidth = Math.min(1.05, Math.max(0.75, (size?.x ?? 1.9) / 2 * 0.95));
     currentCarId = car.id;
@@ -1991,10 +2009,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const target = new THREE.WebGLRenderTarget(width, height, { samples: 4 });
     target.texture.colorSpace = THREE.SRGBColorSpace;
     const stage = new THREE.Scene();
-    stage.add(new THREE.HemisphereLight(0xf2f6ff, 0x3a3150, 2.2));
-    const key = new THREE.DirectionalLight(0xffffff, 2.6);
+    stage.add(new THREE.HemisphereLight(0xf2f6ff, 0x3a3150, 1.15));
+    const key = new THREE.DirectionalLight(0xffffff, 1.7);
     key.position.set(4, 6, 5);
-    const rim = new THREE.DirectionalLight(0x9fdcff, 1.6);
+    const rim = new THREE.DirectionalLight(0x9fdcff, 1.0);
     rim.position.set(-5, 3, -4);
     stage.add(key, rim);
     const shot = new THREE.PerspectiveCamera(26, width / height, 0.1, 100);
@@ -2010,7 +2028,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const model = template.clone(true);
     setModelMaterials(model, car, car.color, true);
     toonify(model, toonCache, toonOptions);
-    model.rotation.y = -0.62;
+    model.rotation.y = -0.1;
     stage.add(model);
     const radius = car.length * 1.55;
     shot.position.set(Math.sin(0.9) * radius, car.length * 0.3, Math.cos(0.9) * radius);
@@ -2024,7 +2042,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     // WebGL rows run bottom-up.
     for (let y = 0; y < height; y++) image.data.set(pixels.subarray((height - 1 - y) * width * 4, (height - y) * width * 4), y * width * 4);
     context.putImageData(image, 0, 0);
-    forgetToon(toonCache, collectResources(model).materials);
+    const portraitMaterials = forgetToon(toonCache, collectResources(model).materials);
+    for (const material of portraitMaterials) material.dispose();
     renderer.setRenderTarget(previousTarget);
     renderer.setClearColor(clearColor, previousClear);
     target.dispose();
@@ -2259,7 +2278,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     if (racing || mode === 'paused') {
       tailGlows.forEach((sprite, index) => sprite.getWorldPosition(trailLamps[index]));
       lightTrails.update(mode === 'paused' ? 0 : dt, {
-        lamps: trailLamps, camera, speedKmh: state.speed, throttle: throttleInput, accel: smoothedAccel / 3.6,
+        lamps: trailLamps, camera, speedKmh: state.speed, maxSpeedKmh: state.car.maxSpeed, throttle: throttleInput, accel: smoothedAccel / 3.6,
         nitro: smoothstepRange(0, 0.3, state.shiftBoost),
         pulling: brakeInput < 0.2 && smoothedAccel > -25 && state.collisionCooldown <= 0,
         drifting: state.drifting,
@@ -2613,7 +2632,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       const stage = CIRCUIT.stages[index];
       if (stage && schedule[index]) weather = stageWeather(schedule[index]!, schedule[index+1] ?? undefined, index, distance-stage.start, stage.end-stage.start);
     }
-    sky.apply(world.circuit, distance, atmo, time, inTunnel, weather, heading, palette);
+    if (sky.mesh.visible && world) sky.apply(world.circuit, distance, atmo, time, inTunnel, weather, heading, palette);
     atmo.lamps = Math.max(atmo.lamps, sky.eclipse * 0.8);
     const fog = scene.fog as THREE.Fog;
     fog.color.copy(atmo.fog);
@@ -2628,7 +2647,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     sun.intensity = atmo.keyIntensity * (1 - TUNNEL_LIGHT.key * inTunnel) * (1 - sky.eclipse * 0.48);
     scene.environmentIntensity = atmo.environment * (1 - TUNNEL_LIGHT.environment * inTunnel);
     // A lit city at night (R198): its windows and signs fill the whole scene with light, not just the lamp pools.
-    const city = world.cityLight;
+    const city = world?.cityLight;
     if (city) {
       const glow = THREE.MathUtils.smoothstep(atmo.lamps, 0.1, 0.9) * (1 - 0.6 * inTunnel);
       hemi.color.lerp(city.sky, glow * city.tint);
@@ -2639,7 +2658,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       (scene.background as THREE.Color).copy(fog.color);
     }
     // A long tunnel's own air (R305): its haze closes in and its lights tint the sky light.
-    const air = world.tunnelAir;
+    const air = world?.tunnelAir;
     if (air && inTunnel > 0) {
       fog.color.lerp(air.fog(distance, tunnelFog), inTunnel);
       fog.near = THREE.MathUtils.lerp(fog.near, air.near, inTunnel);
@@ -2655,17 +2674,28 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     }
     const moon = atmo.moonDisk;
     keyDirection.copy(SKY_SUN).lerp(sky.moonDirection, moon).normalize();
-    if (world.root.visible) world.setAtmosphere(atmo, keyDirection);
+    if (world?.root.visible) world.setAtmosphere(atmo, keyDirection);
     glareDirection.copy(moon > 0.5 ? sky.moonDirection : SKY_SUN);
     return { direction: glareDirection, amount: atmo.glare * Math.abs(moon - 0.5) * 2 * (1 - inTunnel) * (1 - sky.eclipse * 0.88) };
   }
 
   /** Snap the shadow camera to whole texels in the current light's frame. */
-  function updateSun(pose: RoadSample, direction: THREE.Vector3): void {
+  function updateSun(pose: RoadSample, direction: THREE.Vector3, turntable: boolean): void {
     lightX.crossVectors(UP, direction).normalize();
     lightY.crossVectors(direction, lightX).normalize();
-    sunCenter.copy(carGroup.position).addScaledVector(pose.forward, 14);
-    const texel = (SHADOW_EXTENT * 2) / sun.shadow.mapSize.x;
+    sunCenter.copy(carGroup.position);
+    if (turntable) sunCenter.y += 0.6;
+    else sunCenter.addScaledVector(pose.forward, 14);
+    // Fill the existing shadow map with the turntable so wheel arches and ladder rungs
+    // resolve cleanly in close-ups. The race camera covers the road ahead.
+    const extent = turntable ? TURNTABLE_SHADOW_EXTENT : SHADOW_EXTENT;
+    const shadowCamera = sun.shadow.camera;
+    if (shadowCamera.right !== extent) {
+      shadowCamera.left = shadowCamera.bottom = -extent;
+      shadowCamera.right = shadowCamera.top = extent;
+      shadowCamera.updateProjectionMatrix();
+    }
+    const texel = (extent * 2) / sun.shadow.mapSize.x;
     const u = sunCenter.dot(lightX);
     const v = sunCenter.dot(lightY);
     sunCenter.addScaledVector(lightX, Math.round(u / texel) * texel - u).addScaledVector(lightY, Math.round(v / texel) * texel - v);
@@ -2689,6 +2719,15 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   return {
     get ready() { return prepareMenu(); },
     thumbnail,
+    async captureCarPortrait(id) {
+      const car = CARS.find(entry => entry.id === id);
+      if (!car) throw Error('Unknown car: ' + id);
+      await loadHiRes(car);
+      const template = templates.get(id);
+      if (!template) throw Error('Full model unavailable: ' + id);
+      try { return renderPortrait(car, template); }
+      finally { releaseHiRes(new Set([currentCarId])); }
+    },
     async setCar(id, waitForHiRes) {
       const request = ++carRequestSequence;
       currentCarId = id;
@@ -2703,9 +2742,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       do warmTasks.shift()!(); while (warmTasks.length && performance.now() - start < WARM_BUDGET_MS);
     },
     setPaint(id, color) {
+      const car = CARS.find(candidate => candidate.id === id);
+      if (car?.fixedPaint) return;
       if (color) paintOverride.set(id, color); else paintOverride.delete(id);
       if (id !== currentCarId) return;
-      const car = CARS.find(candidate => candidate.id === id);
       for (const material of paintMaterials) material.color.set(color ?? car?.color ?? '#ffffff');
     },
     async setRival(id, paint) {
@@ -2806,7 +2846,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     },
     render(state, traffic, mode, rawDt, time, cameraMode, alpha, extras) {
       if (disposed || warmingRace) return;
-      if (!menuLoad) void prepareMenu().catch(error => console.error('Menu scenery unavailable', error));
+      const garage = mode === 'garage' && garageView.shot === 'turntable';
+      const parked = mode === 'garage' && garageView.shot === 'rival';
+      const studioOn = garage || parked;
+      if (!studioOn && !menuLoad) void prepareMenu().catch(error => console.error('Menu scenery unavailable', error));
       if (mode === 'garage' && garageView.shot === 'course' && traffic.cars.length && !fleetLoad) void prepareFleet().catch(console.warn);
       if (nativeFov !== undefined && mode !== 'paused') {
         camera.position.copy(nativeCamera.position);
@@ -2845,10 +2888,6 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       carGroup.rotation.set(-Math.atan2(pose.forward.y, Math.hypot(pose.forward.x, pose.forward.z)), yaw, 0, 'YXZ');
       // Car select garage (R311): the platform is level whatever the road's grade; the studio stands on the road
       // point under the car, and the stage lights stay put around it while the car (their parent) turns.
-      const garage = mode === 'garage' && garageView.shot === 'turntable';
-      // RIVAL SELECT parking bay (R332): the same level floor under the parked rival, the stage lights unturned.
-      const parked = mode === 'garage' && garageView.shot === 'rival';
-      const studioOn = garage || parked;
       studio.group.visible = garage;
       parking.group.visible = parked;
       if (studioOn) {
@@ -2869,7 +2908,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         showroomRim.position.copy(SHOWROOM_RIM);
       }
       // The world, its sky and the petals stay out of the studio and the parking bay.
-      world.root.visible = sky.mesh.visible = !studioOn;
+      sky.mesh.visible = !studioOn;
+      if (world) world.root.visible = !studioOn;
       // Body motion from filtered accelerations instead of an artificial vibration.
       const racing = mode === 'race' || mode === 'countdown';
       if (dt > 0) {
@@ -2910,10 +2950,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       const lookingBack = mode === 'race' && !crash && !debugCamera && extras?.rearView;
       if (mode !== 'paused' || nativeFov === undefined) {
         carGroup.visible = mode === 'garage' || mode === 'result' || versus || mode === 'arrival'
-          || extras?.rollingShot || extras?.pickupLine !== undefined || lookingBack === true || !preset.mounted || !!extras?.showCameraCar || !!mount?.position.some(v => Math.abs(v) > 0.1);
+          || !!extras?.rollingShot || extras?.pickupLine !== undefined || lookingBack === true || !preset.mounted || !!extras?.showCameraCar || !!mount?.position.some(v => Math.abs(v) > 0.1);
       }
-      // Menu drives keep the road clear (no parked preview traffic in the way).
-      drawTraffic(traffic, menu ? -1e6 : distance, mode === 'race' ? alpha : 1);
+      // Staged shots run before the traffic simulation starts. Keep parked traffic out of their lanes.
+      drawTraffic(traffic, menu || extras?.rollingShot ? -1e6 : distance, mode === 'race' ? alpha : 1);
       // R338: the wrecks' sparks, smoke, dust and fragments (none while paused: dt 0).
       if (mode === 'race' || mode === 'result') wreckFx.update(traffic, mode === 'race' ? alpha : 1, mode === 'race' ? dt : 0, distance, trafficPoses, trafficPaints, amount => rig.addShake(amount));
       const environment = content.environment[CIRCUIT.id];
@@ -3026,16 +3066,12 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       }
       wasLookingBack = lookingBack === true;
       if (extras?.rollingShot && duelFrame && !debugCamera) {
-        const rival = duelFrame.state;
-        const reveal = THREE.MathUtils.smoothstep(extras.rollingTime ?? 0, 0, 1.2);
-        // Keep the lens inside the occupied lanes, including narrow elevated routes with high parapets.
-        const cameraLane = THREE.MathUtils.lerp(state.lateral, rival.lateral, 0.82 - 0.58 * reveal);
-        const ahead = Math.max(state.distance, rival.distance) + 10 - 3.5 * reveal;
-        roadPoint(getRoadSample(ahead), cameraLane, camera.position);
-        camera.position.y += 1.15 + (1 - reveal) * 0.75;
-        debugLook.copy(rivalGroup.position).lerp(carGroup.position, 0.38);
-        debugLook.y += .7;
-        camera.lookAt(debugLook);
+        if (nativeFov === undefined) {
+          nativeCamera.position.copy(camera.position);
+          nativeCamera.quaternion.copy(camera.quaternion);
+          nativeFov = camera.fov;
+        }
+        frameRollingIntro(camera, extras.rollingShot, state, duelFrame.state, carGroup.position, rivalGroup.position);
       }
       if (extras?.pickupLine !== undefined && !debugCamera) {
         roadPoint(getRoadSample(extras.pickupLine + 6), 4.7, camera.position);
@@ -3070,11 +3106,13 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       }
       sky.mesh.position.copy(camera.position);
       const glare = applyAtmosphere(atmosphereNow, time, inTunnel, distance, mode, pose.heading, palette);
-      updateSun(pose, studioOn ? STUDIO_KEY_DIRECTION : keyDirection);
+      updateSun(pose, studioOn ? STUDIO_KEY_DIRECTION : keyDirection, garage);
       // The studio's own light (R311): a cool grey fill from the ceiling and a dark floor bounce, whatever the hour
       // (the parking bay too, R332).
       if (studioOn) {
         vehicleReflections.studio();
+        sun.color.set('#fff2de');
+        sun.intensity = 1.6;
         hemi.color.set(STUDIO_LIGHT.sky);
         hemi.groundColor.set(STUDIO_LIGHT.ground);
         hemi.intensity = STUDIO_LIGHT.hemi;
@@ -3089,7 +3127,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         coneDisplay.draw(extras.taxiCones, distance);
       } else coneDisplay?.hide();
       if (!studioOn) world.update(distance, time, mode === 'race');
-      sceneryLighting.update(world.fixtures, carGroup.position, rivalGroup.visible ? rivalGroup.position : null,
+      if (world) sceneryLighting.update(world.fixtures, carGroup.position, rivalGroup.visible ? rivalGroup.position : null,
         trafficLightDistance < 220 ? trafficLightTarget : null, atmosphereNow.lamps, !studioOn && mode !== 'garage');
       if (mode === 'race') world.wildlife?.update(distance, state.speed, state.elapsed, extras?.wildlifeCue);
       const petalNight = THREE.MathUtils.smoothstep(atmosphereNow.lamps, 0.1, 0.8);
@@ -3099,14 +3137,14 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       let nearCrowns = 0;
       for (let i = 0; i + 6 <= crowns.length; i += 6) if ((crowns[i] - camera.position.x) ** 2 + (crowns[i + 2] - camera.position.z) ** 2 < 3600) nearCrowns++;
       petals.update(mode === 'paused' ? 0 : dt, {
-        active: world.petals && !studioOn, camera, night: petalNight, tunnel: inTunnel,
+        active: !studioOn && world.petals, camera, night: petalNight, tunnel: inTunnel,
         beam: !(mode === 'garage' && garageView.hideCar) ? { position: carGroup.position, yaw } : null,
         density: 0.3 + nearCrowns / 14,
       });
       petalBeams.length = 0;
       if (!empty) petalBeams.push({ position: carGroup.position, yaw });
       if (rivalGroup.visible) petalBeams.push({ position: rivalGroup.position, yaw: rivalGroup.rotation.y });
-      petalShed.update(petalDt, { active: world.petals && !studioOn, canopies: crowns, camera, night: petalNight, tunnel: inTunnel, beams: petalBeams });
+      petalShed.update(petalDt, { active: !studioOn && world.petals, canopies: crowns, camera, night: petalNight, tunnel: inTunnel, beams: petalBeams });
       // The cars over the fallen petals: the player's (unless hidden on the menus) and the rival's.
       carpetCars.length = 0;
       const swept = [false, false];
@@ -3129,7 +3167,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         wind: breeze(time), night: petalNight, beams: petalBeams, time,
       });
       // Maker and car select (the showroom run): no guardrails, so nothing stands between the camera and the car.
-      world.setGuardrails(!(mode === 'garage' && garageView.shot === 'showroom'));
+      world?.setGuardrails(!(mode === 'garage' && garageView.shot === 'showroom'));
       // Sun flare and car glints by day: full with the sun disc, gone at night.
       // No flare over the car select stage (it would wash out the car on the turntable).
       const day = studioOn || (mode === 'garage' && garageView.shot === 'showroom') ? 0 : atmosphereNow.sunDisk * (1 - inTunnel);
@@ -3141,7 +3179,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       });
       const lensSpeed = mode === 'race' ? state.speed : 0;
       const lensScale = preset.mounted ? 0.55 : 1;
-      if (post && quality !== 'low') {
+      if (post && (studioOn || quality !== 'low')) {
         post.render({
           speedKmh: lensSpeed, sunDirection: glare.direction,
           fisheye: lensScale,
@@ -3270,7 +3308,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       }
       // R335: the same circuit is built again when the generated textures' detail changed (ULTRA on or off).
       if (!world) return Promise.resolve();
-      if (world.circuit === CIRCUIT.id && worldDetail === getCanvasDetail()) return circuitBuild;
+      if (worldCircuit === CIRCUIT && worldDetail === getCanvasDetail()) return circuitBuild;
       // The toon cache and the render lists would otherwise keep the old circuit's materials and objects alive.
       forgetToon(toonCache, collectResources(world.root).materials);
       world?.dispose();
@@ -3287,14 +3325,20 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       return circuitBuild;
     },
     carLoading() {
-      const waiting = lastMode === 'garage' && ((hiResWait !== null && !garageView.hideCar) || (garageView.shot === 'rival' && rivalWait !== null));
+      const waiting = lastMode === 'garage' && ((garageView.shot === 'turntable' && hiResWait !== null && !garageView.hideCar) || (garageView.shot === 'rival' && rivalWait !== null));
       if (!waiting || !cameraInitialized) return null;
       // The lens aims at the spot where the car stands (the view offset included in the projection).
       loadingPoint.copy(cameraTarget).project(camera);
       return { x: (loadingPoint.x + 1) / 2, y: (1 - loadingPoint.y) / 2 };
     },
-    setGarageView(view) {
-      const revealSelection = garageView.hideCar && !view.hideCar && view.shot === 'turntable';
+    setGarageView(view, playerCar = currentCarId) {
+      const studio = view.shot === 'turntable' || view.shot === 'rival';
+      if (studioResolution !== studio) {
+        studioResolution = studio;
+        if (renderer.getPixelRatio() !== pixelRatio()) { renderer.setPixelRatio(pixelRatio()); resize(); }
+      }
+      const revealSelection = view.shot === 'turntable' && !view.hideCar
+        && (garageView.shot !== 'turntable' || garageView.hideCar || playerCar !== currentCarId);
       if (view.shot !== garageView.shot || (view.distance ?? 170) !== garageView.distance) cameraInitialized = false;
       if (view.shot === 'showroom' && garageView.shot !== 'showroom') { runCar = ''; runEntry = 0; entryClock = -1; }
       // The garage opens with the car's nose toward screen right (3/4 front) and turns from there.
@@ -3302,7 +3346,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       if (view.shot === 'rival' && garageView.shot !== 'rival') rivalTrails.reset();
       if (view.shot !== 'rival') rivalWait = null;
       garageView = { shot: view.shot, distance: view.distance ?? 170, hideCar: !!view.hideCar, rival: view.rival ?? null };
-      if (revealSelection) void showCar(currentCarId).catch(console.warn);
+      if (revealSelection) {
+        currentCarId = playerCar;
+        void showCar(playerCar).catch(console.warn);
+      }
     },
     setCover(seed) {
       coverShot = seed === null ? null : coverShotFor(seed);
@@ -3431,6 +3478,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       vehicleReflections.dispose();
       environment.dispose();
       glowTexture.dispose();
+      rearGlowTexture.dispose();
       sirens.dispose();
       rivalSirens.dispose();
       studio.dispose();

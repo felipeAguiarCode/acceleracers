@@ -60,7 +60,7 @@
 :is(.cab-root, .cab-pause) .cab-bg-manga { display: none; }
 .cab-root .cab-bg-shade { background: linear-gradient(180deg, rgba(250, 251, 252, .9) 0%, rgba(239, 241, 244, .82) 36%, rgba(228, 231, 235, .82) 68%, rgba(206, 210, 216, .92) 100%); }
 /* The screens that show a car keep it clear: the paper only at the top and the bottom. */
-.cab-root:is([data-screen='maker'], [data-screen='car'], [data-screen='rival']) .cab-bg-shade {
+.cab-root:is([data-screen='car'], [data-screen='rival']) .cab-bg-shade {
   background: linear-gradient(180deg, rgba(248, 249, 251, .94) 0%, rgba(244, 246, 248, .6) 13%, rgba(244, 246, 248, 0) 28%, rgba(232, 235, 238, 0) 58%, rgba(226, 229, 233, .75) 76%, rgba(208, 212, 217, .94) 100%);
 }
 /* Thin white and grey streaks flying left, two screens wide on a loop (compositor only: one transform). */
@@ -307,42 +307,13 @@
 .cab-root .cab-arrow.prev { transform: scaleX(-1); }
 .cab-root .cab-arrow.next { transform: none; }
 
-/*
- * ---------- MODE SELECT: big round medallions (chrome ring, black glass, red name), a tip under the chosen one ----------
- * R315: the chosen medallion is much bigger (×1.6 of 21u, 33.6u across, against ×1.26 before) and the others step out
- * to make room: the first ring at 31u from the centre, the next ones 24u further (the outer one still inside 4:3).
- *
- * R318: the cockpit of the ARCADE MODE screen comes here too (the wheel's rim from 65u, the pedals 72–91.5u), so the
- * medallions move up: their centre at 40u (the chosen one 23.2–56.8u, its label from ~18u, clear of the licence card
- * down to 4:3), the tip anchored just over the rim (bottom edge at 64.2u, it grows upward) and the control pill to the
- * left of the wheel. The ring leans with the wheel round its hub (99u), like the game cards (R312).
- */
-.cab-root[data-screen='mode'] .cab-bg-band { top: calc(var(--u) * 20); height: calc(var(--u) * 45); }
-.cab-root[data-screen='mode'] .cab-ring { top: calc(var(--u) * 24.1); height: calc(var(--u) * 32); --chev-y: calc(var(--u) * 16.4); --chev-x: calc(var(--u) * 17.6); transform-origin: 50% calc(var(--u) * 74.9); }
-.cab-root[data-screen='mode'] .cab-bg-shade { background: radial-gradient(ellipse 46% 30% at 50% 100%, rgba(255, 60, 80, .16), transparent 70%), linear-gradient(180deg, rgba(250, 251, 252, .9) 0%, rgba(239, 241, 244, .82) 40%, rgba(222, 225, 229, .9) 100%); }
-.cab-root[data-screen='mode'] .cab-foot { justify-content: flex-start; }
-@media (prefers-reduced-motion: reduce) { .cab-root[data-screen='mode'] .cab-ring { rotate: none; } }
-.cab-root[data-screen='mode'] .cab-ring > .cab-cc {
-  top: calc(var(--u) * 5.4);
-  width: calc(var(--u) * 21);
-  height: calc(var(--u) * 21);
-  margin-left: calc(var(--u) * -10.5);
-  box-sizing: border-box;
-  border: calc(var(--u) * 1.1) solid transparent;
-  border-radius: 50%;
-  background: var(--wm-glass) padding-box, var(--wm-ring) border-box;
-  box-shadow: 0 0 0 calc(var(--u) * .25) #0a0b0d, 0 calc(var(--u) * 3) calc(var(--u) * 1.6) calc(var(--u) * -.9) rgba(0, 0, 0, .45), inset 0 0 calc(var(--u) * 1.4) rgba(0, 0, 0, .9);
-  transform: translateX(calc(var(--slot, 0) / max(1, var(--dist, 1)) * (var(--u) * 31 + (var(--dist, 1) - 1) * var(--u) * 24))) scale(.8);
+/* The selection photos and the cockpit share the same dark surround. */
+.cab-root:is([data-screen='mode'], [data-screen='arcade']) .cab-bg-shade {
+  background:
+    radial-gradient(ellipse 46% 31% at 50% 87%, #511b34a6, transparent),
+    radial-gradient(ellipse at 50% 28%, #282938, #101018 67%);
 }
-.cab-root[data-screen='mode'] .cab-ring > .cab-cc.selected { transform: translateX(0) scale(1.6); }
-.cab-root[data-screen='mode'] .cab-cc-art { inset: 14% 0 auto; height: 38%; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
-.cab-root[data-screen='mode'] .cab-cc-art::after { display: none; }
-.cab-root[data-screen='mode'] .cab-mode-icon { width: calc(var(--u) * 6); height: calc(var(--u) * 6); filter: drop-shadow(0 calc(var(--u) * .3) 0 #000) drop-shadow(0 0 calc(var(--u) * .8) rgba(255, 50, 80, .6)); }
-.cab-root[data-screen='mode'] .cab-cc-label { justify-content: flex-end; gap: calc(var(--u) * .45); padding: 0 calc(var(--u) * 1.6) calc(var(--u) * 3.6); }
-.cab-root[data-screen='mode'] .cab-cc-label em { order: 1; font: italic 900 calc(var(--u) * 2.1) / 1 var(--cab-display); letter-spacing: .02em; color: #ff2a46; text-shadow: 0 0 1px #fff, 0 calc(var(--u) * .2) 0 #000; }
-.cab-root[data-screen='mode'] .cab-cc-label b { order: 2; font-size: calc(var(--u) * 1.2); color: #e6e9ec; }
-.cab-root[data-screen='mode'] .cab-cc-tag { top: calc(var(--u) * -3.3); font-size: calc(var(--u) * 1.6); }
-.cab-root[data-screen='mode'] .cab-prompt { left: 50%; right: auto; bottom: calc(var(--u) * 35.8); width: min(calc(var(--u) * 92), calc(100% - var(--u) * 8)); translate: -50% 0; }
+.cab-root:is([data-screen='mode'], [data-screen='arcade']) .cab-foot { justify-content: flex-start; }
 
 /*
  * ---------- MAKER SELECT ----------
@@ -354,11 +325,30 @@
 .cab-root[data-screen='maker'] .cab-maker-ring { top: calc(var(--u) * 35.2); }
 .cab-root[data-screen='maker'] .cab-maker-carousel { --chev-y: calc(var(--u) * 47); --chev-x: calc(var(--u) * 17.6); }
 .cab-root[data-screen='maker'] .cab-maker-carousel .cab-arrow { top: calc(var(--u) * 43.5); }
+.cab-root[data-screen='maker'] .cab-maker-carousel::before, .cab-root[data-screen='maker'] .cab-maker-carousel::after { content: none; }
 .cab-root[data-screen='maker'] .cab-prompt { display: none; }
 .cab-root[data-screen='maker'] .cab-foot { justify-content: flex-start; }
-.cab-root .cab-maker .cab-cc-art { background: radial-gradient(ellipse at 50% 85%, #565a62, #17191c 80%); }
-.cab-root .cab-maker-plate { border-radius: calc(var(--u) * .5); }
-.cab-root .cab-maker .cab-cc-label em { display: none; }
+.cab-maker-ring > .cab-maker {
+  position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 26);
+  transform: translate(-50%, -50%) translateX(calc(var(--slot, 0) * var(--u) * 31)) scale(.82);
+  opacity: .64; transition: transform .32s var(--cab-ease), opacity .25s;
+}
+.cab-maker-ring > .cab-maker.selected { transform: translate(-50%, -50%); opacity: 1; z-index: 2; }
+.cab-maker-ring > .cab-maker.far { opacity: 0; visibility: hidden; pointer-events: none; }
+.cab-maker-ring > .cab-maker.jump { transition: none; }
+.cab-maker-sign { width: 100%; padding: calc(var(--u) * 2) 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.cab-maker-sign:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.cab-maker-sign .cab-maker-plate {
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: calc(var(--u) * .4);
+  min-width: 0; height: calc(var(--u) * 10); padding: 0; background: none; box-shadow: none;
+  filter: drop-shadow(0 2px 3px #15202799);
+}
+.cab-maker-sign .cab-logo-mark { width: 80%; height: 80%; background: white; }
+.cab-maker-sign .cab-logo-mark.sub { display: block; height: 22%; }
+.cab-maker-sign .cab-logo-type { color: #fff; font-size: calc(var(--u) * 3.7); letter-spacing: .02em; }
+.cab-maker-caption { display: block; margin-top: calc(var(--u) * 1.4); font: 650 calc(var(--u) * 1.45)/1.3 var(--cab-cond); letter-spacing: .09em; opacity: 0; }
+.cab-maker.selected .cab-maker-caption { opacity: 1; }
+.cab-maker.selected .cab-maker-caption::before { content: ''; display: block; width: 26%; height: 2px; background: #fff; margin: 0 auto calc(var(--u) * 1.1); }
 
 /* ---------- CIRCUIT SELECT (R310) and COURSE SELECT: picture cards on top, the map and the facts under them ---------- */
 .cab-root:is([data-screen='track'], [data-screen='course']) :is(.cab-player, .cab-prompt) { display: none; }
@@ -495,6 +485,20 @@
 .cab-root .cab-rival-card .cab-cc-art { inset: calc(var(--u) * 3.4) calc(var(--u) * .8) calc(var(--u) * 3.6); }
 .cab-root .cab-rival-card .cab-cc-label { padding-top: calc(var(--u) * .7); }
 .cab-root .cab-rival-card.boss::after { content: '強敵'; position: absolute; right: calc(var(--u) * -2.4); top: calc(var(--u) * -2.6); z-index: 5; display: grid; place-items: center; width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); font: 800 calc(var(--u) * 1.7) / 1 var(--wm-jp); color: #fff; background: radial-gradient(circle, #ff4a5e, #c4001c 70%); clip-path: polygon(50% 0, 61% 18%, 82% 8%, 80% 31%, 100% 38%, 85% 54%, 97% 74%, 74% 76%, 70% 98%, 52% 85%, 33% 100%, 27% 77%, 4% 77%, 15% 57%, 0 39%, 20% 31%, 17% 8%, 38% 18%); rotate: 10deg; mix-blend-mode: normal; animation: none; background-size: auto; }
+/* R326/R332: the spinner where the car will stand while its hi-res model loads (car select and RIVAL SELECT): a circle
+   arc that turns while it grows and shrinks, shown after .15s so a model already in memory never flickers it. The menu
+   places it on the point the renderer aims at (arcadeMenu.ts, stepLoading). */
+.cab-root .cab-car-loading { position: absolute; z-index: 1; left: 60%; top: 45%; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); margin: calc(var(--u) * -3.2) 0 0 calc(var(--u) * -3.2); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s ease-out, visibility 0s linear .2s; }
+.cab-root .cab-car-loading.on { opacity: 1; visibility: visible; transition: opacity .25s ease-out .15s, visibility 0s linear .15s; }
+.cab-root .cab-car-loading svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 calc(var(--u) * .5) rgba(0, 0, 0, .7)); animation: cab-spin-turn 1.4s linear infinite; }
+.cab-root .cab-car-loading circle { fill: none; stroke: #f2f4f7; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 126; animation: cab-spin-dash 1.4s ease-in-out infinite; }
+@keyframes cab-spin-turn { to { transform: rotate(360deg); } }
+@keyframes cab-spin-dash {
+  0% { stroke-dasharray: 1 126; stroke-dashoffset: 0; }
+  50% { stroke-dasharray: 90 126; stroke-dashoffset: -30; }
+  100% { stroke-dasharray: 90 126; stroke-dashoffset: -124; }
+}
+
 /* R327: the rival's board lower on the screen (its top at 27u, was 13u; it ends ~10u over the cards), the band with the
    count and the rival's name gone, and on each card the short model of the rival's car where its Japanese name was. */
 .cab-root[data-screen='rival'] .cab-rival-board { top: calc(var(--u) * 27); }
@@ -505,7 +509,14 @@
 /* ---------- CAR SELECT (R311): the car on the turntable in the middle, its card at left, the strip at the foot ---------- */
 .cab-root[data-screen='car'] :is(.cab-player, .cab-prompt) { display: none; }
 .cab-root[data-screen='car'] .cab-bg-shade { background: linear-gradient(180deg, rgba(248, 249, 251, .94) 0%, rgba(244, 246, 248, .5) 12%, rgba(244, 246, 248, 0) 22%, rgba(232, 235, 238, 0) 66%, rgba(226, 229, 233, .8) 78%, rgba(208, 212, 217, .95) 100%); }
-.cab-root .cab-tabs { left: calc(var(--u) * 56); right: calc(var(--u) * 18); top: calc(var(--u) * 12.2); }
+.cab-return-maker {
+  position: absolute; right: calc(var(--u) * 2.4); top: calc(var(--u) * 13);
+  padding: .45em .85em; border: 1px solid #ffffff80; border-radius: 2px;
+  background: #20272ee0; color: white; cursor: pointer;
+  font: 700 calc(var(--u) * 1.65)/1.2 var(--cab-cond); letter-spacing: .06em;
+}
+.cab-return-maker:is(:hover, :focus-visible) { background: #070c10; outline: 1px solid white; }
+.cab-garage-body:has(.cab-strip-card:only-child) [data-strip] { display: none; }
 .cab-root .cab-tab { color: #e6e9ec; border-radius: 99px; background: var(--wm-dark); box-shadow: 0 0 0 1px #0a0b0d, inset 0 1px 0 rgba(255, 255, 255, .3); transform: none; }
 .cab-root .cab-tab > b { transform: none; }
 .cab-root .cab-tab.selected { color: #fff; background: var(--wm-red-gel); box-shadow: 0 0 0 1px #0a0b0d, 0 0 calc(var(--u) * 1) rgba(255, 30, 60, .6); }
@@ -603,11 +614,6 @@
 .cab-root .cab-key { border-radius: calc(var(--u) * .5); background: linear-gradient(180deg, #55595f 0%, #34373c 46%, #1c1d21 54%, #2a2c30 100%); box-shadow: 0 0 0 1px #000, inset 0 1px 0 rgba(255, 255, 255, .25); transform: none; }
 .cab-root .cab-key.selected { color: #fff; background: var(--wm-red-gel); box-shadow: 0 0 0 calc(var(--u) * .2) #fff, 0 0 calc(var(--u) * 1.6) rgba(255, 30, 60, .7); }
 
-/* ---------- ARCADE MODE: the cards and the wheel over the paper; the pill moves left of the wheel ---------- */
-.cab-root[data-screen='arcade'] :is(.cab-player, .cab-prompt) { display: none; }
-.cab-root[data-screen='arcade'] .cab-bg-shade { background: radial-gradient(ellipse 46% 30% at 50% 100%, rgba(255, 60, 80, .16), transparent 70%), linear-gradient(180deg, rgba(250, 251, 252, .9) 0%, rgba(239, 241, 244, .84) 40%, rgba(222, 225, 229, .9) 100%); }
-.cab-root[data-screen='arcade'] .cab-foot { justify-content: flex-start; }
-
 /* ---------- PAUSE: R314's silver paper and rows gave way to R331's console pause (.pz-, at the end of this sheet) ---------- */
 
 /* ---------- screen shutter: charcoal panels with chrome and red edges, a white seam, a teal flare ---------- */
@@ -624,19 +630,6 @@
   .cab-root .cab-bg-window { animation: none; }
 }
 
-/* R326/R332: the spinner where the car will stand while its hi-res model loads (car select and RIVAL SELECT): a circle
-   arc that turns while it grows and shrinks, shown after .15s so a model already in memory never flickers it. The menu
-   places it on the point the renderer aims at (arcadeMenu.ts, stepLoading). */
-.cab-root .cab-car-loading { position: absolute; z-index: 1; left: 60%; top: 45%; width: calc(var(--u) * 6.4); height: calc(var(--u) * 6.4); margin: calc(var(--u) * -3.2) 0 0 calc(var(--u) * -3.2); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s ease-out, visibility 0s linear .2s; }
-.cab-root .cab-car-loading.on { opacity: 1; visibility: visible; transition: opacity .25s ease-out .15s, visibility 0s linear .15s; }
-.cab-root .cab-car-loading svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 calc(var(--u) * .5) rgba(0, 0, 0, .7)); animation: cab-spin-turn 1.4s linear infinite; }
-.cab-root .cab-car-loading circle { fill: none; stroke: #f2f4f7; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 126; animation: cab-spin-dash 1.4s ease-in-out infinite; }
-@keyframes cab-spin-turn { to { transform: rotate(360deg); } }
-@keyframes cab-spin-dash {
-  0% { stroke-dasharray: 1 126; stroke-dashoffset: 0; }
-  50% { stroke-dasharray: 90 126; stroke-dashoffset: -30; }
-  100% { stroke-dasharray: 90 126; stroke-dashoffset: -124; }
-}
 
 /* R332: the RIVAL SELECT's parking bay stays dark: the silver paper only behind the title bar, none over the bay, and no
    speed streaks (the frosted band behind the carousel stays, under the cards). */
@@ -840,9 +833,9 @@ body:has(#pause-overlay:not(.hidden)) :is(#hud, #sfx-layer, #race-banner, #notif
 .cab-ctl-chip.selected b { text-shadow: 0 1px 0 #5a0010; }
 .cab-ctl-chip.waiting b { animation: cab-blink .5s steps(1) infinite; }
 .cab-ctl.capturing .cab-ctl-card:not(.selected) { opacity: .55; }
-.cab-ctl-note { margin: 0; min-height: calc(var(--u) * 2.2); text-align: center; font: 700 calc(var(--u) * 1.65) / 1.25 var(--cab-cond); letter-spacing: .08em; color: #2a2d33; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cab-ctl-note[data-tone='ok'] { color: #087a5c; }
-.cab-ctl-note[data-tone='warn'] { color: #cc0f2b; }
+.cab-ctl-note { margin: 0; min-height: calc(var(--u) * 2.2); text-align: center; font: 700 calc(var(--u) * 1.65) / 1.25 var(--cab-cond); letter-spacing: .08em; color: #edf0f4; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cab-ctl-note[data-tone='ok'] { color: #83f5cc; }
+.cab-ctl-note[data-tone='warn'] { color: #ff9cab; }
 .cab-ctl-buttons { display: flex; justify-content: center; gap: calc(var(--u) * 1.4); }
 .cab-ctl-button { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 1); height: calc(var(--u) * 5.6); min-width: calc(var(--u) * 19); padding: 0 calc(var(--u) * 2.4); border-radius: 99px; color: #fff; background: var(--wm-panel); box-shadow: 0 0 0 calc(var(--u) * .25) #0a0b0d, 0 0 0 calc(var(--u) * .5) #c3c8ce, inset 0 1px 0 rgba(255, 255, 255, .3); }
 .cab-ctl-button .cab-row-icon { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); }
@@ -867,6 +860,7 @@ body:has(#pause-overlay:not(.hidden)) :is(#hud, #sfx-layer, #race-banner, #notif
 .cab-ctl-leave.selected { color: #fff; background: var(--wm-red-gel); box-shadow: 0 0 0 calc(var(--u) * .25) #fff, 0 0 calc(var(--u) * 2) rgba(255, 30, 60, .7); }
 @media (prefers-reduced-motion: reduce) { .cab-ctl-chip.waiting b, .cab-ctl-button.dirty::after { animation: none; } }
 
+.cab-root.cab-flat-wheel .cab-bg { background-color: #dce0e4; }
 .cab-root .cab-drive-choices, .cab-root .cab-episode {
   position: absolute; z-index: 3; left: 50%; top: 43%; transform: translate(-50%, -50%);
   width: min(82%, calc(var(--u) * 128)); display: flex; gap: calc(var(--u) * 1.8);
@@ -893,3 +887,78 @@ body:has(#pause-overlay:not(.hidden)) :is(#hud, #sfx-layer, #race-banner, #notif
 .cab-root .cab-setup-rows .cab-setup-row.cab-transmission,
 .cab-root .cab-transmission .cab-choice { background: transparent; border: 0; box-shadow: none; }
 .cab-root .cab-setup-row.cab-transmission::before, .cab-root .cab-setup-row.cab-transmission::after { content: none; }
+
+/* The black film sits between the race photograph and the cabinet controls. */
+.cab-root .cab-bg { margin: 0; }
+.cab-root[data-screen="maker"] .cab-bg-shade {
+  background: radial-gradient(ellipse at 49% 33%, #606970, #333b43 64%, #1b222a);
+}
+.cab-root[data-screen="maker"] .cab-bg-shade::before {
+  content: ''; position: absolute; inset: 0;
+  background: url('../assets/ui/maker-world.webp') center 43% / cover no-repeat;
+  opacity: .44;
+}
+.cab-root[data-screen="maker"] .cab-bg-shade::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, #13191e70, transparent 24%, #14202a55 48%, transparent 68%, #111820aa);
+}
+.cab-root[data-screen="maker"] .cab-bg-scan { display: none; }
+.cab-root .cab-bg:has(.cab-action-print) { overflow: hidden; background: #0d0e10; }
+.cab-root .cab-bg:has(.cab-action-print) .cab-bg-scan { background: linear-gradient(180deg, transparent, #0002); }
+.cab-action-print { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); }
+.cab-root[data-screen] .cab-bg:has(.cab-action-print) .cab-bg-shade {
+  background: radial-gradient(ellipse 43% 35% at 3% 82%, #0009 10%, transparent),
+    linear-gradient(112deg, #000a, #0007 47%, #0006 85%, #0008);
+}
+.cab-root .cab-pedal:not(.pressed) .cab-pedal-cap b { color: #fafafa; text-shadow: 0 1px 2px #000; }
+.cab-root .cab-pedal[data-pedal='brake'] .cab-pedal-cap em { color: #d3d6db; }
+.cab-root .cab-pedal[data-pedal='accel'] .cab-pedal-cap em { color: #ff8896; }
+.cab-print-caption {
+  position: absolute; left: max(2%, var(--cab-gutter)); bottom: 12.5%; width: 20.5%; z-index: 2;
+  display: grid; gap: calc(var(--u) * .65); align-content: end; color: #fafafa;
+  text-align: left; text-shadow: none; font-family: var(--cab-display);
+}
+.cab-print-caption small {
+  display: flex; align-items: center; gap: .65em; font: 800 clamp(9px, 1.48vh, 15px)/1.15 'Barlow', sans-serif;
+  letter-spacing: .11em; text-transform: uppercase;
+}
+.cab-print-caption small::before { content: ''; flex: 0 0 1.7em; height: .35em; background: #ffd366; }
+.cab-print-caption strong {
+  font: italic 850 clamp(22px, 4.8vh, 58px)/.99 var(--cab-display); letter-spacing: -.035em; text-wrap: balance;
+}
+.cab-print-caption span { max-width: 29ch; font: 600 clamp(11px, 1.85vh, 20px)/1.22 'Barlow', sans-serif; }
+.cab-print-caption:has(strong:empty) { visibility: hidden; }
+.cab-root[data-screen="controls"] .cab-print-caption {
+  top: 20.5%; bottom: auto; width: 94%; display: flex; align-items: baseline; gap: 1em;
+  background: linear-gradient(90deg, #000a, #0008 60%, transparent);
+}
+.cab-root[data-screen="controls"] .cab-print-caption strong { font-size: clamp(16px, 2.9vh, 34px); }
+.cab-root[data-screen="controls"] .cab-print-caption span { max-width: none; }
+@media (max-aspect-ratio: 3/2) {
+  .cab-root:has(.cab-wheel-body) .cab-print-caption { bottom: 30%; width: 24%; }
+  .cab-root:has(.cab-wheel-body) .cab-print-caption strong { font-size: clamp(18px, 3.6vh, 38px); }
+  .cab-root:has(.cab-wheel-body) .cab-print-caption span { font-size: clamp(10px, 1.62vh, 16px); }
+}
+@media (max-aspect-ratio: 1/1) {
+  .cab-print-caption { left: 2.5%; bottom: 13%; width: 25%; }
+  .cab-print-caption strong { font-size: clamp(16px, 4.6vw, 26px); }
+  .cab-print-caption small { font-size: clamp(8px, 1.6vw, 11px); }
+  .cab-print-caption span { font-size: clamp(10px, 2.2vw, 13px); }
+}
+.cab-traffic-dial {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(70%, calc(var(--u) * 109));
+  padding: calc(var(--u) * 1.8) calc(var(--u) * 3) calc(var(--u) * 2.2); color: white; z-index: 3;
+  background: linear-gradient(105deg, #111720f0, #17222de6 66%, #182029c7);
+  border-left: calc(var(--u) * .75) solid var(--density); border-bottom: 1px solid #cbd6db9f;
+  box-shadow: 0 calc(var(--u) * .9) calc(var(--u) * 2.4) #05101b66;
+}
+.cab-traffic-dial > strong { font: italic 900 calc(var(--u) * 8)/1 var(--cab-display); text-transform: uppercase; }
+.cab-traffic-dial > small { display: block; color: var(--density); font: 700 calc(var(--u) * 1.8)/1.3 var(--cab-display); letter-spacing: .1em; }
+.cab-root .cab-traffic-dial .cab-drive-choices { position: static; transform: none; width: 100%; margin-top: calc(var(--u) * 1.5); gap: calc(var(--u) * .75); }
+.cab-root .cab-traffic-dial button { padding: calc(var(--u) * .7) 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; text-align: left; }
+.cab-root .cab-traffic-dial button i { display: block; height: calc(var(--u) * .95); margin-bottom: calc(var(--u) * 1.1); transform: skew(-16deg); background: #67717d; }
+.cab-root .cab-traffic-dial button.lit i { background: var(--density); }
+.cab-root[data-screen="course"] .cab-traffic-dial button b { color: #c6cbd3; font-size: calc(var(--u) * 2.3); }
+.cab-root .cab-traffic-dial button[aria-pressed="true"] { transform: none; }
+.cab-root[data-screen="course"] .cab-traffic-dial button[aria-pressed="true"] b { color: var(--density); }
+.cab-root .cab-traffic-dial button:focus-visible { outline: 2px solid white; }

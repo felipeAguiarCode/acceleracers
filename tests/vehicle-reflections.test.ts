@@ -3,6 +3,28 @@ import assert from 'node:assert/strict';
 import { RepeatWrapping, Vector3 } from 'three';
 import { carSurface } from '../src/render/carSurface';
 import { VehicleReflections } from '../src/render/vehicleReflections';
+import { isRearLens } from '../src/render/vehicleOptics';
+import { trailGoal } from '../src/render/lightTrails';
+import { CARS } from '../src/game';
+
+test('brake lens aliases exclude shared headlamps, wheels and other cars’ numbered materials', () => {
+  for (const [id, name] of [['toyota-mr2', 'Material.007'], ['toyota-soarer', 'Material.006'],
+    ['volkswagen-fusca', 'fusca_stop_lens'], ['pagani-zonda', 'glass_red'], ['toyota-86-gt', 'back_lights.001']]) {
+    assert.ok(isRearLens(name, id), id);
+  }
+  for (const name of ['brake_disc', 'REVERSE_LIGHT', 'Lights', 'Glass', 'Material.007']) assert.equal(isRearLens(name, 'toyota-chaser'), false, name);
+  assert.equal(isRearLens('brake', 'police-crownvic'), false);
+  assert.equal(isRearLens('RED_GLASS', 'ferrari-sf90'), false);
+  assert.equal(isRearLens('redg', 'bmw-m5'), true);
+});
+
+test('every car can reach full rear light trails under power and cuts them under braking', () => {
+  for (const car of CARS) {
+    const frame = { maxSpeedKmh: car.maxSpeed, speedKmh: car.maxSpeed, throttle: 1, pulling: true };
+    assert.equal(trailGoal(frame), 1, car.id);
+    assert.equal(trailGoal({ ...frame, pulling: false }), 0, car.id);
+  }
+});
 
 test('factory glass aliases stay local to the source car and exclude the lamp lenses', () => {
   assert.equal(carSurface('Material.004', 'rc_paint', 'honda-nsx'), 'glass');

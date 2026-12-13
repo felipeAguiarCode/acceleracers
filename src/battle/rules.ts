@@ -4,8 +4,7 @@
  * - OUTRUN (called SP battle until R302): the car behind loses SP, faster the bigger the gap (none while it keeps close). Walls, traffic and
  *   causing a car-to-car hit cost SP; nothing gives it back. SP at zero loses; when the distance runs out the
  *   bigger SP share wins (a tie goes to the car ahead).
- * - POINT-TO-POINT: first across the finish (the crossing is interpolated inside the step); a lead of over 1 km
- *   settles it early (LEFT BEHIND).
+ * - POINT-TO-POINT: first across the finish (the crossing is interpolated inside the step).
  * Car 0 is the player, car 1 the rival.
  */
 import type { GameEvent } from '../game';
@@ -39,8 +38,6 @@ export const BATTLE = {
   low: 0.25,
   /** Share of the distance left that is the final stretch. */
   finalStretch: 0.15,
-  /** RACE: a lead this long ends the race (m). */
-  leftBehind: 1000,
   /** RACE: the tug-of-war bar is full at this lead (m). */
   tugSpan: 150,
 } as const;
@@ -216,7 +213,6 @@ export function stepBattle(battle: BattleState, cars: [BattleCar, BattleCar], ev
     const t0 = crossing(0);
     const t1 = crossing(1);
     if (t0 !== Infinity || t1 !== Infinity) battle.outcome = { winner: t0 <= t1 ? 0 : 1, reason: 'goal' };
-    else if (battle.rule === 'race' && lead > BATTLE.leftBehind) battle.outcome = { winner: battle.leader, reason: 'left-behind' };
   }
   battle.previous = [player.distance, rival.distance];
   if (battle.outcome) out.push({ type: 'outcome', ...battle.outcome });

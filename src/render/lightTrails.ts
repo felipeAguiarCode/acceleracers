@@ -60,6 +60,7 @@ export interface LightTrailFrame {
   lamps: [THREE.Vector3, THREE.Vector3];
   camera: THREE.Camera;
   speedKmh: number;
+  maxSpeedKmh?: number;
   /** 0..1 throttle, and whether the car is not slowing hard (braking, crash). */
   throttle: number;
   pulling: boolean;
@@ -85,10 +86,11 @@ export interface LightTrails {
 }
 
 /** The strength the trails head for in this frame (0..1). */
-export function trailGoal(frame: Pick<LightTrailFrame, 'speedKmh' | 'throttle' | 'pulling' | 'accel' | 'drifting'>): number {
+export function trailGoal(frame: Pick<LightTrailFrame, 'speedKmh' | 'maxSpeedKmh' | 'throttle' | 'pulling' | 'accel' | 'drifting'>): number {
   if (!frame.pulling) return 0;
   const pedal = THREE.MathUtils.smoothstep(frame.throttle, 0.45, 0.95);
-  const fast = THREE.MathUtils.smoothstep(frame.speedKmh, LIGHT_TRAILS.start, LIGHT_TRAILS.full);
+  const full = Math.min(LIGHT_TRAILS.full, (frame.maxSpeedKmh ?? Infinity) * 0.97);
+  const fast = THREE.MathUtils.smoothstep(frame.speedKmh, full * LIGHT_TRAILS.start / LIGHT_TRAILS.full, full);
   const pull = THREE.MathUtils.smoothstep(frame.accel ?? 0, LIGHT_TRAILS.accelStart, LIGHT_TRAILS.accelFull)
     * THREE.MathUtils.smoothstep(frame.speedKmh, LIGHT_TRAILS.accelSpeed[0], LIGHT_TRAILS.accelSpeed[1]) * LIGHT_TRAILS.accelShare;
   // A drift scrubs speed (no acceleration), but the lamps still sweep across the road: keep them on, dimmer.

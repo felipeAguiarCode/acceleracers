@@ -83,16 +83,10 @@ test('R303: the wheel is drawn in three layers: the shadow, the wheel that turns
 
 test('R303/R304/R306: the screen builds the card, the wheel and the pedals; the wheel turns on each move; ↑/↓ are the pedals there', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  // R306: only the big card over the wheel, no plates on an arc; R307: one card per game, the others behind it.
-  assert.match(menu, /<div class="cab-games" data-r="games">\$\{cards\}[\s\S]*?<\/div>\s*\$\{steeringWheelHtml\(\)\}\$\{pedalHtml\('brake'\)\}\$\{pedalHtml\('accel'\)\}/);
-  assert.doesNotMatch(menu, /cab-dial|cab-game-card|layoutDial/);
-  // The new front card swaps in from the side the wheel turned to; over the cards the mouse wheel moves, a click on
-  // the front one decides and a click on one behind turns the row to it (R307).
+  assert.match(menu, /<div class="cab-selection-deck"[^>]*>[\s\S]*?<\/div>\$\{steeringWheelHtml\(\)\}\$\{pedalHtml\('brake'\)\}\$\{pedalHtml\('accel'\)\}/);
   assert.match(menu, /lastTurn = Math\.sign\(direction\);/);
-  assert.match(menu, /card\.style\.setProperty\('--dir', String\(lastTurn \|\| 1\)\);/);
-  assert.match(menu, /if \(slot === 0\) confirm\(\); else move\(slot < 0 \? 'left' : 'right'\);/);
-  assert.match(menu, /decide\('\.cab-game-info\.front', \(\) => goTo\(nextArcadeStep\(\)\)\);/);
-  assert.match(menu, /if \(vertical\) return;\s*cursor = \(cursor \+ step \+ GAMES\.length\) % GAMES\.length;\s*turnWheel\(step\);/);
+  assert.match(menu, /decide\('\.cab-selection-card\.selected', \(\) => goTo\(nextArcadeStep\(\)\)\);/);
+  assert.match(menu, /const count = screen === 'mode' \? MODES\.length : GAMES\.length;\s*cursor = \(cursor \+ step \+ count\) % count;\s*turnWheel\(step\);/);
   // The pedals act once on the press, and only after being let go since the screen opened.
   assert.match(menu, /const down = value >= 0\.6;\s*if \(value < 0\.2\) state\.armed = true;/);
   assert.match(menu, /stepPedal\('accel', host\.throttle\(\), confirm\);\s*stepPedal\('brake', host\.brake\(\), back\);/);
@@ -110,20 +104,10 @@ test('R303/R306: the layout leaves the card and the wheel their own bands and fi
   const u = (name: string) => Number(new RegExp(`--${name}: calc\\(var\\(--u\\) \\* ([\\d.]+)\\)`).exec(vars)?.[1]);
   const wheelY = u('wheel-y'), wheelR = u('wheel-r');
   assert.ok(wheelY < 100 && wheelY + 0 > 95, 'the hub just over the bottom edge: the top half of the wheel shows');
-  // The card (top + max-height) ends over the rim and the arrows (the wheel's box is 2.2 radii for 220 units: the arrow
-  // heads reach 116 units round the hub, their top 32° off the vertical).
-  const card = /\.cab-game-info \{([^}]*)\}/.exec(css)?.[1] ?? '';
-  const top = Number(/top: calc\(var\(--u\) \* ([\d.]+)\);/.exec(card)?.[1]);
-  const tall = Number(/max-height: calc\(var\(--u\) \* ([\d.]+)\);/.exec(card)?.[1]);
-  const arrows = wheelY - wheelR * 1.16 * Math.cos(32 * Math.PI / 180);
-  assert.ok(top + tall < arrows, `the card ends (${top + tall}u) over the arrows (${arrows.toFixed(1)}u)`);
   // The pedals clear the rim and the arrows (107 of 100 units round the hub, the head 9 more).
   const pedal = /\.cab-pedal\[data-pedal='accel'\] \{ left: calc\(50% \+ var\(--u\) \* ([\d.]+)\); \}/.exec(css);
   assert.ok(pedal && Number(pedal[1]) - 6 > wheelR * 1.16, 'the pedals stand clear of the wheel and its arrows');
-  // R309: the Wangan look (wangan.css) hides the boxes this screen does not use; its background is the light studio
-  // with speed streaks (cab-bg-window), the band is off and the manga pattern is gone on every screen.
   const wangan = readFileSync(resolve(project, 'src', 'styles', 'wangan.css'), 'utf8');
-  assert.match(wangan, /\.cab-root\[data-screen='arcade'\] :is\(\.cab-player, \.cab-prompt\) \{ display: none; \}/);
   assert.match(wangan, /\.cab-root:is\([^)]*\[data-screen='arcade'\][^)]*\) \.cab-bg-band \{ display: none; \}/);
   assert.match(wangan, /:is\(\.cab-root, \.cab-pause\) \.cab-bg-manga \{ display: none; \}/);
 });

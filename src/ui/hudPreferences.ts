@@ -7,7 +7,7 @@ export const HUD_PARTS = [
   ['shift', 'Shift light', '.rh-shift'],
   ['map', 'Minimap', '.rh-map'],
   ['stage', 'Stage name', '.rh-stage-head'],
-  ['route', 'Route progress', '.rh-route, .rh-route-cap'],
+  ['route', 'Route progress', '.rh-route, .rh-route-cap, .bh-route'],
   ['time', 'Race clock', '.rh-time, .bh-pos-time'],
   ['challenge', 'Mission', '.rh-challenge'],
   ['corner', 'Corner warnings', '.rh-corner'],
@@ -52,7 +52,6 @@ export function createHudPreferences(read: (key: string, fallback: string) => st
     const selectors: string[] = HUD_PARTS.filter(([part]) => hidden.has(part)).map(([, , selector]) => selector);
     if (hidden.has('chain') && hidden.has('angle')) selectors.push('.rh-chain');
     if (hidden.has('request') && hidden.has('contract') && hidden.has('rating')) selectors.push('.hp-bubble');
-    if (hidden.has('time') && hidden.has('position') && hidden.has('laps')) selectors.push('.bh-pos');
     style.textContent = selectors.length ? selectors.join(', ') + ' { display: none !important; }' : '';
   }
   apply();

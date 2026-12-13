@@ -89,15 +89,23 @@ const FRAGMENT = /* glsl */`
       vec2 p = d.xz / (d.y + 0.1) * uCloudScale + uCloudWind;
       vec4 n1 = texture2D(tNoise, p);
       vec4 n2 = texture2D(tNoise, p * 2.3 + vec2(0.31, 0.17));
+      float relief = n1.r - n1.g;
       float f = mix(n1.r * 0.8 + n1.g * 0.2, n1.r * 0.66 + n2.g * 0.22 + n2.b * 0.12, uDetail);
       float edge = 1.0 - uCloudCover;
       float dense = smoothstep(edge, edge + 0.22, f);
-      cloud = dense * smoothstep(0.015, 0.16, d.y) * uCloudOpacity;
+      // High streaks above a lower cumulus bank. Both use channels already read for the clouds.
+      float cirrus = smoothstep(0.46, 0.75, n2.r + 0.16 * n1.b)
+        * smoothstep(0.05, 0.32, h) * (1.0 - dense) * 0.32;
+      cloud = (dense + cirrus) * smoothstep(0.012, 0.13, d.y) * uCloudOpacity;
       float thin = 1.0 - smoothstep(edge, edge + 0.4, f);
       float moonSide = pow(max(md, 0.0), 6.0) * uMoon;
       cloudColor = mix(uCloudShade, uCloudLit, 0.3 + 0.7 * moonSide);
       float sunSide = pow(max(dot(d, uSunDir), 0.0), 12.0) * uSun;
       cloudColor += vec3(0.55, 0.36, 0.16) * thin * sunSide;
+      float lightFace = smoothstep(-0.12, 0.23, relief + 0.14 * dot(d, uSunDir));
+      float rim = (1.0 - smoothstep(0.02, 0.23, abs(f - edge - 0.07))) * lightFace;
+      cloudColor = mix(cloudColor, uCloudLit, uSun * (0.42 * lightFace + 0.27 * rim));
+      cloudColor += uMoonColor * moonSide * rim * 0.23;
       cloudColor += uMoonColor * pow(max(md, 0.0), 40.0) * thin * 1.4 * uMoon;
       cloudColor += uCloudUnder * (1.0 - smoothstep(0.0, 0.45, h));
       cloudColor += vec3(0.75, 0.8, 1.0) * uFlash * pow(max(dot(d, uFlashDir), 0.0), 10.0) * 3.0 * (0.4 + dense);
@@ -168,7 +176,8 @@ const FRAGMENT = /* glsl */`
     color = mix(color, moonSurface, disc * moonSeen * (1.0 - 0.35 * uMoonHaze));
     // Clouds over everything behind them, then the haze low over the horizon, then far lightning.
     color = mix(color, cloudColor, cloud);
-    color = mix(color, uHazeColor, clamp(uHaze * exp(-h * 7.0) * 0.8, 0.0, 1.0));
+    float airGlow = exp(-h * 12.0) * (0.16 * uSun + 0.20 * uCityGlow);
+    color = mix(color, uHazeColor, clamp(uHaze * exp(-h * 7.0) * 0.8 + airGlow, 0.0, 1.0));
     color += vec3(0.6, 0.65, 1.0) * uFlash * pow(max(dot(d, uFlashDir), 0.0), 6.0) * exp(-h * 5.0) * 0.5;
     gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
@@ -177,7 +186,7 @@ const FRAGMENT = /* glsl */`
 
 const UP = new THREE.Vector3(0, 1, 0);
 const WHITE = new THREE.Color(1, 1, 1);
-const SEEDS: Record<CircuitId, number> = { coast: 1, touge: 2, sakura: 3, miami: 4, highway: 5, shiosai: 6, underground: 7, ghostline: 8, 'lunar-coast': 9, 'night-observatory': 10, 'cassino-laguna': 11, kurotake: 12, 'autumn-ring-mini': 13, 'nurburgring-gp': 14, monaco: 15, suzuka: 16, 'c1-inner': 17, 'wangan-west': 18, 'yokohane-down': 19, 'hanshin-run': 20 };
+const SEEDS: Record<CircuitId, number> = { coast: 1, touge: 2, sakura: 3, miami: 4, highway: 5, shiosai: 6, underground: 7, ghostline: 8, 'lunar-coast': 9, 'night-observatory': 10, 'cassino-laguna': 11, kurotake: 12, 'autumn-ring-mini': 13, 'nurburgring-gp': 14, monaco: 15, suzuka: 16, 'c1-inner': 17, 'wangan-west': 18, 'yokohane-down': 19, 'hanshin-run': 20, 'kasumi-expressway': 21, 'aonami-crossway': 22 };
 
 export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): SkyDome {
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);

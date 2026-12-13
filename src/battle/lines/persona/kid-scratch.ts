@@ -1,6 +1,6 @@
 /**
  * KID SCRATCH: Tayo Ishikawa, skater and street dancer of Colégio Hamakaze, braids, a fresh bandage on his cheek and
- * a knee always scraped. He built his orange Sileighty out of two dead cars and throws it sideways at every corner.
+ * a knee always scraped. He built his orange MR2 out of two dead cars and throws it sideways at every corner.
  * Loud, fearless hype man in street slang (never a swear word): tricks, falls, bandages, the board, "bora ralar".
  * Respects anyone who beats him. Every line of KID SCRATCH (R340): see src/battle/lines.ts and
  * src/battle/lines/persona/index.ts.
@@ -14,7 +14,7 @@ export const LINES: RivalLines = {
   // Before the race, SMS over its license card (1 to 3 bubbles, up to 110 characters each).
   intro: [
     'Salve, {player}! Curativo novo na bochecha, pneu careca e zero medo. Bora ralar esse asfalto, mano!',
-    ['E aí, mano!', 'Montei esse Sileighty com dois carros mortos do ferro-velho.', 'Hoje ele ressuscita, tá ligado?'],
+    ['E aí, mano!', 'Montei esse MR2 com dois carros mortos do ferro-velho.', 'Hoje ele ressuscita, tá ligado?'],
     'Caí de skate três vezes hoje. Ralei o cotovelo, o joelho e o orgulho. Tô aquecido, bora!',
     ['Ó o curativo novo na bochecha!', 'Ganhei num corrimão ontem. Hoje é dia de ganhar troféu, não curativo!'],
     'Mano, eu faço curva de lado igual faço manobra no skate: sem freio e gritando. Se prepara!',
@@ -56,7 +56,7 @@ export const LINES: RivalLines = {
   // Phone: far ahead of the player for a while ({gap}, {left}).
   dominant: [
     ['{gap} na frente, mano!', 'Tô deslizando sozinho aqui, cadê a galera?'],
-    'Faltam {left}! Bora que o Sileighty tá voando, mano!',
+    'Faltam {left}! Bora que o MR2 tá voando, mano!',
     [['Cadê tu, {player}?', 'Ô {player}, sumiu?'], 'Tô dançando no meio da pista aqui, mano! De lado!'],
     'Tô tão na frente que dava pra descer, dar um ollie e voltar pro carro!',
     ['Mano, olha o retrovisor:', 'só tem a fumaça do meu pneu e você lá longe!'],
@@ -72,7 +72,7 @@ export const LINES: RivalLines = {
     ['{gap} atrás?', 'Suave! Já caí de lugar mais alto que isso!'],
     'Faltam {left}! Dá tempo de ralar, levantar e passar!',
     ['Tu tá voando, {player}!', 'Respeito, mano! Mas eu tô colando!'],
-    'Esse Sileighty é feito de dois carros mortos. Às vezes um deles cochila, mano!',
+    'Esse MR2 é feito de dois carros mortos. Às vezes um deles cochila, mano!',
     [['Deu ruim aqui!', 'Ih, tô atrás!'], 'Relaxa, eu adoro uma virada! Quanto pior a queda, melhor a volta!'],
     ['Faltam {left}, mano.', 'Curativo no lugar, pé no fundo e grito na garganta. Bora!'],
     'Tá na frente? Da hora! Vou aprender contigo e depois te passo, tá ligado?',
@@ -81,7 +81,7 @@ export const LINES: RivalLines = {
   // Phone: random chatter mid-duel, about anything (its life, its world).
   chat: [
     ['Mano, sabe quantos curativos eu uso por semana?', 'Vinte. Comprei uma caixa de cem. De dinossauro.'],
-    'Meu carro é a frente de um e a traseira de outro. Tem duas personalidades, mano!',
+    'A lata é de um MR2, o motor veio de outro. Os dois tão vivos, mano!',
     ['Ontem tentei um kickflip no corrimão da escola.', 'Ralei tudo. O Shun me deu advertência. Valeu a pena!'],
     'O Daichi tá aprendendo skate comigo. Ele cai e pede desculpa pro chão. Fofo!',
     ['Faltam {left}!', 'Dá tempo de eu te mostrar meu passinho novo? Não? Depois então!'],
@@ -129,7 +129,7 @@ export const LINES: RivalLines = {
   ],
   // Phone: the PLAYER hit it (the player's fault).
   hit: [
-    ['Ei, mano!', 'Bateu no meu Sileighty! Ele já morreu duas vezes, tem dó!'],
+    ['Ei, mano!', 'Bateu no meu MR2! Ele já morreu duas vezes, tem dó!'],
     'Opa! Tu me ralou! Isso foi falta, mano! Mas foi falta estilosa!',
     [['Ô, ô, ô!', 'Ei, ei, ei!'], 'Cuidado aí, {player}! A solda dessa porta é nova!'],
     'Bateu de propósito? Tá querendo uma batalha de dança depois? Aceito!',
@@ -159,12 +159,12 @@ export const LINES: RivalLines = {
     'Reta final, mano! Os dois carros mortos tão vivíssimos!',
     ['{gap} de vantagem!', 'Já tô ensaiando a dança da vitória, {player}!'],
     'Último trecho! Se eu ganhar, faço um curativo comemorativo dourado!',
-    [['Quase lá!', 'Tá acabando, mano!'], 'Bora que bora, Sileighty! Só mais um pouquinho!'],
+    [['Quase lá!', 'Tá acabando, mano!'], 'Bora que bora, MR2! Só mais um pouquinho!'],
   ],
   // Phone: it starts showing off far ahead (its act: drift, two wheels or both).
   show: [
     ['{gap} na frente!', 'Hora do show: de lado até o fim da curva!'],
-    'Olha isso, mano! Sileighty em duas rodas! Tipo manual de skate!',
+    'Olha isso, mano! MR2 em duas rodas! Tipo manual de skate!',
     [['Segura, curativo!', 'Firme, curativo!'], 'Vou deslizar de lado e acenar ao mesmo tempo!'],
     ['Faltam {left}.', 'Dá tempo de fazer drift, subir em duas rodas e ainda rir!'],
     'Mano, tô de lado, tô gritando e tô amando! Assiste aí, {player}!',
@@ -188,7 +188,7 @@ export const LINES: RivalLines = {
   // Phone: it passed the player UP ON TWO WHEELS.
   passTwo: [
     ['Passei em duas rodas!', 'Manual de carro, mano!'],
-    'Sileighty empinado te passando! Ninguém acredita!',
+    'MR2 empinado te passando! Ninguém acredita!',
     [['Em duas rodas!', 'Sobre duas rodas!'], 'Te passei, {player}! Grita comigo!'],
     ['Inclinado e rindo, mano!', 'Isso foi manobra de campeonato!'],
     'Fiquei de pé num lado só e passei! Melhor que qualquer manobra!',

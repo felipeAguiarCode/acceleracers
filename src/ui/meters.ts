@@ -153,6 +153,12 @@ const CAR_STYLE: Record<string, MeterStyleId> = {
   'porsche-911': 'porsche-classic', 'porsche-930': 'porsche-classic',
 };
 const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
+  Chrysler: 'usa-police',
+  Ford: 'usa-police',
+  Dodge: 'usa-police',
+  Mitsubishi: 'jdm-90s',
+  Subaru: 'jdm-90s',
+  Fiat: 'jdm-90s', Volkswagen: 'porsche-classic', Pagani: 'italia-yellow',
   BMW: 'toro-digital',
   Ferrari: 'italia-yellow', Lamborghini: 'toro-digital', McLaren: 'mclaren-modern', Toyota: 'jdm-90s', Mazda: 'jdm-90s',
   Nissan: 'jdm-90s', Honda: 'jdm-90s', Porsche: 'porsche-classic', 'Miami Cab': 'usa-police', Police: 'usa-police',

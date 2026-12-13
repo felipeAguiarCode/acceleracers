@@ -16,9 +16,9 @@ export default async function menus(game, { circuit = 'coast', gameType = 'chall
     // By design: the big outline watermark behind each screen bleeds off the right edge, and the carousels' side cards
     // peek in at the screen edges (only the chosen card must be whole).
     // R307: the ARCADE game cards behind the front one are dimmed on purpose and may run off the edges.
-    const clipped = await clippedText(game, '#garage', { boxSelector: 'body', ignore: ['.cab-watermark', '.cab-ring > :not(.selected)', '.cab-maker:not(.selected)', '.cab-strip-card:not(.selected)', '.cab-tab:not(.selected)', '.cab-game-info:not(.front)', '.cab-timer-ghost'] });
+    const clipped = await clippedText(game, '#garage', { boxSelector: 'body', ignore: ['.cab-watermark', '.cab-ring > :not(.selected)', '.cab-maker:not(.selected)', '.cab-strip-card:not(.selected)', '.cab-tab:not(.selected)', '.cab-selection-card:not(.selected)', '.cab-timer-ghost'] });
     // Text cut inside its own card (R309–R311: the front game card, the circuit board, the car's stats card).
-    const card = { arcade: '.cab-game-info.front', track: '.cab-track-board', course: '.cab-course-board', car: '.cab-spec' }[screen];
+    const card = { arcade: '.cab-selection-card.selected', track: '.cab-track-board', course: '.cab-course-board', car: '.cab-spec' }[screen];
     if (card) clipped.push(...(await clippedText(game, card)).map(line => `[${card}] ${line}`));
     console.log(screen, clipped.length ? `\n  ${clipped.join('\n  ')}` : 'ok');
     if (screen === 'setup') break;

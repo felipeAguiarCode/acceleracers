@@ -15,7 +15,7 @@ export interface CarConfig {
   name: string;
   /** R313: the model's short name only, no maker (F40, F1 LM, AE86): shown over its card in the car select's strip. */
   short: string;
-  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW';
+  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW' | 'Fiat' | 'Volkswagen' | 'Pagani' | 'Chrysler' | 'Dodge' | 'Mitsubishi' | 'Subaru' | 'Ford';
   subtitle: string;
   color: string;
   /** Catalog power in metric horsepower. Fictional builds use a game specification. */
@@ -211,10 +211,46 @@ export const CARS: CarConfig[] = [
   },
   // Japanese classics of the mountain passes (tuned "arcade spec": quick enough for every circuit's clock).
   {
+    id: 'toyota-trueno-zenki', name: 'Sprinter Trueno Zenki', short: 'AE86 ZENKI', brand: 'Toyota', subtitle: '4A-GE 1.6 · EARLY THREE-DOOR',
+    powerPs: 130, color: '#f0eee3', gears: 5, maxSpeed: 288, redline: 7700, shiftRpm: 7300,
+    shiftSpeeds: [70, 113, 163, 216], acceleration: 39, handling: 1.13, driftControl: 1.18, length: 4.205,
+    modelPath: 'assets/models/toyota-trueno-zenki.glb', engineSound: 'i4',
+  },
+  {
+    id: 'chrysler-saratoga', name: 'Saratoga Hardtop', short: 'SARATOGA', brand: 'Chrysler', subtitle: '383 GOLDEN LION V8 · TORQUEFLITE',
+    powerPs: 330, color: '#55b9b6', gears: 3, maxSpeed: 279, redline: 5100, shiftRpm: 4750,
+    shiftSpeeds: [108, 184], acceleration: 38, handling: 0.95, driftControl: 1.02, length: 5.573,
+    modelPath: 'assets/models/chrysler-saratoga.glb', engineSound: 'v8us',
+  },
+  {
+    id: 'ford-gt', name: 'GT', short: 'GT', brand: 'Ford', subtitle: '5.4 SUPERCHARGED V8 · MID ENGINE',
+    powerPs: 558, color: '#be2026', gears: 6, maxSpeed: 330, redline: 6500, shiftRpm: 6250,
+    shiftSpeeds: [88, 138, 185, 233, 282], acceleration: 50, handling: 1.06, driftControl: 1.01, length: 4.643,
+    modelPath: 'assets/models/ford-gt.glb', engineSound: 'v8us',
+  },
+  {
+    id: 'dodge-viper-gts', name: 'Viper GTS (SR II)', short: 'VIPER GTS', brand: 'Dodge', subtitle: '8.0 V10 · SIX-SPEED COUPÉ',
+    powerPs: 456, color: '#17499d', gears: 6, maxSpeed: 322, redline: 6000, shiftRpm: 5700,
+    shiftSpeeds: [85, 132, 179, 226, 274], acceleration: 47, handling: 0.98, driftControl: 1.04, length: 4.488,
+    modelPath: 'assets/models/dodge-viper-gts.glb', engineSound: 'v10',
+  },
+  {
+    id: 'mitsubishi-lancer-evo-vii', name: 'Lancer Evolution VII', short: 'EVO VII', brand: 'Mitsubishi', subtitle: '2 FAST 2 FURIOUS · 4G63 TURBO AWD',
+    powerPs: 280, color: '#a1ba32', gears: 5, maxSpeed: 303, redline: 7600, shiftRpm: 7200,
+    shiftSpeeds: [74, 121, 172, 231], acceleration: 45, handling: 1.13, driftControl: 0.98, length: 4.455,
+    modelPath: 'assets/models/mitsubishi-lancer-evo-vii.glb', engineSound: 'i4t', fixedPaint: true,
+  },
+  {
+    id: 'subaru-impreza-gdb', name: 'Impreza WRX STI (GDB)', short: 'WRX STI', brand: 'Subaru', subtitle: 'EJ207 · TURBO BOXER AWD',
+    powerPs: 280, color: '#194da1', gears: 6, maxSpeed: 308, redline: 8000, shiftRpm: 7500,
+    shiftSpeeds: [66, 105, 150, 198, 249], acceleration: 46, handling: 1.10, driftControl: 1.01, length: 4.465,
+    modelPath: 'assets/models/subaru-impreza-gdb.glb', engineSound: 'flat4',
+  },
+  {
     id: 'toyota-ae86', name: 'Sprinter Trueno GT-APEX', short: 'AE86', brand: 'Toyota', subtitle: '4A-GE 1.6 TWIN CAM · REAR-WHEEL DRIVE',
     powerPs: 130,
     color: '#f2f2ec', gears: 5, maxSpeed: 292, redline: 7800, shiftRpm: 7500,
-    shiftSpeeds: [72, 116, 165, 222], acceleration: 41, handling: 1.12, driftControl: 1.16, length: 4.18,
+    shiftSpeeds: [72, 116, 165, 218], acceleration: 40, handling: 1.12, driftControl: 1.16, length: 4.18,
     modelPath: 'assets/models/toyota-ae86.glb', engineSound: 'i4',
   },
   {
@@ -223,6 +259,66 @@ export const CARS: CarConfig[] = [
     color: '#f07c1a', gears: 6, maxSpeed: 318, redline: 7000, shiftRpm: 6800,
     shiftSpeeds: [80, 126, 176, 232, 284], acceleration: 45, handling: 0.98, driftControl: 1.02, length: 4.515,
     modelPath: 'assets/models/toyota-supra.glb', engineSound: 'i6t',
+  },
+  {
+    id: 'fiat-uno', name: 'Uno Mille Fire com escada', short: 'UNO MILLE', brand: 'Fiat', subtitle: 'FIRE 1.0 · ROOF LADDER',
+    powerPs: 55, color: '#e8e6db', gears: 5, maxSpeed: 282, redline: 6500, shiftRpm: 6000,
+    shiftSpeeds: [65, 108, 156, 211], acceleration: 38, handling: 1.08, driftControl: 0.84, length: 3.692,
+    modelPath: 'assets/models/fiat-uno.glb', engineSound: 'i4',
+  },
+  {
+    id: 'volkswagen-fusca', name: 'Fusca 1300', short: 'FUSCA', brand: 'Volkswagen', subtitle: 'BOXER 1.3 · AIR COOLED',
+    powerPs: 46, color: '#83a992', gears: 4, maxSpeed: 276, redline: 4600, shiftRpm: 4100,
+    shiftSpeeds: [74, 139, 205], acceleration: 37, handling: 1.01, driftControl: 0.98, length: 4.07,
+    modelPath: 'assets/models/volkswagen-fusca.glb', engineSound: 'flat4-air',
+  },
+  {
+    id: 'pagani-zonda', name: 'Zonda C12', short: 'ZONDA C12', brand: 'Pagani', subtitle: 'AMG V12 6.0 · MID ENGINE',
+    powerPs: 394, color: '#afb2b5', gears: 5, maxSpeed: 325, redline: 6800, shiftRpm: 6400,
+    shiftSpeeds: [83, 137, 191, 251], acceleration: 48, handling: 1.04, driftControl: 1.05, length: 4.395,
+    modelPath: 'assets/models/pagani-zonda.glb', engineSound: 'aventador',
+  },
+  {
+    id: 'toyota-86-gt', name: '86 GT (ZN6)', short: '86 GT', brand: 'Toyota', subtitle: 'FA20 BOXER 2.0 · ZN6',
+    powerPs: 200, color: '#cf451e', gears: 6, maxSpeed: 300, redline: 7450, shiftRpm: 7100,
+    shiftSpeeds: [66, 112, 160, 207, 252], acceleration: 43, handling: 1.11, driftControl: 1.12, length: 4.24,
+    modelPath: 'assets/models/toyota-86-gt.glb', engineSound: 'flat4',
+  },
+  {
+    id: 'toyota-2000gt', name: '2000GT (MF10)', short: '2000GT', brand: 'Toyota', subtitle: '3M TWIN CAM 2.0 · MF10',
+    powerPs: 150, color: '#e7dfc7', gears: 5, maxSpeed: 289, redline: 7000, shiftRpm: 6600,
+    shiftSpeeds: [68, 117, 166, 217], acceleration: 40, handling: 1.05, driftControl: 1.06, length: 4.175,
+    modelPath: 'assets/models/toyota-2000gt.glb', engineSound: 'i6',
+  },
+  {
+    id: 'toyota-celica-supra', name: 'Celica Supra (MA61L)', short: 'CELICA XX', brand: 'Toyota', subtitle: '5M-GE 2.8 · MA61L',
+    powerPs: 175, color: '#992b31', gears: 5, maxSpeed: 296, redline: 6600, shiftRpm: 6000,
+    shiftSpeeds: [72, 119, 170, 222], acceleration: 41, handling: 1.01, driftControl: 1.07, length: 4.66,
+    modelPath: 'assets/models/toyota-celica-supra.glb', engineSound: 'i6',
+  },
+  {
+    id: 'toyota-mr2', name: 'MR2 GT-S (SW20)', short: 'MR2 GT-S', brand: 'Toyota', subtitle: '3S-GTE 2.0 · MID ENGINE',
+    powerPs: 245, color: '#247278', gears: 5, maxSpeed: 306, redline: 7200, shiftRpm: 6800,
+    shiftSpeeds: [73, 122, 172, 229], acceleration: 44, handling: 1.1, driftControl: 1.04, length: 4.17,
+    modelPath: 'assets/models/toyota-mr2.glb', engineSound: 'i4t',
+  },
+  {
+    id: 'toyota-chaser', name: 'Chaser Tourer V (JZX100)', short: 'CHASER', brand: 'Toyota', subtitle: '1JZ-GTE 2.5 · JZX100',
+    powerPs: 280, color: '#e5e1d6', gears: 5, maxSpeed: 307, redline: 7000, shiftRpm: 6400,
+    shiftSpeeds: [74, 124, 177, 233], acceleration: 44, handling: 0.99, driftControl: 1.13, length: 4.715,
+    modelPath: 'assets/models/toyota-chaser.glb', engineSound: 'i6t',
+  },
+  {
+    id: 'toyota-mark-ii', name: 'Mark II Tourer V (JZX100)', short: 'MARK II', brand: 'Toyota', subtitle: '1JZ-GTE 2.5 · JZX100',
+    powerPs: 280, color: '#e2d6bc', gears: 5, maxSpeed: 304, redline: 7000, shiftRpm: 6400,
+    shiftSpeeds: [73, 122, 174, 230], acceleration: 43, handling: 0.97, driftControl: 1.1, length: 4.76,
+    modelPath: 'assets/models/toyota-mark-ii.glb', engineSound: 'i6t',
+  },
+  {
+    id: 'toyota-soarer', name: 'Soarer 2.5GT Twin Turbo', short: 'SOARER', brand: 'Toyota', subtitle: '1JZ-GTE 2.5 · JZZ30',
+    powerPs: 280, color: '#8f2530', gears: 5, maxSpeed: 301, redline: 7200, shiftRpm: 6800,
+    shiftSpeeds: [77, 126, 179, 235], acceleration: 44, handling: 0.98, driftControl: 1.06, length: 4.86,
+    modelPath: 'assets/models/toyota-soarer.glb', engineSound: 'i6t',
   },
   // Rotary Mazdas: light, balanced, a buzzing twin-rotor note.
   {
@@ -238,6 +334,12 @@ export const CARS: CarConfig[] = [
     color: '#f2c21b', gears: 5, maxSpeed: 306, redline: 8000, shiftRpm: 7700,
     shiftSpeeds: [78, 124, 174, 232], acceleration: 44, handling: 1.08, driftControl: 1.12, length: 4.295,
     modelPath: 'assets/models/mazda-rx7-fd.glb', engineSound: 'rotary',
+  },
+  {
+    id: 'mazda-rx7-veilside', name: 'RX-7 VeilSide Fortune', short: 'FORTUNE', brand: 'Mazda', subtitle: 'TOKYO DRIFT · SINGLE-TURBO ROTARY',
+    powerPs: 360, color: '#e86713', gears: 5, maxSpeed: 317, redline: 8000, shiftRpm: 7500,
+    shiftSpeeds: [77, 124, 179, 239], acceleration: 46, handling: 1.06, driftControl: 1.15, length: 4.40,
+    modelPath: 'assets/models/mazda-rx7-veilside.glb', engineSound: 'rotary', fixedPaint: true,
   },
   // R246: a street-tuned FD (lowered, wide wheels) and the light roadster that revived the genre.
   {
@@ -297,6 +399,12 @@ export const CARS: CarConfig[] = [
     modelPath: 'assets/models/nissan-silvia-s14.glb', engineSound: 'i4t',
   },
   {
+    id: 'nissan-silvia-s15', name: 'Silvia Spec-R Custom (S15)', short: 'SILVIA S15', brand: 'Nissan', subtitle: 'SR20DET · SIX-SPEED · CUSTOM',
+    powerPs: 250, color: '#c1c6d0', gears: 6, maxSpeed: 307, redline: 7500, shiftRpm: 7100,
+    shiftSpeeds: [71, 114, 158, 204, 255], acceleration: 44, handling: 1.07, driftControl: 1.17, length: 4.445,
+    modelPath: 'assets/models/nissan-silvia-s15.glb', engineSound: 'i4t',
+  },
+  {
     id: 'nissan-180sx', name: '180SX Type X', short: '180SX', brand: 'Nissan', subtitle: 'SR20DET TURBO · POP-UP HEADLIGHTS',
     powerPs: 205,
     color: '#c9ccd1', gears: 5, maxSpeed: 296, redline: 7500, shiftRpm: 7200,
@@ -337,6 +445,18 @@ export const CARS: CarConfig[] = [
     color: '#f1f1ee', gears: 5, maxSpeed: 310, redline: 8000, shiftRpm: 7800,
     shiftSpeeds: [80, 128, 180, 238], acceleration: 45, handling: 1.08, driftControl: 1.04, length: 4.405,
     modelPath: 'assets/models/honda-nsx.glb', engineSound: 'v6',
+  },
+  {
+    id: 'honda-s2000', name: 'S2000 (AP1)', short: 'S2000', brand: 'Honda', subtitle: 'F20C · 9,000 RPM · REAR-WHEEL DRIVE',
+    powerPs: 250, color: '#c42729', gears: 6, maxSpeed: 304, redline: 9000, shiftRpm: 8600,
+    shiftSpeeds: [70, 113, 158, 202, 249], acceleration: 44, handling: 1.13, driftControl: 1.10, length: 4.135,
+    modelPath: 'assets/models/honda-s2000.glb', engineSound: 'i4',
+  },
+  {
+    id: 'honda-integra-sj', name: 'Integra SJ VXi', short: 'INTEGRA SJ', brand: 'Honda', subtitle: 'D15B VTEC · FRONT-WHEEL DRIVE',
+    powerPs: 130, color: '#a7ced2', gears: 5, maxSpeed: 286, redline: 7400, shiftRpm: 7000,
+    shiftSpeeds: [68, 110, 158, 217], acceleration: 39, handling: 1.11, driftControl: .92, length: 4.45,
+    modelPath: 'assets/models/honda-integra-sj.glb', engineSound: 'i4',
   },
   // A rear-engined 911 in an original green, red and white race livery (baked into its texture, so fixed paint).
   {
@@ -805,7 +925,8 @@ const CHALLENGES: Record<ChallengeKind, (state: GameState, level: number) => Cha
     return { title: `SWITCH DRIFT DIRECTION ${target}×`, description: 'Switch drift direction with the brake or a quick shift.', target, unit: 'times' };
   },
   'speed-drift': (state, level) => {
-    const param = pickFrom(state, [180, 200, 220]) + level * 10;
+    const requested = pickFrom(state, [180, 200, 220]) + level * 10;
+    const param = Math.min(requested, Math.floor(state.car.maxSpeed * 0.9 / 5) * 5);
     const target = 2 + level * 0.6;
     return { title: `DRIFT AT ${param} KM/H`, description: `Hold a drift above ${param} km/h for ${decimal(target)} s.`, target, unit: 's', param };
   },

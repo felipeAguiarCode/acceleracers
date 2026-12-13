@@ -209,7 +209,8 @@ test('the renderer draws the circuit sky stage by stage; the old sprite clouds a
   assert.doesNotMatch(read('src', 'render', 'atmosphere.ts'), /export const MOON_DIRECTION/);
   // Nothing reactive in the sky: petals and the like stay on Hanafubuki only (R281).
   for (const file of ['skies.ts', 'skyDome.ts']) assert.doesNotMatch(read('src', 'render', file), /petal|canop/i, file);
-  for (const circuit of CIRCUITS) assert.equal(circuit.defaultTime, 'day', circuit.id);
+  const nightCircuits = new Set(['kasumi-expressway', 'aonami-crossway']);
+  for (const circuit of CIRCUITS) assert.equal(circuit.defaultTime, nightCircuits.has(circuit.id) ? 'night' : 'day', circuit.id);
   assert.match(read('src', 'main.ts'), /renderer\.setTimeOfDay\(CIRCUIT.defaultTime\);/);
   const dome = read('src', 'render', 'skyDome.ts');
   assert.match(dome, /'\.\/assets\/sky\/moon\.jpg'/);

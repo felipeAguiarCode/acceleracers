@@ -15,32 +15,33 @@ export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 
 export const RUBBER = {
   /** Gap dead zone (s) and the speed floor (m/s) used to turn metres into seconds. */
-  deadZone: 0.35,
+  deadZone: 0.28,
   speedFloor: 15,
   /** PI gains on the gap error (per s of gap) and the integral (per s·s). */
-  kp: 0.044,
-  ki: 0.008,
+  kp: 0.058,
+  ki: 0.009,
   /** Seconds of relative motion to account for before adding power. */
   closingLookAhead: 1.2,
   /** Integral leak time constant (s) and clamp (s·s). */
   leak: 8,
   integralMax: 3,
   /** How fast the output may move (per s). */
-  rate: 0.02,
+  rate: 0.032,
   /** Fade over the last share of the distance, and the ramp-in after the start (s). */
-  fadeFrom: 0.80,
-  rampIn: 5,
+  fadeFrom: 0.90,
+  rampIn: 3.5,
   /** Help (rival behind) and hindrance (rival ahead) caps per difficulty. */
-  help: { easy: 0.03, normal: 0.05, hard: 0.06 } as Record<Difficulty, number>,
-  hinder: { easy: 0.10, normal: 0.042, hard: 0.02 } as Record<Difficulty, number>,
+  help: { easy: 0.044, normal: 0.085, hard: 0.115 } as Record<Difficulty, number>,
+  hinder: { easy: 0.10, normal: 0.034, hard: 0.014 } as Record<Difficulty, number>,
   /** Level scaling of the caps: better rivals get more help and less hindrance. */
-  helpLevel: { D: 0.35, C: 0.5, B: 0.75, A: 1, S: 1.15, X: 1.25 } satisfies Record<RivalLevel, number> as Record<RivalLevel, number>,
+  helpLevel: { D: 0.55, C: 0.70, B: 0.85, A: 1, S: 1.15, X: 1.25 } satisfies Record<RivalLevel, number> as Record<RivalLevel, number>,
   hinderLevel: { D: 1.5, C: 1.3, B: 1.1, A: 1, S: 0.8, X: 0.6 } satisfies Record<RivalLevel, number> as Record<RivalLevel, number>,
   /** How the output spreads over top speed, engine and grip. */
-  share: { top: 0.42, accel: 1.35, grip: 0.45 },
+  share: { top: 0.60, accel: 1.45, grip: 0.40 },
   /** Absolute limits of each multiplier. */
-  limits: { top: [-0.06, 0.035], accel: [-0.18, 0.10], grip: [-0.05, 0.04] } as Record<'top' | 'accel' | 'grip', readonly [number, number]>,
+  limits: { top: [-0.06, 0.072], accel: [-0.18, 0.16], grip: [-0.05, 0.04] } as Record<'top' | 'accel' | 'grip', readonly [number, number]>,
   /** EASY: the player's quiet help when trailing (cap, gain, integral gain, threshold in s). */
+  playerShare: { top: 0.42, accel: 1.35, grip: 0.45 },
   playerCap: 0.04,
   playerGain: 0.04,
   playerKi: 0.008,
@@ -88,8 +89,8 @@ const smoothstep = (edge0: number, edge1: number, value: number) => { const t = 
 const toward = (value: number, target: number, step: number) => value + clamp(target - value, -step, step);
 
 /** Multipliers for a band output: spread over top speed, engine and grip, inside the absolute limits. */
-export function perfFor(u: number): Perf {
-  const limit = (key: 'top' | 'accel' | 'grip') => 1 + clamp(RUBBER.share[key] * u, RUBBER.limits[key][0], RUBBER.limits[key][1]);
+export function perfFor(u: number, share: Perf = RUBBER.share): Perf {
+  const limit = (key: 'top' | 'accel' | 'grip') => 1 + clamp(share[key] * u, RUBBER.limits[key][0], RUBBER.limits[key][1]);
   return { top: limit('top'), accel: limit('accel'), grip: limit('grip') };
 }
 
@@ -100,7 +101,7 @@ export function stepRubberBand(band: RubberBand, input: BandInput, dt: number): 
     band.uPlayer = toward(band.uPlayer, 0, RUBBER.rate * dt * 4);
     band.integral = band.integralPlayer = 0;
     band.time = 0;
-    return { rival: perfFor(band.u), player: perfFor(band.uPlayer) };
+    return { rival: perfFor(band.u), player: perfFor(band.uPlayer, RUBBER.playerShare) };
   }
   band.time += dt;
   const speed = Math.max(RUBBER.speedFloor, (input.playerSpeed + input.rivalSpeed) / 2 / 3.6);
@@ -138,5 +139,5 @@ export function stepRubberBand(band: RubberBand, input: BandInput, dt: number): 
     band.integralPlayer = 0;
     band.uPlayer = toward(band.uPlayer, 0, RUBBER.rate * dt);
   }
-  return { rival: perfFor(band.u), player: perfFor(band.uPlayer) };
+  return { rival: perfFor(band.u), player: perfFor(band.uPlayer, RUBBER.playerShare) };
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CarConfig } from '../game';
 import { content } from './catalog';
 
-export type PaintModel = Pick<CarConfig, 'id' | 'taxiBase'>;
+export type PaintModel = Pick<CarConfig, 'id' | 'taxiBase' | 'fixedPaint'>;
 export const paintMaterials: Record<string, string> = {
   f40: 'material',
   '458': 'Body_Color',

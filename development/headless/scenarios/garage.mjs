@@ -1,10 +1,10 @@
 // garage (R311): the car select's turntable garage. From the title to the car select, then captures the car turning
-// (now, +3 s, +6 s), the next cars (→), the next makers (E) and the frames per second on the screen; any text cut inside
+// (now, +3 s, +6 s), the next cars, switching manufacturers through Maker Select and the frames per second; any text cut inside
 // the stats card and any sideways scroll of the menu. It all fits in the screen's 30 s SELECT TIME.
 // R320: first the strip's loop: the cards in view reach both screen edges on a full-width bar, the first car has the last
 // one on its left, ← from the first car goes to the last with no card flying across the screen (the largest move of a
 // visible card in one frame, against the slot's width), and the ≫ arrow comes back to the first.
-// options: --steps=2 (cars to step through) --makers=3 (makers to step through with E, a capture each)
+// options: --steps=2 (cars to step through) --makers=3 (manufacturers to visit, a capture each)
 import { clippedText, withStorage } from '../driver.mjs';
 
 const stripState = game => game.evaluate(`(() => {
@@ -102,7 +102,16 @@ export default async function garage(game, { steps = '2', makers = '3' } = {}) {
     await game.shot(`car-next-${i}`);
   }
   for (let i = 1; i <= Number(makers); i++) {
-    await game.press('KeyE', 1500);
+    const brands = () => game.evaluate("[...new Set(Array.from(document.querySelectorAll('.cab-strip-card'), card => card.dataset.brand))]");
+    const before = await brands();
+    await game.press('KeyE', 200);
+    if (before.length !== 1 || (await brands())[0] !== before[0]) throw Error('Shoulder navigation changed manufacturer inside the showroom');
+    await game.evaluate("document.querySelector('[data-return-maker]').click()");
+    await game.sleep(900);
+    if (await game.screen() !== 'maker') throw Error('Back from the showroom did not open Maker Select');
+    await game.press('ArrowRight', 350);
+    await game.press('Enter', 1100);
+    if (await game.screen() !== 'car' || (await brands()).length !== 1 || (await brands())[0] === before[0]) throw Error('Manufacturer confirmation did not open its own showroom');
     await game.shot(`maker-next-${i}`);
   }
   // Still on the car select (its 30 s SELECT TIME would take the car and move on, and the checks below would read nothing).

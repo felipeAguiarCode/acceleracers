@@ -215,3 +215,12 @@ Pedidos do usuário com o texto original, a data, o status e como foram atendido
 - [x] Variar a amplitude e a acomodação da carroceria conforme o peso de cada carro.
 
 **Como ficou:** A carroceria do jogador e do rival responde às quatro rodas com amortecimento definido pela massa e pelo entre-eixos do carro. Cada circuito tem desníveis visuais esparsos em posições fixas. Inclinação, frenagem e mudança de direção carregam a suspensão, e a câmera acompanha parte do movimento vertical. Na Neon Highway a 230 km/h, o mesmo desnível deslocou a carroceria do AE86 cerca de 45 mm e a do M5 cerca de 25 mm. O movimento também foi verificado em duelo acima de 300 km/h e em pausa.
+
+## R382 · 2026-12-12 22:12 · ✅ Feito
+
+> no 'super3DX+' no modo '10 out run' os rivais chegam de modo bem cinematico, quero que a intro do point to point do nosso use animações como desse modo
+
+**Critérios de aceite:**
+- [x] Apresentar o rival com uma aproximação cinematográfica inspirada no 10 Outrun, em movimento até a contagem.
+
+**Como ficou:** A entrada foi baseada em uma gravação do primeiro rival do 10 Outrun na C1 Inward do Super3DX+. A câmera inclinada fecha na dianteira durante a aproximação, acompanha o emparelhamento e corta para a traseira na última provocação. O piloto e o modelo aparecem na faixa superior. Os carros seguem em alta velocidade até o jogador assumir. Conferido na C1 Inner em 4:3 e na Wangan West em 16:9.

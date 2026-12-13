@@ -49,14 +49,18 @@ test('R253: the glows, the spot lamp and the beams use the car\'s lamps, for the
 test('rear lenses follow the taxi donor, while flame tints are distinct across the roster', () => {
   const colors = new Set<string>();
   for (const car of CARS) {
-    const [x, y, width, outlets = []] = rearLayout(car);
-    assert.ok(x > 0.5 && x < 0.85 && y > 0.45 && y < 1.1 && width > 0.2 && width < 0.65, car.id);
-    assert.ok(outlets.length <= 4 && new Set(outlets).size === outlets.length && outlets.every(port => Math.abs(port) < 0.85), car.id);
+    const [x, y, width, outlets = [], pipeY, , heights] = rearLayout(car);
+    assert.ok(x >= 0.4 && x < (car.id === 'chrysler-saratoga' ? 0.96 : 0.85) && y > 0.45 && y < 1.1 && width >= 0.12 && width < 0.65, car.id);
+    const ports = outlets.map((port, i) => [port, heights?.[i] ?? pipeY].join(','));
+    assert.ok(outlets.length <= 4 && new Set(ports).size === outlets.length && outlets.every(port => Math.abs(port) < 0.85), car.id);
     const donor = CARS.find(entry => entry.id === car.taxiBase);
     if (donor) assert.equal(rearLayout(car), rearLayout(donor));
     colors.add(flameHsl(car.id).join(','));
   }
   assert.equal(colors.size, CARS.length);
+  // The Dino brakes on the inner red pair. The neighbouring amber pair sits further out.
+  const dino = CARS.find(car => car.id === 'ferrari-dino')!;
+  assert.ok(Math.abs(rearLayout(dino)[0] - .42) < .025);
 });
 
 test('R253: the light pool on the road — dark under the bumper, bright a few metres ahead, gone at the far end, on the tarmac only', () => {

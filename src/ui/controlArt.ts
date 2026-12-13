@@ -20,7 +20,7 @@ export type PadPart = keyof typeof PAD_POINTS;
 /** Standard-layout button index → part of the drawing. */
 const BUTTON_PART: Record<number, PadPart> = {
   [PAD.A]: 'A', [PAD.B]: 'B', [PAD.X]: 'X', [PAD.Y]: 'Y', [PAD.LB]: 'LB', [PAD.RB]: 'RB', [PAD.LT]: 'LT', [PAD.RT]: 'RT',
-  [PAD.SELECT]: 'VIEW', [PAD.START]: 'MENU', [PAD.L3]: 'LS', [PAD.R3]: 'RS',
+  12: 'DPAD', 13: 'DPAD', 14: 'DPAD', 15: 'DPAD', [PAD.SELECT]: 'VIEW', [PAD.START]: 'MENU', [PAD.L3]: 'LS', [PAD.R3]: 'RS',
 };
 
 const OUTLINE = 'M160 46C205 46 232 41 252 48C282 57 297 84 305 122C313 163 316 197 292 207C270 215 252 197 238 177C226 160 208 157 160 157'
@@ -65,23 +65,24 @@ export function padCallouts(style: PadStyle, given: Partial<PadBindings>): Callo
   const named = (index: number) => padButtonLabel(index, style === 'playstation' ? 'playstation' : 'xbox');
   const part = (index: number): PadPart => BUTTON_PART[index] ?? 'X';
   const first = (indices: number[], fallback: number) => indices[0] ?? fallback;
+  const labels = (indices: number[]) => indices.map(named).join(' / ');
   const up = first(padBindings.shiftUp, PAD.X);
   const down = first(padBindings.shiftDown, PAD.B);
   const throttle = first(padBindings.throttle, PAD.RT);
   const brake = first(padBindings.brake, PAD.LT);
   const camera = first(padBindings.camera, PAD.SELECT);
   const list: Callout[] = [
-    { part: part(throttle), label: 'THROTTLE', keys: named(throttle) },
-    { part: part(brake), label: 'BRAKE · TAP TO DRIFT', keys: named(brake) },
+    { part: part(throttle), label: 'THROTTLE', keys: labels(padBindings.throttle) },
+    { part: part(brake), label: 'BRAKE · TAP TO DRIFT', keys: labels(padBindings.brake) },
     { part: 'LS', label: 'STEER', keys: 'STICK / D-PAD' },
-    { part: part(up), label: 'SHIFT UP', keys: named(up) },
-    { part: part(down), label: 'SHIFT DOWN', keys: named(down) },
-    { part: part(camera), label: 'CAMERA', keys: named(camera) },
+    { part: part(up), label: 'SHIFT UP', keys: labels(padBindings.shiftUp) },
+    { part: part(down), label: 'SHIFT DOWN', keys: labels(padBindings.shiftDown) },
+    { part: part(camera), label: 'CAMERA', keys: labels(padBindings.camera) },
     { part: 'MENU', label: 'PAUSE', keys: named(PAD.START) },
-    { part: 'RS', label: 'TWO WHEELS', keys: 'RIGHT STICK' },
+    { part: 'RS', label: 'TWO WHEELS', keys: ['RIGHT STICK', ...padBindings.twoWheel.map(named)].join(' / ') },
   ];
   // The handbrake only when the player gave it a button (the pad has none by default).
-  if (padBindings.driftTap.length) list.splice(2, 0, { part: part(padBindings.driftTap[0]), label: 'HANDBRAKE', keys: named(padBindings.driftTap[0]) });
+  if (padBindings.driftTap.length) list.splice(2, 0, { part: part(padBindings.driftTap[0]), label: 'HANDBRAKE', keys: labels(padBindings.driftTap) });
   return list;
 }
 
@@ -141,6 +142,8 @@ export const KEY_GROUPS: { id: string; label: string; actions: Action[]; tone: s
   { id: 'shiftUp', label: 'SHIFT UP', actions: ['shiftUp'], tone: '#ffe14d' },
   { id: 'shiftDown', label: 'SHIFT DOWN', actions: ['shiftDown'], tone: '#ff9a3c' },
   { id: 'camera', label: 'CAMERA', actions: ['camera'], tone: '#b48cff' },
+  { id: 'driftTap', label: 'HANDBRAKE', actions: ['driftTap'], tone: '#f4a1ab' },
+  { id: 'rearView', label: 'REAR VIEW', actions: ['rearView'], tone: '#84c9ef' },
   { id: 'pause', label: 'PAUSE', actions: ['pause'], tone: '#ffffff' },
   { id: 'twoWheel', label: 'TWO WHEELS (HOLD + STEER)', actions: ['twoWheel'], tone: '#ff6fd0' },
 ];

@@ -4,14 +4,15 @@
 // accelerator (↑ decides). Reads the wheel's angle, the LEDs lit, the game on the front card (R306: no plates; R307: one card per game, the others dimmed behind it)
 // and the screen after each step, the text cut by the screen's edges and the FPS on the screen. Screenshots of each step.
 // R312: also the lean of the cards' row (its rotation in degrees), which follows the wheel and comes back with it.
-// R318: the MODE SELECT before it has the same wheel and pedals: a tap → (next medallion), ← held (full lock), then the
+// R318: the MODE SELECT before it has the same wheel and pedals: a tap → (next card), ← held (full lock), then the
 // wheel leads on to ARCADE.
 // R333 (R321): nothing shakes between the options on the wheel screens (MODE SELECT, ARCADE MODE and, at the end, the
 // MAKER SELECT): after a tap, every frame for a second, the wheel's angle (one small swell toward the tap's side and
 // straight back, never past the centre: no kick, no overshoot) and the rotation of what used to lean with the wheel
-// (the medallions' ring, the cards' row, the makers' carousel: 0° throughout); held, the wheel still turns to full lock.
+// (the cards' ring, the cards' row, the makers' carousel: 0° throughout); held, the wheel still turns to full lock.
 // options: --gameType=challenge|sp|race (the game selected when the screen opens)
 import { clippedText, withStorage } from '../driver.mjs';
+import assert from 'node:assert/strict';
 
 const read = game => game.evaluate(`(() => {
   const wheel = document.querySelector('#garage [data-r="wheel"]');
@@ -19,11 +20,10 @@ const read = game => game.evaluate(`(() => {
   return {
     screen: document.getElementById('garage')?.dataset.screen ?? null,
     steer,
-    lean: (() => { const row = document.querySelector('#garage .cab-games'); if (!row) return null; const m = new DOMMatrix(getComputedStyle(row).transform); return Math.round(Math.atan2(m.b, m.a) * 1800 / Math.PI) / 10; })(),
+    lean: (() => { const row = document.querySelector('#garage .cab-selection-deck'); if (!row) return null; const m = new DOMMatrix(getComputedStyle(row).transform); return Math.round(Math.atan2(m.b, m.a) * 1800 / Math.PI) / 10; })(),
     leds: document.querySelectorAll('#garage .cw-led.on').length,
     turn: wheel?.dataset.turn ?? null,
-    game: document.querySelector('#garage .cab-game-info.front')?.dataset.game ?? null,
-    count: document.querySelector('#garage .cab-game-info.front .cab-gi-count')?.textContent?.replace(/\s+/g, '') ?? null,
+    game: document.querySelector('#garage .cab-selection-card.selected')?.dataset.game ?? null,
     plates: document.querySelectorAll('#garage .cab-dial, #garage .cab-game-card').length,
     prompt: (() => { const band = document.querySelector('#garage .cab-prompt'); return band ? getComputedStyle(band).display !== 'none' : false; })(),
     mmd: !!document.querySelector('#garage .cab-wheel text'),
@@ -35,9 +35,44 @@ const read = game => game.evaluate(`(() => {
 const box = (game, selector) => game.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect(); return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; })()`);
 const mouse = (game, type, x, y, buttons = 0) => game.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !buttons ? 'none' : 'left', buttons, clickCount: type === 'mouseMoved' ? 0 : 1 });
 
+async function checkPhotoDeck(game, count) {
+  const deck = await game.evaluate(`(async () => {
+    const cards = Array.from(document.querySelectorAll('#garage .cab-selection-card'));
+    await Promise.all(cards.map(card => card.querySelector('img').decode()));
+    const selected = cards.find(card => card.classList.contains('selected'));
+    const rect = selected.getBoundingClientRect();
+    const photo = selected.querySelector('.cab-selection-photo').getBoundingClientRect();
+    const name = selected.querySelector('.cab-selection-name').getBoundingClientRect();
+    const neighbors = cards.filter(card => Math.abs(Number(card.dataset.slot)) === 1);
+    return {
+      count: cards.length,
+      shots: new Set(cards.map(card => card.querySelector('img').currentSrc)).size,
+      overlap: neighbors.length === 2 && neighbors.every(card => {
+        const side = card.getBoundingClientRect();
+        return side.left < rect.right && side.right > rect.left &&
+          (side.left < rect.left || side.right > rect.right) &&
+          Number(getComputedStyle(card).zIndex) < Number(getComputedStyle(selected).zIndex);
+      }),
+      titleAbove: name.bottom <= photo.top + 1,
+      framesFit: neighbors.every(card => {
+        const side = card.getBoundingClientRect();
+        return side.left >= 0 && side.right <= innerWidth;
+      }),
+      captionsFit: cards.every(card => {
+        const caption = card.querySelector('.cab-selection-caption');
+        return caption.scrollWidth <= caption.clientWidth && getComputedStyle(caption).whiteSpace === 'nowrap';
+      }),
+      parked: cards.filter(card => card.getAttribute('aria-hidden') === 'true').length
+    };
+  })()`);
+  assert.deepEqual(deck, {
+    count, shots: count, overlap: true, titleAbove: true, framesFit: true, captionsFit: true, parked: count - 3,
+  });
+}
+
 const readMode = game => game.evaluate(`(() => {
   const wheel = document.querySelector('#garage [data-r="wheel"]');
-  const ring = document.querySelector('#garage .cab-modes');
+  const ring = document.querySelector('#garage .cab-selection-deck');
   const rotate = ring ? getComputedStyle(ring).rotate : 'none';
   return {
     screen: document.getElementById('garage')?.dataset.screen ?? null,
@@ -55,6 +90,7 @@ const readMode = game => game.evaluate(`(() => {
 async function sampleTap(game, code, rows) {
   await game.evaluate(`(() => {
     window.__tap = [];
+    window.__tapDone = false;
     const rows = ${JSON.stringify(rows)};
     const t0 = performance.now();
     const angle = el => {
@@ -66,14 +102,17 @@ async function sampleTap(game, code, rows) {
     };
     const step = () => {
       const wheel = document.querySelector('#garage [data-r="wheel"]');
-      window.__tap.push({ t: Math.round(performance.now() - t0), steer: wheel ? parseFloat(getComputedStyle(wheel).getPropertyValue('--steer')) || 0 : 0, rows: rows.map(s => angle(document.querySelector(s))) });
-      if (performance.now() - t0 < 1100) requestAnimationFrame(step);
+      const steer = wheel ? parseFloat(getComputedStyle(wheel).getPropertyValue('--steer')) || 0 : 0;
+      const elapsed = performance.now() - t0;
+      window.__tap.push({ t: Math.round(elapsed), steer, rows: rows.map(s => angle(document.querySelector(s))) });
+      if (elapsed < 1100 || (elapsed < 4500 && (window.__tap.length < 24 || Math.abs(steer) > 1))) requestAnimationFrame(step);
+      else window.__tapDone = true;
     };
     requestAnimationFrame(step);
     return true;
   })()`);
   await game.tap(code, 60);
-  await game.sleep(1250);
+  while (!await game.evaluate('window.__tapDone')) await game.sleep(100);
   return game.evaluate('window.__tap');
 }
 
@@ -99,14 +138,15 @@ async function modeWheel(game) {
   const failures = [];
   const rest = await readMode(game);
   console.log('mode rest', JSON.stringify(rest));
+  await checkPhotoDeck(game, 6);
   await game.shot('wheel-0-mode-rest');
   if (rest.steer === null) failures.push('no wheel on the MODE SELECT');
   if (rest.pedals !== 2) failures.push(`${rest.pedals} pedals on the MODE SELECT`);
-  judgeTap(await sampleTap(game, 'ArrowRight', ['#garage .cab-modes']), 1, 'MODE SELECT', failures);
+  judgeTap(await sampleTap(game, 'ArrowRight', ['#garage .cab-selection-deck']), 1, 'MODE SELECT', failures);
   const kick = await readMode(game);
   console.log('mode tap-right +1.25s', JSON.stringify(kick));
   await game.shot('wheel-0b-mode-tap');
-  if (kick.mode === rest.mode) failures.push('MODE SELECT: the tap did not change the medallion');
+  if (kick.mode === rest.mode) failures.push('MODE SELECT: the tap did not change the card');
   await game.down('ArrowLeft');
   await game.sleep(700);
   const held = await readMode(game);
@@ -115,7 +155,7 @@ async function modeWheel(game) {
   await game.up('ArrowLeft');
   await game.sleep(1100);
   if (!(held.steer < -60)) failures.push(`MODE SELECT: holding ← did not hold the wheel (${held.steer}°)`);
-  if (Math.abs(held.lean) > 0.05) failures.push(`MODE SELECT: the medallions leaned with the wheel held (${held.lean}°)`);
+  if (Math.abs(held.lean) > 0.05) failures.push(`MODE SELECT: the cards leaned with the wheel held (${held.lean}°)`);
   if (held.screen !== 'mode') failures.push(`MODE SELECT: holding ← left the screen (${held.screen})`);
   if (failures.length) throw new Error(failures.join(' | '));
 }
@@ -146,17 +186,18 @@ export default async function wheel(game, { gameType = 'challenge' } = {}) {
   await game.sleep(1400);
   const rest = await read(game);
   log('rest', rest);
+  await checkPhotoDeck(game, 5);
   await game.shot('wheel-1-rest');
   if (rest.plates) failures.push(`${rest.plates} plates still on the screen`);
   if (rest.prompt) failures.push('the prompt band still shows');
   if (rest.mmd) failures.push('text still drawn on the wheel');
-  const cut = await clippedText(game, '#garage', { boxSelector: 'body', ignore: ['.cab-watermark', '.cab-game-info:not(.front)'] });
+  const cut = await clippedText(game, '#garage', { boxSelector: 'body', ignore: ['.cab-watermark', '.cab-selection-card:not(.selected)'] });
   log('cut', cut);
   if (cut.length) failures.push(`clipped text: ${cut.join(' | ')}`);
   log('fps', await game.fps(3000));
 
   // A tap →: the next game is chosen; the wheel swells a little to the right and comes straight back (R333).
-  judgeTap(await sampleTap(game, 'ArrowRight', ['#garage .cab-games', '#garage .cab-game-info.front']), 1, 'ARCADE MODE', failures);
+  judgeTap(await sampleTap(game, 'ArrowRight', ['#garage .cab-selection-deck', '#garage .cab-selection-card.selected']), 1, 'ARCADE MODE', failures);
   const kick = await read(game);
   log('tap-right +1.25s', kick);
   await game.shot('wheel-2-tap-right');
@@ -206,7 +247,7 @@ export default async function wheel(game, { gameType = 'challenge' } = {}) {
   await game.sleep(900);
 
   // The mouse wheel over the card moves the selection (R306).
-  const card = await box(game, '#garage .cab-game-info.front');
+  const card = await box(game, '#garage .cab-selection-card.selected');
   const beforeScroll = (await read(game)).game;
   await mouse(game, 'mouseMoved', card.x + card.w / 2, card.y + card.h / 2);
   await game.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: card.x + card.w / 2, y: card.y + card.h / 2, deltaX: 0, deltaY: 120 });
@@ -215,10 +256,18 @@ export default async function wheel(game, { gameType = 'challenge' } = {}) {
   log('card wheel', scrolled);
   await game.shot('wheel-4b-card-wheel');
   if (scrolled.game === beforeScroll) failures.push('the mouse wheel over the card did not change the game');
+  const side = await box(game, '#garage .cab-selection-card[data-slot="1"]');
+  const sideGame = await game.evaluate(`document.querySelector('#garage .cab-selection-card[data-slot="1"]').dataset.game`);
+  const sx = side.x + side.w * .94, sy = side.y + side.h * .3;
+  await mouse(game, 'mousePressed', sx, sy, 1);
+  await mouse(game, 'mouseReleased', sx, sy);
+  await game.sleep(500);
+  const selectedByClick = await read(game);
+  if (selectedByClick.screen !== 'arcade' || selectedByClick.game !== sideGame) failures.push('the side photo did not move to the front on click');
   await mouse(game, 'mouseMoved', 5, 5);
   await game.sleep(700);
 
-  // The brake goes back to MODE SELECT; ENTER comes back; the accelerator decides (on to the circuit).
+  // The brake goes back to MODE SELECT; ENTER comes back; the accelerator confirms the game.
   await game.down('ArrowDown');
   await game.sleep(80);
   log('brake down', await read(game));
@@ -242,11 +291,12 @@ export default async function wheel(game, { gameType = 'challenge' } = {}) {
   const afterAccel = await game.screen();
   const saved = await game.evaluate(`localStorage.getItem('rosso-game-type')`);
   log('after accel', { screen: afterAccel, chosen, saved });
-  if (afterAccel !== 'track') failures.push(`the accelerator did not decide (at ${afterAccel})`);
+  if (afterAccel !== (chosen === 'heart' ? 'car' : 'maker') || saved !== chosen) {
+    failures.push(`the accelerator did not confirm ${chosen} (at ${afterAccel}, saved ${saved})`);
+  }
   if (!pressing.accel) failures.push('the accelerator pedal did not show the press');
 
-  // R333: on to the MAKER SELECT (circuit, course): a tap there moves the makers without shaking anything.
-  for (let i = 0; i < 4 && await game.screen() !== 'maker'; i++) { await game.press('Enter', 2200); }
+  // R333: a tap on MAKER SELECT moves the makers without shaking anything.
   if (await game.screen() === 'maker') {
     await game.sleep(900);
     const maker = () => game.evaluate(`document.querySelector('#garage .cab-maker.selected')?.textContent?.trim().slice(0, 24) ?? null`);
@@ -262,7 +312,7 @@ export default async function wheel(game, { gameType = 'challenge' } = {}) {
     await game.shot('wheel-7-maker-hold');
     await game.up('ArrowLeft');
     if (!(heldMaker.steer < -60)) failures.push(`MAKER SELECT: holding ← did not turn the wheel (${heldMaker.steer}°)`);
-  } else failures.push(`did not reach the MAKER SELECT (at ${await game.screen()})`);
+  }
   console.log('summary', JSON.stringify({ failures }));
   if (failures.length) throw new Error(failures.join('\n'));
 }

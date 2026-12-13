@@ -1,6 +1,6 @@
 /**
  * MONSTER MOCHI: Daichi Mochizuki, the sweetest kid at Colégio Hamakaze, glasses and a knitted monster beanie his
- * grandma made (he calls it o Bocão and talks to it). He drives his mom's mint MX-5 very carefully, terrified of a
+ * grandma made (he calls it o Bocão and talks to it). He drives his mom's mint Fusca very carefully, terrified of a
  * scratch, apologises for everything, cheers every little thing that goes right and never stops talking about snacks
  * (onigiri, melonpan, pudim). Calls the player "senpai". Never a joke about anyone's body. Every line of
  * MONSTER MOCHI (R340): see src/battle/lines.ts and src/battle/lines/persona/index.ts.
@@ -15,7 +15,7 @@ export const LINES: RivalLines = {
   intro: [
     'Oi, senpai! Trouxe onigiri pra dois, tá no banco do carona. Um de atum, um de ameixa. Você escolhe primeiro.',
     ['O-oi, {player}-senpai!', 'Desculpa, eu gaguejo quando fico nervoso. E eu tô muito nervoso.', 'O Bocão tá calmo, pelo menos.'],
-    'O Miata é da minha mãe. Se eu arranhar, fico sem melonpan até o fim do ano. Pega leve, senpai, por favor?',
+    'O Fusca é da minha mãe. Se eu arranhar, fico sem melonpan até o fim do ano. Pega leve, senpai, por favor?',
     ['O Bocão mandou eu ser corajoso hoje.', 'Ele é meu gorro. Minha avó que tricotou. Ele tem dente e tudo!'],
     'Passei na loja de conveniência antes. Comprei salgadinho de camarão pra comemorar. Ou pra chorar. Vamos ver.',
     [['Desculpa te fazer esperar, senpai!', 'Foi mal a demora, senpai!'], 'Eu tava conferindo os retrovisores. Três vezes. Quatro, na verdade.'],
@@ -59,7 +59,7 @@ export const LINES: RivalLines = {
     'Faltam {left}. Bocão, segura firme que a gente tá ganhando!',
     [['{gap} de vantagem?!', 'Já são {gap}?!'], 'Isso nunca aconteceu nem no estacionamento do mercado!'],
     'Tô tão na frente que dava pra abrir o salgadinho. Mas não vou. Mãos no volante.',
-    ['Mãe, se você tá vendo isso:', 'o Miata tá inteiro e eu tô ganhando! As duas coisas!'],
+    ['Mãe, se você tá vendo isso:', 'o Fusca tá inteiro e eu tô ganhando! As duas coisas!'],
     'Desculpa estar na frente, senpai. Eu não sei o que fazer agora. Continuo, né?',
     ['{gap}... Bocão, isso é muito?', 'O Bocão acha que é muito. Eu acho que é muito também.'],
     'Faltam {left} e eu já tô pensando no pudim de comemoração. Isso dá azar?',
@@ -81,8 +81,8 @@ export const LINES: RivalLines = {
   // Phone: random chatter mid-duel, about anything (its life, its world).
   chat: [
     ['Senpai, pergunta séria:', 'onigiri de atum ou de ameixa? Eu não consigo decidir há três anos.'],
-    'O Bocão é verde-menta igual o Miata. A vovó tricotou combinando. Pensa em tudo.',
-    ['Sabia que a grade do Miata sorri?', 'É igualzinha à boca do Bocão. Por isso a gente combina.'],
+    'O Bocão é verde-menta igual o Fusca. A vovó tricotou combinando. Pensa em tudo.',
+    ['Olha o para-choque do Fusca, senpai. Parece um sorriso!', 'É igualzinho ao do Bocão. Por isso a gente combina.'],
     'O melonpan da padaria sai quentinho às sete. Eu chego às seis e cinquenta.',
     ['Desculpa mandar mensagem correndo.', 'A autoescola disse pra nunca fazer isso. Desculpa de novo.'],
     'Faltam {left}. Dá pra contar do pudim da cantina? É o melhor da cidade, sério.',
@@ -92,7 +92,7 @@ export const LINES: RivalLines = {
     'O Ryuji me protege dos garotos do outro colégio. Em troca eu divido meu lanche.',
     ['Bocão, você tá vendo a estrada?', 'Ele disse que sim. Ele enxerga pela boca, eu acho.'],
     'Tem salgadinho de alga edição limitada na loja de conveniência. Comprei cinco.',
-    ['Minha mãe me emprestou o Miata com uma condição:', 'voltar antes das onze. E com ele limpinho.'],
+    ['Minha mãe me emprestou o Fusca com uma condição:', 'voltar antes das onze. E com ele limpinho.'],
     'Passei cera no carro ontem. Duas horas. Se der um arranhão, eu desmaio, senpai.',
     ['{player}-senpai, você gosta de pudim?', 'Se gostar, depois eu te levo na cantina. É por minha conta!'],
     ['Faltam {left}.', 'Bocão, me lembra de respirar. E de não frear no meio da reta.'],
@@ -165,7 +165,7 @@ export const LINES: RivalLines = {
   show: [
     ['Senpai! O carro levantou sozinho!', 'Eu tô em duas rodas! Mãe, desculpa! Mas que legal!'],
     ['{gap} na frente e...', 'Ai! Duas rodas! Bocão, segura meus óculos!'],
-    'Só virei um pouquinho e o Miata empinou de um lado! Duas rodas! Isso é normal?',
+    'Só virei um pouquinho e o Fusca empinou de um lado! Duas rodas! Isso é normal?',
     ['Faltam {left}.', 'E eu tô sobre duas rodas sem querer! Desculpa, carro da mamãe!'],
     [['Uaaaah!', 'Socorro, que legal!'], 'O onigiri tá rolando e eu tô em duas rodas, {player}-senpai!'],
   ],
@@ -188,7 +188,7 @@ export const LINES: RivalLines = {
   // Phone: it passed the player UP ON TWO WHEELS.
   passTwo: [
     ['Passei em duas rodas!', 'Mãe, me perdoa! Mas foi lindo!'],
-    'O Miata ficou empinado de um lado e eu te passei. O onigiri tá no teto!',
+    'O Fusca ficou empinado de um lado e eu te passei. O onigiri tá no teto!',
     [['Socorro!', 'Ai, ai, ai!'], 'Te passei sobre duas rodas, senpai! Desculpa!'],
     ['Fiquei inclinado, senpai...', 'E te passei! O Bocão quase caiu da minha cabeça!'],
     'Duas rodas no chão e duas no ar. Eu sou um monstro de verdade agora, {player}!',

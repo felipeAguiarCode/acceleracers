@@ -4,7 +4,7 @@ import { gearGate } from '../src/ui/hud';
 import { CARS } from '../src/game';
 
 test('H-pattern gearbox: one slot per gear of the car, odd gears on top, even below, paired in columns', () => {
-  for (const gears of [4, 5, 6, 7]) {
+  for (const gears of [3, 4, 5, 6, 7, 8]) {
     const gate = gearGate(gears);
     assert.equal(gate.positions.length, gears);
     assert.equal(gate.columns, Math.ceil(gears / 2));
@@ -19,5 +19,5 @@ test('H-pattern gearbox: one slot per gear of the car, odd gears on top, even be
     for (let i = 1; i < xs.length; i++) assert.ok(xs[i] - xs[i - 1] >= gate.radius * 2 + 6, `${gears} gears: columns ${(xs[i] - xs[i - 1]).toFixed(1)} apart`);
   }
   // Every car's gearbox fits the gate.
-  for (const car of CARS) assert.ok(car.gears >= 4 && car.gears <= 8 && gearGate(car.gears).positions.length === car.gears, car.id);
+  for (const car of CARS) assert.ok(car.gears >= 3 && car.gears <= 8 && gearGate(car.gears).positions.length === car.gears, car.id);
 });

@@ -7,18 +7,21 @@ import { TRAFFIC_CARS } from '../src/trafficFleet';
 import { createTraffic } from '../src/traffic';
 import { HANDLING, getHandling } from '../src/physics/handling';
 import { ENGINE_PROFILES } from '../src/audio/engine';
+import { paintMaterialOf } from '../src/content/vehicleRig';
+import { carSurface } from '../src/render/carSurface';
+import { isRearLens } from '../src/render/vehicleOptics';
 import { STYLE_RANKS, createSkillChain, stepSkills } from '../src/skills';
 
 const DIST = path.resolve(import.meta.dirname, '..', 'dist');
 
-test('the garage has 68 cars from eleven makers, with unique ids and Ferrari first', () => {
-  assert.equal(CARS.length, 68);
+test('the garage has 88 cars from nineteen makers, with unique ids and Ferrari first', () => {
+  assert.equal(CARS.length, 88);
   assert.equal(new Set(CARS.map(car => car.id)).size, CARS.length);
   assert.equal(CARS[0].id, 'f40');
-  assert.deepEqual([...new Set(CARS.map(car => car.brand))], ['Ferrari', 'Lamborghini', 'McLaren', 'Toyota', 'Mazda', 'Nissan', 'Honda', 'Porsche', 'Miami Cab', 'Police', 'BMW']);
+  assert.deepEqual([...new Set(CARS.map(car => car.brand))], ['Ferrari', 'Lamborghini', 'McLaren', 'Toyota', 'Chrysler', 'Ford', 'Dodge', 'Mitsubishi', 'Subaru', 'Fiat', 'Volkswagen', 'Pagani', 'Mazda', 'Nissan', 'Honda', 'Porsche', 'Miami Cab', 'Police', 'BMW']);
   assert.equal(CARS.filter(car => car.brand === 'Ferrari').length, 18);
-  assert.equal(CARS.filter(car => car.brand === 'Nissan').length, 9);
-  assert.equal(CARS.filter(car => car.brand === 'Mazda').length, 4);
+  assert.equal(CARS.filter(car => car.brand === 'Nissan').length, 10);
+  assert.equal(CARS.filter(car => car.brand === 'Mazda').length, 5);
   assert.equal(CARS.filter(car => car.brand === 'Lamborghini').length, 7);
   assert.equal(CARS.filter(car => car.brand === 'Police').length, 7);
   assert.deepEqual(CARS.filter(car => car.brand === 'BMW').map(car => car.id), ['bmw-m2', 'bmw-m4', 'bmw-m5']);
@@ -26,6 +29,23 @@ test('the garage has 68 cars from eleven makers, with unique ids and Ferrari fir
   for (const id of ['nissan-skyline-r33', 'honda-civic-ek9', 'honda-nsx-na2', 'ferrari-250gto', 'ferrari-enzo']) assert.ok(CARS.some(car => car.id === id), id);
   for (const id of ['ferrari-testarossa', 'ferrari-512tr', 'ferrari-288gto', 'ferrari-dino', 'ferrari-dino-gts', 'ferrari-166mm', 'lamborghini-countach', 'lamborghini-countach-qv', 'lamborghini-diablo', 'nissan-silvia-s13', 'nissan-180sx', 'mazda-rx7-fd', 'honda-nsx', 'porsche-930']) assert.ok(CARS.some(car => car.id === id), id);
   assert.ok(CARS.some(car => car.id === 'toyota-ae86' && car.name === 'Sprinter Trueno GT-APEX'));
+});
+
+test('the WMMT6 Toyota selection and the three guest cars have their gearboxes and complete gear changes', () => {
+  const toyota = CARS.filter(car => car.brand === 'Toyota');
+  assert.deepEqual(Object.fromEntries(toyota.map(car => [car.id.replace('toyota-', ''), car.gears])), {
+    'trueno-zenki': 5, ae86: 5, supra: 6, '86-gt': 6, '2000gt': 5, 'celica-supra': 5,
+    mr2: 5, chaser: 5, 'mark-ii': 5, soarer: 5,
+  });
+  for (const [id, gears, speed] of [['fiat-uno', 5, 282], ['volkswagen-fusca', 4, 276], ['pagani-zonda', 5, 325]] as const) {
+    const car = CARS.find(entry => entry.id === id)!;
+    assert.deepEqual([car.gears, car.maxSpeed], [gears, speed]);
+  }
+  for (const car of [...toyota, ...CARS.filter(car => ['Fiat', 'Volkswagen', 'Pagani'].includes(car.brand))]) {
+    assert.equal(car.shiftSpeeds.length, car.gears - 1, car.id);
+    assert.ok(car.shiftSpeeds.every((speed, i, shifts) => speed > (shifts[i - 1] ?? 0) && speed < car.maxSpeed), car.id);
+    assert.ok(fs.existsSync(path.join(DIST, 'assets/ui/vehicles', car.id + '.webp')), car.id);
+  }
 });
 
 /** Read the metadata of a binary glTF without unpacking its geometry. */
@@ -45,6 +65,93 @@ function glbMetadata(file: string) {
 function glbNodeNames(file: string): string[] {
   return (glbMetadata(file).nodes ?? []).map(node => node.name ?? '');
 }
+
+test('the linked Sketchfab cars match the original publications and ship their driving rigs', () => {
+  const credits = JSON.parse(fs.readFileSync(path.join(DIST, 'assets/vehicle-credits.json'), 'utf8')) as {
+    vehicles: { id: string; sourceUrl: string; original: { path: string } }[];
+  };
+  for (const [id, uid] of [
+    ['toyota-trueno-zenki', 'a5737bf3cc9b4179a6e5ebe173ff70d9'],
+    ['ford-gt', '57225a3eeb7b4adbada7c9ab7f711724'],
+    ['toyota-2000gt', '5a9a443be8c645158a47989688241d3f'],
+    ['toyota-celica-supra', 'b87e197f1b8e4b0da81da6d7f8f5655a'],
+    ['chrysler-saratoga', '3fa89e6bf78b49aab111af4195efb6fe'],
+    ['dodge-viper-gts', '2a125eb8b25e4a249aab9db8e465274a'],
+    ['honda-integra-sj', 'e2615087f89a4c6083c7aa9132dafbe0'],
+    ['honda-s2000', 'bbcc1cbb7f774b8ab9e94639a058e188'],
+    ['nissan-silvia-s15', '2c3481e502c24d818d23a5eb2be8dac9'],
+    ['subaru-impreza-gdb', 'd2a7a11fec074476a797fec81ac4b0e8'],
+    ['mitsubishi-lancer-evo-vii', '21bdc915ac39499fb63f625086034b59'],
+    ['mazda-rx7-veilside', '25c8f83edab0404db891436c537d7087'],
+    ['police-phoenix', 'fbd5b96599944932a71fc8c81291253c'],
+  ]) {
+    const record = credits.vehicles.find(vehicle => vehicle.id === id)!;
+    assert.ok(record.sourceUrl.endsWith(uid));
+    const bytes = fs.readFileSync(path.resolve(DIST, '..', record.original.path));
+    const header = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8'));
+    assert.ok(header.asset.extras.source.endsWith(uid));
+    const car = CARS.find(vehicle => vehicle.id === id)!;
+    if (id === 'police-phoenix') { assert.equal(car.fixedPaint, true); continue; }
+    assert.equal(!!car.fixedPaint, ['mitsubishi-lancer-evo-vii', 'mazda-rx7-veilside'].includes(id));
+    const flatMaterials = ['subaru-impreza-gdb', 'honda-integra-sj', 'toyota-2000gt'].includes(id);
+    for (const suffix of flatMaterials ? ['', '-lod'] : ['', '-lod', '-lod-ultra']) {
+      const glb = glbMetadata(path.join(DIST, car.modelPath.replace('.glb', suffix + '.glb')));
+      assert.ok(glb.materials.some(mat => isRearLens(mat.name ?? '', id)), id + suffix);
+      assert.ok(glb.materials.some(mat => carSurface(mat.name ?? '', paintMaterialOf(car), id) === 'glass'));
+      for (const corner of ['FL', 'FR', 'RL', 'RR']) {
+        assert.ok(glb.nodes.some(node => node.name === 'rc_wheel_' + corner && node.mesh !== undefined), id + suffix + corner);
+      }
+    }
+  }
+});
+
+test('the GT86 cabin panes and Barchetta stop lenses ship on the geometry', () => {
+  for (const [id, material] of [['toyota-86-gt', 'cabin_windows'], ['ferrari-166mm', 'RC_Stop_Lens']]) {
+    for (const suffix of id === 'toyota-86-gt' ? ['', '-lod', '-lod-ultra'] : ['', '-lod']) {
+      const model = glbMetadata(path.join(DIST, 'assets/models', id + suffix + '.glb'));
+      const nodes = model.nodes.filter(node => node.mesh !== undefined && model.meshes[node.mesh].primitives.some(p => model.materials[p.material!]?.name === material));
+      assert.ok(nodes.length, id + suffix);
+    }
+  }
+});
+
+test('both compacts carry their own rims on all four wheel pivots, with separate glazing and brake lenses', () => {
+  for (const [id, rim, hardware, glass, stop] of [
+    ['fiat-uno', 'uno_pressed_steel', 'uno_wheel_hardware', 'Material.006', 'uno_stop_lens'],
+    ['volkswagen-fusca', 'beetle_alloy', 'beetle_chrome', 'fusca_cabin_glass', 'fusca_stop_lens'],
+  ]) {
+    for (const suffix of ['', '-lod', '-lod-ultra']) {
+      const model = glbMetadata(path.join(DIST, 'assets/models', id + suffix + '.glb'));
+      const label = id + suffix;
+      for (const corner of ['FL', 'FR', 'RL', 'RR']) {
+        const wheel = model.nodes.find(node => node.name === 'rc_wheel_' + corner);
+        assert.ok(wheel?.mesh !== undefined, label + ' ' + corner);
+        const materials = model.meshes[wheel.mesh].primitives.map(p => model.materials[p.material!].name);
+        assert.deepEqual(new Set(materials), new Set(['touring_tyre', rim, hardware]), label + ' ' + corner);
+      }
+      for (const name of [glass, stop]) {
+        const index = model.materials.findIndex(mat => mat.name === name && (name !== glass || mat.alphaMode === 'BLEND'));
+        assert.ok(index >= 0 && model.meshes.some(mesh => mesh.primitives.some(p => p.material === index)), label + ' ' + name);
+      }
+    }
+  }
+});
+
+test('every selectable car has painted body geometry at every shipped detail level', () => {
+  for (const car of CARS) {
+    for (const detail of ['', '-lod', '-lod-ultra']) {
+      const file = path.join(DIST, car.modelPath.replace('.glb', detail + '.glb'));
+      if (detail === '-lod-ultra' && !fs.existsSync(file)) continue;
+      const model = glbMetadata(file);
+      const painted = model.nodes.some(node => node.mesh !== undefined && !node.name?.includes('wheel') &&
+        model.meshes[node.mesh].primitives.some(prim => {
+          const name = model.materials[prim.material!]?.name ?? '';
+          return carSurface(name, paintMaterialOf(car), car.taxiBase ?? car.id) === 'paint';
+        }));
+      assert.ok(painted, car.id + detail);
+    }
+  }
+});
 
 test('the Diablo SV retains its windows and spins only the authored wheel parts at every detail level', () => {
   for (const suffix of ['', '-lod', '-lod-ultra']) {
@@ -104,8 +211,8 @@ test('every car has its own handling, an engine sound and both model files', () 
       const bytes = fs.readFileSync(path.join(DIST, file));
       assert.equal(bytes.subarray(0, 4).toString('latin1'), 'glTF', `${file} is a binary glTF`);
     }
-    // Coupés and supercars are 4 to 5 m long, the 1948 barchetta 3.6 m; the American sedans (cab, police) up to 5.4 m.
-    assert.ok(car.length > 3.5 && car.length < 5.5, `${car.id}: length ${car.length}`);
+    if (car.id === 'chrysler-saratoga') assert.equal(car.length, 5.573);
+    else assert.ok(car.length > 3.5 && car.length < 5.5, `${car.id}: length ${car.length}`);
     // A game built on any car starts and runs its gearbox.
     const state = createGame(car.id, 'auto', 3);
     assert.equal(state.car.id, car.id);
@@ -195,8 +302,9 @@ test('R246: the MX-5 NA (Lexyc16) and the street RX-7 FD (wallon) are realistic,
   const credits = JSON.parse(fs.readFileSync(path.join(DIST, 'assets/vehicle-credits.json'), 'utf8')) as { vehicles: { id: string; artist: string; license: string; sourceUrl: string; files: { role: string; triangles: number; bytes: number }[] }[] };
   const ids = credits.vehicles.map(vehicle => vehicle.id);
   // Listed next to the other rotary Mazdas, like the garage.
-  assert.deepEqual(ids.slice(ids.indexOf('mazda-rx7-fc'), ids.indexOf('mazda-rx7-fc') + 4), ['mazda-rx7-fc', 'mazda-rx7-fd', 'mazda-rx7-street', 'mazda-mx5-na']);
-  assert.deepEqual(CARS.filter(car => car.brand === 'Mazda').map(car => car.id), ['mazda-rx7-fc', 'mazda-rx7-fd', 'mazda-rx7-street', 'mazda-mx5-na']);
+  const mazdas = ['mazda-rx7-fc', 'mazda-rx7-fd', 'mazda-rx7-veilside', 'mazda-rx7-street', 'mazda-mx5-na'];
+  assert.deepEqual(ids.slice(ids.indexOf(mazdas[0]), ids.indexOf(mazdas[0]) + mazdas.length), mazdas);
+  assert.deepEqual(CARS.filter(car => car.brand === 'Mazda').map(car => car.id), mazdas);
   for (const [id, artist] of [['mazda-mx5-na', 'Lexyc16'], ['mazda-rx7-street', 'wallon']] as const) {
     const entry = credits.vehicles.find(vehicle => vehicle.id === id)!;
     assert.equal(entry.artist, artist);

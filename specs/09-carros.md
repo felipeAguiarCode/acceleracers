@@ -253,3 +253,108 @@ Testes: `tests/menus-r321-r334.test.ts` (largura dos mapas nos GLB, registro do 
 - [x] Conferir os efeitos em corrida e comparar o custo por quadro antes e depois.
 
 **Como ficou:** A pintura recebe reflexos recortados sobre os vincos e os vidros mostram silhuetas e luzes em movimento. Uma textura original de 128 × 64 é compartilhada pela frota. O material usa os mesmos tons do cel shading e a mesma passagem de desenho. O ambiente muda entre estrada aberta, cidade, túnel e garagem. As capturas comparam F40, Supra e Porsche 911 e verificam Skyline R34, AE86 e Diablo. Na RTX 3060, em qualidade alta e buffer de 1600 × 900, a tomada controlada da F40 manteve 59,8 FPS de dia e de noite antes e depois. O benchmark final marcou 59,4 FPS em Miami e 59,8 FPS no duelo. A suíte passou em 674 testes. Referência visual adicional nas [capturas oficiais de Maximum Tune 3](https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3/about/).
+
+## R388 · 2026-12-13 00:17 · ✅ Feito
+
+> Exibir os carros em alta resolução com as camadas de pintura, reflexos e cel shading no seletor. Incluir todos os Toyota da página 11 do WMMT6, o Fiat Uno com escada, o Fusca e o Pagani Zonda. Configurar velocidade, marchas, rodas e efeitos, documentar o processo na skill e redistribuir carros e falas entre rivais por dificuldade.
+
+**Critérios de aceite:**
+- [x] Encontrar os treze Toyota e os três carros extras na garagem, conferir o modelo completo, a pintura, os vidros e as rodas e manter a progressão dos rivais.
+
+**Como ficou:** O AE86 e o Supra RZ foram revistos e 14 carros entraram na garagem. Os modelos completos aparecem individualmente no seletor, inclusive com redução de resolução ativa para corridas. O seletor foi verificado nos 16 carros e as quatro rodas do Uno foram verificadas em movimento. Os rivais receberam carros por faixa de desempenho e as falas foram revistas no telefone, na perseguição e na História. O processo de integração está documentado em rosso-new-car.
+
+## R389 · 2026-12-13 01:11 · ✅ Feito
+
+> esses ultimos carros adicionados não estão pegando velocidade, deixem eles equilibrados com os demais carros;
+> garanta que todos tem efeitos em carroceria;
+> alguns modelos estão muito abaixo do padrão dos outros carros ou estão com defeito, reveja isso, se não encontrar um modelo bom de algum, remova o carro;
+> os efeitos das lanternas traseiras não estão em todos;
+
+**Critérios de aceite:**
+- [x] Medir aceleração e máxima dos carros revisados com os dois câmbios. Conferir a pintura, as luzes de posição e de freio e retirar os modelos que destoam da garagem.
+
+**Como ficou:** Os nove Toyota, o Uno, o Fusca e o Zonda receberam relações e aceleração de corrida. O teste Rapier acompanha cada câmbio até a última marcha. Saíram Crown Athlete, Supra A70, Aristo V300 e Celsior. O Blue Chip passou ao Soarer. O Fusca recebeu calotas estampadas, o 86 GT ganhou seis vidros separados e a 166 MM recebeu lentes nas asas traseiras. As lanternas acompanham a suspensão, com pontos medidos nas carrocerias, freio diurno e noturno e rastros ajustados à velocidade de cada carro. A pintura e o acionamento dos dois freios traseiros foram conferidos nos 78 carros no navegador.
+
+## R390 · 2026-12-13 01:37 · ✅ Feito
+
+> veja se consegue um modelo melhor para o fusca, e capriche nas rodas, o uno com escada tambem, veja se consegue um melhorar os detalhes no uno existente ou se encontra um modelo melhor;
+
+**Critérios de aceite:**
+- [x] Comparar os modelos na garagem, conferir os detalhes da escada e verificar as quatro rodas de cada carro em movimento na pista.
+
+**Como ficou:** O Fusca passou a usar a carroceria de soujagah, com interior visível, pintura bicolor, frisos e rodas de cinco raios. O Uno preserva a base de 2001 de B.M.A e ganhou cabine, rodas de aço com doze aberturas, bagageiro e escada extensível com cintas. Os dois foram comparados na garagem e testados em corrida, inclusive as lentes de freio de dia e à noite.
+
+## R392 · 2026-12-13 02:18 · ✅ Feito
+
+> quero que você baixe todos os carros abaixo que você conseguir e faça a configuração completa (cel shadding, efeito de rodas rodando, reflexos, cel shadding, shake da carroceria, deixar velocidades equilibradas de acordo e fazendo sentido com os demais carros, quantidades de marchas, velocidades, configurações de faróis, etc), se a skill de add carro não tiver algum processo adicione,
+>
+> OBS: os que não fizerem sentido trocar a cor, mantenha a skin oficial sem possibilidade de trocam, tendo uma skin única personalizada
+>
+> https://sketchfab.com/3d-models/1998-toyota-gt-one-road-version-ts020-6d367d7d27b54ab180a4c277e27e2bd7
+> https://sketchfab.com/3d-models/2000-lamborghini-diablo-gt-adf40447a32c49e9a382a56bc5c89797
+> https://sketchfab.com/3d-models/1995-lamborghini-diablo-sv-police-interceptor-fd08356215474c42acfe2781a82f2269
+> https://sketchfab.com/3d-models/1971-lamborghini-miura-sv-6f6a421c3c6e4454aa625072d454edab
+> https://sketchfab.com/3d-models/plymouth-hemi-cuda-1971-wwwvecarzcom-6ec34e5a16214b37811611b2ebb1601c
+> https://sketchfab.com/3d-models/ferrari-daytona-sp3-wwwvecarzcom-0e2db7979f52452f8705e3ae2068e99d
+> https://sketchfab.com/3d-models/mazda-lm-vision-wwwvecarzcom-f5af3811d7e64eb0b897ec6d4dad984f
+> https://sketchfab.com/3d-models/alpine-vision-wwwvecarzcom-16cebf1d29b643348e6874b0b8eec33d
+> https://sketchfab.com/3d-models/alpine-vision-wwwvecarzcom-16cebf1d29b643348e6874b0b8eec33d
+> https://sketchfab.com/3d-models/1979-ferrari-512-bb-lm-wwwvecarzcom-cda0bcafdb714d6db720182aba6a15f3
+> https://sketchfab.com/3d-models/plymouth-super-bird-wwwvecarzcom-1e66163415044a83937b223eaf8cfc43
+> https://sketchfab.com/3d-models/low-poly-car-mazda-mx-5-1989-e82793ca303d4f3ca0fb2e0074214e94
+> https://sketchfab.com/3d-models/mclaren-ultimate-vision-gt-ffaaeb3b72ac4f12a35a4753bd9cc51b
+> https://sketchfab.com/3d-models/mercedes-sauber-c9-gt-michelin-1987-vecarzcom-8fb4c475c83e48359be301892fb0517b
+> https://sketchfab.com/3d-models/dodge-charger-daytona-1969-custom-two-612d9f76ee8e4ae49865a88aa0716c45
+> https://sketchfab.com/3d-models/dodge-charger-daytona-ev-2026-1fe6eaf7873145108e561746ecf0cb7e
+> https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a
+> https://sketchfab.com/3d-models/2013-dodge-srt-viper-gts-patrol-5038af7f107d48258156de1c70476269
+> https://sketchfab.com/3d-models/dodge-challenger-srt-hellcat-b1546b10be004015910fd8a676972cb8
+> https://sketchfab.com/3d-models/dodge-charger-daytona-ev-2026-1fe6eaf7873145108e561746ecf0cb7e
+> https://sketchfab.com/3d-models/2015-dodge-challenger-lbperformance-db846e9b985e4ae4934a5d9b6d1683f2
+> https://sketchfab.com/3d-models/hotwheels-deora-ii-738181ba71ac4488a181305e6569a838
+> https://sketchfab.com/3d-models/supra-mk4-1998-brian-oconner-430f01b15fcf4a11ab025c0e3becccd4
+> https://sketchfab.com/3d-models/1999-nissan-skyline-gtr-r34-c-west-2f2f-38247650e5b94f2ea28e2638dce5572a
+> https://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59
+> https://sketchfab.com/3d-models/1970-dodge-charger-rt-fast-and-furious-edition-fd195aaa9dad4aefbace532050b7fca6
+> https://sketchfab.com/3d-models/free-1972-datsun-240k-gt-b2303a552b444e5b8637fdf5169b41cb
+> https://sketchfab.com/3d-models/free-lamborghini-v12-vision-gran-turismo-bysdc-b1d2f1c3c147400db1bde06c5baa6199
+> https://sketchfab.com/3d-models/mclaren-ultimate-vision-gt-ffaaeb3b72ac4f12a35a4753bd9cc51b
+> https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9
+> https://sketchfab.com/3d-models/updated-pagani-huayra-roadster-487f1afa65e2453695cb5114409d20f8
+> https://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087
+> https://sketchfab.com/3d-models/low-poly-car-chrysler-saratoga-1960-3fa89e6bf78b49aab111af4195efb6fe
+> https://sketchfab.com/3d-models/phoenix-455-71-interceptor-low-poly-model-fbd5b96599944932a71fc8c81291253c
+
+**Critérios de aceite:**
+- [x] Usar somente os arquivos exatos dos links e concluir com os disponíveis. Configurar rodas, materiais, lanternas, faróis, suspensão, velocidade, câmbio e a edição de cor conforme a pintura.
+
+**Como ficou:** O Trueno Zenki de Martin Trafas e o Saratoga de ROH3D entraram na garagem com retratos e três GLBs por carro. O Phoenix 455 de Daniel Zhabotinsky já estava disponível e conserva a pintura de viatura. O parecer individual dos 31 modelos está em [modelos do lote](../docs/modelos-sketchfab-point-to-point.md). A skill de veículos inclui identificação pela publicação e conferência de pinturas fixas e lentes compartilhadas.
+
+## R393 · 2026-12-13 02:38 · ✅ Feito
+
+> ESTOU COM O https://sketchfab.com/feed LOGADO NO MEU CHROME, VEJA SE CONSEGUE ACESSAR E TER ACESSO PARA BAIXAR MAIS MODELOS DA LISTA
+
+**Critérios de aceite:**
+- [x] Usar a sessão autorizada do Chrome para baixar os arquivos exatos do lote que exigem login e configurar os disponíveis no jogo.
+
+**Como ficou:** O Chrome autenticado liberou os GLBs oficiais do Viper GTS, do Lancer Evolution VII e do RX-7 VeilSide Fortune. Os três entraram na garagem com retratos, quatro rodas articuladas, lentes de freio e câmbio calibrado. O Lancer e o RX-7 conservam as pinturas de filme. Os testes verificam o ID da publicação no arquivo original, as lentes nos três níveis de detalhe e a aceleração com câmbio manual e automático. As capturas no navegador confirmaram os materiais na garagem e a frenagem diurna e noturna. [Lista completa](../docs/modelos-sketchfab-point-to-point.md).
+
+## R396 · 2026-12-13 02:59 · ✅ Feito
+
+> AGORA LOGADO NO SITE; PROCURE E BAIXE E CONFIGURE MAIS JDMS
+
+**Critérios de aceite:**
+- [x] Os novos JDM ficam disponíveis nas respectivas montadoras, com transmissão e desempenho ajustados.
+- [x] Pintura, vidros, rodas e lanternas funcionam na garagem e na pista. As fontes e licenças acompanham cada modelo.
+
+**Como ficou:** Entraram o Integra SJ VXi, o S2000 AP1, o Silvia S15 Spec-R e o Impreza WRX STI GDB. O S2000 veio do download autenticado oficial e os outros três de arquivos das publicações originais. Os quatro foram testados em manual e automático, na garagem, em corrida e com frenagem diurna e noturna.
+
+## R397 · 2026-12-13 03:30 · ✅ Feito
+
+> CELICA SUPRA E 2000GT ESTÃO COM MODELOS ABAIXO DOS DEMAIS, PROCURE MELHORES, ALÉM DISSO TAMBEM QUERO UM FORD GT
+
+**Critérios de aceite:**
+- [x] Buscar e comparar substitutos da mesma geração para os dois Toyota.
+- [x] Instalar um Ford GT jogável e conferir na garagem e em corrida os modelos usados.
+
+**Como ficou:** Os modelos do Celica Supra e do 2000GT foram substituídos pelos de Пень e Nieve5677. O Celica recebeu aros de quatro raios e separação de painéis, vidros e lentes. O MF10 recebeu níveis de detalhe de 70.486 e 9.632 triângulos. A garagem da Ford ganhou o GT de 2005 de vecarz com seis marchas e máxima de 330 km/h no jogo. Os três downloads oficiais têm atribuição CC BY 4.0. A comparação visual, os testes em corrida com as quatro rodas girando, os freios de dia e de noite e a troca de cor do GT preservando as faixas foram conferidos no navegador. Build, tipos e os 694 testes da suíte passaram.

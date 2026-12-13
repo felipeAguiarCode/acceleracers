@@ -114,7 +114,7 @@ test('distance over: the bigger SP share wins, a tie goes to the car ahead', () 
   assert.deepEqual(tie.outcome, { winner: 1, reason: 'distance' });
 });
 
-test('RACE: first across the line, interpolated inside the step; a 1 km lead ends it early', () => {
+test('RACE: first across the line, interpolated inside the step; a lead over 1 km still gives the other car a chance to catch up', () => {
   const battle = createBattle({ rule: 'race', length: 3000, start: 0, spMax: [100, 100] });
   stepBattle(battle, [car(2990), car(2995)], NONE, STEP);
   // Player 2990 → 3010 crosses at 0.5 of the step, the rival 2995 → 3006 at 0.45: the rival first.
@@ -124,8 +124,10 @@ test('RACE: first across the line, interpolated inside the step; a 1 km lead end
 
   const far = createBattle({ rule: 'race', length: 6000, start: 0, spMax: [100, 100] });
   stepBattle(far, [car(1500), car(450)], NONE, STEP);
-  assert.deepEqual(far.outcome, { winner: 0, reason: 'left-behind' });
+  assert.equal(far.outcome, null);
   assert.equal(tugOfWar(far), 1);
+  stepBattle(far, [car(5500), car(6001)], NONE, STEP);
+  assert.deepEqual(far.outcome, { winner: 1, reason: 'goal' });
 });
 
 test('lead changes, the final stretch and the low-SP warning fire once each', () => {
@@ -231,6 +233,25 @@ test('rubber band tapers while the rival is gaining and clears stored boost afte
   assert.equal(fallingBack.integral, 0);
 });
 
+test('at cruising speed the rival recovers a 200 m gap faster on higher difficulties', () => {
+  function remainingGap(difficulty: BandInput['difficulty']) {
+    const rb = createRubberBand();
+    const playerSpeed = 240;
+    let playerDistance = 1000, rivalDistance = 800, rivalSpeed = playerSpeed;
+    for (let elapsed = 0; elapsed < 25; elapsed += STEP) {
+      const { rival } = stepRubberBand(rb, band({ difficulty, playerDistance, rivalDistance, playerSpeed, rivalSpeed }), STEP);
+      // An equal-pace rival approaches its allowed cruising speed over two seconds.
+      rivalSpeed += (playerSpeed * rival.top - rivalSpeed) * (1 - Math.exp(-STEP / 2));
+      playerDistance += playerSpeed / 3.6 * STEP;
+      rivalDistance += rivalSpeed / 3.6 * STEP;
+    }
+    return playerDistance - rivalDistance;
+  }
+  const easy = remainingGap('easy'), normal = remainingGap('normal'), hard = remainingGap('hard');
+  assert.ok(easy > normal && normal > hard);
+  assert.ok(normal < 145 && hard > 0, `remaining gaps in metres: easy ${easy}, normal ${normal}, hard ${hard}`);
+});
+
 test('matched performance: the rival keeps its car but runs on the player\'s numbers (not on HARD)', () => {
   const player = CARS.find(c => c.id === '458')!;
   const rival = rivalCar(rivalById('mercant-man'));
@@ -252,6 +273,12 @@ test('roster (R213, R218): the owner\'s characters from rookies to S, two masked
   // R339: six regulars left the game for good (MERCANT MAN II, GAMER GT123, RYU DRAGON, RYAN MARTINEZ, ROYAL CLOWN,
   // AGENT NITRO II). R340: twenty-two more from the owner's second batch; the five schoolkids are rookies (D). R343:
   // BACKFIRE left too.
+  const medianTopSpeed = (level: typeof RIVALS[number]['level']) => {
+    const speeds = RIVALS.filter(driver => driver.level === level).map(driver => rivalCar(driver).maxSpeed).sort((a, b) => a - b);
+    return (speeds[Math.floor((speeds.length - 1) / 2)] + speeds[Math.floor(speeds.length / 2)]) / 2;
+  };
+  const levelSpeeds = (['D', 'C', 'B', 'A', 'S'] as const).map(medianTopSpeed);
+  assert.ok(levelSpeeds.every((speed, i) => i === 0 || speed > levelSpeeds[i - 1]), 'progressively faster rival garages');
   assert.equal(RIVALS.length, 38);
   assert.equal(new Set(ALL_RIVALS.map(r => r.id)).size, 41);
   for (const gone of REMOVED_RIVALS) assert.ok(!ALL_RIVALS.some(r => r.id === gone), `${gone} is gone`);

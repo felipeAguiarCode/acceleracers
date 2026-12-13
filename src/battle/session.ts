@@ -23,35 +23,24 @@ export const BATTLE_DISTANCES: readonly BattleDistance[] = ['short', 'medium', '
 // R249: longer duels, closer to the minute-or-three of a Tokyo Xtreme Racer SP battle (they were 3 and 6 km).
 export const DISTANCE_METERS: Record<BattleDistance, number> = { short: 5000, medium: 9000, full: Infinity };
 
-export const ROLLING_START = { speed: 120, countdown: 3, rivalLead: 8, arrival: 1.2, hold: 0.85 };
+export const ROLLING_START = { speed: 180, countdown: 3, rivalLead: 8, approach: 3.3, pass: 2 };
+const RIVAL_RUN_IN = 15;
 
-/** Integrated shot timing: brake into a slide, hold the first message, then accelerate through the pass. */
-export function rollingPose(left: number, talk: number, runway: number) {
-  const { speed, countdown, arrival, hold, rivalLead } = ROLLING_START;
-  const cruise = speed / 3.6;
-  const t = Math.max(0, talk + countdown - left);
-  const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
-  const ease = (n: number) => { const u = clamp01(n); return u * u * (3 - 2 * u); };
-  const release = 1.5;
-  const resume = Math.max(arrival + hold, talk - release);
-  const slow = 2.2;
-  const entrySpeed = 19;
-  const entry = Math.min(t, arrival);
-  const roll = Math.max(0, Math.min(t, resume) - arrival - hold);
-  const surge = Math.max(0, Math.min(release, t - resume));
-  const travelled = entrySpeed * entry * (1 - entry / (2 * arrival)) + slow * roll
-    + slow * surge + (cruise - slow) * surge * surge / (2 * release);
-  const shotLength = entrySpeed * arrival / 2 + slow * (resume - arrival - hold + release) + (cruise - slow) * release / 2;
-  const countdownRoad = Math.min(runway, cruise * countdown);
-  const scale = Math.min(1, Math.max(0, runway - countdownRoad - 6) / shotLength);
-  const gap = -4.5 * (1 - ease(t / arrival)) + rivalLead * ease((t - resume) / release);
-  const drift = (0.42 + 0.58 * ease(t / arrival)) * (1 - ease((t - arrival - hold) / 1.7));
-  if (left <= countdown) return { behind: countdownRoad * clamp01(left / countdown), speed, gap: rivalLead, drift: 0, entryOffset: 0, closing: 0 };
-  const rate = t < arrival ? entrySpeed * (1 - t / arrival) : t < arrival + hold ? 0 : slow + (cruise - slow) * surge / release;
-  const approach = clamp01(t / arrival), pass = clamp01((t - resume) / release);
-  const closing = 4.5 * 6 * approach * (1 - approach) / arrival + rivalLead * 6 * pass * (1 - pass) / release;
-  return { behind: countdownRoad + (shotLength - travelled) * scale, speed: rate * scale * 3.6,
-    gap, drift, entryOffset: 1 - ease(approach), closing: closing * 3.6 };
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const smoothRate = (t: number) => 6 * t * (1 - t);
+
+/** Both cars cruise throughout the shot. Only the rival gains speed to draw level and then pass. */
+function rollingPose(left: number, talk: number) {
+  if (left <= ROLLING_START.countdown) return { gap: ROLLING_START.rivalLead, closing: 0, entryOffset: 0 };
+  const arrival = Math.min(1, Math.max(0, (talk + ROLLING_START.countdown - left) / ROLLING_START.approach));
+  const pass = Math.min(1, Math.max(0, 1 - (left - ROLLING_START.countdown) / ROLLING_START.pass));
+  const entryOffset = 1 - smooth(arrival);
+  return {
+    gap: -RIVAL_RUN_IN * entryOffset + ROLLING_START.rivalLead * smooth(pass),
+    closing: (RIVAL_RUN_IN * smoothRate(arrival) / ROLLING_START.approach
+      + ROLLING_START.rivalLead * smoothRate(pass) / ROLLING_START.pass) * 3.6,
+    entryOffset,
+  };
 }
 
 export interface BattleSetupOptions {
@@ -139,6 +128,9 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
   resetDriver(driver, rival.lateral);
   let battle: BattleState | null = null;
   const startLine = player.courseStart;
+  const peakClosing = Math.max(RIVAL_RUN_IN / ROLLING_START.approach, ROLLING_START.rivalLead / ROLLING_START.pass) * smoothRate(0.5) * 3.6;
+  const cruise = Math.min(ROLLING_START.speed, player.car.maxSpeed, rival.car.maxSpeed - peakClosing);
+  const metresPerSecond = cruise / 3.6;
   const playerLane = player.lateral, rivalLane = rival.lateral;
   const laneSide = Math.sign(playerLane - rivalLane) || 1;
   const held: GameInput = { throttle: 0, brake: 1, steer: 0, handbrake: false };
@@ -151,19 +143,25 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
     set battle(value) { battle = value; },
     rollToLine(secondsLeft, conversationSeconds = 0) {
       if (setup.rule !== 'race' || phase.phase !== 'grid') return;
-      const pose = rollingPose(secondsLeft, conversationSeconds, Math.max(0, startLine - track.start));
-      player.distance = startLine - pose.behind;
-      rival.distance = Math.max(track.start, player.distance + pose.gap);
-      const side = laneSide;
-      player.lateral = playerLane - side * pose.entryOffset * 0.55;
-      rival.lateral = rivalLane + side * pose.entryOffset * 0.35;
-      player.yawOffset = side * pose.drift * 0.18;
-      rival.yawOffset = side * pose.drift * 0.29;
+      const pose = rollingPose(secondsLeft, conversationSeconds);
+      const runUp = (conversationSeconds + ROLLING_START.countdown) * metresPerSecond;
+      let distance = startLine - Math.max(0, secondsLeft) * metresPerSecond;
+      if (secondsLeft > ROLLING_START.countdown && startLine - runUp - RIVAL_RUN_IN < track.start) {
+        // Film the opening stretch when the approach is too short. On loops this also keeps the
+        // finish gantry out of the reverse angle. The countdown cuts to the actual grid approach.
+        distance += runUp + 100;
+      }
+      player.distance = distance;
+      rival.distance = distance + pose.gap;
+      player.lateral = playerLane - laneSide * pose.entryOffset * 0.55;
+      rival.lateral = rivalLane + laneSide * pose.entryOffset * 0.35;
+      player.yawOffset = laneSide * pose.entryOffset * 0.18;
+      rival.yawOffset = laneSide * pose.entryOffset * 0.29;
       for (const car of [player, rival]) {
         car.slip = car.yawOffset;
-        car.drifting = Math.abs(car.slip) > 0.07 && pose.speed > 12;
+        car.drifting = Math.abs(car.slip) > 0.07;
         car.steering = -car.yawOffset * 1.6;
-        const speed = pose.speed + (car === rival ? pose.closing : 0);
+        const speed = cruise + (car === rival ? pose.closing : 0);
         if (car.speed === speed) continue;
         car.speed = speed;
         car.gear = 1;
@@ -179,7 +177,7 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
         duel.place(1, rival);
       }
       const start = setup.rule === 'race' ? startLine : player.distance;
-      const length = setup.rule === 'laps' ? TOTAL_DISTANCE - start : battleLength(DISTANCE_METERS[setup.distance], start, TOTAL_DISTANCE);
+      const length = setup.rule === 'sp' ? battleLength(DISTANCE_METERS[setup.distance], start, TOTAL_DISTANCE) : TOTAL_DISTANCE - start;
       battle = createBattle({ rule: setup.rule, length, start, spMax: [PLAYER_SP, rivalSp(setup.rival)] });
       if (setup.rule === 'race') {
         // The rival already held this position in the countdown. Its first physics step isn't a pass.

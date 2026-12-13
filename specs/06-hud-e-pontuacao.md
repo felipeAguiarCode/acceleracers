@@ -888,3 +888,23 @@ As capturas foram vistas: nada cobre o corte de batida do rival nem a caixa dele
 - [x] Permitir ler a sequência e passar à contagem com os carros em movimento.
 
 **Como ficou:** O celular toca enquanto os dois carros se aproximam no Point-to-Point. A conversa usa as falas originais de cada rival, os balões em perspectiva, os pontos de digitação e o som de cada mensagem. A última fica na tela para leitura antes do 3–2–1. É possível pular a conversa com o botão de confirmar. Nas conversas longas, os carros ajustam a velocidade da aproximação para chegar à contagem a 120 km/h. Pausa, retomada e reinício foram conferidos no C1 Inner com três mensagens da Nana F.
+
+## R383 · 2026-12-12 22:34 · ✅ Feito
+
+> no point to point, aquela barra vermelha deve ser substituida por uma linha branca de trajeto, em baixo uma seta com P1 apontando aonde ta o jogador e na parte de cima uma representando o rival, (tipo o que tem nesse jogo: https://i.ytimg.com/vi/fj5SEE26RPw/maxresdefault.jpg)
+
+**Critérios de aceite:**
+- [x] Exibir uma linha branca da largada à chegada no HUD do Point-to-Point. A seta P1 aponta por baixo e a do rival por cima, cada uma acompanhando a distância do seu carro.
+
+**Como ficou:** O Point-to-Point mostra a distância percorrida em uma linha branca com chegada quadriculada. A seta azul P1 aponta por baixo e a seta rosa R por cima. Cada posição usa a distância do respectivo carro desde a largada. Verificado na C1 Inner com o jogador atrás e na liderança, inclusive a opção de exibição no menu de HUD.
+
+## R394 · 2026-12-13 02:59 · ✅ Feito
+
+> DEIXE O ICONE DO RIVAL MAIOR, COMO ERA ANTES, ALEM DISSO ELE TA SUMINDO AS VEZES, NÃO QUERO ISSO;
+> QUANDO BATO E APARECER A MENSAGEM DE GUARDRAIL APARECE UM EFEITO LAMINADO ATRAS DA MENSAGEM E ATÉ SAI PRA FORA, MELHORE ISSO TIRANDO ESSE EFEITO EXTRA DESNECESSÁRIO;
+
+**Critérios de aceite:**
+- [x] O R fica grande e acompanha o rival também quando ele sai da câmera.
+- [x] O aviso de guardrail aparece sem o brilho laminado.
+
+**Como ficou:** O marcador acompanha o teto do rival e passa para a borda com direção e distância quando ele sai da câmera. A animação de brilho foi limitada às mensagens positivas. A corrida de teste conferiu seis distâncias entre −830 e 720 m e o estilo exibido no aviso.

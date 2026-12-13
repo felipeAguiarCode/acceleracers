@@ -1,11 +1,11 @@
 // R300: the POINT-TO-POINT HUD has no bars on top; the position (1/2, 2/2) at the top left with the distance left in
-// a striped bar and TOTAL TIME, the advantage in metres at the top right. The OUTRUN keeps its bars.
+// a route line and TOTAL TIME, the advantage in metres at the top right. The OUTRUN keeps its bars.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { resolve } from 'node:path';
 import { createBattle, stepBattle, type BattleCar } from '../src/battle/rules.ts';
-import { raceTime } from '../src/ui/battleHud.ts';
+import { courseMarker, raceTime } from '../src/ui/battleHud.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => fs.readFileSync(resolve(root, ...parts), 'utf8');
@@ -30,7 +30,7 @@ test('R300: POINT-TO-POINT hides the whole top line and REMAIN DISTANCE; OUTRUN 
   assert.match(hud, /<div class="bh-bar bh-bar-player">/, 'the SP bars stay for the OUTRUN');
 });
 
-test('R300: the position block sits at the top left: big slanted numerals, the km bar beside, TOTAL TIME under', () => {
+test('the top-left position block shows rank, course markers, kilometres and total time', () => {
   const hud = read('src', 'ui', 'battleHud.ts');
   const block = /<div class="bh-pos" data-k="pos">([\s\S]*?)\n    <\/div>/.exec(hud)?.[1] ?? '';
   assert.match(block, /<div class="bh-pos-rank" data-k="posRank"><b data-k="posValue">-<\/b><span>\/2<\/span><\/div>/);
@@ -40,13 +40,27 @@ test('R300: the position block sits at the top left: big slanted numerals, the k
   const css = read('src', 'styles', 'battle.css');
   assert.match(rule(css, '.bh-pos'), /position: absolute; left: 22px; top: 10px; grid-template-columns: auto auto; grid-template-areas: 'rank km' 'time time'/);
   assert.match(rule(css, '.bh-pos-rank'), /font: 900 italic 66px/);
-  assert.match(rule(css, '.bh-pos-km'), /transform: skewX\(-20deg\)/);
-  assert.match(rule(css, '.bh-pos-km > i'), /transform: scaleX\(var\(--left\)\)/);
-  assert.match(rule(css, '.bh-pos-km > i'), /repeating-linear-gradient/, 'striped bar');
+  assert.match(rule(css, ".bh[data-rule='race'] .bh-route"), /background: #fff/);
+  assert.match(block, /data-k="routePlayer"[^>]*><b>P1<\/b>/);
+  assert.match(block, /data-k="routeRival"[^>]*><b>R<\/b>/);
   // The advantage sits over the rival's box (top 86px) at the right.
   assert.match(rule(css, '.bh-adv'), /top: 18px; right: max\(20px, calc\(50vw - 590px\)\)/);
   assert.match(css, /\.bh-adv\[data-lead='1'\] \{ --adv: #6fe3ff; \}/);
   assert.match(css, /\.bh-adv\[data-lead='0'\] \{ --adv: #ff6b5a; \}/);
+});
+
+test('each route arrow follows its own distance from the start, including passes and the finish', () => {
+  const battle = createBattle({ rule: 'race', start: 300, length: 2000, spMax: [100, 100] });
+  const frame = (player: number, rival: number) => {
+    stepBattle(battle, [{ distance: player, scraping: false }, { distance: rival, scraping: false }], [[], []], 1 / 60);
+    return [courseMarker(battle, 0), courseMarker(battle, 1)];
+  };
+  assert.equal(courseMarker(null, 0), '0%');
+  assert.deepEqual(frame(280, 300), ['0.0%', '0.0%']);
+  assert.deepEqual(frame(800, 900), ['25.0%', '30.0%']);
+  assert.deepEqual(frame(1300, 1300), ['50.0%', '50.0%']);
+  assert.deepEqual(frame(1900, 1800), ['80.0%', '75.0%']);
+  assert.deepEqual(frame(2310, 2200), ['100.0%', '95.0%']);
 });
 
 test('R300: the position follows the rules\' leader, which changes only past 0.5 m (no flicker side by side)', () => {

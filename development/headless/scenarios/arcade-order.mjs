@@ -65,6 +65,7 @@ export default async function arcadeOrder(game, { modes = 'sp,race,challenge,hea
     assert.equal(await lighting(), 'night', mode + ' resets to night after confirming the circuit again');
     if (mode !== 'laps') {
       await go('Enter', 'course');
+      assert.equal((await game.debug('titleCover')).covered, true);
       assert.equal(await game.evaluate("document.querySelectorAll('[data-route], canvas[data-r=lanes]').length"), 0);
       if (mode === 'race') await game.shot('trafego');
     }
@@ -73,6 +74,7 @@ export default async function arcadeOrder(game, { modes = 'sp,race,challenge,hea
       if (mode === 'race') {
         assert.equal(await game.evaluate("document.querySelectorAll('[data-set=distance]').length"), 0);
         assert.equal(await game.evaluate("document.querySelectorAll('[data-drive-choice]').length"), 3);
+        assert.equal((await game.debug('titleCover')).covered, true);
         await game.press('ArrowRight');
         await game.shot('dificuldade');
       } else {

@@ -18,7 +18,7 @@
  * - REMAIN DISTANCE at the bottom left, in seven segments, over the gearbox and the map (OUTRUN).
  * - POINT-TO-POINT (R300), in the spirit of the highway arcade machines with an own drawing: the player's position
  *   in the duel at the top left (1/2 or 2/2 in big slanted numerals, following the lead with the rules' 0.5 m
- *   tolerance), the player's distance to the goal in a striped bar beside it and TOTAL TIME under them; at the top
+ *   tolerance), both cars on a white course line, the player's distance to the goal and TOTAL TIME under them; at the top
  *   right, over the rival's box, the ADVANTAGE in metres (▲ ahead, ▼ behind). No SP bars, no tug of war, and no
  *   REMAIN DISTANCE at the bottom (the distance shows once).
  * - The top (R250): two thin bars, the player's from the left up to "SP" in the middle and the rival's from there to
@@ -94,6 +94,13 @@ export const raceTime = (seconds: number) => {
   return `${Math.floor(hundredths / 6000)}'${String(Math.floor(hundredths / 100) % 60).padStart(2, '0')}"${String(hundredths % 100).padStart(2, '0')}`;
 };
 
+/** Distance along the scored course, including starts away from the track's origin. */
+export function courseMarker(battle: BattleState | null, car: 0 | 1): string {
+  if (!battle || battle.length <= 0) return '0%';
+  const fraction = (battle.previous[car] - battle.start) / battle.length;
+  return (100 * Math.max(0, Math.min(1, fraction))).toFixed(1) + '%';
+}
+
 /** Manga marks (R226), original line drawings (viewBox 40 × 40). */
 const MANGA_MARK: Record<AnimeSting, string> = {
   // Anger: the cross-shaped vein.
@@ -155,11 +162,21 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
     <div class="bh-remain"><small>REMAIN DISTANCE</small><div class="bh-seg"><span class="bh-ghost">88.8</span><span data-k="remain">!0.0</span></div><em>km</em></div>
     <div class="bh-pos" data-k="pos">
       <div class="bh-pos-rank" data-k="posRank"><b data-k="posValue">-</b><span>/2</span></div>
+      <div class="bh-route" role="group" aria-label="Posições no trajeto">
+        <span class="bh-route-pin bh-route-rival" data-k="routeRival" aria-label="Rival"><b>R</b></span>
+        <span class="bh-route-pin bh-route-player" data-k="routePlayer" aria-label="Jogador 1"><b>P1</b></span>
+      </div>
       <div class="bh-pos-km"><i data-k="posBar"></i><div class="bh-seg"><span class="bh-ghost">88.8</span><span data-k="posKm">!0.0</span></div><em data-k="posUnit">km</em></div>
       <div class="bh-pos-time"><small>TOTAL TIME</small><b data-k="posTime">0'00"00</b></div>
     </div>
     <div class="bh-adv" data-k="adv"><small>ADVANTAGE</small><b data-k="advArrow"></b><div class="bh-seg"><span class="bh-ghost">888</span><span data-k="advValue">!!0</span></div><em>m</em></div>
-    <div class="bh-marker" data-k="marker"><svg viewBox="0 0 64 74" aria-hidden="true"><defs><linearGradient id="bhm-r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8cc6"/><stop offset=".45" stop-color="#f0328c"/><stop offset="1" stop-color="#b30f5c"/></linearGradient><linearGradient id="bhm-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a6"/><stop offset=".4" stop-color="#ffc928"/><stop offset="1" stop-color="#e08a00"/></linearGradient></defs><text class="bhm-r" x="32" y="21">R</text><path class="bhm-v" d="M3 35h13l16 17 16-17h13L32 69z"/><path class="bhm-d" d="M32 33l9 9-9 9-9-9z"/></svg></div>
+    <div class="bh-marker" data-k="marker"><svg viewBox="0 -12 64 86" aria-hidden="true">
+      <defs><linearGradient id="bhm-r" x2="0" y2="1"><stop stop-color="#fff0ff"/><stop offset=".42" stop-color="#ff65ad"/><stop offset=".56" stop-color="#e42275"/><stop offset="1" stop-color="#8c124f"/></linearGradient>
+      <linearGradient id="bhm-v" x2="0" y2="1"><stop stop-color="#fff6b1"/><stop offset=".5" stop-color="#ffcf36"/><stop offset="1" stop-color="#de7900"/></linearGradient></defs>
+      <g class="bhm-float"><text class="bhm-r" x="32" y="21">R</text>
+        <path class="bhm-v" d="M3 35h13l16 17 16-17h13L32 69z"/><path class="bhm-d" d="M32 33l9 9-9 9-9-9z"/>
+        <path class="bhm-glint" d="m19 -10 2.4 6.4L30 -1l-8.6 2.2L19 8l-2.2-6.8L8 -1l8.8-2.6z"/>
+      </g></svg></div>
     <div class="bh-edge" data-k="edge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 16H3z"/></svg><small data-k="edgeDistance"></small></div>
     <div class="bh-pops" data-k="pops"></div>`;
   hud.append(root);
@@ -249,11 +266,13 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
       const lap = battle ? raceLap(battle.previous[0] - battle.start, battle.length / RACE_LAPS) : 1;
       text('posKm', `${lap}/${RACE_LAPS}`);
       text('posUnit', lap === RACE_LAPS ? 'FINAL LAP' : 'LAP');
+      setVar(el.posBar, '--left', battle && battle.length > 0 ? Math.min(1, (left ?? 0) / battle.length).toFixed(3) : '1');
     } else {
+      setVar(el.routePlayer, '--at', courseMarker(battle, 0));
+      setVar(el.routeRival, '--at', courseMarker(battle, 1));
       text('posKm', kmText(left === null ? null : left / 1000));
       text('posUnit', 'km');
     }
-    setVar(el.posBar, '--left', battle && battle.length > 0 ? Math.min(1, (left ?? 0) / battle.length).toFixed(3) : '1');
     text('posTime', raceTime(battle?.elapsed ?? 0));
     text('advValue', pad(Math.min(rule === 'laps' ? 9999 : 999, Math.abs(view.gap)), 3));
     const lead = duel || view.approachLeft !== undefined ? (view.gap < -0.5 ? '1' : view.gap > 0.5 ? '0' : '') : '';
@@ -322,22 +341,23 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
       text('remain', kmText(remain));
       if (rule !== 'sp') pointToPoint(view);
       root.classList.toggle('final', !!battle?.finalStretch);
-      // The rival on screen: the R chevron over its roof, or the edge arrow when it is out of the frame.
+      // Keep the same R during an overtake and when the rival leaves the camera's field of view.
       const marker = view.marker;
-      const showMarker = !!marker && marker.onScreen && Math.abs(marker.distance) < 400 && Math.abs(marker.distance) > 6;
-      el.marker.classList.toggle('on', showMarker);
-      if (marker && showMarker) {
-        const scale = Math.max(0.4, Math.min(1, 46 / Math.max(10, Math.abs(marker.distance))));
-        el.marker.style.transform = `translate(${(marker.x * 100).toFixed(2)}vw, ${(marker.y * 100).toFixed(2)}vh) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
-      }
-      const showEdge = !!marker && !marker.onScreen && Math.abs(marker.distance) < 600;
-      el.edge.classList.toggle('on', showEdge);
-      if (marker && showEdge) {
-        const behind = marker.distance < 0;
-        const x = Math.max(0.06, Math.min(0.94, marker.x));
-        el.edge.style.transform = `translate(${(x * 100).toFixed(2)}vw, ${behind ? 'calc(100vh - 150px)' : '96px'}) translate(-50%, 0) rotate(${behind ? 180 : 0}deg)`;
+      const distance = marker?.distance ?? view.gap;
+      const behind = distance < 0;
+      let x = marker && Number.isFinite(marker.x) ? Math.max(0, Math.min(1, marker.x)) : .5;
+      // Reserve the centre of the chase view for the player's car when the rival is behind it.
+      if (!marker?.onScreen && behind) x = .24 + .12 * x;
+      const y = marker?.onScreen ? marker.y : behind ? .79 : .25;
+      const anchor = `translate(clamp(42px, ${(x * 100).toFixed(2)}vw, calc(100vw - 42px)), clamp(var(--rival-mark-height), ${(y * 100).toFixed(2)}vh, calc(100vh - 44px)))`;
+      const scale = Math.max(.82, Math.min(1, 85 / Math.max(1, Math.abs(distance))));
+      el.marker.classList.add('on');
+      el.marker.style.transform = `${anchor} translate(-50%, -100%) scale(${scale.toFixed(3)})`;
+      el.edge.classList.toggle('on', !marker?.onScreen);
+      if (!marker?.onScreen) {
+        el.edge.style.transform = `${anchor} translateX(-50%)`;
         el.edge.dataset.behind = behind ? '1' : '0';
-        text('edgeDistance', `${Math.round(Math.abs(marker.distance))} m`);
+        text('edgeDistance', `${Math.round(Math.abs(distance))} m`);
       }
     },
     spHit(car, amount) {

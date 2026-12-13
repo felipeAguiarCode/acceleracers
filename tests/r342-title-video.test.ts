@@ -116,8 +116,8 @@ test('R342: the video is made by a headless scenario that can run again: virtual
 
 test('R342: the 3D scene is not drawn under the opaque print and video of the title (it took the GPU from the video)', () => {
   const main = read('src', 'main.ts');
-  assert.match(menu, /coversScene: \(\) => built === screen && !root\.classList\.contains\('hidden'\) && \(screen === 'time' \|\| screen === 'title' \|\| screen === 'track'\)/);
-  assert.match(main, /const covered = titleCover && mode === 'garage' && !!menu\?\.coversScene\(\);\r?\n  sceneCovered = covered;\r?\n  if \(!covered\) renderer\.render\(/); // R344: the performance overlay reads sceneCovered
+  assert.match(menu, /coversScene: \(\) => !inShowroom\(\) && built === screen && !root\.classList\.contains\('hidden'\),/);
+  assert.match(main, /const covered = loading\.active \|\| \(titleCover && mode === 'garage' && !!menu\?\.coversScene\(\)\);\r?\n  sceneCovered = covered;\r?\n  if \(!covered\) renderer\.render\(/); // R344: the performance overlay reads sceneCovered
   // The A/B switch, debug only.
   assert.match(main, /titleCover\(on\?: boolean\) \{ if \(on !== undefined\) titleCover = on;/);
   assert.ok(existsSync(resolve(project, '.docs', 'technical', 'title-video-cover.md')));

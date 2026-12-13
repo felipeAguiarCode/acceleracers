@@ -325,7 +325,7 @@ function createCarWorld(R: Rapier, track: Track) {
   /** Put a traffic body on its car: on the lane, facing its way; `teleport` jumps there instead of moving there. */
   function poseTraffic(body: RigidBody, car: TrafficCar, teleport: boolean): void {
     const point = pointAt(car.distance, car.lateral);
-    const translation = { x: point.x, y: BODY_Y, z: point.z };
+    const translation = { x: point.x, y: BODY_Y + (track.multilevel ? track.elevation(car.distance) : 0), z: point.z };
     // Oncoming cars face back down the course; a hit car turns with its wreck (R338).
     const rotation = yawQuaternion((car.direction < 0 ? point.heading + Math.PI : point.heading) + (car.wreck?.yaw ?? car.steerYaw ?? 0));
     if (teleport) {

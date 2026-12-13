@@ -15,8 +15,8 @@ test('R312 (R321, R333): the wheel keeps its lights; the lean it gave the game c
   const cabinet = read('src', 'styles', 'cabinet.css');
   // R321 took the lean off the game cards, R333 off the MODE SELECT's ring too: nothing reads the wheel's angle.
   assert.doesNotMatch(menu, /data-lean|--lean/);
-  assert.match(menu, /<div class="cab-games" data-r="games">/);
-  assert.doesNotMatch(cabinet, /\.cab-games \{[^}]*rotate\(calc\(var\(--lean/);
+  assert.match(menu, /<div class="cab-selection-deck" role="group"/);
+  assert.doesNotMatch(cabinet, /\.cab-selection-deck \{[^}]*rotate\(calc\(var\(--lean/);
   // The wheel keeps the turn with the live input, the spin glow and the LEDs; R333 dropped the kick on each move.
   for (const part of [/setProperty\('--steer'/, /setProperty\('--spin'/, /node\.dataset\.turn = String\(leds\.side\)/]) assert.match(menu, part);
   assert.doesNotMatch(menu, /kickWheel/);
@@ -68,14 +68,6 @@ test('R314 (R331): the pause keeps the menus\' palette and shared parts; wangan.
   assert.doesNotMatch(css, /\.cab-pause \.cab-bg-shade|\.cab-pause \.cab-pages/, 'R331: no silver paper and no breadcrumb any more');
   assert.match(css, /^\.pz-film \{ position: absolute; inset: 0; background: radial-gradient\(/m, 'R331: the black film over the frozen race');
   assert.doesNotMatch(css, /\.rs-root/);
-});
-
-test('R315: the chosen medallion of the MODE SELECT is much bigger and the others step out to make room', () => {
-  const css = read('src', 'styles', 'wangan.css');
-  assert.match(css, /\.cab-root\[data-screen='mode'\] \.cab-ring > \.cab-cc\.selected \{ transform: translateX\(0\) scale\(1\.6\); \}/);
-  assert.match(css, /transform: translateX\(calc\(var\(--slot, 0\) \/ max\(1, var\(--dist, 1\)\) \* \(var\(--u\) \* 31 \+ \(var\(--dist, 1\) - 1\) \* var\(--u\) \* 24\)\)\) scale\(\.8\);/);
-  // The outer medallion (2 slots out: 55u, 8.4u radius) stays inside a 4:3 screen (133u wide, 66.5u each side).
-  assert.ok(31 + 24 + 21 * 0.8 / 2 < 133 / 2);
 });
 
 test('R316: the top-left corner holds the driver\'s licence only: no car card, no circuit and course bars', () => {

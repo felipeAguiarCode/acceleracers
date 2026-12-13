@@ -241,106 +241,101 @@ body:not(.racing) .topbar { display: none; }
 /* Up to three lines (two on 16:9, three on 4:3 for the longest maker text): read whole, not cut at the edge (R286). */
 .cab-prompt span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; max-width: 100%; font: italic 700 calc(var(--u) * 1.3) / 1.2 var(--cab-display); letter-spacing: .08em; color: #ffd27a; overflow: hidden; }
 
-/* ---------- GAME screen: the cards that show and explain the games (R282) ----------
- * R303: on the cabinet's wheel select. R306: the game's icon at left, its description at right. R307: every game's card
- * at once, the chosen one in front and the others behind it on both sides, smaller and almost faded; a move slides the
- * row like the select carousels of the Japanese racing cabinets (the new card grows into the middle, the old one
- * shrinks back to its side; one that wraps round leaves by its edge and comes back in from the far one), with ≪ ≫
- * pulsing at the front card's sides. No chips under the card any more. R309: dark glossy panels, chrome and red.
- * Between the title bar and the wheel's rim and arrows (from 65u): from 19u, 43u tall at most (it ends by 62u). 118u
- * wide, or the screen less 12u each side on narrower screens (4:3 is 133u wide), so the cards behind still show. */
-.cab-body > .cab-games { position: absolute; inset: 0; pointer-events: none; --gi-w: min(calc(var(--u) * 118), calc(100% - var(--u) * 24)); }
-/* R321: the row stays still when the game changes (no lean with the wheel, as R312 had: it shook between the options). */
-.cab-games > * { pointer-events: auto; }
-.cab-game-info {
+/* Cinematic selections sit above the wheel. The adjacent photos slide behind the selected one. */
+.cab-body > .cab-selection-deck {
   position: absolute;
-  left: 50%;
-  top: calc(var(--u) * 19);
-  z-index: 4;
-  display: grid;
-  grid-template-columns: calc(var(--u) * 26) minmax(0, 1fr);
-  grid-template-areas: 'art text';
-  align-items: start;
-  gap: calc(var(--u) * 2.6);
-  box-sizing: border-box;
-  width: var(--gi-w);
-  max-height: calc(var(--u) * 43);
-  padding: calc(var(--u) * 2.2) calc(var(--u) * 2.8) calc(var(--u) * 2) calc(var(--u) * 2.2);
-  translate: -50% 0;
-  transform: translateX(calc(var(--slot, 0) * 58%)) scale(.78);
-  transform-origin: 50% 45%;
-  color: #fff;
-  border-radius: calc(var(--u) * 1.8);
-  background: radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, .1), transparent 55%), linear-gradient(180deg, #3f4248 0%, #24262a 34%, #141518 60%, #1b1d21 100%);
-  box-shadow: 0 0 0 calc(var(--u) * .25) #0a0b0d, 0 0 0 calc(var(--u) * .5) #b9bfc6, 0 calc(var(--u) * 2.4) calc(var(--u) * 4.4) rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .4);
-  opacity: .3;
-  filter: grayscale(.5) brightness(.85);
-  overflow: hidden;
-  cursor: pointer;
-  /* R321: the card glides to its place and stops there (no overshoot). */
-  transition: transform .4s var(--cab-ease), opacity .3s ease-out, filter .3s ease-out;
-  animation: cab-gi-in .4s var(--cab-ease) .12s both;
+  inset: calc(var(--u) * 16.5) 0 auto;
+  height: calc(var(--u) * 48);
+  --selection-width: min(calc(var(--u) * 89), 65vw);
+  --selection-border: #e6c094;
 }
-.cab-game-info.front { z-index: 6; transform: translateX(0) scale(1); opacity: 1; filter: none; }
-/* A card that wraps round: from beyond its own edge, faded out, back to its place. */
-.cab-game-info.wrap { animation: cab-gi-wrap .44s var(--cab-ease); }
-/* Red accent along the top edge, over the description. */
-.cab-game-info::before { content: ''; position: absolute; left: calc(var(--u) * 30.8); top: 0; width: calc(var(--u) * 16); height: calc(var(--u) * .5); border-radius: 0 0 calc(var(--u) * .5) calc(var(--u) * .5); background: linear-gradient(90deg, #ff3552, #ffb000); box-shadow: 0 0 calc(var(--u) * 1.4) rgba(255, 60, 80, .55); }
-.cab-body .cab-game-info { pointer-events: auto; }
-/* The icon: a round medallion (chrome ring, black glass), the game's glyph, its name in red and its Japanese name. */
-.cab-gi-art { grid-area: art; position: relative; display: grid; grid-template-rows: auto auto auto; place-items: center; align-content: center; gap: calc(var(--u) * .6); aspect-ratio: 1; box-sizing: border-box; border: calc(var(--u) * 1.2) solid transparent; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #45484e 0%, #1a1b1f 50%, #060607 74%) padding-box, conic-gradient(from 210deg, #f6f7f8, #8c929a 12%, #fdfdfd 24%, #555b63 38%, #e3e6e9 52%, #7a8088 66%, #ffffff 80%, #6b7179 92%, #f6f7f8) border-box; box-shadow: 0 0 0 calc(var(--u) * .25) #0a0b0d, 0 calc(var(--u) * 2.4) calc(var(--u) * 1.4) calc(var(--u) * -.8) rgba(0, 0, 0, .55), inset 0 0 calc(var(--u) * 1.6) rgba(0, 0, 0, .9); }
-.cab-gi-art::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(180deg, rgba(255, 255, 255, .2), transparent 42%); pointer-events: none; }
-.cab-gi-glyph { width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 calc(var(--u) * .3) 0 #000) drop-shadow(0 0 calc(var(--u) * 1) rgba(255, 50, 80, .7)); }
-.cab-game-info.front .cab-gi-glyph { animation: cab-beat .55s ease-in-out infinite alternate; }
-.cab-gi-mode { display: grid; justify-items: center; font: italic 900 calc(var(--u) * 2.25) / 1 var(--cab-display); letter-spacing: .02em; white-space: nowrap; color: #ff2a46; text-shadow: 0 0 1px #fff, 0 calc(var(--u) * .2) 0 #000, 0 0 calc(var(--u) * 1) rgba(255, 40, 70, .55); }
-.cab-gi-mode small { margin-top: calc(var(--u) * .25); font: italic 900 calc(var(--u) * 1.05) / 1 var(--cab-display); letter-spacing: .3em; color: #e6e9ec; text-shadow: 0 1px 0 #000; }
-.cab-gi-art .cab-gi-tag { position: absolute; left: calc(var(--u) * -.6); top: calc(var(--u) * -.4); z-index: 1; }
-.cab-gi-jp { font: 800 calc(var(--u) * 1.5) / 1.1 var(--cab-jp-small); letter-spacing: .06em; white-space: nowrap; color: #fff; text-shadow: 0 1px 0 #000; }
-.cab-gi-art.off { filter: grayscale(.8) brightness(.7); }
-/* The description: name and position, the lead, the rules, how it is won, the call at the foot. */
-.cab-gi-text { grid-area: text; display: flex; flex-direction: column; gap: calc(var(--u) * .9); min-width: 0; }
-.cab-gi-side { display: flex; flex-direction: column; gap: calc(var(--u) * .9); min-width: 0; }
-.cab-game-info.swap .cab-gi-art { animation: cab-gi-art-in .32s var(--cab-ease) both; }
-.cab-game-info.swap .cab-gi-text > * { animation: cab-fade-up .24s ease-out both; }
-.cab-game-info.swap .cab-gi-text > :nth-child(2) { animation-delay: .03s; }
-.cab-game-info.swap .cab-gi-text > :nth-child(3) { animation-delay: .06s; }
-.cab-game-info.swap .cab-gi-text > :nth-child(n + 4) { animation-delay: .09s; }
-.cab-gi-head { display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 1.4); padding-bottom: calc(var(--u) * .8); border-bottom: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 1px 0 rgba(0, 0, 0, .6); }
-.cab-gi-count { flex: none; font: italic 800 calc(var(--u) * 1.3) / 1 var(--cab-display); letter-spacing: .16em; white-space: nowrap; color: rgba(225, 229, 234, .7); }
-.cab-gi-count b { font-size: calc(var(--u) * 2.2); color: #ffd200; }
-.cab-gi-name { display: flex; flex-direction: column; gap: calc(var(--u) * .25); min-width: 0; }
-.cab-gi-name small { font: 800 calc(var(--u) * 1.15) / 1.2 var(--cab-jp-small); letter-spacing: .2em; color: #2fe2b4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cab-gi-name b { font: italic 900 calc(var(--u) * 3.7) / 1 var(--cab-display); letter-spacing: .04em; white-space: nowrap; background: linear-gradient(180deg, #ffffff 0%, #f1f3f5 34%, #a3a9b1 49%, #5c626a 52%, #d6dade 74%, #ffffff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 calc(var(--u) * .25) 0 #000); }
-.cab-gi-tag { align-self: start; padding: calc(var(--u) * .45) calc(var(--u) * 1); font: italic 900 calc(var(--u) * 1.05) / 1 var(--cab-display); letter-spacing: .14em; color: #fff; white-space: nowrap; border-radius: calc(var(--u) * .4); background: linear-gradient(180deg, #ff7184 0%, #f2203d 44%, #b8001b 52%, #e3122f 100%); text-shadow: 0 1px 0 #5a0010; box-shadow: 0 0 0 calc(var(--u) * .15) #fff, 0 calc(var(--u) * .3) 0 rgba(0, 0, 0, .4); }
-.cab-gi-lead { margin: 0; font: italic 800 calc(var(--u) * 1.95) / 1.2 var(--cab-display); letter-spacing: .03em; color: #ffd200; text-shadow: 0 1px 0 #000; }
-.cab-gi-rules { display: grid; gap: calc(var(--u) * .55); margin: 0; padding: 0; list-style: none; }
-.cab-gi-rules li { position: relative; padding-left: calc(var(--u) * 2); font: 600 calc(var(--u) * 1.72) / 1.26 var(--cab-cond); letter-spacing: .015em; color: rgba(228, 231, 235, .88); }
-.cab-gi-rules li::before { content: ''; position: absolute; left: calc(var(--u) * .3); top: calc(var(--u) * .62); width: calc(var(--u) * .7); height: calc(var(--u) * .7); background: #ff3552; box-shadow: 0 0 calc(var(--u) * .6) rgba(255, 53, 82, .7); transform: rotate(45deg); }
-.cab-gi-win { display: flex; align-items: center; gap: calc(var(--u) * 1.2); margin: 0; padding: calc(var(--u) * .8) calc(var(--u) * 1.2); border-radius: 0 calc(var(--u) * .6) calc(var(--u) * .6) 0; background: rgba(255, 210, 0, .1); border-left: calc(var(--u) * .45) solid #ffd200; }
-.cab-gi-win b { flex: none; font: italic 900 calc(var(--u) * 1.15) / 1 var(--cab-display); letter-spacing: .2em; color: #ffd200; }
-.cab-gi-win span { font: 700 calc(var(--u) * 1.72) / 1.25 var(--cab-cond); letter-spacing: .015em; color: #fff; }
-.cab-gi-win.off { background: rgba(238, 17, 49, .14); border-left-color: #ee1131; }
-.cab-gi-win.off b { color: #ff3552; }
-@keyframes cab-gi-in { from { opacity: 0; translate: -50% calc(var(--u) * 1.8); scale: .97; } }
-@keyframes cab-gi-wrap { from { opacity: 0; transform: translateX(calc(var(--slot, 0) * 120%)) scale(.6); } }
-/* R306: the new front card's medallion swings in from the side the wheel turned to. */
-/* R321: the new game's icon fades in where it stands (it used to swing in, turned 30 degrees). */
-@keyframes cab-gi-art-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-.cab-gi-foot { display: flex; align-items: center; gap: calc(var(--u) * 1.6); padding-top: calc(var(--u) * .9); border-top: 1px solid rgba(255, 255, 255, .14); }
-.cab-gi-pips { display: flex; gap: calc(var(--u) * 1); }
-.cab-gi-pips i { width: calc(var(--u) * .9); height: calc(var(--u) * .9); background: rgba(255, 255, 255, .25); transform: rotate(45deg); }
-.cab-gi-pips i.on { background: #ffd200; box-shadow: 0 0 calc(var(--u) * .8) rgba(255, 210, 0, .8); }
-.cab-gi-foot b { font: 800 calc(var(--u) * 1.6) / 1.1 var(--cab-jp-small); letter-spacing: .14em; white-space: nowrap; }
-.cab-game-info.front .cab-gi-foot b { animation: cab-call 1.1s steps(1) infinite; }
-/* ≪ ≫ at the front card's sides, over the cards behind: they pulse outward and flash when the wheel turns that way. */
-.cab-chev { position: absolute; top: calc(var(--u) * 33); z-index: 8; display: flex; width: calc(var(--u) * 6.4); height: calc(var(--u) * 7.2); padding: 0; cursor: pointer; filter: drop-shadow(0 0 calc(var(--u) * .8) rgba(255, 40, 60, .7)) drop-shadow(0 calc(var(--u) * .3) 0 rgba(0, 0, 0, .5)); animation: cab-chev 0.7s ease-in-out infinite alternate; }
-.cab-chev i { flex: 1; margin-right: calc(var(--u) * -1.4); background: linear-gradient(180deg, #ff9aa6 0%, #ff2a44 46%, #c0001c 100%); clip-path: polygon(0 0, 46% 0, 100% 50%, 46% 100%, 0 100%, 54% 50%); }
-.cab-chev.prev { left: calc(50% - var(--gi-w) / 2 - var(--u) * 7.6); --chev: -1; transform: scaleX(-1); }
-.cab-chev.next { left: calc(50% + var(--gi-w) / 2 + var(--u) * 1.2); --chev: 1; }
-.cab-chev.go { animation: cab-chev-go .4s ease-out, cab-chev .7s ease-in-out .4s infinite alternate; }
-@keyframes cab-chev { from { translate: 0 0; opacity: .55; } to { translate: calc(var(--chev, 1) * var(--u) * .9) 0; opacity: 1; } }
-/* R333: the chevron on the side of a move only lights up (it used to jump 2u out and back: no shaking between the options). */
-@keyframes cab-chev-go { 0% { opacity: 1; filter: brightness(2.2) drop-shadow(0 0 calc(var(--u) * 1.4) #fff); } 100% { opacity: .8; } }
+.cab-selection-card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  width: var(--selection-width);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff6ed;
+  text-align: start;
+  cursor: pointer;
+  translate: -50% 0;
+  transform: translateX(calc(clamp(-2, var(--slot, 0), 2) * 37%)) translateY(calc(var(--u) * 4.8)) scale(.78);
+  transition: transform .42s var(--cab-ease), opacity .3s ease, filter .32s ease, visibility .42s;
+  filter: brightness(.72) saturate(.8);
+}
+.cab-selection-card.selected { z-index: 3; transform: translateX(0) translateY(0) scale(1); filter: none; }
+.cab-selection-card.parked { z-index: 0; visibility: hidden; opacity: 0; pointer-events: none; }
+.cab-selection-card:focus-visible { outline: 2px solid #fff5e3; outline-offset: calc(var(--u) * .55); }
+.cab-selection-name {
+  display: block;
+  padding: calc(var(--u) * .9) calc(var(--u) * 2.2);
+  font: 800 calc(var(--u) * 3.05) / 1 var(--cab-display);
+  letter-spacing: .09em;
+  white-space: nowrap;
+  background: #15151b;
+  border: 1px solid #57545b;
+  border-bottom: none;
+}
+.cab-selection-card[data-slot="1"] .cab-selection-name { text-align: right; }
+.cab-selection-card:not(.selected) .cab-selection-name { font-size: calc(var(--u) * 2.7); letter-spacing: .065em; }
+.cab-selection-card.selected .cab-selection-name {
+  background: linear-gradient(105deg, #371c28, #1d181f 45%, #17171e);
+  border-color: var(--selection-border);
+  box-shadow: inset calc(var(--u) * .42) 0 #dc5261;
+}
+.cab-selection-photo {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 2.12;
+  border: 1px solid #57545b;
+  background: #181920;
+  box-shadow: 0 calc(var(--u) * 1.6) calc(var(--u) * 4) #0009;
+}
+.cab-selection-card.selected .cab-selection-photo { border-color: var(--selection-border); }
+.cab-selection-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 66%; }
+.cab-selection-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: calc(var(--u) * 3.8) calc(var(--u) * 2.2) calc(var(--u) * 1.35);
+  background: linear-gradient(180deg, transparent, #09090de8 70%, #09090df5);
+  color: #fff9f2;
+  font: 600 calc(var(--u) * 2.65) / 1.1 var(--cab-cond);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transition: opacity .22s ease;
+}
+.cab-selection-card.selected .cab-selection-caption { opacity: 1; }
+
+.cab-chev {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: grid;
+  place-content: center;
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 5);
+  padding: 0;
+  border: 1px solid #81757a;
+  border-radius: 50%;
+  background: #121117e8;
+  cursor: pointer;
+}
+.cab-chev i { width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); border: solid #fff0dc; border-width: 0 2px 2px 0; transform: translateX(-15%) rotate(-45deg); }
+.cab-chev.prev { left: calc(50% - var(--selection-width) / 2 - var(--u) * 2.5); transform: scaleX(-1); }
+.cab-chev.next { right: calc(50% - var(--selection-width) / 2 - var(--u) * 2.5); }
+.cab-chev:hover, .cab-chev:focus-visible { border-color: #ffe0b9; background: #491f2b; }
+.cab-chev.go { animation: cab-chev-go .4s ease-out; }
+@keyframes cab-chev-go { 0% { background-color: #b1384d; box-shadow: 0 0 calc(var(--u) * 1.4) #e35a67; } }
+@media (prefers-reduced-motion: reduce) {
+  .cab-selection-card, .cab-selection-caption { transition: none; }
+}
 
 /* ---------- bottom bar, Wangan style: the button guide at left, CREDIT at right (no logo, R184), no boxes ---------- */
 .cab-foot {
@@ -477,13 +472,6 @@ body:not(.racing) .topbar { display: none; }
 .cab-cc.selected .cab-cc-label { background: linear-gradient(180deg, #3a2a10 0%, #1a1208 100%); border-top-color: #ffc800; }
 .cab-cc-tag { position: absolute; top: calc(var(--u) * 1); left: calc(var(--u) * -.8); z-index: 4; padding: calc(var(--u) * .35) calc(var(--u) * 1.1); font: italic 900 calc(var(--u) * 1.1) / 1 var(--cab-display); letter-spacing: .08em; color: #fff; background: linear-gradient(180deg, #ff5a5a, #d30f20 55%, #a3000e); box-shadow: 0 calc(var(--u) * .25) calc(var(--u) * .4) rgba(0, 0, 0, .55); }
 .cab-cc-tag:empty { display: none; }
-/* Mode cards: a colour per mode and a big line icon (ARCADE too: a steering wheel, no car picture). */
-.cab-mode .cab-cc-art { background: linear-gradient(135deg, #f08a2a 0%, #b9480f 50%, #4a1604 100%); }
-.cab-mode[data-mode='license'] .cab-cc-art { background: linear-gradient(135deg, #f2d06a 0%, #b88412 50%, #3e2a04 100%); }
-.cab-mode[data-mode='options'] .cab-cc-art { background: linear-gradient(135deg, #a9b0b8 0%, #5d646d 50%, #1d2024 100%); }
-.cab-mode[data-mode='controls'] .cab-cc-art { background: linear-gradient(135deg, #ff7a52 0%, #c8301a 50%, #4a0c04 100%); }
-.cab-mode[data-mode='credits'] .cab-cc-art { background: linear-gradient(135deg, #c48ae0 0%, #6e2e96 50%, #24082e 100%); }
-.cab-mode-icon { width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 calc(var(--u) * .35) 0 rgba(0, 0, 0, .55)); }
 /* Circuit cards: the route drawn in the circuit's accent. */
 .cab-track .cab-cc-art { background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--accent) 40%, transparent), transparent 70%), linear-gradient(160deg, #2c2a2c, #0c0b0c); }
 .cab-track .cab-cc-art svg { width: 86%; height: 84%; }
@@ -649,7 +637,7 @@ body:not(.racing) .topbar { display: none; }
 .cab-spec-plate .cab-logo-type { font-size: calc(var(--u) * 1.5); }
 .cab-spec-country { font: 700 calc(var(--u) * 1) / 1.2 var(--cab-jp-small); letter-spacing: .14em; color: #ffd27a; text-align: right; }
 .cab-spec-name { margin: 0; font: italic 900 calc(var(--u) * 3.8) / 1 var(--cab-display); font-stretch: 108%; letter-spacing: .03em; color: #fff; text-shadow: 0 calc(var(--u) * .3) 0 #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cab-spec-name.long { font-size: calc(var(--u) * 2.8); }
+.cab-spec-name.long { font-size: calc(var(--u) * 2.7); }
 .cab-spec-line { margin: 0; font: italic 800 calc(var(--u) * 1.15) / 1.2 var(--cab-display); letter-spacing: .08em; color: #ffd27a; }
 .cab-badges { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .35); margin: 0; padding: 0; list-style: none; }
 .cab-badges li { padding: calc(var(--u) * .3) calc(var(--u) * .8); font: italic 800 calc(var(--u) * .95) / 1 var(--cab-display); letter-spacing: .06em; background: rgba(255, 255, 255, .1); border-left: 2px solid var(--cab-orange); }
@@ -683,7 +671,6 @@ body:not(.racing) .topbar { display: none; }
 .cab-swatch { flex: none; width: calc(var(--u) * 6.4); height: var(--chip); cursor: pointer; background: var(--paint); transform: skewY(-14deg); transition: width .16s, transform .16s, box-shadow .16s; box-shadow: inset 0 0 0 calc(var(--u) * .2) rgba(0, 0, 0, .5), inset 0 calc(var(--u) * .8) calc(var(--u) * .6) rgba(255, 255, 255, .35); }
 .cab-swatch.factory::after { content: 'F'; display: grid; place-items: center; height: 100%; font: italic 900 calc(var(--u) * 1.4) / 1 var(--cab-display); color: #fff; text-shadow: 0 1px 2px #000; transform: skewY(14deg); }
 .cab-swatch.selected { width: calc(var(--u) * 7.6); outline: calc(var(--u) * .35) solid #fff; outline-offset: calc(var(--u) * .15); box-shadow: 0 0 calc(var(--u) * 1.4) rgba(255, 190, 0, .85), inset 0 calc(var(--u) * .8) calc(var(--u) * .6) rgba(255, 255, 255, .35); }
-.cab-paint.fixed .cab-swatch:not(.factory) { opacity: .25; pointer-events: none; }
 .cab-paint-more { width: calc(var(--u) * 2.6); height: calc(var(--u) * 1.3); padding: 0; border: 0; cursor: pointer; background: var(--cab-amber); visibility: hidden; filter: drop-shadow(0 0 calc(var(--u) * .5) rgba(255, 190, 0, .7)); }
 .cab-paint-more.up { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .cab-paint-more.down { clip-path: polygon(0 0, 100% 0, 50% 100%); }
@@ -1387,7 +1374,6 @@ body:not(.racing) .topbar { display: none; }
 .cab-setup-body.cab-wheel-body { --wheel-y: calc(var(--u) * 101); --wheel-r: calc(var(--u) * 41); }
 /* R309: the footer, the background and what this screen hides are in wangan.css with the other screens. */
 /* The call at the card's foot blinks white and gold. */
-@keyframes cab-call { 0%, 74% { color: #fff; text-shadow: 0 1px 0 #000, 0 0 calc(var(--u) * 1.2) rgba(255, 60, 80, .8); } 75%, 100% { color: #ffd200; text-shadow: 0 1px 0 #000; } }
 
 /* The wheel: three layers in one box centred on the hub (98u, just over the bottom edge), the rim's outer edge at 31u. */
 .cab-body > .cab-wheel {

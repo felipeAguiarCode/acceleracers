@@ -1,5 +1,5 @@
 /**
- * TROUBLE & DOUBLE: Kai and Jin, two in one yellow Silvia S13, expelled from school for bullying. They treat the
+ * TROUBLE & DOUBLE: Kai and Jin, two in one yellow Mark II Tourer V, expelled from school for bullying. They treat the
  * player like the kid they always picked on: nicknames (lanterninha, café com leite, bebê chorão, novato, o lerdo da
  * turma), laughing at every slip, filming it for the class group, fake kindness then laughter, the player's car a toy.
  * They talk over each other (KAI: / JIN:). The sting is condescension about the race, never hate: no slurs, nothing
@@ -42,7 +42,7 @@ export const LINES: RivalLines = {
   ],
   // Result sheet, the rival LOST (one line, up to 125 characters).
   lost: [
-    'KAI: foi sorte! JIN: foi culpa do Kai! KAI: tanto faz, ganhou de um Silvia barato. quer medalha de papelão? kkk',
+    'KAI: foi sorte! JIN: foi culpa do Kai! KAI: tanto faz, ganhou de um Mark II barato. quer medalha de papelão? kkk',
     'JIN: ninguém vai ficar sabendo disso. KAI: apaga o vídeo do grupo, apaga! JIN: revanche amanhã, novato!',
     'KAI: tá, ganhou. JIN: mas continua sendo o último escolhido. KAI: amanhã a gente zoa de novo, viu? kkk',
   ],
@@ -92,7 +92,7 @@ export const LINES: RivalLines = {
     'KAI: faltam {left} e tu ainda não chorou. tô até orgulhoso, neném 😇',
     ['JIN: ei, {player}, tu tá indo muito bem', 'KAI: muito bem mesmo, sério', 'JIN: ...pra um café com leite KKKKK'],
     'JIN: a mãe do Kai ainda acha que ele estuda. nem a escola quer ele de volta kkk',
-    ['KAI: aposta?', 'JIN: quem perder lava o Silvia', 'KAI: com a escova de dente do {player} kkkk'],
+    ['KAI: aposta?', 'JIN: quem perder lava o Mark II', 'KAI: com a escova de dente do {player} kkkk'],
     'KAI: tô editando teu vídeo com trilha de novela triste. ficou lindo kkkk',
     ['JIN: lembra a educação física?', 'KAI: o {player} era o último escolhido', 'JIN: e ainda ficava no banco kkkk'],
     'JIN: o rádio só toca música infantil. o Kai botou pra tu se sentir em casa kkk',
@@ -132,7 +132,7 @@ export const LINES: RivalLines = {
   // Phone: the PLAYER hit it (the player's fault).
   hit: [
     ['KAI: EI!!', 'JIN: o neném bateu na gente??', 'KAI: vou contar pra tua mãe, {player}!!'],
-    'JIN: bateu no Silvia? ai, que medo, o café com leite ficou bravinho kkk',
+    'JIN: bateu no Mark II? ai, que medo, o café com leite ficou bravinho kkk',
     [['KAI: vai ter troco', 'KAI: isso vai ter volta'], 'JIN: em dobro, lanterninha 😤'],
     ['JIN: o Kai derrubou o celular', 'KAI: PERDI O VÍDEO DO {player} TREMENDO', 'JIN: agora é guerra, novato'],
     'KAI: bateu igual criança no carrinho de bate-bate. que gracinha kkk',
@@ -192,7 +192,7 @@ export const LINES: RivalLines = {
     ['KAI: DUAS RODAS', 'JIN: o Kai caiu no meu colo', 'KAI: e o neném ficou pra trás kkk'],
     'JIN: passamos em duas rodas. teu brinquedo nem anda com quatro kkk',
     [['KAI: carro inclinado!!', 'KAI: tô inclinado na porta!!'], 'JIN: e o lanterninha olhando de boca aberta kkk'],
-    ['JIN: o Silvia ficou de pé', 'KAI: e o {player} ficou no chão chorando kkk'],
+    ['JIN: o Mark II ficou de pé', 'KAI: e o {player} ficou no chão chorando kkk'],
     ['KAI: passamos sobre duas', 'JIN: igual bicicleta de rodinha, pra tu entender, novato kkk'],
   ],
   // Phone: the player passed it FLAT OUT on grip.

@@ -1,5 +1,5 @@
 /**
- * BLACK LEDGER (Mirei Todoroki, oxblood 458 Italia, lives in the slipstream, never shows off): the Kurogane family's
+ * BLACK LEDGER (Mirei Todoroki, oxblood 812 Superfast, lives in the slipstream, never shows off): the Kurogane family's
  * bookkeeper and counsellor. Ice-cold, exact and impeccably polite, she never raises her voice and threatens with
  * courtesy: every pass, gap and bump goes into her ledger as debt, interest, balance or deadline, reported to "o
  * senhor Kurogane". She trims the young heir Shin's allowance, writes down what Lola collects and corrects Tetsuo.
@@ -18,7 +18,7 @@ export const LINES: RivalLines = {
     'O senhor Kurogane pediu um relatório sobre você. Serei breve: alguns quilômetros de estrada e uma conclusão.',
     ['Tudo tem preço.', 'Esta corrida também. Eu cobro no fim, com juros e sem pressa.'],
     [['Não costumo levantar a voz.', 'Nunca levanto a voz.'], 'Não preciso. Quem me deve sempre acaba me ouvindo.'],
-    'A 458 foi paga à vista, sangue de boi, sem parcela. Saldos limpos, {player}. É assim que eu corro.',
+    'A 812 foi paga à vista, sangue de boi, sem parcela. Saldos limpos, {player}. É assim que eu corro.',
     ['O jovem senhor Shin queria esta corrida.', 'Eu disse que não estava no orçamento dele. Então vim eu.'],
     'Vou ficar no seu vácuo até a hora certa. Prazo é tudo. Não se preocupe: eu aviso quando vencer.',
     ['Antes da largada, uma formalidade.', 'Assine aqui, {player}: perdas por sua conta, vitória pela minha.'],
@@ -50,7 +50,7 @@ export const LINES: RivalLines = {
     ['Saída limpa.', 'Sem atraso, sem juros. Bem diferente de você, {player}.'],
     [['Pontualidade é cortesia.', 'Chegar na hora é educação.'], 'Por isso saí antes de você.'],
     'Primeiro lançamento da noite: a sua desvantagem. Já está anotada.',
-    ['A 458 não gosta de esperar.', 'Eu também não. Por isso nunca deixo prazo vencer.'],
+    ['A 812 não gosta de esperar.', 'Eu também não. Por isso nunca deixo prazo vencer.'],
     'Ficou no sinal? Sem problemas. Eu cobro a espera depois.',
   ],
   // Phone: far ahead of the player for a while ({gap}, {left}).
@@ -122,14 +122,14 @@ export const LINES: RivalLines = {
     ['Contato com o guard-rail.', 'Prejuízo meu. Raro. Já lancei no livro.'],
     'Um civil fechou minha faixa. Placa anotada. A Lola fará uma visita.',
     [['Pequeno desvio contábil.', 'Pequeno lançamento negativo.'], 'Nada que a próxima reta não cubra.'],
-    'Arranhão na 458. Vou descontar de quem estiver mais perto. Você está perto.',
+    'Arranhão na 812. Vou descontar de quem estiver mais perto. Você está perto.',
     ['Não viu nada, {player}.', 'Nos meus livros, isso nunca aconteceu.'],
     'Conserto lançado na conta da família. O senhor Kurogane nem vai notar.',
     'Erro meu. Anotei com a mesma letra que uso para os erros dos outros.',
   ],
   // Phone: the PLAYER hit it (the player's fault).
   hit: [
-    ['Você encostou na 458.', 'Pintura sangue de boi, {player}. O orçamento do reparo é seu.'],
+    ['Você encostou na 812.', 'Pintura sangue de boi, {player}. O orçamento do reparo é seu.'],
     'Contato registrado. Este valor eu não parcelo.',
     [['Que descortesia.', 'Que falta de modos.'], 'Vou acrescentar uma taxa de grosseria.'],
     'Isso foi de propósito. Seu saldo comigo acabou de piorar.',

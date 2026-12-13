@@ -2013,9 +2013,82 @@ A nota técnica é `.docs/technical/title-video-cover.md`.
 
 **Como ficou:** A faixa com as etapas de seleção saiu do cabeçalho dos menus do arcade. A navegação de ida e volta no Point-to-Point foi verificada no navegador.
 
-## R380 · 2026-12-12 20:45 · ⏳ Pendente
+## R380 · 2026-12-12 20:45 · ✅ Feito
 
 > Movimento de carroceria por modelo; Point-to-Point full course com dificuldade e tráfego no volante, câmbio isolado, introdução em drift com celular e provocação; GPS sobre o câmbio, setas opcionais e modo história inspirado no SUPER3DX+.
 
 **Critérios de aceite:**
-- [ ] Validar a campanha, a largada, o movimento e as interfaces pelos fluxos de jogo.
+- [x] Validar a campanha, a largada, o movimento e as interfaces pelos fluxos de jogo.
+
+**Como ficou:** Campanha original de três capítulos e nove episódios, progresso por piloto, diálogos e acerto de motor. P2P até a chegada, entrada em drift com celular, volante nos seletores, suspensão por modelo e GPS sobre o câmbio. Validado em navegador e na suíte do projeto.
+
+## R381 · 2026-12-12 21:34 · ✅ Feito
+
+> não queor que na intro tenha aquele efeito de congelar, os carros ja começar em alta velocidade;
+>
+> tem um efeito transparente saindo das caixas de dialogo da intro, remova isso, melhore os balões 3D;
+>
+> deixe o gps um pouco mais pra cima da caixa de marcha, e deixe ele levemente maior em altura, para ficar em formato de iphone mesmo
+
+**Critérios de aceite:**
+- [x] Ambos os carros percorrem a pista em alta velocidade durante a conversa e a contagem. Os balões sólidos saem do celular. O GPS é mais alto e fica mais afastado do câmbio.
+
+**Como ficou:** Na largada lançada, os carros entram a até 180 km/h e seguem em movimento enquanto o rival conversa, ultrapassa e passa pela contagem. Os balões têm faces opacas com relevo e ponta junto ao telefone. O GPS passou à proporção 1:1,95 e fica mais acima do câmbio. Largada e HUD conferidos na C1 Inner e na Wangan West.
+
+## R384 · 2026-12-12 22:42 · ✅ Feito
+
+> por tras dos main menus, não quero que você utilize cenas 3D pois fica muito pesado, quero prints e cenas de carros disputando e fazendo drift, use a instancia do "Super3DX+' como base para ver como funcionam e como trancisionam; a ideia é deixar os main menus mais leves e fluidos;
+>
+>
+> deixe o menu de seleção de trafego mais épico e com aquele efeito do volante;
+>
+>
+> na tela de loading remova os dados do rival e foto, deixe um preview de como são os controles (do que tiver plugado) como o mapeamento dele e o que faz cada coisa;
+>
+> melhore o rubberband para deixar mais competetivo, se precisar consultar um, o do wangan esta com o codigo fonte aqui: C:\apps\ports\wmm\Super3DXPlus-1.2.3
+
+**Critérios de aceite:**
+- [x] Usar fotografias do jogo nos menus, dirigir o seletor de tráfego com o volante, apresentar os controles conectados no loading e tornar os duelos mais disputados.
+
+**Como ficou:** R384. As transições foram observadas no Super3DX+ aberto. Menus usam capturas do Rosso Coast e retratos 2D recoloríveis de 68 carros. Navegação verificada sem quadros WebGL nem downloads GLB. O seletor de tráfego combina intensidade, fotos e o volante do gabinete. O loading apresenta comandos do dispositivo conectado, com troca ao vivo. Na simulação de retomada de 200 m a 240 km/h, o rival de nível A em Normal reduziu a distância final de 171 m para 128 m em 25 segundos.
+
+## R385 · 2026-12-12 23:18 · ✅ Feito
+
+> quero uma variedade de prints maior, alem de uma camada branca transparente por cima, e alguns textos (igual os menus do ridge racer R4)
+
+**Critérios de aceite:**
+- [x] Exibir fotos variadas com uma camada branca translúcida e textos próprios inspirados em R4, mantendo os menus em 2D.
+
+**Como ficou:** O catálogo dos menus passou de 4 para 20 fotos do Rosso Coast. As 16 novas capturas mostram oito pistas e alternam duelos, entradas de drift, closes e vistas altas. Cada foto tem o nome da pista, um título e uma legenda em português sobre os carros em cena. A camada branca fica entre a foto e a interface. Cada seleção carrega uma imagem por vez e percorre o catálogo inteiro antes de repetir. O teste de navegação confirmou 20 fotos distintas e zero quadros WebGL.
+
+## R386 · 2026-12-12 23:32 · ✅ Feito
+
+> a pelicula branca na verdade é preta, e na tela de seleção de montadoras não deve ter nenhum print
+
+**Critérios de aceite:**
+- [x] Aplicar uma película preta translúcida sobre os prints e usar um fundo liso no seletor de montadoras.
+
+**Como ficou:** As fotos recebem uma película preta com legendas claras. O seletor de montadoras usa um fundo grafite opaco. Foi verificado no navegador que entrar no seletor e trocar de marca não solicita fotos da galeria.
+
+## R387 · 2026-12-12 23:39 · ✅ Feito
+
+> a tela de seleção de carros deve voltar a ser como era antes, numa garagem, a tela de seleção de rivais tambem deve ser como eram antes
+
+**Critérios de aceite:**
+- [x] Mostrar o carro escolhido na garagem giratória com a sua pintura e apresentar o rival no estacionamento ao lado de sua ficha.
+
+**Como ficou:** As duas seleções retomaram os cenários 3D originais. A plataforma gira com o carro do jogador, e a vaga dos rivais tem a iluminação de cada piloto. O carrossel carrega os retratos visíveis. O teste no navegador confirmou as trocas de modelo e pintura, o carregamento apenas dos modelos selecionados e a pausa do 3D ao sair dessas telas.
+
+## R395 · 2026-12-13 02:59 · ✅ Feito
+
+> NO MAKER SELECT E CAR SELECT:
+> QUERO IGUAL AO GRAN TURISMO, NO CAR SELECT APARECE APENAS OS CARROS DAQUELA MONTADORA, SE QUISER VER OUTROS VAI TER QUE VOLTAR PARA MAKER SELECT E ESCOLHER OUTRA
+>
+> DEIXE O FUNDO DA MAKER SELECT COMO NA IMAGEM DE REFERENCIA, MAS O MAPA EMBAÇADO ATRÁS É BRANCO REF(https://www.gamespot.com/wp-content/uploads/original/gamespot/images/2005/052/reviews/642153-561066_20050222_002.jpg)
+> DEIXE O LOGO DAS MONTADORAS EM UM BRANCO MINIMALISTA, COM O EFEITO DE VOLANTE PARA PASSAR PARA OS LADOS (https://www.gran-turismo.com/images/c/i1Bch8oU9Ex7udB.jpg);
+
+**Critérios de aceite:**
+- [x] A seleção de montadoras usa o mapa branco desfocado e os logos brancos sobre o seletor lateral com efeito de volante.
+- [x] O Car Select percorre apenas a montadora escolhida e tem um comando para voltar ao Maker Select.
+
+**Como ficou:** O mapa branco é uma imagem estática derivada da Natural Earth. O carrossel mostra as marcas em branco e responde ao volante, às setas e ao mouse. O catálogo e os comandos do Car Select ficam restritos à marca. No navegador foi conferida a navegação dentro da Honda e a troca para Porsche pelo botão de retorno.

@@ -22,7 +22,7 @@ export const EPISODES: readonly StoryEpisode[] = [
   { chapter: 'Frequência pirata', title: 'Na frequência do baixo', circuit: 'hanshin-run', rival: 'riff-raider', difficulty: 'normal', traffic: 'normal', message: 'O rádio da oficina chega até Osaka! Vou anunciar quem cruzar a linha primeiro.',
     radio: ['Tá ouvindo os pedidos no rádio? Tem gente ouvindo a gente até na C1.', 'Acabaram de cortar o sinal. Procura o FD do Sora. Ele sabe de quem é a antena.'] },
   { chapter: 'Frequência pirata', title: 'Canal fechado', circuit: 'c1-inner', rival: 'hush', difficulty: 'normal', traffic: 'hard', message: 'Ouvi seu nome no rádio. Alguém mais ouviu. Cuidado na volta.',
-    radio: ['Desliguei o transmissor. Tem um 458 seguindo o sinal.', 'É o contador da família. Ele vai te esperar na descida de Yokohane.'] },
+    radio: ['Desliguei o transmissor. Tem uma 812 seguindo o sinal.', 'É o contador da família. Ele vai te esperar na descida de Yokohane.'] },
   { chapter: 'Frequência pirata', title: 'Contas da noite', circuit: 'yokohane-down', rival: 'black-ledger', difficulty: 'normal', traffic: 'normal', message: 'O rádio é da família Kurogane. Ganhe de mim e o canal volta pra oficina.',
     radio: ['Minha família comprou a antena, mas ninguém conseguiu comprar uma volta dessas.', 'A chave da cabine fica debaixo do banco. Quero ver se você merece levar.'] },
   { chapter: 'Ao primeiro sinal', title: 'Um nome no ar', circuit: 'hanshin-run', rival: 'racer-v', difficulty: 'hard', traffic: 'normal', message: 'O canal voltou! Ouvi minha antiga equipe na escuta. Me dá uma corrida que eles vão lembrar.',

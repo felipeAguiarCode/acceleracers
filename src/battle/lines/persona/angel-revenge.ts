@@ -1,5 +1,5 @@
 /**
- * ANGEL REVENGE: Ayame Kurono, the goth girl who is chronically online, in a purple Temerario. Lowercase texting, dry,
+ * ANGEL REVENGE: Ayame Kurono, the goth girl who is chronically online, in a purple Huracán. Lowercase texting, dry,
  * ironic and dramatic: kkkkk, real, socorro, tô morta, surtei, cringe, mood, aesthetic, lore, arco de vilã, red flag,
  * main character, npc, ratio, printei, vou postar, meu algoritmo, the feed at 3 a.m.; black, moon, coffins, bats,
  * cemeteries, smudged eyeliner, candles, a dark playlist, "minha alma já é preta". Never a real platform: o feed, os

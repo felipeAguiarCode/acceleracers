@@ -44,7 +44,7 @@ export class VehicleReflections {
 
   studio(): void {
     this.travel.value.set(0, 0, 0);
-    this.light.value.set(0, 0, 0, 1);
+    this.light.value.set(0, .72, 0, .95);
   }
 
   road(distance: number, right: THREE.Vector3, car: THREE.Vector3, camera: THREE.Vector3,

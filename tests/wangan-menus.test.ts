@@ -92,11 +92,9 @@ test('R310: CIRCUIT SELECT cards carry an in-game print of each circuit, the map
   assert.ok(map.includes('<mpath href="#cab-selected-route"/>'));
 });
 
-test('R311: the car select is a turntable garage: the car turns on a lit platform in a closed studio', () => {
+test('R311: the car selector displays the chosen paint and keeps its carousel controls', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  // Maker select: the garage with the platform empty; car select: the car on it.
-  assert.match(menu, /host\.setView\(\{ shot: 'turntable', hideCar: true \}\);/);
-  assert.match(menu, /host\.setView\(\{ shot: 'turntable' \}\);/);
+  assert.match(menu, /host\.setView\(\{ shot: 'turntable' \}\)/);
   // ≪ ≫ at the car's sides change the car (they reuse the strip's buttons).
   assert.match(menu, /<button type="button" class="cab-car-chev prev" data-strip="-1"/);
   assert.match(menu, /<button type="button" class="cab-car-chev next" data-strip="1"/);
@@ -107,8 +105,8 @@ test('R311: the car select is a turntable garage: the car turns on a lit platfor
   assert.match(renderer, /turntableSpin = \(turntableSpin \+ TURNTABLE\.speed \* dt\) % \(Math\.PI \* 2\);/);
   // R332: the RIVAL SELECT's parking bay hides them too (studioOn = the turntable or the bay).
   assert.match(renderer, /const studioOn = garage \|\| parked;/);
-  assert.match(renderer, /world\.root\.visible = sky\.mesh\.visible = !studioOn;/);
-  assert.match(renderer, /active: world\.petals && !studioOn, camera,/);
+  assert.match(renderer, /if \(world\) world\.root\.visible = !studioOn;/);
+  assert.match(renderer, /active: !studioOn && world\.petals, camera,/);
   assert.match(renderer, /density: studioOn \? null : world\.petalCarpet,/);
   // The stage lights stay put while their parent (the car) turns.
   assert.match(renderer, /const spin = garage \? turntableSpin : 0;/);
@@ -122,12 +120,13 @@ test('R311: the car select is a turntable garage: the car turns on a lit platfor
   assert.match(studio, /new THREE\.MeshBasicMaterial\(\{ fog: false, \.\.\.options \}\)/);
 });
 
-test('R311: the stats card at left, the thumbnails below; the maker tabs scroll alone (no sideways scroll of the menu)', () => {
+test('the showroom has one manufacturer, with the stats at left and its cars in the strip', () => {
   const css = read('src', 'styles', 'wangan.css');
   assert.match(css, /\.cab-root\[data-screen='car'\] :is\(\.cab-player, \.cab-prompt\) \{ display: none; \}/);
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.doesNotMatch(menu, /\.scrollIntoView\??\.?\(/, 'scrollIntoView dragged the whole menu sideways in 4:3');
-  assert.match(menu, /tabRow\.scrollLeft \+= tabBox\.left \+ tabBox\.width \/ 2 - \(rowBox\.left \+ rowBox\.width \/ 2\);/);
+  assert.match(menu, /const cards = carList\(\)\.map/);
+  assert.doesNotMatch(menu, /data-tab=/);
   // The rival's board takes the top-left corner of RIVAL SELECT (the driver's card used to cover it).
   // R327: and the band with the rival count went too.
   assert.match(css, /\.cab-root\[data-screen='rival'\] :is\(\.cab-player, \.cab-prompt\) \{ display: none; \}/);

@@ -11,6 +11,7 @@ export function mountSprungBody(model: THREE.Group, wheels: readonly { node: THR
   model.updateWorldMatrix(true, true);
   const inverse = model.matrixWorld.clone().invert();
   const shell = new THREE.Group();
+  shell.name = 'sprung-body';
   const mounts = new Map<THREE.Object3D, THREE.Group>();
   for (const { node } of wheels) {
     const parent = node.parent!;

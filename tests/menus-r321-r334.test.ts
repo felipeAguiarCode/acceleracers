@@ -31,8 +31,12 @@ test('R321/R333: the wheel screens do not shake: a critically damped wheel, no k
   assert.doesNotMatch(menu, /kickWheel/);
   assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup' \|\| screen === 'course' \|\| screen === 'story' \|\| difficultyWheel\(\);/);
   const cabinet = read('src', 'styles', 'cabinet.css');
-  assert.match(cabinet, /R333: the chevron on the side of a move only lights up/);
-  assert.match(cabinet, /R321: the row stays still when the game changes/);
+  const flash = /@keyframes cab-chev-go \{ 0% \{([^}]*)/.exec(cabinet)?.[1] ?? '';
+  assert.match(flash, /background-color:.*box-shadow:/);
+  assert.doesNotMatch(flash, /transform|translate|rotate/);
+  const deck = /\.cab-body > \.cab-selection-deck \{([^}]+)\}/.exec(cabinet)?.[1] ?? '';
+  assert.ok(deck);
+  assert.doesNotMatch(deck, /transform|rotate/);
 });
 
 test('R322/R323: the circuit print and the course box are upright boxes (no slanted children)', () => {
@@ -66,7 +70,7 @@ test('R327: the rival board sits lower, the count is gone and each card shows th
 
 test('Starting a race opens loading before its first asynchronous wait', () => {
   const main = read('src', 'main.ts');
-  const start = main.slice(main.indexOf('async function startRace('), main.indexOf('await circuitReady;', main.indexOf('async function startRace(')));
+  const start = main.slice(main.indexOf('async function startRace('), main.indexOf('  await ', main.indexOf('async function startRace(')));
   assert.match(start, /showLoading\(course,/);
   assert.doesNotMatch(start, /\bawait\b|letsRace|lets-race/);
 });

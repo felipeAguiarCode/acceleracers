@@ -34,7 +34,7 @@ export interface RivalCard {
   /** The rival's pre-race line (R228): the phone rings over the card, then the messages land (R238, R239, R243). */
   say(speaker: TalkSpeaker, lines: readonly string[]): void;
   /** Use the same ringing phone and floating messages over the moving cars. */
-  rolling(speaker: TalkSpeaker, lines: readonly string[]): void;
+  rolling(speaker: TalkSpeaker, lines: readonly string[], car: string): void;
   /** Runs the ring and the message on the scene's clock. */
   update(dt: number): void;
   /** The line being said (debug and tests). */
@@ -54,10 +54,11 @@ export function licenseNumber(id: string, level: string): string {
 export function createRivalCard(parent: HTMLElement, sound?: (cue: PhoneSound) => void): RivalCard {
   const root = document.createElement('div');
   root.className = 'rc-root hidden';
-  root.innerHTML = '<div class="rc-skip"></div><div class="rc-slot"></div>';
+  root.innerHTML = '<div class="rc-skip"></div><div class="rc-intro-name"><b></b><span></span></div><div class="rc-slot"></div>';
   parent.append(root);
   const slot = root.querySelector<HTMLElement>('.rc-slot')!;
   const skip = root.querySelector<HTMLElement>('.rc-skip')!;
+  const introName = root.querySelector<HTMLElement>('.rc-intro-name')!;
   const sms = createIntroSms(sound);
   return {
     show(data) {
@@ -96,10 +97,12 @@ export function createRivalCard(parent: HTMLElement, sound?: (cue: PhoneSound) =
       if (!sms.root.isConnected) slot.append(sms.root);
       sms.say(speaker, lines);
     },
-    rolling(speaker, lines) {
+    rolling(speaker, lines, car) {
       root.classList.remove('hidden');
       root.classList.add('rc-rolling');
       root.style.setProperty('--rival', speaker.color);
+      introName.querySelector('b')!.textContent = speaker.nick;
+      introName.querySelector('span')!.textContent = car;
       const portrait = faceBox(speaker.id, speaker.nick, { label: false, expression: 'talk' });
       portrait.classList.add('rc-speaker');
       slot.replaceChildren(portrait, sms.root);

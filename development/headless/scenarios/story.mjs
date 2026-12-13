@@ -39,7 +39,12 @@ export default async function story(game) {
     return { above: phone.height > phone.width && phone.bottom <= box.top, corner: getComputedStyle(document.querySelector('.rh-corner')).display };
   })()`);
   assert.deepEqual(hud, { above: true, corner: 'none' });
-  await game.debug('battleEnd', 0, 'finish');
+  await game.evaluate("window.__rossoDebug.teleport(3100, 110); window.__rossoDebug.setGap(5)");
+  const radioDeadline = Date.now() + 8000;
+  let radio;
+  while (!(radio = (await game.debug('battleState')).talk.showing.taunt) && Date.now() < radioDeadline) await game.sleep(80);
+  assert.match(radio, /janela acesa/);
+  await game.debug('battleEnd', 0, 'goal');
   await game.waitFor(s => s.mode === 'result', 30000);
   assert.equal(await game.evaluate("localStorage.getItem('rosso-story-v1-HISTORIA')"), '1');
   const sheetDeadline = Date.now() + 25000;

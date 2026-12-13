@@ -31,6 +31,11 @@ export default async function hudLighting(game) {
   await game.waitFor(s => s.mode === 'paused');
   await click('.pz-button', 'HUD');
   await game.shot('pause-hud');
+  assert.equal(await display('.rh-corner'), 'none');
+  await set('CORNER WARNINGS', 'ON');
+  assert.notEqual(await display('.rh-corner'), 'none');
+  assert.equal(await game.evaluate("localStorage.getItem('rosso-hud-visible-corner')"), '1');
+  await set('CORNER WARNINGS', 'OFF');
   await set('SPEEDOMETER', 'OFF');
   assert.equal(await display('.rh-tach-readout > strong'), 'none');
   assert.notEqual(await display('.rh-gear'), 'none');
