@@ -1,0 +1,3 @@
+Chrysler Saratoga Hardtop — Low Poly Car - Chrysler Saratoga 1960 por ROH3D (tedpermana no arquivo original). CC BY 4.0. https://sketchfab.com/3d-models/low-poly-car-chrysler-saratoga-1960-3fa89e6bf78b49aab111af4195efb6fe Chapas turquesa separadas do atlas de cromados e frisos para pintura editável. Vidros e lentes de freio independentes. Quatro pivôs no centro dos pneus. Versões de jogador e de tráfego com compressão Draco.
+https://creativecommons.org/licenses/by/4.0/
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-059/3fa89e6bf78b49aab111af4195efb6fe.glb

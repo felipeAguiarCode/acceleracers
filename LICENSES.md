@@ -95,3 +95,77 @@ As dependências de desenvolvimento têm suas próprias licenças, presentes nos
 | Caminhão-baú de trânsito | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Modelo de origem](https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052) | `source-assets/models/traffic-box-truck.license.txt` |
 | Ambulância de trânsito | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | [Modelo de origem](https://sketchfab.com/3d-models/2007-baird-c-series-ambulance-fcc1aed5629849e6bc6d01bd1ca3c7e6) | `source-assets/models/traffic-ambulance.license.txt` |
 | Caminhão madeireiro de trânsito | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) para as toras | [Modelo de origem](https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052) · [Kenney Nature Kit](https://kenney.nl/assets/nature-kit) | `source-assets/models/traffic-logging-truck.license.txt` |
+
+## Toyota, Uno, Fusca e Zonda
+
+| Modelo | Origem | Licença |
+| --- | --- | --- |
+| Fiat Uno Mille Fire com escada | [B.M.A](https://sketchfab.com/3d-models/cf685e42e7b54f348f6d5c145f1175dc) | CC BY 4.0 |
+| Volkswagen Fusca 1300 | [Beetle/Fusca (Version 1), soujagah](https://sketchfab.com/3d-models/cb6e82e73386448fb3b4e2dd25255a5e) | CC BY 4.0 |
+| Pagani Zonda C12 | [jpo1703](https://sketchfab.com/3d-models/de954b33bc8e4552903f98941ae41be2) | CC BY 4.0 |
+| Toyota 86 GT (ZN6) | [klikker228666](https://sketchfab.com/3d-models/27aa106c5d2e4f248fdc8c351ce54554) | CC BY 4.0 |
+| Toyota 2000GT (MF10) | [Nieve5677](https://sketchfab.com/3d-models/toyota-2000gt-mf10-1967-5a9a443be8c645158a47989688241d3f) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Toyota Celica Supra (MA61L) | [Пень](https://sketchfab.com/3d-models/toyota-celica-supra-xx-b87e197f1b8e4b0da81da6d7f8f5655a) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Toyota MR2 GT-S (SW20) | [_Sheep19](https://sketchfab.com/3d-models/f66020ee62d741ebb0adc1ba351300db) | CC BY 4.0 |
+| Toyota Chaser Tourer V (JZX100) | [Swiss_Fox](https://sketchfab.com/3d-models/ecc85a571cb64a2f94b77fae1d975b64) | CC BY 4.0 |
+| Toyota Mark II Tourer V (JZX100) | [own.guest](https://sketchfab.com/3d-models/383483429d0e43378b7e049804b08fc4) | CC BY 4.0 |
+| Toyota Soarer 2.5GT Twin Turbo | [Lexyc16](https://sketchfab.com/3d-models/2070ca6185464d8f9dd44a59e674392b) | CC BY 4.0 |
+
+Os modelos importados receberam pintura, preparação de rodas e LOD. O projeto adaptou o Fusca com pintura bicolor e rodas de cinco raios, e o Uno com cabine, rodas de aço, frisos e escada extensível com bagageiro. O Soarer usa a carroceria Z30 do Lexus SC300.
+
+## Trueno Zenki e Saratoga
+
+| Modelo | Modelo original e autoria | Licença |
+| --- | --- | --- |
+| Toyota Sprinter Trueno Zenki | [Martin Trafas](https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Chrysler Saratoga Hardtop | [ROH3D, com assinatura tedpermana no GLB](https://sketchfab.com/3d-models/low-poly-car-chrysler-saratoga-1960-3fa89e6bf78b49aab111af4195efb6fe) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+Carroceria e janelas preparadas para cel shading e reflexos. Lanternas traseiras separadas do atlas. Os quatro pivôs giram pneus e aros com as pinças fixas. Chapas turquesa separadas do atlas de cromados e frisos para pintura editável. Vidros e lentes de freio independentes. Quatro pivôs no centro dos pneus.
+
+## Viper GTS, Lancer Evolution VII e RX-7 VeilSide Fortune
+
+| Modelo | Modelo original e autoria | Licença |
+| --- | --- | --- |
+| Dodge Viper GTS (SR II) | [ilvskf](https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Mitsubishi Lancer Evolution VII | [RYO](https://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Mazda RX-7 VeilSide Fortune | [VTDAT23](https://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+Cenário de exposição descartado. Pintura editável com faixas separadas, quatro rodas articuladas, pinças fixas e lentes de freio. Atlas PSX original da pintura de filme preservado. Vidros e lanternas separados, quatro rodas articuladas. Pintura VeilSide laranja e preta fixa. Malhas simplificadas, quatro rodas articuladas e lanternas preservadas em todos os níveis de detalhe.
+
+## Integra SJ, S2000, Silvia S15 e Impreza WRX STI
+
+| Modelo | Modelo original e autoria | Licença |
+| --- | --- | --- |
+| Honda Integra SJ VXi | [Yuuri500JP](https://sketchfab.com/3d-models/honda-integra-sj-e2615087f89a4c6083c7aa9132dafbe0) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Honda S2000 (AP1) | [WastingMyCars](https://sketchfab.com/3d-models/free-honda-s2000-s2k-bbcc1cbb7f774b8ab9e94639a058e188) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Nissan Silvia Spec-R Custom (S15) | [Socksthecat](https://sketchfab.com/3d-models/nissan-silvia-s15-custom-2c3481e502c24d818d23a5eb2be8dac9) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Subaru Impreza WRX STI (GDB) | [iammoney45](https://sketchfab.com/3d-models/2006-subaru-impreza-wrx-sti-d2a7a11fec074476a797fec81ac4b0e8) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+Carroceria orientada para +Z; linhas auxiliares de modelagem removidas; lentes e pintura independentes. Pintura editável, vidro de cabine e lentes de freio identificadas. Aros personalizados do autor articulados com os pneus. Preparação de drift do autor preservada. Cubos e aros agrupados para girar com as rodas inclinadas; pintura e lentes preparadas para a iluminação do jogo. Aros dourados e pneus reunidos em quatro pivôs; carroceria editável e lentes independentes.
+
+## Seleção de montadoras
+
+O mapa branco usa a camada de terras emersas 1:110m do Natural Earth, rasterizada com desfoque. [Dados originais](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson), [domínio público](https://www.naturalearthdata.com/about/terms-of-use/).
+
+Os emblemas abaixo são marcas de seus titulares. O Wikimedia Commons identifica os desenhos como domínio público. O jogo os apresenta em máscaras monocromáticas.
+
+| Marca | Fonte do desenho |
+| --- | --- |
+| Toyota | [Toyota logo (Red).svg](https://commons.wikimedia.org/wiki/File:Toyota_logo_(Red).svg) |
+| Mazda | [Mazda logo 2024 (vertical).svg](https://commons.wikimedia.org/wiki/File:Mazda_logo_2024_(vertical).svg) |
+| Nissan | [Nissan 2020 logo.svg](https://commons.wikimedia.org/wiki/File:Nissan_2020_logo.svg) |
+| Honda | [Honda auto logo.svg](https://commons.wikimedia.org/wiki/File:Honda_auto_logo.svg) |
+| Mitsubishi | [Mitsubishi logo.svg](https://commons.wikimedia.org/wiki/File:Mitsubishi_logo.svg) |
+| BMW | [BMW logo (white).svg](https://commons.wikimedia.org/wiki/File:BMW_logo_(white).svg) |
+| Porsche | [Porsche Wordmark Logo Black.svg](https://commons.wikimedia.org/wiki/File:Porsche_Wordmark_Logo_Black.svg) |
+| Fiat | [FIAT logo (2020).svg](https://commons.wikimedia.org/wiki/File:FIAT_logo_(2020).svg) |
+| Chrysler | [Chrysler logo alt.svg](https://commons.wikimedia.org/wiki/File:Chrysler_logo_alt.svg) |
+| Dodge | [Dodge Logo 2010.svg](https://commons.wikimedia.org/wiki/File:Dodge_Logo_2010.svg) |
+| Volkswagen | [Volkswagen logo 2019.svg](https://commons.wikimedia.org/wiki/File:Volkswagen_logo_2019.svg) |
+| Subaru | [Subaru Logo 2024.svg](https://commons.wikimedia.org/wiki/File:Subaru_Logo_2024.svg) |
+
+## Ford GT e atualização dos Toyota clássicos
+
+[vecarz](https://sketchfab.com/3d-models/ford-gt40-2005-wwwvecarzcom-57225a3eeb7b4adbada7c9ab7f711724) publicou o Ford GT de 2005 sob [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). O jogo separa a pintura das faixas brancas e articula as rodas nos cubos. O modelo de Nieve5677 para o 2000GT foi reorientado e simplificado para o jogador e o tráfego. No Celica de Пень, o projeto separou a pintura, os vidros e as lentes do atlas e modelou aros de quatro raios. Os três originais foram obtidos pelo download oficial do Sketchfab.
+
+Emblema Ford em branco adaptado da versão plana da Ford Motor Company. [Wikimedia Commons, domínio público](https://commons.wikimedia.org/wiki/File:Ford_logo_flat.svg).

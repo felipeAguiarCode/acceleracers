@@ -11,13 +11,18 @@
 // Steered front wheels are straightened (axle from the spread of the wheel's vertices).
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { clearNodeTransform, compactPrimitive, dedup, dequantize, draco, flatten, getBounds, join, joinPrimitives, prune, simplify, textureCompress, transformMesh, weld } from '@gltf-transform/functions';
+import { clearNodeTransform, compactPrimitive, dedup, dequantize, draco, flatten, getBounds, join, joinPrimitives, prune, simplify, simplifyPrimitive, textureCompress, transformMesh, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import draco3d from 'draco3dgltf';
 import sharp from 'sharp';
+import { finishPeriodCar } from './period-car-finishes.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { CARS } from './cars.config.mjs';
+import { detailUno } from './uno-details.mjs';
+import { fitCelicaAlloys, fitCompactWheels } from './compact-wheels.mjs';
+import { finishFusca } from './fusca-body.mjs';
+import { fitBarchettaLamps } from './barchetta-lamps.mjs';
 
 const [srcDir, outDir, only] = process.argv.slice(2);
 const HI_TARGET = 70000;
@@ -64,8 +69,32 @@ function prepareMaterials(doc, car, lod) {
     if (car.blank && car.blank.test(mat.getName())) mat.setBaseColorTexture(null).setBaseColorFactor([0.92, 0.92, 0.88, 1]).setMetallicFactor(0).setRoughnessFactor(0.6);
   }
   // Decals that must not ship (third-party or fictional brand marks): their primitives go.
-  if (car.dropMats) for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
-    if (car.dropMats.test(prim.getMaterial()?.getName() ?? '')) { mesh.removePrimitive(prim); prim.dispose(); }
+  if (car.dropMats || car.trianglesOnly) for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
+    if (car.dropMats?.test(prim.getMaterial()?.getName() ?? '') || (car.trianglesOnly && prim.getMode() !== 4)) {
+      mesh.removePrimitive(prim); prim.dispose();
+    }
+  }
+}
+
+// The Celica shares one UV atlas across its panels, tyres, windows and lamps. The source
+// mesh names identify the parts before flattening merges them.
+function prepareCelicaAtlas(doc) {
+  const atlas = doc.getRoot().listMaterials().find(mat => mat.getName() === 'Material.001');
+  const named = name => atlas.clone().setName(name).setAlphaMode('OPAQUE');
+  const paint = named('celica_paint').setBaseColorTexture(null).setMetallicFactor(.45).setRoughnessFactor(.24);
+  const glass = doc.createMaterial('cabin_windows').setBaseColorFactor([.035, .059, .074, 1])
+    .setMetallicFactor(.18).setRoughnessFactor(.14);
+  const tyre = named('celica_tyre').setMetallicFactor(0).setRoughnessFactor(.9);
+  const rim = named('celica_alloy').setMetallicFactor(.7);
+  const rear = named('rear_lens_red').setMetallicFactor(.15);
+  for (const { node, prim } of allPrimitives(doc)) {
+    const part = node.getName().split('_low_')[0];
+    if (/^(door|hood|minihood|roof|wing|trunck|mirror)$/.test(part)) prim.setMaterial(paint);
+    else if (/^(front|back|side)wind$/.test(part)) prim.setMaterial(glass);
+    else if (/tire$/.test(part)) prim.setMaterial(tyre);
+    else if (/disk$/.test(part)) prim.setMaterial(rim);
+    else if (part === 'backheadlight' || part === 'stopsignal') prim.setMaterial(rear);
+    else if (/^(frontplate|name|symbol)$/.test(part)) node.setMesh(null);
   }
 }
 
@@ -130,13 +159,17 @@ function bakeSkins(doc) {
 }
 
 /** Bake every node's world transform into its (unshared) mesh, then turn the whole car by `yaw` degrees. */
-function bake(doc, yaw) {
+function bake(doc, yaw, pitch = 0) {
   const scene = sceneOf(doc);
   const nodes = [];
   scene.traverse(node => { if (node.getMesh()) nodes.push(node); });
   for (const node of nodes) {
     if (node.getMesh().listParents().filter(parent => parent.propertyType === 'Node').length > 1) node.setMesh(node.getMesh().clone());
     clearNodeTransform(node);
+    if (pitch) {
+      const a = pitch * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+      transformMesh(node.getMesh(), [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]);
+    }
   }
   if (!yaw) return;
   const a = yaw * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
@@ -256,6 +289,36 @@ function straighten(mesh) {
   return +(axle * 180 / Math.PI).toFixed(1);
 }
 
+// The PSX Lancer has its six panes on the body atlas and its rear clusters on the lamp atlas.
+// Keep their original UVs so the window frames, lens texture and movie graphics survive the split.
+async function finishLancer(doc) {
+  for (const { mesh, prim } of allPrimitives(doc)) {
+    const material = prim.getMaterial();
+    const body = material.getName() === 'rc_paint';
+    if (!body && material.getName() !== 'Lights') continue;
+    const uv = prim.getAttribute('TEXCOORD_0');
+    const indices = indicesOf(prim);
+    const atlas = body ? await sharp(material.getBaseColorTexture().getImage()).ensureAlpha().raw().toBuffer() : null;
+    const selected = [], rest = [];
+    for (let i = 0; i < indices.length; i += 3) {
+      const points = Array.from(indices.slice(i, i + 3), vertex => uv.getElement(vertex, []));
+      const centre = axis => points.reduce((sum, point) => sum + point[axis], 0) / 3 * (body ? 256 : 128);
+      const u = centre(0), v = centre(1);
+      const match = body
+        ? atlas[4 * (256 * Math.floor(v) + Math.floor(u)) + 1] < 78 &&
+          ((u > 83 && u < 199 && v > 179 && v < 202) || (u > 58 && u < 110 && v > 208) || (u > 212 && v > 86 && v < 124))
+        : u > 44 && v > 37 && v < 64;
+      (match ? selected : rest).push(i / 3);
+    }
+    if (!selected.length || !rest.length) throw new Error('Missing Lancer atlas regions on ' + material.getName());
+    const finish = material.clone().setName(body ? 'cabin_windows' : 'rear_lens_red');
+    mesh.addPrimitive(subPrimitive(doc, prim, selected).setMaterial(finish));
+    mesh.addPrimitive(subPrimitive(doc, prim, rest));
+    mesh.removePrimitive(prim);
+    prim.dispose();
+  }
+}
+
 function extractWheels(doc, car) {
   const scene = sceneOf(doc);
   const b = getBounds(scene);
@@ -266,12 +329,13 @@ function extractWheels(doc, car) {
   for (const { mesh, prim } of allPrimitives(doc)) {
     // Models with complete authored wheel groups also have fixed brake and arch pieces inside each zone.
     if (car.wheelsFromGroupsOnly && !prim.getExtras()?.rcWheel) continue;
+    if (car.wheelMaterials && !car.wheelMaterials.test(prim.getMaterial()?.getName() ?? '')) continue;
     const comps = components(prim, quantum);
     const keep = [];
     const taken = new Map();
     // A piece of one of the source's own wheel groups (wheelParents) goes to the nearest wheel whole.
     const nearest = c => zones.reduce((a, z) => (Math.hypot(c.centre[0] - z.centre[0], c.centre[2] - z.centre[2]) < Math.hypot(c.centre[0] - a.centre[0], c.centre[2] - a.centre[2]) ? z : a));
-    const grouped = prim.getExtras()?.rcWheel === true;
+    const grouped = prim.getExtras()?.rcWheel === true || (car.groupWheelMaterials && car.wheelMaterials?.test(prim.getMaterial()?.getName() ?? ''));
     for (const c of comps) {
       const zone = grouped ? nearest(c) : zones.find(z => insideZone(c, z));
       if (zone) { if (!taken.has(zone.key)) taken.set(zone.key, []); taken.get(zone.key).push(...c.tris); } else keep.push(...c.tris);
@@ -357,11 +421,19 @@ function sloppyMaterials(doc, rules) {
   }
 }
 
-async function reduce(doc, target) {
+async function reduce(doc, target, keepDetail) {
   let error = 0.0008;
   for (let attempt = 0; attempt < 11 && triangles(doc) > target * 1.12; attempt++) {
     const ratio = Math.max(0.01, target / triangles(doc));
-    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio, error }));
+    const options = { simplifier: MeshoptSimplifier, ratio, error };
+    if (keepDetail) {
+      await MeshoptSimplifier.ready;
+      for (const { prim } of allPrimitives(doc)) {
+        if (keepDetail.test(prim.getMaterial()?.getName() ?? '')) continue;
+        simplifyPrimitive(prim, options);
+        if (!prim.getIndices().getCount()) prim.dispose();
+      }
+    } else await doc.transform(simplify(options));
     error *= 2.2;
   }
 }
@@ -371,7 +443,10 @@ async function build(car, lod) {
   const before = triangles(doc);
   await doc.transform(dequantize());
   for (const ext of doc.getRoot().listExtensionsUsed()) if (DROP_EXTENSIONS.includes(ext.extensionName)) ext.dispose();
+  if (car.id === 'toyota-celica-supra') prepareCelicaAtlas(doc);
   prepareMaterials(doc, car, lod);
+  // Bake the closed doors, bonnet and engine cover of the Fusca in their rest pose.
+  if (car.id === 'volkswagen-fusca') for (const clip of doc.getRoot().listAnimations()) clip.dispose();
   if (lod) dropHidden(doc, car);
   bakeSkins(doc);
   // The source's own wheel groups (R263): tag their primitives before flatten loses the hierarchy.
@@ -380,7 +455,34 @@ async function build(car, lod) {
     for (const prim of node.getMesh().listPrimitives()) prim.setExtras({ ...prim.getExtras(), rcWheel: true });
   });
   await doc.transform(flatten());
-  bake(doc, car.yaw);
+  bake(doc, car.yaw, car.pitch);
+  if (car.id === 'mitsubishi-lancer-evo-vii') await finishLancer(doc);
+  if (car.id === 'toyota-trueno-zenki' || car.id === 'chrysler-saratoga') await finishPeriodCar(doc, car.id, subPrimitive);
+  if (car.id === 'volkswagen-fusca') await finishFusca(doc, sceneOf(doc), components, subPrimitive);
+  if (car.id === 'fiat-uno') await detailUno(doc, sceneOf(doc), subPrimitive);
+  if (car.id === 'toyota-86-gt') {
+    // The six cabin panes are black patches on the trim atlas. The material called glass
+    // in this export only covers the lights. Keep the narrow rubber surrounds on the atlas.
+    const bounds = getBounds(sceneOf(doc));
+    const scale = 4.24 / (bounds.max[2] - bounds.min[2]);
+    const glass = doc.createMaterial('cabin_windows').setBaseColorFactor([.026, .046, .06, 1])
+      .setMetallicFactor(.18).setRoughnessFactor(.15);
+    let panes = 0;
+    for (const { mesh, prim } of allPrimitives(doc)) {
+      if (prim.getMaterial()?.getName() !== 'details.001') continue;
+      const parts = components(prim, .000001 / scale);
+      const windows = parts.filter(p => (p.min[1] - bounds.min[1]) * scale > .82 &&
+        p.size[1] * scale > .16 && p.size[2] * scale > .29 && p.size[2] * scale < 1.3);
+      if (!windows.length) continue;
+      mesh.addPrimitive(subPrimitive(doc, prim, windows.flatMap(p => p.tris)).setMaterial(glass));
+      const trim = parts.filter(p => !windows.includes(p));
+      if (trim.length) mesh.addPrimitive(subPrimitive(doc, prim, trim.flatMap(p => p.tris)));
+      mesh.removePrimitive(prim);
+      prim.dispose();
+      panes += windows.length;
+    }
+    if (panes !== 6) throw Error('Expected six GT86 cabin panes, found ' + panes);
+  }
   if (car.id === 'ferrari-dino-gts') {
     // The source puts both broad roll-up door panes in carpaint. The narrow pillars beside them are painted trim.
     const glass = doc.getRoot().listMaterials().find(material => material.getName() === 'glass');
@@ -413,9 +515,16 @@ async function build(car, lod) {
   const wheels = extractWheels(doc, car);
   const isWheel = node => node.getName().startsWith('rc_wheel_');
   await doc.transform(dedup({ keepUniqueNames: true, propertyTypes: ['Accessor', 'Material', 'Texture'] }), join({ keepNamed: false, filter: node => !isWheel(node) }), weld(), prune());
-  if (lod && car.sloppyWheels) sloppyWheels(doc, car.sloppyWheels, car);
+  const wheelBudget = lod ? car.sloppyWheels : car.playerWheelBudget;
+  if (wheelBudget) sloppyWheels(doc, wheelBudget, car);
   if (lod && car.sloppyMats) sloppyMaterials(doc, car.sloppyMats);
-  await reduce(doc, lod ? (car.lodTarget ?? LOD_TARGET) : HI_TARGET);
+  await reduce(doc, lod ? (car.lodTarget ?? LOD_TARGET) : (car.hiTarget ?? HI_TARGET), car.keepDetail);
+  if (car.id === 'volkswagen-fusca' || car.id === 'fiat-uno') {
+    await fitCompactWheels(doc, car.id === 'volkswagen-fusca', lod);
+    await doc.transform(weld(), prune());
+  }
+  if (car.id === 'ferrari-166mm') fitBarchettaLamps(doc);
+  if (car.id === 'toyota-celica-supra') { fitCelicaAlloys(doc, lod); await doc.transform(weld(), prune()); }
   await doc.transform(
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 82, resize: lod ? [car.lodTexSize ?? 128, car.lodTexSize ?? 128] : [car.texSize, car.texSize], slots: /^(?!normalTexture).*$/ }),
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 80, resize: [256, 256], slots: /^normalTexture$/ }),

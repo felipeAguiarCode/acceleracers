@@ -1,0 +1,4 @@
+Honda Integra SJ VXi — honda Integra-SJ por Yuuri500JP. CC BY 4.0. https://sketchfab.com/3d-models/honda-integra-sj-e2615087f89a4c6083c7aa9132dafbe0 Carroceria orientada para +Z; linhas auxiliares de modelagem removidas; lentes e pintura independentes. Versões de jogador e de tráfego com compressão Draco.
+https://creativecommons.org/licenses/by/4.0/
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-077/e2615087f89a4c6083c7aa9132dafbe0.glb
+Verificado em 2026-12-12.

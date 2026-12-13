@@ -1,0 +1,4 @@
+Toyota MR2 GT-S (SW20) — 1996 Toyota MR2 W20 por _Sheep19. CC BY 4.0. https://sketchfab.com/3d-models/f66020ee62d741ebb0adc1ba351300db
+https://creativecommons.org/licenses/by/4.0/
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-131/f66020ee62d741ebb0adc1ba351300db.glb
+Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.

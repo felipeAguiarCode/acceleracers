@@ -1,0 +1,4 @@
+Pagani Zonda C12 — Pagani Zonda C12 por jpo1703. CC BY 4.0. https://sketchfab.com/3d-models/de954b33bc8e4552903f98941ae41be2
+https://creativecommons.org/licenses/by/4.0/
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-093/de954b33bc8e4552903f98941ae41be2.glb
+Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.

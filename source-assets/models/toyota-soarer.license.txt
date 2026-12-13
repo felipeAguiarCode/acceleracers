@@ -1,0 +1,4 @@
+Toyota Soarer 2.5GT Twin Turbo — Lexus SC300 1993 por Lexyc16. CC BY 4.0. https://sketchfab.com/3d-models/2070ca6185464d8f9dd44a59e674392b
+https://creativecommons.org/licenses/by/4.0/
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-003/2070ca6185464d8f9dd44a59e674392b.glb
+Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco. Conversão do Lexus SC300 Z30, versão de exportação, para o Toyota Soarer JZZ30.

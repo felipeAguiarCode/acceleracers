@@ -190,7 +190,7 @@
           "bounds": {
             "min": [
               -0.01047320943325758,
-              8.891889251572138e-7,
+              8.891889251572138e-07,
               -0.022405918687582016
             ],
             "max": [
@@ -524,7 +524,7 @@
       "paintMaterial": "car_paint (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 270,
-      "modifications": "Simplified from 786k triangles (wire wheels reduced hardest in the LOD; small cockpit parts left out of the LOD); body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation.",
+      "modifications": "Simplified from 786k triangles (wire wheels reduced hardest in the LOD; small cockpit parts left out of the LOD); body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Red stop lamps with chrome bezels fitted to the rear wings.",
       "attributionSource": "https://sketchfab.com/3d-models/1948-ferrari-166-mm-barchetta-afdc016cbd5741429f0e2d910b67db61",
       "name": "ferrari-166mm",
       "license": "CC BY 4.0",
@@ -539,19 +539,19 @@
         {
           "url": "/assets/models/ferrari-166mm.glb",
           "role": "player",
-          "bytes": 310396,
-          "sha256": "9421499cc33049f8e1521d8ff82b823eac191a16403dd76a253d2f468987d6c2",
-          "triangles": 77466,
+          "bytes": 314508,
+          "sha256": "699e51fe4f2f5fcf7795eedd75c3c884cd42dc9a1a46a7c42d7e7657655e848c",
+          "triangles": 78250,
           "bounds": {
             "min": [
-              -0.9791545867919922,
-              0.00826973095536232,
-              -2.4086594581604004
+              -0.979,
+              0.008,
+              -2.409
             ],
             "max": [
-              0.9791579693555832,
-              1.5061359405517578,
-              2.313347578048706
+              0.979,
+              1.506,
+              2.313
             ]
           },
           "embeddedTextures": 0
@@ -559,19 +559,19 @@
         {
           "url": "/assets/models/ferrari-166mm-lod.glb",
           "role": "lod",
-          "bytes": 95448,
-          "sha256": "3e4459d6d2b9e0fcdbe5328abfd02056018239e4f415c10da5fb3288ccc92f2a",
-          "triangles": 16023,
+          "bytes": 99556,
+          "sha256": "238075093d7bb369d24004f5c646021ca5263b0cb2f72864eee17b6b831b5936",
+          "triangles": 16807,
           "bounds": {
             "min": [
-              -0.978631854057312,
-              0.009432151913642883,
-              -2.4012413024902344
+              -0.979,
+              0.009,
+              -2.401
             ],
             "max": [
-              0.9786345660686493,
-              1.5060831308364868,
-              2.3121793270111084
+              0.979,
+              1.506,
+              2.312
             ]
           },
           "embeddedTextures": 0
@@ -605,7 +605,7 @@
           "bounds": {
             "min": [
               -1.1285805702209473,
-              -4.707101055601015e-7,
+              -4.707101055601015e-07,
               -2.266798257827759
             ],
             "max": [
@@ -765,7 +765,7 @@
           "bounds": {
             "min": [
               -0.011301955208182335,
-              0.000005497084885064396,
+              5.497084885064396e-06,
               -0.021229058504104614
             ],
             "max": [
@@ -939,7 +939,7 @@
           "bounds": {
             "min": [
               -0.01152102928608656,
-              -5.737691992635519e-7,
+              -5.737691992635519e-07,
               -0.024215705692768097
             ],
             "max": [
@@ -1113,7 +1113,7 @@
           "bounds": {
             "min": [
               -0.010530353523790836,
-              0.000015830715710762888,
+              1.5830715710762888e-05,
               -0.02326715551316738
             ],
             "max": [
@@ -1133,7 +1133,7 @@
           "bounds": {
             "min": [
               -0.010530353523790836,
-              0.0000987863022601232,
+              9.87863022601232e-05,
               -0.02316218428313732
             ],
             "max": [
@@ -1153,7 +1153,7 @@
           "bounds": {
             "min": [
               -0.010530353523790836,
-              0.0000987863022601232,
+              9.87863022601232e-05,
               -0.02316218428313732
             ],
             "max": [
@@ -1355,7 +1355,7 @@
           "bounds": {
             "min": [
               -0.010635090060532093,
-              -0.00008160073048202321,
+              -8.160073048202321e-05,
               -0.020571330562233925
             ],
             "max": [
@@ -1375,7 +1375,7 @@
           "bounds": {
             "min": [
               -0.010608229786157608,
-              -0.00008160073048202321,
+              -8.160073048202321e-05,
               -0.02056027762591839
             ],
             "max": [
@@ -1395,7 +1395,7 @@
           "bounds": {
             "min": [
               -0.010608229786157608,
-              -0.00008160073048202321,
+              -8.160073048202321e-05,
               -0.02056027762591839
             ],
             "max": [
@@ -1618,7 +1618,7 @@
           "bounds": {
             "min": [
               -0.011336378753185272,
-              0.0000030784595992372488,
+              3.0784595992372488e-06,
               -0.02471161261200905
             ],
             "max": [
@@ -1879,7 +1879,7 @@
           "bounds": {
             "min": [
               -0.010477900505065918,
-              -0.00006596987077500671,
+              -6.596987077500671e-05,
               -0.021852491423487663
             ],
             "max": [
@@ -1899,7 +1899,7 @@
           "bounds": {
             "min": [
               -0.010382390581071377,
-              -0.000049617141485214233,
+              -4.9617141485214233e-05,
               -0.02179981768131256
             ],
             "max": [
@@ -1919,7 +1919,7 @@
           "bounds": {
             "min": [
               -0.010382390581071377,
-              -0.000049617141485214233,
+              -4.9617141485214233e-05,
               -0.02179981768131256
             ],
             "max": [
@@ -1966,7 +1966,7 @@
           "bounds": {
             "min": [
               -0.010518384166061878,
-              -0.000012077945484634256,
+              -1.2077945484634256e-05,
               -0.022870494052767754
             ],
             "max": [
@@ -2374,6 +2374,90 @@
           "embeddedTextures": 3
         }
       ]
+    },
+    {
+      "id": "mazda-rx7-veilside",
+      "title": "Mazda RX-7 VeilSide Fortune",
+      "name": "RX-7 VeilSide Fortune",
+      "originalTitle": "1997 VeilSide Fortune Mazda RX-7 FD Tokyo Drift",
+      "artist": "VTDAT23",
+      "authorUrl": "https://sketchfab.com/VTDAT23",
+      "sourceUrl": "https://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087",
+      "downloadUrl": "https://api.sketchfab.com/v3/models/25c8f83edab0404db891436c537d7087/download",
+      "attributionSource": "https://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.4,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 317,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/mazda-rx7-veilside.glb",
+          "role": "player",
+          "bytes": 1999868,
+          "sha256": "f448891121904fa5cec516b770f1704f5bd68320da5cc11c5872e7459d7f9ac2",
+          "triangles": 75781,
+          "bounds": {
+            "min": [
+              -0.983,
+              -0.004,
+              -2.33
+            ],
+            "max": [
+              0.983,
+              1.124,
+              1.955
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/mazda-rx7-veilside-lod.glb",
+          "role": "lod",
+          "bytes": 401460,
+          "sha256": "2961f84fc25fbd1d1f8095ba2fbc1c6e83dee857056b1bae2169147f91dcbb91",
+          "triangles": 12012,
+          "bounds": {
+            "min": [
+              -0.974,
+              -0.003,
+              -2.322
+            ],
+            "max": [
+              0.964,
+              1.12,
+              1.976
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/mazda-rx7-veilside-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 642600,
+          "sha256": "adec132d8aef79e50f8aae40ed0ff31dfb74fada7325942fa98e76031749ba65",
+          "triangles": 12012,
+          "bounds": {
+            "min": [
+              -0.974,
+              -0.003,
+              -2.322
+            ],
+            "max": [
+              0.964,
+              1.12,
+              1.976
+            ]
+          }
+        }
+      ],
+      "modifications": "Pintura VeilSide laranja e preta fixa. Malhas simplificadas, quatro rodas articuladas e lanternas preservadas em todos os níveis de detalhe. Versões de jogador e de tráfego com compressão Draco.",
+      "original": {
+        "path": "source-assets/models/mazda-rx7-veilside.glb",
+        "bytes": 32792472,
+        "sha256": "3b70ff14982635b0f5054a2d24e09eca2208a823e6453171fd78a836e4331e49"
+      }
     },
     {
       "id": "mazda-rx7-street",
@@ -3740,7 +3824,7 @@
           "bounds": {
             "min": [
               -0.9373288154602051,
-              -1.7088153470012912e-7,
+              -1.7088153470012912e-07,
               -2.654426336288452
             ],
             "max": [
@@ -3760,7 +3844,7 @@
           "bounds": {
             "min": [
               -0.9312067627906799,
-              -1.7088153470012912e-7,
+              -1.7088153470012912e-07,
               -2.6513941287994385
             ],
             "max": [
@@ -3780,7 +3864,7 @@
           "bounds": {
             "min": [
               -0.9312067627906799,
-              -1.7088153470012912e-7,
+              -1.7088153470012912e-07,
               -2.6513941287994385
             ],
             "max": [
@@ -3828,7 +3912,7 @@
           "bounds": {
             "min": [
               -1.043835163116455,
-              -1.1758980278386844e-7,
+              -1.1758980278386844e-07,
               -2.4954779148101807
             ],
             "max": [
@@ -3848,7 +3932,7 @@
           "bounds": {
             "min": [
               -1.0375444889068604,
-              -1.1758980278386844e-7,
+              -1.1758980278386844e-07,
               -2.4954779148101807
             ],
             "max": [
@@ -3868,7 +3952,7 @@
           "bounds": {
             "min": [
               -1.0375444889068604,
-              -1.1758980278386844e-7,
+              -1.1758980278386844e-07,
               -2.4954779148101807
             ],
             "max": [
@@ -5151,6 +5235,1509 @@
         }
       ],
       "modifications": "Caminhão adaptado para plataforma aberta, com toras do Nature Kit 2.1 de Kenney (CC0 1.0), recoloridas e fixadas com fueiros metálicos. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento. Pneus circulares, placas, faixas refletivas, cintas e texturas de casca e anéis nas toras."
+    },
+    {
+      "id": "fiat-uno",
+      "title": "Fiat Uno Mille Fire com escada",
+      "name": "Uno Mille Fire com escada",
+      "originalTitle": "Fiat Uno 2001",
+      "artist": "B.M.A",
+      "authorUrl": "https://sketchfab.com/B.M.A",
+      "sourceUrl": "https://sketchfab.com/3d-models/cf685e42e7b54f348f6d5c145f1175dc",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-009/cf685e42e7b54f348f6d5c145f1175dc.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/cf685e42e7b54f348f6d5c145f1175dc",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 3.692,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 282,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/fiat-uno.glb",
+          "role": "player",
+          "bytes": 528924,
+          "sha256": "36b116a7f0ac17f0b626c8663a6e472b63c7620b73df647e78fb0ab72cafc82c",
+          "triangles": 76591,
+          "bounds": {
+            "min": [
+              -0.532,
+              -0.006,
+              -7.811
+            ],
+            "max": [
+              0.79,
+              1.215,
+              -5.174
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/fiat-uno-lod.glb",
+          "role": "lod",
+          "bytes": 87008,
+          "sha256": "b07a59632c7eeb1444e0ad0352ed050ce5ff1224c3fa3d0e6aaf1e597c0c8076",
+          "triangles": 10174,
+          "bounds": {
+            "min": [
+              -0.527,
+              -0.005,
+              -7.799
+            ],
+            "max": [
+              0.785,
+              1.215,
+              -5.176
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/fiat-uno-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 102424,
+          "sha256": "e5e5685596c4bae21cf023d4af1175032cc93eaf4aeae1c2317f6b3a7af72946",
+          "triangles": 10174,
+          "bounds": {
+            "min": [
+              -0.527,
+              -0.005,
+              -7.799
+            ],
+            "max": [
+              0.785,
+              1.215,
+              -5.176
+            ]
+          }
+        }
+      ],
+      "modifications": "Carroceria original com frisos, grade e espelhos refinados. Cabine, bagageiro, escada extensível e cintas modelados pelo projeto. Rodas de aço estampado com doze aberturas, quatro parafusos e pneus. Faróis estriados, lentes de freio independentes e placa. Preparado para cel shading com quatro pivôs e versões Draco de jogador e de tráfego.",
+      "original": {
+        "path": "source-assets/models/fiat-uno.glb",
+        "bytes": 9511980,
+        "sha256": "ce1074022a5e149ff852e37bf4e8e3d07e4794b2da51baf6f4a5cd9dc127d7c0"
+      }
+    },
+    {
+      "id": "volkswagen-fusca",
+      "title": "Volkswagen Fusca 1300",
+      "name": "Fusca 1300",
+      "originalTitle": "Beetle/Fusca (Version 1)",
+      "artist": "soujagah",
+      "authorUrl": "https://sketchfab.com/soujagah",
+      "sourceUrl": "https://sketchfab.com/3d-models/cb6e82e73386448fb3b4e2dd25255a5e",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-025/cb6e82e73386448fb3b4e2dd25255a5e.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/cb6e82e73386448fb3b4e2dd25255a5e",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 180,
+      "realLengthMeters": 4.07,
+      "paintMaterial": "rc_paint",
+      "gears": 4,
+      "gameTopSpeed": 276,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/volkswagen-fusca.glb",
+          "role": "player",
+          "bytes": 1141636,
+          "sha256": "85b7ecf9bf9173340df09c14424c1e98b9d5224438fd5c1eb92eb0503ae42bda",
+          "triangles": 56535,
+          "bounds": {
+            "min": [
+              -115.898,
+              22.934,
+              -160.697
+            ],
+            "max": [
+              103.498,
+              244.266,
+              393.122
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/volkswagen-fusca-lod.glb",
+          "role": "lod",
+          "bytes": 174120,
+          "sha256": "ab075f5e2192ecb65d522f374afadd014aa377c76c3e2bfec98524ddb626a0e0",
+          "triangles": 9983,
+          "bounds": {
+            "min": [
+              -115.797,
+              22.934,
+              -160.697
+            ],
+            "max": [
+              103.395,
+              231.027,
+              390.766
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/volkswagen-fusca-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 332156,
+          "sha256": "5ff0fc77d71e12bef9fe8641c2dbf4d79fbcbaad8ccc3907edc5e06715414fb5",
+          "triangles": 9983,
+          "bounds": {
+            "min": [
+              -115.797,
+              22.934,
+              -160.697
+            ],
+            "max": [
+              103.395,
+              231.027,
+              390.766
+            ]
+          }
+        }
+      ],
+      "modifications": "Carroceria em dois tons, interior preservado, vidros separados, faróis estriados, lanternas de freio e placa de época. Rodas autorais de cinco raios com pneus, porcas e aro polido. Preparado para cel shading com quatro pivôs e versões Draco de jogador e de tráfego.",
+      "original": {
+        "path": "source-assets/models/volkswagen-fusca.glb",
+        "bytes": 14027920,
+        "sha256": "3eeb22a837e54adddf992d98d2ee02ddca3afae3ec1d6e1290b64ec4681d1c29"
+      }
+    },
+    {
+      "id": "pagani-zonda",
+      "title": "Pagani Zonda C12",
+      "name": "Zonda C12",
+      "originalTitle": "Pagani Zonda C12",
+      "artist": "jpo1703",
+      "authorUrl": "https://sketchfab.com/jpo1703",
+      "sourceUrl": "https://sketchfab.com/3d-models/de954b33bc8e4552903f98941ae41be2",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-093/de954b33bc8e4552903f98941ae41be2.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/de954b33bc8e4552903f98941ae41be2",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.395,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 325,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/pagani-zonda.glb",
+          "role": "player",
+          "bytes": 311728,
+          "sha256": "3306be4686f76d8a3e773acf415f47277d5ecc5e79e3964a5a1088c052cefbf1",
+          "triangles": 70093,
+          "bounds": {
+            "min": [
+              -96.78,
+              -10.61,
+              -218.58
+            ],
+            "max": [
+              96.778,
+              108.054,
+              218.386
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/pagani-zonda-lod.glb",
+          "role": "lod",
+          "bytes": 86860,
+          "sha256": "08f99b43a4cf93e269411b82993975d246c1066bb96dc8fa1c31679f2ecc6703",
+          "triangles": 9988,
+          "bounds": {
+            "min": [
+              -96.21,
+              -10.48,
+              -218.47
+            ],
+            "max": [
+              96.2,
+              107.525,
+              216.907
+            ]
+          }
+        }
+      ],
+      "modifications": "Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.",
+      "original": {
+        "path": "source-assets/models/pagani-zonda.glb",
+        "bytes": 20774056,
+        "sha256": "7dac66109418a720931fdddd402e2e676e21853a6d55d3ca8562bb5f6110f266"
+      }
+    },
+    {
+      "id": "toyota-86-gt",
+      "title": "Toyota 86 GT (ZN6)",
+      "name": "86 GT (ZN6)",
+      "originalTitle": "toyota gt 86",
+      "artist": "klikker228666",
+      "authorUrl": "https://sketchfab.com/klikker228666",
+      "sourceUrl": "https://sketchfab.com/3d-models/27aa106c5d2e4f248fdc8c351ce54554",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-122/27aa106c5d2e4f248fdc8c351ce54554.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/27aa106c5d2e4f248fdc8c351ce54554",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.24,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 300,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/toyota-86-gt.glb",
+          "role": "player",
+          "bytes": 1287928,
+          "sha256": "aff7cf1eeb301d314da7735d64c037003984c1d339aa2c30ad29c8494752db5e",
+          "triangles": 74161,
+          "bounds": {
+            "min": [
+              -0.628,
+              0,
+              -1.281
+            ],
+            "max": [
+              0.628,
+              0.783,
+              1.321
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-86-gt-lod.glb",
+          "role": "lod",
+          "bytes": 142616,
+          "sha256": "8fcf92099673f1e895834e513a46990da3174bbf46bae857c796e49bdf058d66",
+          "triangles": 9466,
+          "bounds": {
+            "min": [
+              -0.628,
+              0.002,
+              -1.273
+            ],
+            "max": [
+              0.628,
+              0.783,
+              1.317
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-86-gt-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 215596,
+          "sha256": "e9358ea1977835d474cad4033a426417652aded3ccdc80cfde044fd8dab8348a",
+          "triangles": 9466,
+          "bounds": {
+            "min": [
+              -0.628,
+              0.002,
+              -1.273
+            ],
+            "max": [
+              0.628,
+              0.783,
+              1.317
+            ]
+          }
+        }
+      ],
+      "modifications": "Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco. As seis janelas da cabine foram separadas da textura de acabamento.",
+      "original": {
+        "path": "source-assets/models/toyota-86-gt.glb",
+        "bytes": 15098996,
+        "sha256": "2cd5f935778afd7751f02f49102b21d3efef103abb061dd401fe02960b166c8d"
+      }
+    },
+    {
+      "id": "toyota-2000gt",
+      "title": "Toyota 2000GT (MF10)",
+      "name": "2000GT (MF10)",
+      "originalTitle": "Toyota 2000GT (MF10) 1967",
+      "artist": "Nieve5677",
+      "authorUrl": "https://sketchfab.com/niev",
+      "sourceUrl": "https://sketchfab.com/3d-models/toyota-2000gt-mf10-1967-5a9a443be8c645158a47989688241d3f",
+      "downloadUrl": "https://api.sketchfab.com/v3/models/5a9a443be8c645158a47989688241d3f/download",
+      "attributionSource": "https://sketchfab.com/3d-models/toyota-2000gt-mf10-1967-5a9a443be8c645158a47989688241d3f",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "sourcePitch": -90,
+      "realLengthMeters": 4.175,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 289,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/toyota-2000gt.glb",
+          "role": "player",
+          "bytes": 342772,
+          "sha256": "f04957ede745ecc098924e0502047e503917c30121a885605b4c22bf559fbefd",
+          "triangles": 70486,
+          "bounds": {
+            "min": [
+              -83.368,
+              0,
+              -212.215
+            ],
+            "max": [
+              83.279,
+              117.655,
+              211.957
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-2000gt-lod.glb",
+          "role": "lod",
+          "bytes": 74132,
+          "sha256": "377782fe28b56814aeecb7e520a550cc973fcdfb58926bd05f8c1931d3b26196",
+          "triangles": 9632,
+          "bounds": {
+            "min": [
+              -83.149,
+              0.035,
+              -210.856
+            ],
+            "max": [
+              83.27,
+              115.16,
+              211.88
+            ]
+          }
+        }
+      ],
+      "modifications": "O modelo foi rotacionado do eixo vertical Z para Y. Carroceria, vidros, cromados e lentes independentes. Rodas articuladas e dois níveis de detalhe.",
+      "original": {
+        "path": "source-assets/models/toyota-2000gt.glb",
+        "bytes": 40360372,
+        "sha256": "f6041ce7d4e0ec646a74b21ad48f61e88cf2c9f0db11b6465f817a69b25355ad"
+      }
+    },
+    {
+      "id": "toyota-celica-supra",
+      "title": "Toyota Celica Supra (MA61L)",
+      "name": "Celica Supra (MA61L)",
+      "originalTitle": "Toyota Celica Supra XX",
+      "artist": "Пень",
+      "authorUrl": "https://sketchfab.com/penb",
+      "sourceUrl": "https://sketchfab.com/3d-models/toyota-celica-supra-xx-b87e197f1b8e4b0da81da6d7f8f5655a",
+      "downloadUrl": "https://api.sketchfab.com/v3/models/b87e197f1b8e4b0da81da6d7f8f5655a/download",
+      "attributionSource": "https://sketchfab.com/3d-models/toyota-celica-supra-xx-b87e197f1b8e4b0da81da6d7f8f5655a",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 4.66,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 296,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/toyota-celica-supra.glb",
+          "role": "player",
+          "bytes": 317988,
+          "sha256": "4b40cd1ef18083335e083681aedec68374fbe1bb1f7a4f6dd5250d8910eb10fa",
+          "triangles": 25190,
+          "bounds": {
+            "min": [
+              -0.866,
+              -0.853,
+              -2.246
+            ],
+            "max": [
+              0.867,
+              0.477,
+              2.363
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-celica-supra-lod.glb",
+          "role": "lod",
+          "bytes": 82280,
+          "sha256": "1f1ef013a83932901522d3c0c976f0e88c8994151176d79f512efa5133cb08dd",
+          "triangles": 8961,
+          "bounds": {
+            "min": [
+              -0.861,
+              -0.853,
+              -2.241
+            ],
+            "max": [
+              0.865,
+              0.449,
+              2.363
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-celica-supra-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 108540,
+          "sha256": "4ad7394d649cc5142ccb29a9ead7e5ee3333d3d725ad3bf53e7245aea0242178",
+          "triangles": 8961,
+          "bounds": {
+            "min": [
+              -0.861,
+              -0.853,
+              -2.241
+            ],
+            "max": [
+              0.865,
+              0.449,
+              2.363
+            ]
+          }
+        }
+      ],
+      "modifications": "As peças do atlas foram separadas em painéis repintáveis, vidros, lentes e pneus. O Rosso Coast modelou os aros de quatro raios sobre os cubos da fonte. Rodas articuladas, compressão Draco e mapas por nível de detalhe.",
+      "original": {
+        "path": "source-assets/models/toyota-celica-supra.glb",
+        "bytes": 23150424,
+        "sha256": "82adc13a67b97eb1fd0599ee497a55a45d7bb643e17716ad9cdb3311f774929c"
+      }
+    },
+    {
+      "id": "toyota-mr2",
+      "title": "Toyota MR2 GT-S (SW20)",
+      "name": "MR2 GT-S (SW20)",
+      "originalTitle": "1996 Toyota MR2 W20",
+      "artist": "_Sheep19",
+      "authorUrl": "https://sketchfab.com/shobhit190401",
+      "sourceUrl": "https://sketchfab.com/3d-models/f66020ee62d741ebb0adc1ba351300db",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-131/f66020ee62d741ebb0adc1ba351300db.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/f66020ee62d741ebb0adc1ba351300db",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 4.17,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 306,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/toyota-mr2.glb",
+          "role": "player",
+          "bytes": 236912,
+          "sha256": "425e2c732c62d141af04e80016211180ce2ff9884b3a4491ee8fced97d2d297b",
+          "triangles": 25266,
+          "bounds": {
+            "min": [
+              -0.64,
+              0,
+              -1.39
+            ],
+            "max": [
+              0.645,
+              0.821,
+              1.411
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-mr2-lod.glb",
+          "role": "lod",
+          "bytes": 96960,
+          "sha256": "7117566e2de6174d31e52dff559d0514553c9a6b75726912dea4bdd1fde7455a",
+          "triangles": 9224,
+          "bounds": {
+            "min": [
+              -0.64,
+              0,
+              -1.39
+            ],
+            "max": [
+              0.637,
+              0.816,
+              1.403
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-mr2-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 115636,
+          "sha256": "8f66549cefc294518a594997c3b4ffc25cef9fd0877f3e63ab98ab1bd6c48d47",
+          "triangles": 9224,
+          "bounds": {
+            "min": [
+              -0.64,
+              0,
+              -1.39
+            ],
+            "max": [
+              0.637,
+              0.816,
+              1.403
+            ]
+          }
+        }
+      ],
+      "modifications": "Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.",
+      "original": {
+        "path": "source-assets/models/toyota-mr2.glb",
+        "bytes": 1633876,
+        "sha256": "3884fd04eb01f4279df0f947ac418d6d141f1534f6b011a7596b6f83fa2c121d"
+      }
+    },
+    {
+      "id": "toyota-chaser",
+      "title": "Toyota Chaser Tourer V (JZX100)",
+      "name": "Chaser Tourer V (JZX100)",
+      "originalTitle": "Toyota Chaser TourerV",
+      "artist": "Swiss_Fox",
+      "authorUrl": "https://sketchfab.com/Swiss_Fox",
+      "sourceUrl": "https://sketchfab.com/3d-models/ecc85a571cb64a2f94b77fae1d975b64",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-030/ecc85a571cb64a2f94b77fae1d975b64.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/ecc85a571cb64a2f94b77fae1d975b64",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.715,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 307,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/toyota-chaser.glb",
+          "role": "player",
+          "bytes": 1555928,
+          "sha256": "5ffd3d90cc71b3afcd059ffe63fcac596c76dabcf716f38751fb242936ed0460",
+          "triangles": 70911,
+          "bounds": {
+            "min": [
+              -1.07,
+              0,
+              -2.85
+            ],
+            "max": [
+              1.067,
+              1.517,
+              2.348
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-chaser-lod.glb",
+          "role": "lod",
+          "bytes": 252152,
+          "sha256": "f3578d797717303e2d9eca9e18f22be80ab44158dd67b0a6cca3284c3e8ebf52",
+          "triangles": 9753,
+          "bounds": {
+            "min": [
+              -1.06,
+              0,
+              -2.85
+            ],
+            "max": [
+              1.04,
+              1.46,
+              2.333
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-chaser-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 534820,
+          "sha256": "0bc9479af56254b2d6d5125d183742eaf2afbb031d3fb8b00561a708275d9e9f",
+          "triangles": 9753,
+          "bounds": {
+            "min": [
+              -1.06,
+              0,
+              -2.85
+            ],
+            "max": [
+              1.04,
+              1.46,
+              2.333
+            ]
+          }
+        }
+      ],
+      "modifications": "Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.",
+      "original": {
+        "path": "source-assets/models/toyota-chaser.glb",
+        "bytes": 7964596,
+        "sha256": "44c416ae5622b5bb615d79612a8b2d07a2b7922b7234811c56dd4c591b155bbb"
+      }
+    },
+    {
+      "id": "toyota-mark-ii",
+      "title": "Toyota Mark II Tourer V (JZX100)",
+      "name": "Mark II Tourer V (JZX100)",
+      "originalTitle": "Toyota Mark II Jzx100",
+      "artist": "own.guest",
+      "authorUrl": "https://sketchfab.com/own.guest",
+      "sourceUrl": "https://sketchfab.com/3d-models/383483429d0e43378b7e049804b08fc4",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-110/383483429d0e43378b7e049804b08fc4.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/383483429d0e43378b7e049804b08fc4",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 4.76,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 304,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/toyota-mark-ii.glb",
+          "role": "player",
+          "bytes": 98520,
+          "sha256": "5a1ee95be0d4153484abc5857bccc2ac087558869e3ac548f95cb5db25358121",
+          "triangles": 17965,
+          "bounds": {
+            "min": [
+              -5.67,
+              -3.67,
+              -14.11
+            ],
+            "max": [
+              5.676,
+              4.239,
+              12.904
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-mark-ii-lod.glb",
+          "role": "lod",
+          "bytes": 75280,
+          "sha256": "fb8d25f9d2f98eed7a2bc5208e2ecc3cbb0088c1d4c971d7b5ba86b083c035fb",
+          "triangles": 9451,
+          "bounds": {
+            "min": [
+              -5.65,
+              -3.67,
+              -14.11
+            ],
+            "max": [
+              5.672,
+              4.239,
+              12.904
+            ]
+          }
+        }
+      ],
+      "modifications": "Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.",
+      "original": {
+        "path": "source-assets/models/toyota-mark-ii.glb",
+        "bytes": 599008,
+        "sha256": "3a07ba2144901fd0a4c7fd3bab9c93c10963e85c543ccaeef57ed7361a529f63"
+      }
+    },
+    {
+      "id": "toyota-soarer",
+      "title": "Toyota Soarer 2.5GT Twin Turbo",
+      "name": "Soarer 2.5GT Twin Turbo",
+      "originalTitle": "Lexus SC300 1993",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/2070ca6185464d8f9dd44a59e674392b",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-003/2070ca6185464d8f9dd44a59e674392b.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/2070ca6185464d8f9dd44a59e674392b",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.86,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 301,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/toyota-soarer.glb",
+          "role": "player",
+          "bytes": 909440,
+          "sha256": "9b16c2b8de35e1f259fdb4ca07c6de2aff6c20ba2284a8f2b698ba3548746dd8",
+          "triangles": 72612,
+          "bounds": {
+            "min": [
+              -1.53,
+              -0.97,
+              -3.43
+            ],
+            "max": [
+              1.549,
+              1.102,
+              4.126
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-soarer-lod.glb",
+          "role": "lod",
+          "bytes": 120684,
+          "sha256": "70f8152269aee31d41faf1f22e2845ea4d579b958cfc05ba0e2f3362f2a090f1",
+          "triangles": 8993,
+          "bounds": {
+            "min": [
+              -1.52,
+              -0.97,
+              -3.4
+            ],
+            "max": [
+              1.533,
+              1.09,
+              4.132
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-soarer-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 221956,
+          "sha256": "7ce47da36493a2008c707f8d5e14ab3bb0b527be64a160d2632adee8cc981458",
+          "triangles": 8993,
+          "bounds": {
+            "min": [
+              -1.52,
+              -0.97,
+              -3.4
+            ],
+            "max": [
+              1.533,
+              1.09,
+              4.132
+            ]
+          }
+        }
+      ],
+      "modifications": "Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco. Conversão do Lexus SC300 Z30, versão de exportação, para o Toyota Soarer JZZ30.",
+      "original": {
+        "path": "source-assets/models/toyota-soarer.glb",
+        "bytes": 7094968,
+        "sha256": "dea3970de068b08a4f6438469421344c2124c7c59e416b10eb73d41474bad6b5"
+      }
+    },
+    {
+      "id": "toyota-trueno-zenki",
+      "title": "Toyota Sprinter Trueno Zenki",
+      "name": "Sprinter Trueno Zenki",
+      "originalTitle": "Toyota AE86 Sprinter Trueno Zenki",
+      "artist": "Martin Trafas",
+      "authorUrl": "https://sketchfab.com/TinoD2",
+      "sourceUrl": "https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-136/a5737bf3cc9b4179a6e5ebe173ff70d9.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.205,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 288,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/toyota-trueno-zenki.glb",
+          "role": "player",
+          "bytes": 1060528,
+          "sha256": "5c6e38d60d458de901c442a231f1f51252088ff4e97e1baaedcd6aca81c862fb",
+          "triangles": 70639,
+          "bounds": {
+            "min": [
+              -95.983,
+              0.588,
+              -212.345
+            ],
+            "max": [
+              96.066,
+              128.03,
+              208.121
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-trueno-zenki-lod.glb",
+          "role": "lod",
+          "bytes": 116328,
+          "sha256": "81693b78b9a4d1525692e021b1150ec6878233e2871d71c60dfdc5ad24ac1c91",
+          "triangles": 11330,
+          "bounds": {
+            "min": [
+              -95.522,
+              0.578,
+              -208.715
+            ],
+            "max": [
+              95.522,
+              125.343,
+              206.553
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/toyota-trueno-zenki-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 166612,
+          "sha256": "9812b336d648d2be25f51df893027ec5346276bda4fdbe84dc8dba36397619af",
+          "triangles": 11330,
+          "bounds": {
+            "min": [
+              -95.522,
+              0.578,
+              -208.715
+            ],
+            "max": [
+              95.522,
+              125.343,
+              206.553
+            ]
+          }
+        }
+      ],
+      "modifications": "Carroceria e janelas preparadas para cel shading e reflexos. Lanternas traseiras separadas do atlas. Os quatro pivôs giram pneus e aros com as pinças fixas. Versões de jogador e de tráfego com compressão Draco.",
+      "original": {
+        "path": "source-assets/models/toyota-trueno-zenki.glb",
+        "bytes": 42895664,
+        "sha256": "35cdd3bf6f094f14ef34a60b37f454931bc50e2a60e5984542c2e0bf862a4e6a"
+      }
+    },
+    {
+      "id": "chrysler-saratoga",
+      "title": "Chrysler Saratoga Hardtop",
+      "name": "Saratoga Hardtop",
+      "originalTitle": "Low Poly Car - Chrysler Saratoga 1960",
+      "artist": "ROH3D",
+      "authorUrl": "https://sketchfab.com/roh3d",
+      "sourceAttribution": "tedpermana (https://sketchfab.com/tedpermana), assinatura no GLB original.",
+      "sourceUrl": "https://sketchfab.com/3d-models/low-poly-car-chrysler-saratoga-1960-3fa89e6bf78b49aab111af4195efb6fe",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-059/3fa89e6bf78b49aab111af4195efb6fe.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/low-poly-car-chrysler-saratoga-1960-3fa89e6bf78b49aab111af4195efb6fe",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 5.573,
+      "paintMaterial": "rc_paint",
+      "gears": 3,
+      "gameTopSpeed": 279,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/chrysler-saratoga.glb",
+          "role": "player",
+          "bytes": 408464,
+          "sha256": "b23d435adca4796bd978e37d5db4e3f3df1c2bfb25e40d7c825ae84c1d503e82",
+          "triangles": 17764,
+          "bounds": {
+            "min": [
+              -107.725,
+              1.945,
+              -316.094
+            ],
+            "max": [
+              108.381,
+              142.184,
+              256.981
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/chrysler-saratoga-lod.glb",
+          "role": "lod",
+          "bytes": 89880,
+          "sha256": "2be8ed902be0f60571eeddce4f0fb9dab17cd70c6b5d9470df3ca6ea26645f90",
+          "triangles": 9302,
+          "bounds": {
+            "min": [
+              -107.595,
+              1.945,
+              -316.094
+            ],
+            "max": [
+              108.33,
+              142.002,
+              256.781
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/chrysler-saratoga-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 152280,
+          "sha256": "df7472c3996cdd8c787bdbb9f288bdaf7b953f68f9fe6974edf3efc01a9bd6b2",
+          "triangles": 9302,
+          "bounds": {
+            "min": [
+              -107.595,
+              1.945,
+              -316.094
+            ],
+            "max": [
+              108.33,
+              142.002,
+              256.781
+            ]
+          }
+        }
+      ],
+      "modifications": "Chapas turquesa separadas do atlas de cromados e frisos para pintura editável. Vidros e lentes de freio independentes. Quatro pivôs no centro dos pneus. Versões de jogador e de tráfego com compressão Draco.",
+      "original": {
+        "path": "source-assets/models/chrysler-saratoga.glb",
+        "bytes": 3736112,
+        "sha256": "153def0568e0fbde8429d5b211233310fef75114a48360240f835c7a828c7d8c"
+      }
+    },
+    {
+      "id": "dodge-viper-gts",
+      "title": "Dodge Viper GTS (SR II)",
+      "name": "Viper GTS (SR II)",
+      "originalTitle": "1996 Dodge Viper GTS (SR2)",
+      "artist": "ilvskf",
+      "authorUrl": "https://sketchfab.com/ilvskf",
+      "sourceUrl": "https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a",
+      "downloadUrl": "https://api.sketchfab.com/v3/models/2a125eb8b25e4a249aab9db8e465274a/download",
+      "attributionSource": "https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.488,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 322,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/dodge-viper-gts.glb",
+          "role": "player",
+          "bytes": 1055372,
+          "sha256": "0d2f6f25ec1aab586efe50faeb9fb295de874aa3480152667922d9e8372c7c40",
+          "triangles": 73777,
+          "bounds": {
+            "min": [
+              -0.985,
+              0.01,
+              -2.24
+            ],
+            "max": [
+              0.986,
+              1.207,
+              2.247
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/dodge-viper-gts-lod.glb",
+          "role": "lod",
+          "bytes": 218836,
+          "sha256": "1b9513537b1e3e173d63fc1046e7ba1260e061d73a33c3502424d4fb6c17b369",
+          "triangles": 10498,
+          "bounds": {
+            "min": [
+              -0.969,
+              0.017,
+              -2.227
+            ],
+            "max": [
+              0.976,
+              1.204,
+              2.243
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/dodge-viper-gts-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 327916,
+          "sha256": "46ac64d4eceb260dbde5aa633c755cd25578c074e7d32b946c693ca269ff03b1",
+          "triangles": 10498,
+          "bounds": {
+            "min": [
+              -0.969,
+              0.017,
+              -2.227
+            ],
+            "max": [
+              0.976,
+              1.204,
+              2.243
+            ]
+          }
+        }
+      ],
+      "modifications": "Cenário de exposição descartado. Pintura editável com faixas separadas, quatro rodas articuladas, pinças fixas e lentes de freio. Versões de jogador e de tráfego com compressão Draco.",
+      "original": {
+        "path": "source-assets/models/dodge-viper-gts.glb",
+        "bytes": 21133644,
+        "sha256": "bae14e0e05d2b9b5875d42d6ded801b9a9fa8bf26fb86c7f800a272095ad16c6"
+      }
+    },
+    {
+      "id": "mitsubishi-lancer-evo-vii",
+      "title": "Mitsubishi Lancer Evolution VII",
+      "name": "Lancer Evolution VII",
+      "originalTitle": "PSX Mitsubishi Lancer EVO VII \"2 Fast 2 Furious\"",
+      "artist": "RYO",
+      "authorUrl": "https://sketchfab.com/ryosukeredsun",
+      "sourceUrl": "https://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59",
+      "downloadUrl": "https://api.sketchfab.com/v3/models/21bdc915ac39499fb63f625086034b59/download",
+      "attributionSource": "https://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.455,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 303,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/mitsubishi-lancer-evo-vii.glb",
+          "role": "player",
+          "bytes": 46644,
+          "sha256": "66c861c789ee08802d6cda8c61b429585ad8996ff1419f6992ccb9bb174012ec",
+          "triangles": 930,
+          "bounds": {
+            "min": [
+              -1.941,
+              -1.446,
+              -4.46
+            ],
+            "max": [
+              1.941,
+              1.426,
+              4.538
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/mitsubishi-lancer-evo-vii-lod.glb",
+          "role": "lod",
+          "bytes": 46644,
+          "sha256": "66c861c789ee08802d6cda8c61b429585ad8996ff1419f6992ccb9bb174012ec",
+          "triangles": 930,
+          "bounds": {
+            "min": [
+              -1.941,
+              -1.446,
+              -4.46
+            ],
+            "max": [
+              1.941,
+              1.426,
+              4.538
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/mitsubishi-lancer-evo-vii-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 46644,
+          "sha256": "66c861c789ee08802d6cda8c61b429585ad8996ff1419f6992ccb9bb174012ec",
+          "triangles": 930,
+          "bounds": {
+            "min": [
+              -1.941,
+              -1.446,
+              -4.46
+            ],
+            "max": [
+              1.941,
+              1.426,
+              4.538
+            ]
+          }
+        }
+      ],
+      "modifications": "Atlas PSX original da pintura de filme preservado. Vidros e lanternas separados, quatro rodas articuladas. Versões de jogador e de tráfego com compressão Draco.",
+      "original": {
+        "path": "source-assets/models/mitsubishi-lancer-evo-vii.glb",
+        "bytes": 94524,
+        "sha256": "4da46e2d95eb9fa4c6c52304bc7bc592a445a4c26d52cbaf5ff5d888c9b4da0a"
+      }
+    },
+    {
+      "id": "honda-integra-sj",
+      "title": "Honda Integra SJ VXi",
+      "name": "Integra SJ VXi",
+      "originalTitle": "honda Integra-SJ",
+      "artist": "Yuuri500JP",
+      "authorUrl": "https://sketchfab.com/Tonnkatu500.jp",
+      "sourceUrl": "https://sketchfab.com/3d-models/honda-integra-sj-e2615087f89a4c6083c7aa9132dafbe0",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-077/e2615087f89a4c6083c7aa9132dafbe0.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/honda-integra-sj-e2615087f89a4c6083c7aa9132dafbe0",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 4.45,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 286,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/honda-integra-sj.glb",
+          "role": "player",
+          "bytes": 80264,
+          "sha256": "1431552ae8d789ffe5ed3220ab78a4c052894eb8a4b1ac85e821085425e1bfd6",
+          "triangles": 12079,
+          "bounds": {
+            "min": [
+              -0.628,
+              -0.013,
+              -1.368
+            ],
+            "max": [
+              0.628,
+              0.949,
+              1.647
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/honda-integra-sj-lod.glb",
+          "role": "lod",
+          "bytes": 63100,
+          "sha256": "c750563b0f68be1fc5f7a7c5438d33a5fb3fb593c54c877c0a56e4ae6eb2abef",
+          "triangles": 6716,
+          "bounds": {
+            "min": [
+              -0.628,
+              -0.013,
+              -1.364
+            ],
+            "max": [
+              0.628,
+              0.944,
+              1.647
+            ]
+          }
+        }
+      ],
+      "modifications": "Carroceria orientada para +Z; linhas auxiliares de modelagem removidas; lentes e pintura independentes. Versões de jogador e de tráfego com compressão Draco.",
+      "original": {
+        "path": "source-assets/models/honda-integra-sj.glb",
+        "bytes": 512568,
+        "sha256": "d84c065de0b533d483a358fb258d899ad7483a70635b78bcdcb1453e7984a018"
+      }
+    },
+    {
+      "id": "honda-s2000",
+      "title": "Honda S2000 (AP1)",
+      "name": "S2000 (AP1)",
+      "originalTitle": "[FREE] Honda S2000 - S2K",
+      "artist": "WastingMyCars",
+      "authorUrl": "https://sketchfab.com/zxargon",
+      "sourceUrl": "https://sketchfab.com/3d-models/free-honda-s2000-s2k-bbcc1cbb7f774b8ab9e94639a058e188",
+      "downloadUrl": "https://api.sketchfab.com/v3/models/bbcc1cbb7f774b8ab9e94639a058e188/download",
+      "attributionSource": "https://sketchfab.com/3d-models/free-honda-s2000-s2k-bbcc1cbb7f774b8ab9e94639a058e188",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.135,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 304,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/honda-s2000.glb",
+          "role": "player",
+          "bytes": 363552,
+          "sha256": "25a56dced8ab0c764ee2e0653236b66730cfbcc3ac3779c303e1e56e3d39dbcf",
+          "triangles": 72892,
+          "bounds": {
+            "min": [
+              -0.637,
+              0.004,
+              -2.815
+            ],
+            "max": [
+              0.637,
+              0.873,
+              -0.009
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/honda-s2000-lod.glb",
+          "role": "lod",
+          "bytes": 103480,
+          "sha256": "c520f7ca6892993f761ee77340f621696c48b00fd23656aba014c70b55acb427",
+          "triangles": 9140,
+          "bounds": {
+            "min": [
+              -0.636,
+              0.004,
+              -2.801
+            ],
+            "max": [
+              0.636,
+              0.873,
+              -0.012
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/honda-s2000-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 207396,
+          "sha256": "5658c32f3db8c1c12c1f214a8fbb6e0d92619e8db0c24dcb6880288abed4f4ff",
+          "triangles": 9140,
+          "bounds": {
+            "min": [
+              -0.636,
+              0.004,
+              -2.801
+            ],
+            "max": [
+              0.636,
+              0.873,
+              -0.012
+            ]
+          }
+        }
+      ],
+      "modifications": "Pintura editável, vidro de cabine e lentes de freio identificadas. Aros personalizados do autor articulados com os pneus. Versões de jogador e de tráfego com compressão Draco.",
+      "original": {
+        "path": "source-assets/models/honda-s2000.glb",
+        "bytes": 2724780,
+        "sha256": "07910b6a7407929acf27c5527da7f3813b77a10b6c03858793ce2b337f8f17f3"
+      }
+    },
+    {
+      "id": "nissan-silvia-s15",
+      "title": "Nissan Silvia Spec-R Custom (S15)",
+      "name": "Silvia Spec-R Custom (S15)",
+      "originalTitle": "Nissan Silvia S15 Custom",
+      "artist": "Socksthecat",
+      "authorUrl": "https://sketchfab.com/Socksthecat",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-silvia-s15-custom-2c3481e502c24d818d23a5eb2be8dac9",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-097/2c3481e502c24d818d23a5eb2be8dac9.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-silvia-s15-custom-2c3481e502c24d818d23a5eb2be8dac9",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.445,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 307,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/nissan-silvia-s15.glb",
+          "role": "player",
+          "bytes": 977884,
+          "sha256": "bb07343d3b89d3dc461089ac3bbed38bb3cff40305e2eb2b8e1e601a1b16a268",
+          "triangles": 77190,
+          "bounds": {
+            "min": [
+              3.953,
+              1.536,
+              -244.152
+            ],
+            "max": [
+              342.083,
+              192.108,
+              525.141
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/nissan-silvia-s15-lod.glb",
+          "role": "lod",
+          "bytes": 277020,
+          "sha256": "c8899611c8d6dd511a1c3f5b9ee0c46651a18bfaf3e1889a1303526ab7b4a8c2",
+          "triangles": 11608,
+          "bounds": {
+            "min": [
+              13.538,
+              1.536,
+              -244.152
+            ],
+            "max": [
+              333.355,
+              186.187,
+              523.79
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/nissan-silvia-s15-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 480512,
+          "sha256": "c5f2a9000d45e4bdb720a0024f7091ec77fe0af158c7549fdcb6484f5a4b514f",
+          "triangles": 11608,
+          "bounds": {
+            "min": [
+              13.538,
+              1.536,
+              -244.152
+            ],
+            "max": [
+              333.355,
+              186.187,
+              523.79
+            ]
+          }
+        }
+      ],
+      "modifications": "Preparação de drift do autor preservada. Cubos e aros agrupados para girar com as rodas inclinadas; pintura e lentes preparadas para a iluminação do jogo. Versões de jogador e de tráfego com compressão Draco.",
+      "original": {
+        "path": "source-assets/models/nissan-silvia-s15.glb",
+        "bytes": 34278456,
+        "sha256": "bb0290f15ddde17c2717c49996abf32bb7a83c3d90cdbf133f354f4af27f5465"
+      }
+    },
+    {
+      "id": "subaru-impreza-gdb",
+      "title": "Subaru Impreza WRX STI (GDB)",
+      "name": "Impreza WRX STI (GDB)",
+      "originalTitle": "2006 Subaru Impreza WRX STI",
+      "artist": "iammoney45",
+      "authorUrl": "https://sketchfab.com/iammoney45",
+      "sourceUrl": "https://sketchfab.com/3d-models/2006-subaru-impreza-wrx-sti-d2a7a11fec074476a797fec81ac4b0e8",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-107/d2a7a11fec074476a797fec81ac4b0e8.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/2006-subaru-impreza-wrx-sti-d2a7a11fec074476a797fec81ac4b0e8",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.465,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 308,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/subaru-impreza-gdb.glb",
+          "role": "player",
+          "bytes": 98868,
+          "sha256": "ac99a81b055297b287144306e61ac21ad7bd7355d15c39ef7d016f2e3a495b7d",
+          "triangles": 18697,
+          "bounds": {
+            "min": [
+              -4.337,
+              0,
+              -9.315
+            ],
+            "max": [
+              4.336,
+              6.122,
+              9.281
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/subaru-impreza-gdb-lod.glb",
+          "role": "lod",
+          "bytes": 62684,
+          "sha256": "a8e929fa9637b205345b8712c9d994d2b5953900949915c02e5eacc205dc82d9",
+          "triangles": 7602,
+          "bounds": {
+            "min": [
+              -4.296,
+              0,
+              -9.291
+            ],
+            "max": [
+              4.296,
+              5.981,
+              9.261
+            ]
+          }
+        }
+      ],
+      "modifications": "Aros dourados e pneus reunidos em quatro pivôs; carroceria editável e lentes independentes. Versões de jogador e de tráfego com compressão Draco.",
+      "original": {
+        "path": "source-assets/models/subaru-impreza-gdb.glb",
+        "bytes": 806108,
+        "sha256": "8b251847b4c42cd16b12014a3a7425edc6bbf93853fb7b94afbb8f5dd59ea9f1"
+      }
+    },
+    {
+      "id": "ford-gt",
+      "title": "Ford GT",
+      "name": "GT",
+      "originalTitle": "Ford GT40 2005 | www.vecarz.com",
+      "artist": "vecarz",
+      "authorUrl": "https://sketchfab.com/heynic",
+      "sourceUrl": "https://sketchfab.com/3d-models/ford-gt40-2005-wwwvecarzcom-57225a3eeb7b4adbada7c9ab7f711724",
+      "downloadUrl": "https://api.sketchfab.com/v3/models/57225a3eeb7b4adbada7c9ab7f711724/download",
+      "attributionSource": "https://sketchfab.com/3d-models/ford-gt40-2005-wwwvecarzcom-57225a3eeb7b4adbada7c9ab7f711724",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.643,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 330,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/ford-gt.glb",
+          "role": "player",
+          "bytes": 648568,
+          "sha256": "70c61023343d31f826f7be9d2e43a96ded3d1d996c5580b6108e88c95bb6f0b5",
+          "triangles": 70233,
+          "bounds": {
+            "min": [
+              -10.92,
+              0.048,
+              -23.201
+            ],
+            "max": [
+              9.871,
+              11.771,
+              23.217
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/ford-gt-lod.glb",
+          "role": "lod",
+          "bytes": 154984,
+          "sha256": "8c1cb6f29f8f0d164b30e4e518a4348cf1db9ed718539f447ddedbfeab2a964c",
+          "triangles": 10600,
+          "bounds": {
+            "min": [
+              -10.853,
+              0.048,
+              -23.137
+            ],
+            "max": [
+              9.757,
+              11.505,
+              23.215
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/ford-gt-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 213720,
+          "sha256": "01f2f1e287ed803cb2ca6cc986fc6099a1ef0e201bb9213710b46cb354ba6b8d",
+          "triangles": 10600,
+          "bounds": {
+            "min": [
+              -10.853,
+              0.048,
+              -23.137
+            ],
+            "max": [
+              9.757,
+              11.505,
+              23.215
+            ]
+          }
+        }
+      ],
+      "modifications": "Pintura editável com as faixas e grelhas do atlas preservadas. Quatro rodas articuladas, lentes de freio separadas, compressão Draco e mapas por nível de detalhe.",
+      "original": {
+        "path": "source-assets/models/ford-gt.glb",
+        "bytes": 7869520,
+        "sha256": "777e02cc98371fe9e28d8d1bfd75cea0ac7ff87acdc07190e03068713844818d"
+      }
     }
   ],
   "logos": [
@@ -5177,6 +6764,84 @@
       "file": "/assets/logos/mclaren-wordmark.svg",
       "source": "https://commons.wikimedia.org/wiki/File:McLaren_Automotive_logo.svg",
       "status": "Public domain (Wikimedia Commons); trademarked"
+    },
+    {
+      "brand": "Toyota",
+      "file": "/assets/logos/toyota-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Toyota_logo_(Red).svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "Mazda",
+      "file": "/assets/logos/mazda-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Mazda_logo_2024_(vertical).svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "Nissan",
+      "file": "/assets/logos/nissan-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Nissan_2020_logo.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "Honda",
+      "file": "/assets/logos/honda-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Honda_auto_logo.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "Mitsubishi",
+      "file": "/assets/logos/mitsubishi-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Mitsubishi_logo.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "BMW",
+      "file": "/assets/logos/bmw-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:BMW_logo_(white).svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "Porsche",
+      "file": "/assets/logos/porsche-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Porsche_Wordmark_Logo_Black.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "Fiat",
+      "file": "/assets/logos/fiat-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:FIAT_logo_(2020).svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "Chrysler",
+      "file": "/assets/logos/chrysler-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Chrysler_logo_alt.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "Dodge",
+      "file": "/assets/logos/dodge-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Dodge_Logo_2010.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "Volkswagen",
+      "file": "/assets/logos/volkswagen-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Volkswagen_logo_2019.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "Subaru",
+      "file": "/assets/logos/subaru-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Subaru_Logo_2024.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
+    },
+    {
+      "brand": "Ford",
+      "file": "/assets/logos/ford-maker.webp",
+      "source": "https://commons.wikimedia.org/wiki/File:Ford_logo_flat.svg",
+      "status": "Public domain (Wikimedia Commons); trademarked. Monochrome mask."
     }
   ]
 }

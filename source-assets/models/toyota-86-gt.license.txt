@@ -1,0 +1,4 @@
+Toyota 86 GT (ZN6) — toyota gt 86 por klikker228666. CC BY 4.0. https://sketchfab.com/3d-models/27aa106c5d2e4f248fdc8c351ce54554
+https://creativecommons.org/licenses/by/4.0/
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-122/27aa106c5d2e4f248fdc8c351ce54554.glb
+Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.
