@@ -1,13 +1,14 @@
-# audio-studio/: os geradores de música
+# Estúdio de áudio
 
-O estúdio de áudio do Rosso Coast (R291) junta os geradores de música do projeto. Cada um fica numa subpasta, com seu próprio README, seus testes e seu comando. Tudo é composto e sintetizado pelo projeto: sem samples, sem melodias, títulos ou letras de terceiros.
+O estúdio de áudio do Rosso Coast reúne os geradores de música e de sons de motor do projeto. Cada gerador tem um comando e documentação própria.
 
 | Subpasta | Gerador | Comando | Onde sai | Skill |
 | --- | --- | --- | --- | --- |
 | [`eurobeat/`](eurobeat/README.md) | Eurobeat no estilo Initial D (R288) e as músicas da rádio do jogo (R289) | `npm run music` | músicas do jogo em `dist/assets/audio/music/` (WAV em `source-assets/audio/music/`); lotes em `development/output/music/batch-<seed>/` | `rosso-music` |
 | [`noir-jazz/`](noir-jazz/README.md) | Jazz neo noir calmo, para os menus no futuro (R290) | `npm run noir` | só `development/output/noir-jazz/` (vitrine em `showcase/`, lotes em `batch-<seed>/`) | `rosso-noir-jazz` |
+| [`engines/`](engines/README.md) | Sons de motor por veículo, com mapa de RPM | `npm run engines` | `dist/assets/audio/engine/generated/` (prévia individual em `development/output/engines/`) | |
 
-As duas ferramentas precisam do ffmpeg no PATH e rodam com o `tsx` do projeto. O jogo (`src/`) não importa nada daqui: ele só lê os arquivos que o `npm run music` grava em `dist/assets/audio/music/`.
+Os geradores usam o `tsx` do projeto e precisam do FFmpeg no PATH. O jogo carrega os arquivos publicados em `dist/assets/audio/`.
 
 ## Comandos rápidos
 
@@ -17,6 +18,8 @@ npm run music -- --generate=12                  # lote novo de eurobeat
 npm run music -- --legacy --out=<pasta>         # as quatro músicas de antes do R289, idênticas
 npm run noir                                    # vitrine do noir: uma música de cada clima
 npm run noir -- --generate=8 --mood=rain        # lote novo de noir, num clima só
+npm run engines                                # sons de motor para todos os veículos
+npm run engines -- --car=f40                    # prévia do F40
 ```
 
 A lista completa de opções está no README de cada gerador.
@@ -38,7 +41,7 @@ node --import tsx --test tests/noir-jazz.test.ts                                
 
 O `npm test` roda os três arquivos junto com o resto do projeto.
 
-## Um gerador novo
+## Um novo gerador de música
 
 Crie uma subpasta nova aqui, com:
 - o próprio `README.md`;

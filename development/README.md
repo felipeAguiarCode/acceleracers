@@ -18,6 +18,7 @@ Para cada tipo de pedido há uma skill em `.claude/skills/` que diz qual ferrame
 | `tracks/` | Gerador de trajetos base (`npm run track`) | `rosso-new-track` |
 | `audio-studio/eurobeat/` | Compositor, gerador em lote e renderizador do eurobeat (`npm run music`) | `rosso-music` |
 | `audio-studio/noir-jazz/` | Gerador de jazz neo noir calmo, para os menus no futuro (`npm run noir`) | `rosso-noir-jazz` |
+| `audio-studio/engines/` | Gerador de sons de motor do catálogo (`npm run engines`) | |
 | `headless/` | Jogo no Chrome headless e mudo: cenários, capturas, FPS, texto cortado, folha de contato | `rosso-headless-test`, `rosso-ui-text-fit` |
 | `models/` | Pipeline dos carros 3D (gltf-transform, Draco, LOD, rodas) e dos modelos de cenário baixados (`optimize-props.mjs`, R357) | `rosso-new-car`, `rosso-assets-licensing` |
 | `perf/` | Medições de desempenho no Node, sem navegador: o pool de trânsito (R295) com o Rapier de verdade | `rosso-finish-request` |
@@ -121,14 +122,15 @@ node --import tsx development/tracks/bends.ts --circuit=underground [--min=0.004
 - a calibração (os relógios sugeridos para a própria Hanafubuki voltam os relógios dela);
 - que o `circuit.ts` gerado, carregado como módulo, constrói exatamente o traçado e o relevo planejados.
 
-## audio-studio/: os geradores de música
+## audio-studio/: geradores de áudio
 
-Os dois geradores de música ficam juntos no estúdio de áudio (R291), cada um na sua subpasta. O índice é [audio-studio/README.md](audio-studio/README.md).
+Os geradores de música e de sons de motor ficam juntos no [estúdio de áudio](audio-studio/README.md).
 
 | Subpasta | Gerador | Comando | Saída |
 | --- | --- | --- | --- |
 | `audio-studio/eurobeat/` | Eurobeat no estilo Initial D (R288) e as músicas da rádio do jogo (R289) | `npm run music` | o jogo (`dist/assets/audio/music/`) e os lotes em `development/output/music/` |
 | `audio-studio/noir-jazz/` | Jazz neo noir calmo para os menus no futuro (R290) | `npm run noir` | só `development/output/noir-jazz/` |
+| [`audio-studio/engines/`](audio-studio/engines/README.md) | Sons de motor por veículo | `npm run engines` | `dist/assets/audio/engine/generated/` |
 
 O noir importa do eurobeat os filtros, os osciladores e o medidor de loudness (`../eurobeat/eurobeat.ts` e `../eurobeat/synth.ts`). Os dois arquivos não podem mudar o som: o `--legacy` do eurobeat reproduz as quatro músicas antigas byte a byte.
 

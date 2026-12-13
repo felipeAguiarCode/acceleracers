@@ -1,9 +1,9 @@
 /**
  * Hybrid engine sound.
- * 1. Granular sampler over CC0 engine recordings: 72 ms Hann grains, 50 % overlap. Each grain reads the part of a
- *    recording whose (estimated) RPM is closest to the target, pitched by playbackRate = target / recorded, and
- *    prefers on-load (rising) or off-load (falling) passages by throttle. Continuing the previous read position
- *    is favoured, so when the target follows the recording it simply plays back.
+ * 1. Granular sampler over generated engine audio and CC0 fallback recordings: 72 ms Hann grains, 50 % overlap.
+ *    Each grain reads the part of a take whose RPM is closest to the target, pitched by playbackRate = target / source, and
+ *    prefers passages recorded at a similar load. Generated takes match the crank phase through each overlap and
+ *    compensate for the original RPM sweep within each grain.
  * 2. Synth layer at the combustion frequency rpm/60 × cylinders/2 (plus half and double orders), driven harder
  *    with throttle; it fills in where the recordings have to be stretched far (high RPM).
  * 3. Behaviours: limiter stutter, shift-cut dip, overrun crackle.
@@ -14,19 +14,14 @@
  * Without decoded samples the synth layer plays alone at full level.
  */
 import { engineSoundOf, type GameState } from '../game';
-import type { AudioLibrary } from './assets';
+import { content } from '../content/catalog';
+import { generatedEngineId, type AudioAsset, type AudioLibrary, type RpmMap } from './assets';
 import { clamp, hannCurve, playNoise, setSmooth, VoicePool, type SynthKit } from './core';
+import { cycleAt, GRAIN, grainReadTime, hasCrankTrace, HOP, MAX_RATE, MIN_RATE, tuneGrain, valueAt, type GrainTiming } from './engineGrains';
 
-const GRAIN = 0.072;
-const HOP = GRAIN / 2;
-const MIN_RATE = 0.55;
-const MAX_RATE = 2.6;
-const LOOKAHEAD = 0.09;
 const HANN = hannCurve(33);
 
 /** Turbo whistle, flutter and transmission whine tuning. */
-import { content } from '../content/catalog';
-
 export const TURBO = { whistleFrom: 2300, whistleRange: 4300, whistleGain: 0.07, spoolUp: 2.4, spoolDown: 3.2, flutterMin: 5, flutterMax: 10 };
 export const WHINE = { teeth: 21, gain: 0.032, finalDrive: 7.2, finalGain: 0.02 };
 
@@ -66,6 +61,15 @@ export const ENGINE_PROFILES: Record<string, EngineProfile> = {
   i4: {
     cylinders: 4, orders: [0.08, 0.5, 0.42], grit: 0.62, turbo: false,
     sources: [{ id: 'engine-acceleration-1' }, { id: 'engine-import-dyno-turbo', penalty: 0.2 }, { id: 'engine-ferrari-360-spider', penalty: 0.4 }],
+  },
+  // Opposed fours. The air-cooled 1300 carries a stronger low order at its much lower redline.
+  'flat4-air': {
+    cylinders: 4, orders: [0.38, 0.48, 0.14], grit: 0.68, turbo: false,
+    sources: [{ id: 'engine-acceleration-1' }],
+  },
+  flat4: {
+    cylinders: 4, orders: [0.24, 0.52, 0.24], grit: 0.47, turbo: false,
+    sources: [{ id: 'engine-acceleration-1' }],
   },
   // Turbo four (drift classic): raspy, with whistle and blow-off.
   i4t: {
@@ -107,11 +111,21 @@ export const ENGINE_PROFILES: Record<string, EngineProfile> = {
   },
 };
 
-/** Every engine recording the profiles use (released when the current car does not need them). */
-export const ENGINE_SAMPLE_IDS = [...new Set(Object.values(ENGINE_PROFILES).flatMap(profile => profile.sources.map(source => source.id)))];
+/** Garage and racing share the generated take. Studio variants can inherit their donor's take. */
+export function generatedEngineAsset(library: AudioLibrary, carId: string): AudioAsset | undefined {
+  const edit = content.cars[carId];
+  if (edit?.props?.engineSound !== undefined) return undefined;
+  return library.asset(generatedEngineId(carId)) ?? (edit ? library.asset(generatedEngineId(edit.base)) : undefined);
+}
 
 interface GrainPoint { source: number; time: number; rpm: number; load: number; penalty: number }
-interface Bank { buffers: AudioBuffer[]; points: GrainPoint[]; curves: { hz: number; curve: number[] }[] }
+interface Bank {
+  buffers: AudioBuffer[];
+  points: GrainPoint[];
+  maps: RpmMap[];
+  layers?: { coast: GrainPoint[]; power: GrainPoint[] };
+}
+interface ScheduledGrain extends GrainTiming { point: GrainPoint; time: number }
 
 export interface EngineInput { throttle: number }
 
@@ -130,20 +144,21 @@ export function firingFrequency(rpm: number, cylinders: number): number {
 
 /** Picks the grain whose recorded RPM, pitched within [MIN_RATE, MAX_RATE], best matches the target. */
 export function chooseGrain(
-  points: GrainPoint[], target: number, load: number, random: () => number,
+  points: GrainPoint[], target: number, load: number, random?: () => number,
   continuation?: GrainPoint,
 ): { point: GrainPoint; rate: number } | null {
   let best: GrainPoint | null = null;
   let bestCost = Infinity;
   const consider = (point: GrainPoint, bonus: number) => {
     const rate = target / point.rpm;
-    let cost = Math.abs(Math.log(rate)) + point.penalty + (point.load ? 1 - load : load) * 0.35 + random() * 0.06 - bonus;
+    let cost = Math.abs(Math.log(rate)) + point.penalty + Math.abs(point.load - load) * 0.4
+      + (random?.() ?? 0) * 0.06 - bonus;
     if (rate < MIN_RATE) cost += 2 * Math.log(MIN_RATE / rate);
     if (rate > MAX_RATE) cost += 2 * Math.log(rate / MAX_RATE);
     if (cost < bestCost) { bestCost = cost; best = point; }
   };
   for (const point of points) consider(point, 0);
-  if (continuation) consider(continuation, 0.12);
+  if (continuation) consider(continuation, random ? 0.12 : 0.055);
   if (!best) return null;
   const chosen: GrainPoint = best;
   return { point: chosen, rate: clamp(target / chosen.rpm, MIN_RATE, MAX_RATE) };
@@ -161,7 +176,7 @@ function makeShaperCurve(drive: number): Float32Array<ArrayBuffer> {
 
 export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: AudioNode): EngineSound {
   const { context } = kit;
-  const pool = new VoicePool(14);
+  const pool = new VoicePool(18);
   /** This voice's claim on the recordings it plays from (`library.claim`, R294). */
   const claimToken = {};
   const nodes: AudioNode[] = [];
@@ -185,7 +200,16 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
   // Granular sample layer.
   const sampleBus = keep(context.createGain());
   sampleBus.gain.value = 0;
-  sampleBus.connect(level);
+  const coastBus = keep(context.createGain());
+  coastBus.connect(sampleBus);
+  const powerBus = keep(context.createGain());
+  powerBus.gain.value = 0;
+  powerBus.connect(sampleBus);
+  const sampleTone = keep(context.createBiquadFilter());
+  sampleTone.type = 'lowpass';
+  sampleTone.Q.value = 0.75;
+  sampleTone.frequency.value = 1400;
+  sampleBus.connect(sampleTone).connect(level);
 
   // Synth layer.
   const synthBus = keep(context.createGain());
@@ -249,72 +273,142 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
   let carId = '';
   let bank: Bank | null = null;
   let bankToken = 0;
+  let claimedIds: string[] = [];
   /** The current car's recordings being decoded (the loading screen waits for it). */
   let banking: Promise<void> = Promise.resolve();
   let nextGrain = 0;
-  let last: { point: GrainPoint; rate: number; offset: number } | null = null;
+  let last: ScheduledGrain | null = null;
+  let lastPower: ScheduledGrain | null = null;
   let stretch = 1;
   let load = 0;
+  let audibleRpm = 0;
   let boost = 0;
   let lastThrottle = 0;
   let nextCrackle = 0;
+  let overrunUntil = 0;
   let audible = false;
   let seed = 0x2f6e2b1;
   const random = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
 
-  function buildBank(buffers: (AudioBuffer | null)[]): Bank {
-    const result: Bank = { buffers: [], points: [], curves: [] };
-    profile.sources.forEach((source, index) => {
+  function buildBank(engineSources: EngineSource[], buffers: (AudioBuffer | null)[]): Bank {
+    const result: Bank = { buffers: [], points: [], maps: [] };
+    engineSources.forEach((source, index) => {
       const buffer = buffers[index];
       const map = library.asset(source.id)?.rpmMap;
       if (!buffer || !map) return;
       const sourceIndex = result.buffers.length;
       result.buffers.push(buffer);
-      result.curves.push({ hz: map.curveHz, curve: map.curve });
+      result.maps.push(map);
       const margin = GRAIN * MAX_RATE + 0.03;
       map.curve.forEach((rpm, step) => {
         const time = step / map.curveHz;
-        if (time + margin > buffer.duration || rpm <= 0) return;
+        if (time + margin > buffer.duration || rpm <= 0 || (map.crankCycles && time < 0.105)) return;
         const segment = map.segments.find(s => time >= s.start && time < s.end);
-        result.points.push({ source: sourceIndex, time, rpm, load: segment?.load === 'on' ? 1 : 0, penalty: source.penalty ?? 0 });
+        const load = map.loadCurve?.[step] ?? (segment?.load === 'on' ? 1 : 0);
+        result.points.push({ source: sourceIndex, time, rpm, load, penalty: source.penalty ?? 0 });
       });
     });
+    if (result.maps.length === 1 && hasCrankTrace(result.maps[0])) {
+      const coast = result.points.filter(point => point.load <= 0.24);
+      const power = result.points.filter(point => point.load >= 0.68);
+      if (coast.length && power.length) result.layers = { coast, power };
+    }
     return result;
   }
 
-  function curveRpm(sourceIndex: number, time: number): number {
-    const { hz, curve } = bank!.curves[sourceIndex];
-    const position = clamp(time * hz, 0, curve.length - 1);
-    const index = Math.floor(position);
-    const next = Math.min(curve.length - 1, index + 1);
-    return curve[index] + (curve[next] - curve[index]) * (position - index);
+  function claim(ids: string[]): void {
+    const previous = claimedIds;
+    claimedIds = ids;
+    library.claim(claimToken, ids);
+    library.release(previous);
   }
 
-  function scheduleGrain(time: number, target: number): void {
-    if (!bank || bank.points.length === 0 || pool.full) return;
-    let continuation: GrainPoint | undefined;
-    if (last) {
-      const offset = last.offset + HOP * last.rate;
-      const buffer = bank.buffers[last.point.source];
-      if (offset + GRAIN * MAX_RATE + 0.03 < buffer.duration) {
-        const segmentLoad = last.point.load;
-        continuation = { ...last.point, time: offset, rpm: curveRpm(last.point.source, offset), load: segmentLoad };
+  async function loadBank(engineSources: EngineSource[], token: number): Promise<Bank | null> {
+    const ids = engineSources.map(source => source.id);
+    claim(ids);
+    const buffers = await Promise.all(ids.map(id => library.load(id)));
+    if (token !== bankToken) {
+      library.release(ids);
+      return null;
+    }
+    const candidate = buildBank(engineSources, buffers);
+    return candidate.points.length ? candidate : null;
+  }
+
+  async function loadCar(id: string, fallback: EngineProfile, token: number): Promise<void> {
+    await library.ready;
+    if (token !== bankToken) return;
+    const generated = generatedEngineAsset(library, id);
+    if (generated?.rpmMap) {
+      const candidate = await loadBank([{ id: generated.id }], token);
+      if (token !== bankToken) return;
+      if (candidate) {
+        bank = candidate;
+        profile = {
+          ...fallback,
+          cylinders: generated.rpmMap.cylinders ?? fallback.cylinders,
+          turbo: generated.rpmMap.turbo ?? fallback.turbo,
+        };
+        return;
       }
     }
-    const choice = chooseGrain(bank.points, target, load, random, continuation);
-    if (!choice) return;
-    const isContinuation = choice.point === continuation;
-    const offset = isContinuation ? choice.point.time : Math.max(0, choice.point.time + (random() - 0.5) * 0.05);
+    const candidate = await loadBank(fallback.sources, token);
+    if (token === bankToken) bank = candidate;
+  }
+
+  function scheduleGrain(
+    bank: Bank, points: GrainPoint[], time: number, target: number, load: number, output: AudioNode,
+    previous: ScheduledGrain | null, referenceCycle?: number,
+  ): ScheduledGrain | null {
+    const overlap = previous ? time - previous.time : Infinity;
+    let continuation: GrainPoint | undefined;
+    if (previous && overlap <= GRAIN - HOP / 2) {
+      const offset = grainReadTime(previous, overlap);
+      const buffer = bank.buffers[previous.point.source];
+      if (offset + GRAIN * MAX_RATE + 0.03 < buffer.duration) {
+        const map = bank.maps[previous.point.source];
+        const sourceLoad = map.loadCurve ? valueAt(map.loadCurve, map.curveHz, offset) : previous.point.load;
+        if (!bank.layers || Math.abs(sourceLoad - load) < 0.37) {
+          continuation = { ...previous.point, time: offset, rpm: valueAt(map.curve, map.curveHz, offset), load: sourceLoad };
+        }
+      }
+    }
+    const choice = chooseGrain(points, target, load, bank.layers ? undefined : random, continuation);
+    if (!choice) return null;
+    const map = bank.maps[choice.point.source];
+    let timing: GrainTiming;
+    if (hasCrankTrace(map)) {
+      const previousCycle = previous && previous.point.source === choice.point.source && overlap <= GRAIN - HOP / 2
+        ? cycleAt(map, grainReadTime(previous, overlap + HOP / 2)) : undefined;
+      timing = tuneGrain(map, choice.point.time, target, referenceCycle ?? previousCycle);
+    } else {
+      const offset = choice.point === continuation ? choice.point.time : Math.max(0, choice.point.time + (random() - 0.5) * 0.05);
+      timing = { offset, rate: choice.rate, endRate: choice.rate };
+    }
     const source = context.createBufferSource();
     const envelope = context.createGain();
     source.buffer = bank.buffers[choice.point.source];
-    source.playbackRate.value = choice.rate;
+    source.playbackRate.setValueAtTime(timing.rate, time);
+    source.playbackRate.linearRampToValueAtTime(timing.endRate, time + GRAIN);
     envelope.gain.setValueCurveAtTime(HANN, time, GRAIN);
-    source.connect(envelope).connect(sampleBus);
-    source.start(time, offset);
+    source.connect(envelope).connect(output);
+    source.start(time, timing.offset);
     pool.track(source, [envelope], time + GRAIN + 0.005);
-    last = { point: choice.point, rate: choice.rate, offset };
-    stretch = Math.abs(Math.log(choice.rate)) / Math.log(MAX_RATE);
+    return { point: choice.point, time, ...timing };
+  }
+
+  function scheduleGrains(time: number, rpm: number): void {
+    if (!bank || pool.voices.size >= pool.limit - 1) return;
+    const trace = bank.maps[0];
+    if (bank.layers && hasCrankTrace(trace)) {
+      last = scheduleGrain(bank, bank.layers.coast, time, rpm, 0, coastBus, last);
+      const phase = last ? cycleAt(trace, grainReadTime(last, HOP / 2)) : undefined;
+      lastPower = scheduleGrain(bank, bank.layers.power, time, rpm, 1, powerBus, lastPower, phase);
+    } else {
+      last = scheduleGrain(bank, bank.points, time, rpm, load, sampleBus, last);
+    }
+    const timing = load > 0.5 ? lastPower ?? last : last;
+    if (timing) stretch = Math.abs(Math.log((timing.rate + timing.endRate) / 2)) / Math.log(MAX_RATE);
   }
 
   /** Lift with boost up: the blow-off hiss, then the compressor-surge flutter (a chatter that slows and fades). */
@@ -345,22 +439,16 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
       if (id === carId) return banking;
       carId = id;
       profile = ENGINE_PROFILES[engineSoundOf(id)] ?? ENGINE_PROFILES['458'];
-      bank = null;
-      last = null;
       const token = ++bankToken;
-      const { cylinders } = profile;
+      bank = null;
+      last = lastPower = null;
+      nextGrain = 0;
+      stretch = 1;
+      load = audibleRpm = boost = lastThrottle = overrunUntil = nextCrackle = 0;
+      pool.stopAll();
+      claim([]);
       shaper.curve = makeShaperCurve(profile.grit);
-      banking = Promise.all(profile.sources.map(source => library.load(source.id))).then(buffers => {
-        if (token !== bankToken) return;
-        bank = buildBank(buffers);
-        if (bank.points.length === 0) bank = null;
-        // The other cars' recordings (decoded PCM, several MB each) are let go until a car needs them again, except
-        // what another engine voice still plays from (the player's and the duel rival's claim theirs, R294).
-        const wanted = new Set(profile.sources.map(source => source.id));
-        library.claim(claimToken, [...wanted]);
-        library.release(ENGINE_SAMPLE_IDS.filter(id => !wanted.has(id)));
-      }).catch(() => undefined);
-      oscillators.forEach(osc => osc.frequency.setValueAtTime(firingFrequency(900, cylinders), context.currentTime));
+      banking = loadCar(id, profile, token);
       return banking;
     },
 
@@ -368,28 +456,39 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
       const now = context.currentTime;
       const step = clamp(dt, 0, 0.1);
       const throttle = clamp(input.throttle, 0, 1);
-      load += (throttle - load) * (1 - Math.exp(-9 * step));
       const tuning = content.audio.profiles?.[state.car.id];
-      const rpm = clamp(state.rpm * (tuning?.pitch ?? 1), 700, 10000);
-      const rpmRatio = clamp(rpm / state.car.redline, 0, 1);
       const cut = state.shiftCut > 0;
-      const limiter = rpm >= state.car.redline * 0.985 && throttle > 0.5;
+      const targetLoad = cut ? throttle * 0.36 : throttle;
+      load += (targetLoad - load) * (1 - Math.exp(-step / (targetLoad > load ? 0.047 : 0.034)));
+      const targetRpm = clamp(state.rpm * (tuning?.pitch ?? 1), 700, 10000);
+      if (!audible || audibleRpm === 0) audibleRpm = targetRpm;
+      else audibleRpm += (targetRpm - audibleRpm) * (1 - Math.exp(-step / (cut ? 0.021 : 0.038)));
+      const rpm = audibleRpm;
+      const rpmRatio = clamp(rpm / state.car.redline, 0, 1);
+      const limiter = targetRpm >= state.car.redline * 0.985 && throttle > 0.5;
       const firing = firingFrequency(rpm, profile.cylinders);
 
       if (!audible) { audible = true; setSmooth(out.gain, 1, context, 0.08); nextGrain = 0; }
       // Grains.
-      if (nextGrain < now || nextGrain > now + 0.5) nextGrain = now + 0.02;
+      const lookahead = clamp(step * 1.6 + 0.025, 0.065, 0.18);
+      if (nextGrain < now || nextGrain > now + 0.5) nextGrain = now + 0.009;
       let scheduled = 0;
-      while (nextGrain < now + LOOKAHEAD && scheduled < 6) {
-        scheduleGrain(nextGrain, rpm);
+      while (nextGrain < now + lookahead && scheduled < 6) {
+        scheduleGrains(nextGrain, rpm);
         nextGrain += HOP;
         scheduled += 1;
       }
 
-      const hasSamples = bank !== null;
-      const sampleLevel = hasSamples ? (0.55 + 0.45 * load) * (1 - 0.4 * stretch) * (0.75 + rpmRatio * 0.35) : 0;
-      const synthLevel = (hasSamples ? 0.13 + 0.32 * stretch + 0.1 * load : 0.42 + 0.12 * load) * (0.7 + rpmRatio * 0.45);
-      setSmooth(sampleBus.gain, sampleLevel, context, 0.05);
+      const generated = bank?.layers !== undefined;
+      const blend = load ** 0.78;
+      setSmooth(coastBus.gain, 1 - blend, context, 0.024);
+      setSmooth(powerBus.gain, blend, context, 0.024);
+      const sampleLoad = generated ? 0.79 : 0.55 + 0.45 * load;
+      const sampleLevel = bank ? sampleLoad * (1 - 0.4 * stretch) * (0.75 + rpmRatio * 0.35) : 0;
+      const synthBlend = generated ? 0.085 + 0.21 * stretch + 0.07 * load : 0.13 + 0.32 * stretch + 0.1 * load;
+      const synthLevel = (bank ? synthBlend : 0.42 + 0.12 * load) * (0.7 + rpmRatio * 0.45);
+      setSmooth(sampleBus.gain, sampleLevel, context, 0.025);
+      setSmooth(sampleTone.frequency, 1050 + 1550 * rpmRatio + load * (2500 + 1500 * rpmRatio), context, 0.025);
       setSmooth(synthBus.gain, synthLevel * 0.55, context, 0.05);
       const [half, base, double] = profile.orders;
       [firing * 0.5, firing, firing * 2].forEach((frequency, index) => setSmooth(oscillators[index].frequency, frequency, context, 0.03));
@@ -398,18 +497,22 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
       setSmooth(orderGains[2].gain, double * (0.4 + 0.6 * load * rpmRatio), context, 0.05);
       setSmooth(synthFilter.frequency, 380 + rpmRatio * 2600 + load * 1400, context, 0.06);
       setSmooth(breathFilter.frequency, clamp(firing * 3, 300, 5000), context, 0.06);
-      setSmooth(breathGain.gain, load * (0.02 + rpmRatio * 0.05), context, 0.08);
+      setSmooth(breathGain.gain, load * (0.025 + rpmRatio * 0.045), context, 0.032);
 
       // Shift cut dip and limiter stutter.
       setSmooth(level.gain, (cut ? 0.34 : limiter ? 0.72 : 1) * (tuning?.gain ?? 1), context, cut ? 0.012 : 0.03);
       setSmooth(stutter.gain, limiter ? 0.3 : 0, context, 0.01);
 
-      // Overrun crackle when lifting at high RPM.
-      if (throttle < 0.12 && rpmRatio > 0.55 && state.speed > 40) crackle(now, rpmRatio);
+      // A short overrun after lifting at high RPM. A closed throttle by itself does not keep triggering it.
+      if (lastThrottle > 0.14 && throttle <= 0.14 && rpmRatio > 0.56 && state.speed > 40) {
+        overrunUntil = now + 0.28 + 0.38 * rpmRatio;
+        nextCrackle = now + 0.02;
+      }
+      if (throttle <= 0.14 && now < overrunUntil) crackle(now, rpmRatio);
 
       // Turbo: spools up with lag, winds down audibly after a lift.
       if (profile.turbo) {
-        const target = throttle * clamp((rpmRatio - 0.3) / 0.5, 0, 1);
+        const target = targetLoad * clamp((rpmRatio - 0.3) / 0.5, 0, 1);
         if (lastThrottle > 0.7 && throttle < 0.25 && boost > 0.4) blowOff(boost);
         boost += (target - boost) * (1 - Math.exp(-(target > boost ? TURBO.spoolUp : TURBO.spoolDown) * step));
         const pitch = TURBO.whistleFrom + boost * TURBO.whistleRange;
@@ -433,19 +536,22 @@ export function createEngineSound(kit: SynthKit, library: AudioLibrary, output: 
 
     silence() {
       audible = false;
-      last = null;
+      last = lastPower = null;
       setSmooth(out.gain, 0, context, 0.04);
       setSmooth(whistleGain.gain, 0, context, 0.04);
       setSmooth(gearWhineGain.gain, 0, context, 0.04);
       setSmooth(driveWhineGain.gain, 0, context, 0.04);
-      boost = 0;
+      load = boost = lastThrottle = overrunUntil = 0;
     },
 
     dispose() {
+      bankToken++;
+      bank = null;
+      last = lastPower = null;
+      claim([]);
       pool.stopAll();
       for (const source of sources) { try { source.stop(); } catch { /* Already stopped. */ } }
       nodes.forEach(node => node.disconnect());
-      library.claim(claimToken, []);
     },
   };
 }
