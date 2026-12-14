@@ -3,7 +3,7 @@ import { withStorage } from '../driver.mjs';
 
 export default async function balance(game) {
   await withStorage(game, { 'rosso-driver-name': 'BALANCE', 'rosso-game-type': 'race',
-    'rosso-point-to-point-circuit': 'wangan-west', 'rosso-battle-boost': 'false' });
+    'rosso-point-to-point-circuit': 'wangan-west' });
   await game.waitFor(state => state.assetsReady, 90000);
 
   async function selectBoost(enable) {
@@ -44,13 +44,11 @@ export default async function balance(game) {
       if (policy === 'battle' && maxAccel > 1.015) break;
       await game.sleep(450);
     }
-    assert.ok(policy === 'battle' ? maxAccel > 1.015 && maxAccel <= 1.3 : maxAccel === 1, `${policy}: ${maxAccel}`);
+    assert.ok(policy === 'battle' ? maxAccel > 1.015 && maxAccel <= 1.42 : maxAccel === 1, `${policy}: ${maxAccel}`);
     console.log(`${policy}: maximum player acceleration multiplier ${maxAccel.toFixed(3)}`);
     await game.debug('drive', null, null);
   }
 
-  await selectBoost(true);
-  await game.shot('catch-up-boost');
   await duel('battle');
   await selectBoost(false);
   await duel('off');

@@ -269,8 +269,8 @@ test('Rapier duel catch-up closes more of the gap, and shadow preserves the OFF 
   assert.equal(shadow.gap, off.gap);
   assert.deepEqual(shadow.speeds, off.speeds);
   assert.ok(shadow.maxRequest > 1);
-  assert.ok(enabled.maxBoost > 1 && enabled.maxBoost <= 1.3);
-  assert.ok(enabled.gap > 0 && enabled.meanGap < off.meanGap - 3, JSON.stringify({ off, enabled }));
+  assert.ok(enabled.maxBoost > 1 && enabled.maxBoost <= 1.42);
+  assert.ok(enabled.gap > 0 && enabled.meanGap < off.meanGap - 10, JSON.stringify({ off, enabled }));
   t.diagnostic(`Mean gap ${off.meanGap.toFixed(1)} m OFF vs ${enabled.meanGap.toFixed(1)} m ON; gap at 16 s ${off.gap.toFixed(1)} m vs ${enabled.gap.toFixed(1)} m`);
 });
 

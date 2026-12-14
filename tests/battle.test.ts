@@ -165,19 +165,19 @@ function settled(input: BandInput) {
 }
 
 test('BATTLE follows the documented metre-based smoothstep and only the chaser gains power', () => {
-  for (const [gap, target] of [[0, 0], [50, 0], [150, 0.15625], [250, 0.5], [350, 0.84375], [450, 1], [600, 1]]) {
+  for (const [gap, target] of [[0, 0], [35, 0], [95, 0.15625], [155, 0.5], [215, 0.84375], [275, 1], [600, 1]]) {
     const { player, rival } = settled(bandInput(gap));
     close(rival.target, target);
     assert.equal(player.accel, 1);
-    close(rival.accel, 1 + 0.3 * target);
+    close(rival.accel, 1 + 0.42 * target);
   }
-  const reverse = settled(bandInput(-250));
-  close(reverse.player.accel, 1.15);
+  const reverse = settled(bandInput(-155));
+  close(reverse.player.accel, 1.21);
   assert.equal(reverse.rival.accel, 1);
 });
 
 test('catch-up ramps in after the start and uses exponential smoothing independent of tick size', () => {
-  const input = bandInput(250);
+  const input = bandInput(155);
   const band = createRubberBand();
   for (let i = 0; i < 12; i++) stepRubberBand(band, input, 0.25);
   assert.equal(band.elapsed, 3);
@@ -185,19 +185,19 @@ test('catch-up ramps in after the start and uses exponential smoothing independe
   for (const dt of [0.01, 0.1, 0.2]) {
     const state = { ...createRubberBand(), elapsed: 7 };
     for (let i = 0; i < Math.round(2 / dt); i++) stepRubberBand(state, input, dt);
-    close(state.rival.intensity, 0.5 * (1 - Math.exp(-1)));
+    close(state.rival.intensity, 0.5 * (1 - Math.exp(-2 / 1.15)));
   }
 });
 
 test('closing speed, handicap and finish fade scale the chaser without changing its opponent', () => {
-  const input = bandInput(250, { finish: 1250 });
-  input.rival = { ...input.rival, distance: 950, speedMps: 60, handicap: 1.1 };
+  const input = bandInput(155, { finish: 1270 });
+  input.rival = { ...input.rival, distance: 1045, speedMps: 60, handicap: 1.1 };
   input.player.distance = 1200;
   const { rival, player } = settled(input);
   close(rival.target, 0.5 * 0.675 * 0.5);
-  close(rival.accel, 1 + 0.3 * 1.1 * rival.target);
+  close(rival.accel, 1 + 0.42 * 1.1 * rival.target);
   assert.equal(player.accel, 1);
-  for (const [difficulty, limit] of [['easy', 0.4], ['normal', 0.3], ['hard', 0.15]] as const) {
+  for (const [difficulty, limit] of [['easy', 0.4], ['normal', 0.42], ['hard', 0.15]] as const) {
     const saturated = settled(bandInput(700, { difficulty }));
     close(saturated.rival.accel, 1 + limit);
   }
@@ -208,7 +208,7 @@ test('an overtake starts boost decay immediately, while OFF and invalid snapshot
   const band = settled(input);
   const previous = band.rival.intensity;
   const swapped = { ...input, player: input.rival, rival: input.player };
-  for (let i = 0; i < 30; i++) stepRubberBand(band, swapped, 0.1);
+  for (let i = 0; i < 20; i++) stepRubberBand(band, swapped, 0.1);
   assert.equal(band.rival.target, 0);
   close(band.rival.intensity, previous * Math.exp(-1));
   assert.ok(band.player.accel > 1);

@@ -334,7 +334,7 @@ let gameType: GameType = parseGameType(getSaved('rosso-game-type', 'challenge'))
 let rivalChoice = rivalById(getSaved('rosso-rival', RIVALS[0].id)).id;
 const savedDifficulty = getSaved('rosso-battle-difficulty', 'normal');
 let battleDifficulty: Difficulty = (DIFFICULTIES as readonly string[]).includes(savedDifficulty) ? savedDifficulty as Difficulty : 'normal';
-let battleBoost = getSaved('rosso-battle-boost', 'false') === 'true';
+let battleBoost = getSaved('rosso-battle-boost', 'true') !== 'false';
 const boostShadow = DEBUG && new URLSearchParams(location.search).has('boostShadow');
 const savedDistance = getSaved('rosso-battle-distance', 'medium');
 let outrunDistance: BattleDistance = (BATTLE_DISTANCES as readonly string[]).includes(savedDistance) ? savedDistance as BattleDistance : 'medium';

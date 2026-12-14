@@ -11,7 +11,7 @@
   },
   "difficulty": {
     "easy": { "deadZoneM": 30, "saturationM": 300, "accelBonus": 0.4, "riseS": 1.5, "fallS": 2, "fadeM": 300, "cooldownS": 0.5, "recoveryS": 1 },
-    "normal": { "deadZoneM": 50, "saturationM": 450, "accelBonus": 0.3, "riseS": 2, "fallS": 3, "fadeM": 600, "cooldownS": 1, "recoveryS": 2 },
+    "normal": { "deadZoneM": 35, "saturationM": 275, "accelBonus": 0.42, "riseS": 1.15, "fallS": 2, "fadeM": 450, "cooldownS": 1, "recoveryS": 2 },
     "hard": { "deadZoneM": 60, "saturationM": 500, "accelBonus": 0.15, "riseS": 2.5, "fallS": 3, "fadeM": 900, "cooldownS": 1, "recoveryS": 2 }
   }
 }

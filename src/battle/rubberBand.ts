@@ -5,7 +5,7 @@ export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
 export type BoostPolicy = 'off' | 'battle' | 'shadow';
 
 const { minSpeedMps, closingStartMps, closingFullMps, minClosingFactor, startGraceS, startRampS, maxTickS, epsilon } = presets.common;
-const MAX_ACCELERATION_BONUS = 0.4;
+const MAX_ACCELERATION_BONUS = 0.48;
 type Preset = (typeof presets.difficulty)[Difficulty];
 
 function validPreset(value: Preset): boolean {
