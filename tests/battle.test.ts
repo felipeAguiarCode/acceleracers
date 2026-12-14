@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CARS, type GameEvent } from '../src/game.ts';
 import { BATTLE, battleLength, createBattle, hitCost, spDrain, spShare, stepBattle, tugOfWar, type BattleCar, type BattleEvent, type BattleState } from '../src/battle/rules.ts';
-import { createRubberBand, perfFor, RUBBER, stepRubberBand, type BandInput } from '../src/battle/rubberBand.ts';
-import { matchCar, MATCH_OFFSET } from '../src/battle/match.ts';
+import { createRubberBand, stepRubberBand, type BandInput } from '../src/battle/rubberBand.ts';
+import { matchCar, tuningCoefficient, tuningHandicap } from '../src/battle/match.ts';
 import { ALL_RIVALS, BOSS, LEVEL_BANDS, MASKED, RIVALS, RIVAL_GREEN, RIVAL_LEVELS, RIVAL_STYLES, REMOVED_RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint, rivalSp, selectableRivals, unlockedBy } from '../src/battle/rivals.ts';
 import { rivalSkill } from '../src/ai/skill.ts';
 import { RIVAL_MIX, rivalMix } from '../src/audio.ts';
@@ -152,121 +152,134 @@ test('the duel length fits the course', () => {
   assert.equal(battleLength(3000, 4800, 5000), 500);
 });
 
-const band = (patch: Partial<BandInput>): BandInput => ({
-  playerDistance: 1000, rivalDistance: 1000, playerSpeed: 180, rivalSpeed: 180, progress: 0.3,
-  difficulty: 'normal', level: 'A', rivalHurt: false, active: true, ...patch,
+const bandInput = (gap: number, patch: Partial<BandInput> = {}): BandInput => ({
+  player: { distance: 1000, speedMps: 50 }, rival: { distance: 1000 - gap, speedMps: 50 },
+  finish: 5000, difficulty: 'normal', policy: 'battle', active: true, ...patch,
 });
+const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
 
-test('rubber band: dead zone, caps, rate limit and the limits of every multiplier', () => {
-  const rb = createRubberBand();
-  for (let i = 0; i < 600; i++) stepRubberBand(rb, band({ rivalDistance: 1008 }), STEP); // 0.16 s ahead
-  assert.equal(rb.u, 0, 'inside the dead zone nothing moves');
+function settled(input: BandInput) {
+  const band = createRubberBand();
+  for (let i = 0; i < 800; i++) stepRubberBand(band, input, 0.1);
+  return band;
+}
 
-  const behind = createRubberBand();
-  let last = 0;
-  for (let i = 0; i < 60 / STEP; i++) {
-    const { rival } = stepRubberBand(behind, band({ rivalDistance: 700 }), STEP);
-    assert.ok(Math.abs(behind.u - last) <= RUBBER.rate * STEP + 1e-12, 'rate limited');
-    last = behind.u;
-    assert.ok(rival.top <= 1 + RUBBER.limits.top[1] + 1e-12 && rival.accel <= 1 + RUBBER.limits.accel[1] + 1e-12);
+test('BATTLE follows the documented metre-based smoothstep and only the chaser gains power', () => {
+  for (const [gap, target] of [[0, 0], [50, 0], [150, 0.15625], [250, 0.5], [350, 0.84375], [450, 1], [600, 1]]) {
+    const { player, rival } = settled(bandInput(gap));
+    close(rival.target, target);
+    assert.equal(player.accel, 1);
+    close(rival.accel, 1 + 0.3 * target);
   }
-  assert.ok(Math.abs(behind.u - RUBBER.help.normal) < 1e-9, 'a minute behind it sits at the help cap');
-
-  const ahead = createRubberBand();
-  for (let i = 0; i < 60 / STEP; i++) stepRubberBand(ahead, band({ rivalDistance: 1400, difficulty: 'easy', level: 'C' }), STEP);
-  assert.ok(Math.abs(ahead.u + RUBBER.hinder.easy * RUBBER.hinderLevel.C) < 1e-9, 'ahead it sits at the hindrance cap');
-  const perf = perfFor(ahead.u);
-  assert.ok(perf.top >= 1 + RUBBER.limits.top[0] - 1e-12 && perf.accel >= 1 + RUBBER.limits.accel[0] - 1e-12 && perf.grip >= 1 + RUBBER.limits.grip[0] - 1e-12);
-  assert.deepEqual(perfFor(10), { top: 1 + RUBBER.limits.top[1], accel: 1 + RUBBER.limits.accel[1], grip: 1 + RUBBER.limits.grip[1] });
+  const reverse = settled(bandInput(-250));
+  close(reverse.player.accel, 1.15);
+  assert.equal(reverse.rival.accel, 1);
 });
 
-test('rubber band: fades out at the end, recovers fast from saturation, waits for the duel', () => {
-  const rb = createRubberBand();
-  for (let i = 0; i < 30 / STEP; i++) stepRubberBand(rb, band({ rivalDistance: 600 }), STEP);
-  assert.ok(Math.abs(rb.u - RUBBER.help.normal) < 1e-9);
-  for (let i = 0; i < 1 / STEP; i++) stepRubberBand(rb, band({ rivalDistance: 600, progress: 1 }), STEP);
-  assert.ok(rb.u > 0 && rb.u < RUBBER.help.normal - RUBBER.rate * 0.99, 'heading to zero at the finish, at the rate limit');
-  for (let i = 0; i < 3 / STEP; i++) stepRubberBand(rb, band({ rivalDistance: 600, progress: 1 }), STEP);
-  assert.equal(rb.u, 0, 'the last stretch is decided at the wheel');
-
-  const windup = createRubberBand();
-  for (let i = 0; i < 60 / STEP; i++) stepRubberBand(windup, band({ rivalDistance: 500 }), STEP);
-  let flipped = Infinity;
-  for (let i = 0; i < 12 / STEP; i++) {
-    stepRubberBand(windup, band({ rivalDistance: 1300 }), STEP);
-    if (windup.u < 0 && flipped === Infinity) flipped = i * STEP;
+test('catch-up ramps in after the start and uses exponential smoothing independent of tick size', () => {
+  const input = bandInput(250);
+  const band = createRubberBand();
+  for (let i = 0; i < 12; i++) stepRubberBand(band, input, 0.25);
+  assert.equal(band.elapsed, 3);
+  assert.equal(band.rival.accel, 1);
+  for (const dt of [0.01, 0.1, 0.2]) {
+    const state = { ...createRubberBand(), elapsed: 7 };
+    for (let i = 0; i < Math.round(2 / dt); i++) stepRubberBand(state, input, dt);
+    close(state.rival.intensity, 0.5 * (1 - Math.exp(-1)));
   }
-  assert.ok(flipped < 5, `anti-windup: the help turns into hindrance within 5 s (${flipped.toFixed(2)} s)`);
-
-  const idle = createRubberBand();
-  for (let i = 0; i < 10 / STEP; i++) stepRubberBand(idle, band({ rivalDistance: 300, active: false }), STEP);
-  assert.equal(idle.u, 0, 'no band during the cruise and the countdown');
-
-  const hurt = createRubberBand();
-  for (let i = 0; i < 10 / STEP; i++) stepRubberBand(hurt, band({ rivalDistance: 500, rivalHurt: true }), STEP);
-  assert.equal(hurt.u, 0, 'no help while the rival recovers from a crash');
 });
 
-test('rubber band: the player gets help on EASY only, and only while trailing', () => {
-  const easy = createRubberBand();
-  for (let i = 0; i < 30 / STEP; i++) stepRubberBand(easy, band({ rivalDistance: 1300, difficulty: 'easy' }), STEP);
-  assert.ok(easy.uPlayer > 0 && easy.uPlayer <= RUBBER.playerCap);
-  const leading = createRubberBand();
-  for (let i = 0; i < 30 / STEP; i++) stepRubberBand(leading, band({ rivalDistance: 700, difficulty: 'easy' }), STEP);
-  assert.equal(leading.uPlayer, 0);
-  const normal = createRubberBand();
-  for (let i = 0; i < 30 / STEP; i++) stepRubberBand(normal, band({ rivalDistance: 1300, difficulty: 'normal' }), STEP);
-  assert.equal(normal.uPlayer, 0);
-});
-
-test('rubber band tapers while the rival is gaining and clears stored boost after a crash', () => {
-  const closing = createRubberBand();
-  const fallingBack = createRubberBand();
-  for (let i = 0; i < 12 / STEP; i++) {
-    stepRubberBand(closing, band({ rivalDistance: 940, playerSpeed: 170, rivalSpeed: 220 }), STEP);
-    stepRubberBand(fallingBack, band({ rivalDistance: 940, playerSpeed: 220, rivalSpeed: 170 }), STEP);
+test('closing speed, handicap and finish fade scale the chaser without changing its opponent', () => {
+  const input = bandInput(250, { finish: 1250 });
+  input.rival = { ...input.rival, distance: 950, speedMps: 60, handicap: 1.1 };
+  input.player.distance = 1200;
+  const { rival, player } = settled(input);
+  close(rival.target, 0.5 * 0.675 * 0.5);
+  close(rival.accel, 1 + 0.3 * 1.1 * rival.target);
+  assert.equal(player.accel, 1);
+  for (const [difficulty, limit] of [['easy', 0.4], ['normal', 0.3], ['hard', 0.15]] as const) {
+    const saturated = settled(bandInput(700, { difficulty }));
+    close(saturated.rival.accel, 1 + limit);
   }
-  assert.ok(closing.u < fallingBack.u);
-  assert.ok(fallingBack.u > 0);
-  const { rival } = stepRubberBand(fallingBack, band({ rivalDistance: 940, rivalHurt: true }), STEP);
-  assert.equal(rival.accel, 1);
-  assert.equal(fallingBack.integral, 0);
 });
 
-test('at cruising speed the rival recovers a 200 m gap faster on higher difficulties', () => {
-  function remainingGap(difficulty: BandInput['difficulty']) {
-    const rb = createRubberBand();
-    const playerSpeed = 240;
-    let playerDistance = 1000, rivalDistance = 800, rivalSpeed = playerSpeed;
-    for (let elapsed = 0; elapsed < 25; elapsed += STEP) {
-      const { rival } = stepRubberBand(rb, band({ difficulty, playerDistance, rivalDistance, playerSpeed, rivalSpeed }), STEP);
-      // An equal-pace rival approaches its allowed cruising speed over two seconds.
-      rivalSpeed += (playerSpeed * rival.top - rivalSpeed) * (1 - Math.exp(-STEP / 2));
-      playerDistance += playerSpeed / 3.6 * STEP;
-      rivalDistance += rivalSpeed / 3.6 * STEP;
-    }
-    return playerDistance - rivalDistance;
+test('an overtake starts boost decay immediately, while OFF and invalid snapshots neutralize instantly', () => {
+  const input = bandInput(600);
+  const band = settled(input);
+  const previous = band.rival.intensity;
+  const swapped = { ...input, player: input.rival, rival: input.player };
+  for (let i = 0; i < 30; i++) stepRubberBand(band, swapped, 0.1);
+  assert.equal(band.rival.target, 0);
+  close(band.rival.intensity, previous * Math.exp(-1));
+  assert.ok(band.player.accel > 1);
+  for (const invalid of [
+    { ...input, policy: 'off' as const }, { ...input, active: false }, { ...input, finish: 1000 },
+    { ...input, lapLength: 600 }, { ...input, player: { ...input.player, speedMps: NaN } },
+  ]) {
+    const state = settled(input);
+    stepRubberBand(state, invalid, STEP);
+    assert.equal(state.rival.accel, 1);
+    assert.equal(state.player.accel, 1);
+    assert.equal(state.rival.intensity, 0);
   }
-  const easy = remainingGap('easy'), normal = remainingGap('normal'), hard = remainingGap('hard');
-  assert.ok(easy > normal && normal > hard);
-  assert.ok(normal < 145 && hard > 0, `remaining gaps in metres: easy ${easy}, normal ${normal}, hard ${hard}`);
+  for (const dt of [-1, 0.3, Infinity]) {
+    const state = settled(input);
+    stepRubberBand(state, input, dt);
+    assert.equal(state.rival.accel, 1);
+  }
 });
 
-test('matched performance: the rival keeps its car but runs on the player\'s numbers (not on HARD)', () => {
+test('a crash clears all stored boost and the chaser builds it again after cooldown', () => {
+  const input = bandInput(600);
+  const band = settled(input);
+  const hit = { ...input, rival: { ...input.rival, recovering: true } };
+  stepRubberBand(band, hit, STEP);
+  assert.equal(band.rival.accel, 1);
+  assert.equal(band.rival.intensity, 0);
+  for (let i = 0; i < 9; i++) stepRubberBand(band, input, 0.1);
+  assert.equal(band.rival.accel, 1);
+  for (let i = 0; i < 10; i++) stepRubberBand(band, input, 0.1);
+  assert.ok(band.rival.accel > 1 && band.rival.accel < 1.15);
+  for (const invalid of [
+    { ...input, rival: { ...input.rival, unsafe: true } },
+    { ...input, player: { ...input.player, speedMps: 0 } },
+    { ...input, rival: { ...input.rival, speedMps: -5 } },
+  ]) {
+    stepRubberBand(band, invalid, STEP);
+    assert.equal(band.rival.accel, 1);
+    assert.equal(band.rival.intensity, 0);
+  }
+});
+
+test('stock matching preserves model identity and retains some of its performance in EASY and NORMAL', () => {
   const player = CARS.find(c => c.id === '458')!;
   const rival = rivalCar(rivalById('mercant-man'));
-  const hard = matchCar(rival, player, 'hard', 'C');
-  assert.equal(hard.car, rival);
-  assert.equal(hard.grip, 1);
+  assert.equal(matchCar(rival, player, 'hard', 'C').car, rival);
+  assert.equal(matchCar(rival, player, 'hard', 'C').grip, 1);
   const normal = matchCar(rival, player, 'normal', 'A');
-  assert.equal(normal.car.maxSpeed, player.maxSpeed);
-  assert.equal(normal.car.acceleration, player.acceleration);
-  assert.equal(normal.car.id, rival.id, 'same look, sound and gearbox');
-  const k = player.maxSpeed / rival.maxSpeed;
-  normal.car.shiftSpeeds.forEach((speed, i) => assert.ok(Math.abs(speed - rival.shiftSpeeds[i] * k) < 1e-9));
-  const easy = matchCar(rival, player, 'easy', 'C');
-  assert.ok(Math.abs(easy.car.maxSpeed - player.maxSpeed * (1 + MATCH_OFFSET.easy.C)) < 1e-9);
-  assert.ok(easy.grip >= 0.9 * 0.97 && easy.grip <= 1.12);
+  const easy = matchCar(rival, player, 'easy', 'A');
+  assert.ok(rival.maxSpeed < normal.car.maxSpeed && normal.car.maxSpeed < easy.car.maxSpeed && easy.car.maxSpeed < player.maxSpeed);
+  assert.ok(rival.acceleration < normal.car.acceleration && normal.car.acceleration < player.acceleration);
+  assert.equal(normal.car.id, rival.id);
+  assert.equal(normal.car.gears, rival.gears);
+  const scale = normal.car.maxSpeed / rival.maxSpeed;
+  normal.car.shiftSpeeds.forEach((speed, i) => close(speed, rival.shiftSpeeds[i] * scale));
+  assert.ok(normal.grip >= 0.955 && normal.grip <= 1.045);
+});
+
+test('P/H weights both disciplines and converges at the 30-bar handicap plateau', () => {
+  const stock = { power: 0, handling: 0 };
+  close(tuningCoefficient(stock), 1);
+  close(tuningCoefficient({ power: 0, handling: 10 }), 1.06);
+  close(tuningCoefficient({ power: 10, handling: 0 }), 1.14);
+  close(tuningCoefficient({ power: 5, handling: 5 }), 1.105);
+  close(tuningCoefficient({ power: 15, handling: 10 }), 1.27);
+  const full = { power: 17, handling: 17 };
+  close(tuningCoefficient(full), tuningCoefficient({ power: 24, handling: 10 }));
+  assert.deepEqual(tuningHandicap(full, full), [1, 1]);
+  const [player, rival] = tuningHandicap(stock, full);
+  close(player, 1.32 / 1.16);
+  close(rival, 1 / 1.16);
 });
 
 test('roster (R213, R218): the owner\'s characters from rookies to S, two masked drivers and their leader hidden until earned', () => {

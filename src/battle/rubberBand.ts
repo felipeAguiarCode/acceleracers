@@ -1,143 +1,105 @@
-/**
- * Rubber banding for the OUTRUN (R206), in the modern way: invisible, bounded and honest.
- *
- * The rival never teleports and never goes impossibly fast: a small PI controller on the gap (in seconds, so it
- * means the same at 120 and at 300 km/h) nudges its performance — top speed, engine and grip — a few percent up
- * when it trails and down when it leads, with a dead zone, a leaky anti-windup integral, a rate limit, caps per
- * difficulty and rival level, and a fade over the last stretch so the end of the duel is decided at the wheel.
- * On EASY the player gets the same kind of quiet help when trailing; on NORMAL and HARD only the rival is banded.
- * Pure: no DOM, no physics.
- */
-import type { RivalLevel } from './rivals';
+import presets from './rubberBandPresets.json';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export const DIFFICULTIES: readonly Difficulty[] = ['easy', 'normal', 'hard'];
+export type BoostPolicy = 'off' | 'battle' | 'shadow';
 
-export const RUBBER = {
-  /** Gap dead zone (s) and the speed floor (m/s) used to turn metres into seconds. */
-  deadZone: 0.28,
-  speedFloor: 15,
-  /** PI gains on the gap error (per s of gap) and the integral (per s·s). */
-  kp: 0.058,
-  ki: 0.009,
-  /** Seconds of relative motion to account for before adding power. */
-  closingLookAhead: 1.2,
-  /** Integral leak time constant (s) and clamp (s·s). */
-  leak: 8,
-  integralMax: 3,
-  /** How fast the output may move (per s). */
-  rate: 0.032,
-  /** Fade over the last share of the distance, and the ramp-in after the start (s). */
-  fadeFrom: 0.90,
-  rampIn: 3.5,
-  /** Help (rival behind) and hindrance (rival ahead) caps per difficulty. */
-  help: { easy: 0.044, normal: 0.085, hard: 0.115 } as Record<Difficulty, number>,
-  hinder: { easy: 0.10, normal: 0.034, hard: 0.014 } as Record<Difficulty, number>,
-  /** Level scaling of the caps: better rivals get more help and less hindrance. */
-  helpLevel: { D: 0.55, C: 0.70, B: 0.85, A: 1, S: 1.15, X: 1.25 } satisfies Record<RivalLevel, number> as Record<RivalLevel, number>,
-  hinderLevel: { D: 1.5, C: 1.3, B: 1.1, A: 1, S: 0.8, X: 0.6 } satisfies Record<RivalLevel, number> as Record<RivalLevel, number>,
-  /** How the output spreads over top speed, engine and grip. */
-  share: { top: 0.60, accel: 1.45, grip: 0.40 },
-  /** Absolute limits of each multiplier. */
-  limits: { top: [-0.06, 0.072], accel: [-0.18, 0.16], grip: [-0.05, 0.04] } as Record<'top' | 'accel' | 'grip', readonly [number, number]>,
-  /** EASY: the player's quiet help when trailing (cap, gain, integral gain, threshold in s). */
-  playerShare: { top: 0.42, accel: 1.35, grip: 0.45 },
-  playerCap: 0.04,
-  playerGain: 0.04,
-  playerKi: 0.008,
-  playerFrom: 0.5,
-} as const;
+const { minSpeedMps, closingStartMps, closingFullMps, minClosingFactor, startGraceS, startRampS, maxTickS, epsilon } = presets.common;
+const MAX_ACCELERATION_BONUS = 0.4;
+type Preset = (typeof presets.difficulty)[Difficulty];
 
-export interface Perf { top: number; accel: number; grip: number }
-export const NEUTRAL: Perf = { top: 1, accel: 1, grip: 1 };
-
-export interface RubberBand {
-  /** Rival output (−hinder .. +help) and its integral. */
-  u: number;
-  integral: number;
-  /** Player output (EASY only, 0 .. playerCap) and its integral. */
-  uPlayer: number;
-  integralPlayer: number;
-  /** Seconds since the duel started (ramp-in). */
-  time: number;
-  /** Last gap in seconds (rival ahead > 0), for the debug overlay. */
-  tau: number;
+function validPreset(value: Preset): boolean {
+  return Object.values(value).every(Number.isFinite) && value.deadZoneM >= 0 && value.saturationM > value.deadZoneM &&
+    value.accelBonus >= 0 && value.accelBonus <= MAX_ACCELERATION_BONUS && value.riseS > 0 && value.fallS > 0 &&
+    value.fadeM > 0 && value.cooldownS >= 0 && value.recoveryS > 0;
 }
 
-export function createRubberBand(): RubberBand {
-  return { u: 0, integral: 0, uPlayer: 0, integralPlayer: 0, time: 0, tau: 0 };
+const VALID_PRESETS = new Set(DIFFICULTIES.filter(difficulty => validPreset(presets.difficulty[difficulty])));
+const VALID_COMMON = Object.values(presets.common).every(Number.isFinite) && minSpeedMps > 0 &&
+  closingFullMps > closingStartMps && minClosingFactor >= 0 && minClosingFactor <= 1 &&
+  startGraceS >= 0 && startRampS > 0 && maxTickS > 0 && epsilon > 0 && epsilon < 1;
+
+type BoostReason = 'inactive' | 'off' | 'invalid' | 'collision' | 'unsafe' | 'leader' | 'dead-zone' | 'start' | 'finish-fade' | 'closing' | 'catch-up';
+const neutral = (reason: BoostReason = 'inactive') => ({ target: 0, intensity: 0, accel: 1, recovery: Infinity, reason });
+type BoostState = ReturnType<typeof neutral>;
+
+export function createRubberBand() {
+  return { elapsed: 0, gapM: 0, player: neutral(), rival: neutral() };
+}
+export type RubberBand = ReturnType<typeof createRubberBand>;
+
+export interface BoostCompetitor {
+  distance: number;
+  speedMps: number;
+  unsafe?: boolean;
+  recovering?: boolean;
+  /** From the session's P/H coefficients. */
+  handicap?: number;
 }
 
 export interface BandInput {
-  playerDistance: number;
-  rivalDistance: number;
-  /** km/h. */
-  playerSpeed: number;
-  rivalSpeed: number;
-  /** Share of the duel distance covered (0..1). */
-  progress: number;
+  player: BoostCompetitor;
+  rival: BoostCompetitor;
+  finish: number;
+  lapLength?: number;
   difficulty: Difficulty;
-  level: RivalLevel;
-  /** The rival just crashed (collision cooldown or respawn ghost): no help until it recovers. */
-  rivalHurt: boolean;
-  /** False in the cruise, the challenge and the countdown: the band waits for the duel. */
+  policy: BoostPolicy;
   active: boolean;
 }
 
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
-const smoothstep = (edge0: number, edge1: number, value: number) => { const t = clamp((value - edge0) / (edge1 - edge0), 0, 1); return t * t * (3 - 2 * t); };
-const toward = (value: number, target: number, step: number) => value + clamp(target - value, -step, step);
+const unit = (x: number) => Math.max(0, Math.min(1, x));
+const smoothstep = (x: number) => { const t = unit(x); return t * t * (3 - 2 * t); };
 
-/** Multipliers for a band output: spread over top speed, engine and grip, inside the absolute limits. */
-export function perfFor(u: number, share: Perf = RUBBER.share): Perf {
-  const limit = (key: 'top' | 'accel' | 'grip') => 1 + clamp(share[key] * u, RUBBER.limits[key][0], RUBBER.limits[key][1]);
-  return { top: limit('top'), accel: limit('accel'), grip: limit('grip') };
+export function resetRubberBand(band: RubberBand, reason: BoostReason = 'inactive'): void {
+  band.elapsed = 0;
+  band.gapM = 0;
+  band.player = neutral(reason);
+  band.rival = neutral(reason);
 }
 
-/** One step: updates the band and returns the rival's and the player's multipliers. */
-export function stepRubberBand(band: RubberBand, input: BandInput, dt: number): { rival: Perf; player: Perf } {
-  if (!input.active) {
-    band.u = toward(band.u, 0, RUBBER.rate * dt * 4);
-    band.uPlayer = toward(band.uPlayer, 0, RUBBER.rate * dt * 4);
-    band.integral = band.integralPlayer = 0;
-    band.time = 0;
-    return { rival: perfFor(band.u), player: perfFor(band.uPlayer, RUBBER.playerShare) };
+function updateBoost(car: BoostCompetitor, other: BoostCompetitor, state: BoostState, config: Preset, elapsed: number, finish: number, dt: number): BoostState {
+  if (car.recovering) return { ...neutral('collision'), recovery: 0 };
+  const recovery = state.recovery + dt;
+  if (recovery < config.cooldownS) return { ...neutral('collision'), recovery };
+  if (car.unsafe || other.unsafe || other.recovering || Math.min(car.speedMps, other.speedMps) < minSpeedMps) {
+    return { ...neutral('unsafe'), recovery };
   }
-  band.time += dt;
-  const speed = Math.max(RUBBER.speedFloor, (input.playerSpeed + input.rivalSpeed) / 2 / 3.6);
-  const tau = (input.rivalDistance - input.playerDistance) / speed;
-  band.tau = tau;
-  const gapRate = (input.rivalSpeed - input.playerSpeed) / 3.6 / speed;
-  const projected = Math.max(0, Math.abs(tau) + Math.sign(tau) * gapRate * RUBBER.closingLookAhead);
-  const error = Math.sign(tau) * Math.max(0, Math.min(projected, Math.abs(tau) * 1.35) - RUBBER.deadZone);
-  const help = RUBBER.help[input.difficulty] * RUBBER.helpLevel[input.level];
-  const hinder = RUBBER.hinder[input.difficulty] * RUBBER.hinderLevel[input.level];
-  const fade = (1 - smoothstep(RUBBER.fadeFrom, 1, input.progress)) * smoothstep(0, RUBBER.rampIn, band.time);
-  const leak = Math.exp(-dt / RUBBER.leak);
-  // Anti-windup: the integral only grows while the output is not pinned against a cap in the same direction.
-  const raw = -(RUBBER.kp * error + RUBBER.ki * band.integral);
-  const saturated = (raw >= help && error < 0) || (raw <= -hinder && error > 0);
-  const reset = input.rivalHurt || Math.abs(tau) <= RUBBER.deadZone || (band.integral * error < 0);
-  band.integral = reset ? 0 : clamp(band.integral * leak + (saturated ? 0 : error * dt), -RUBBER.integralMax, RUBBER.integralMax);
-  const engagement = smoothstep(RUBBER.deadZone, 1.25, Math.abs(tau));
-  let target = clamp(-(RUBBER.kp * error + RUBBER.ki * band.integral), -hinder, help) * fade * engagement;
-  if (input.rivalHurt) {
-    target = Math.min(target, 0);
-    band.u = Math.min(band.u, 0);
-  }
-  band.u = toward(band.u, target, RUBBER.rate * dt);
 
-  // EASY: the player gets quiet help while trailing, never while ahead.
-  if (input.difficulty === 'easy') {
-    const trail = Math.max(0, tau - RUBBER.playerFrom);
-    band.integralPlayer = trail > 0 ? clamp(band.integralPlayer * leak + trail * dt, 0, RUBBER.integralMax) : 0;
-    const playerTarget = tau > RUBBER.playerFrom
-      ? clamp(RUBBER.playerGain * trail + RUBBER.playerKi * band.integralPlayer, 0, RUBBER.playerCap) * fade
-      : 0;
-    band.uPlayer = toward(band.uPlayer, playerTarget, RUBBER.rate * dt);
-  } else {
-    band.integralPlayer = 0;
-    band.uPlayer = toward(band.uPlayer, 0, RUBBER.rate * dt);
-  }
-  return { rival: perfFor(band.u), player: perfFor(band.uPlayer, RUBBER.playerShare) };
+  const gap = other.distance - car.distance;
+  const demand = smoothstep((gap - config.deadZoneM) / (config.saturationM - config.deadZoneM));
+  const closing = unit((car.speedMps - other.speedMps - closingStartMps) / (closingFullMps - closingStartMps));
+  const start = unit((elapsed - startGraceS) / startRampS);
+  const end = unit((finish - car.distance) / config.fadeM);
+  const target = demand * (1 - (1 - minClosingFactor) * closing) * start * end;
+  const time = target >= state.intensity ? config.riseS : config.fallS;
+  const filtered = state.intensity + (target - state.intensity) * -Math.expm1(-dt / time);
+  const intensity = target === 0 && filtered <= epsilon ? 0 : filtered;
+  const bonus = Math.min(MAX_ACCELERATION_BONUS, config.accelBonus * (car.handicap ?? 1));
+  const accel = 1 + bonus * intensity * unit((recovery - config.cooldownS) / config.recoveryS);
+  const reason = gap <= 0 ? 'leader' : demand === 0 ? 'dead-zone' : start === 0 ? 'start'
+    : end < 1 ? 'finish-fade' : closing > 0 ? 'closing' : 'catch-up';
+  return { target, intensity, accel, recovery, reason };
+}
+
+const validCar = ({ distance, speedMps, handicap = 1 }: BoostCompetitor) =>
+  Number.isFinite(distance) && Number.isFinite(speedMps) && Number.isFinite(handicap) && handicap >= 0;
+
+/** Both drivers use the same route snapshot. The adapter decides whether to apply the acceleration command. */
+export function stepRubberBand(band: RubberBand, input: BandInput, dt: number): void {
+  if (!input.active) return resetRubberBand(band);
+  if (input.policy === 'off') return resetRubberBand(band, 'off');
+  const { player, rival, finish, lapLength, difficulty } = input;
+  const gap = rival.distance - player.distance;
+  if (!VALID_COMMON || !VALID_PRESETS.has(difficulty) || (input.policy !== 'battle' && input.policy !== 'shadow') ||
+      !validCar(player) || !validCar(rival) || !Number.isFinite(finish) || !Number.isFinite(gap) ||
+      (lapLength !== undefined && (!Number.isFinite(lapLength) || lapLength <= 0 || Math.abs(gap) >= lapLength)) ||
+      !Number.isFinite(dt) || dt < 0 || dt > maxTickS) return resetRubberBand(band, 'invalid');
+  if (Math.max(player.distance, rival.distance) >= finish) return resetRubberBand(band);
+  if (dt === 0) return;
+
+  band.elapsed += dt;
+  band.gapM = gap;
+  const config = presets.difficulty[difficulty];
+  band.player = updateBoost(player, rival, band.player, config, band.elapsed, finish, dt);
+  band.rival = updateBoost(rival, player, band.rival, config, band.elapsed, finish, dt);
 }

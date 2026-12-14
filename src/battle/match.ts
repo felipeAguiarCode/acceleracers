@@ -1,7 +1,6 @@
 /**
- * Performance matching (R206): on EASY and NORMAL the rival's car keeps its look, sound and gearbox but runs on
- * numbers taken from the player's car, a little under or over by the rival's level, so any pairing is a fair duel.
- * On HARD the rival's car runs on its own, real numbers (a classic against a hypercar is hopeless, as in life).
+ * Match stock performance before applying either car's tuning. Each rival keeps a bounded share of its own
+ * power and top speed and the original spacing between gears. HARD runs the stock cars as configured.
  */
 import type { CarConfig } from '../game';
 import { getHandling } from '../physics/handling';
@@ -15,6 +14,29 @@ export const MATCH_OFFSET: Record<'easy' | 'normal', Record<RivalLevel, number>>
 };
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const MATCH = {
+  easy: { keepStock: 0.22, top: 0.06, accel: 0.09 },
+  normal: { keepStock: 0.42, top: 0.11, accel: 0.15 },
+};
+
+export interface TuneAllocation { power: number; handling: number }
+
+/** Rosso's P/H anchors. Above P10/H10, total bars set the coefficient up to the 30-bar plateau. */
+export function tuningCoefficient({ power, handling }: TuneAllocation): number {
+  const total = power + handling;
+  if (total > 20) return lerp(1.22, 1.32, clamp((total - 20) / 10, 0, 1));
+  const h = handling / 10;
+  return lerp(lerp(1, 1.06, h), lerp(1.14, 1.22, h), power / 10);
+}
+
+/** In a duel each driver's factor is the other driver's coefficient divided by the group mean. */
+export function tuningHandicap(player: TuneAllocation, rival: TuneAllocation): readonly [number, number] {
+  const playerQ = tuningCoefficient(player);
+  const rivalQ = tuningCoefficient(rival);
+  const mean = (playerQ + rivalQ) / 2;
+  return [rivalQ / mean, playerQ / mean];
+}
 
 export interface MatchedCar {
   car: CarConfig;
@@ -25,14 +47,18 @@ export interface MatchedCar {
 export function matchCar(rival: CarConfig, player: CarConfig, difficulty: Difficulty, level: RivalLevel): MatchedCar {
   if (difficulty === 'hard') return { car: rival, grip: 1 };
   const offset = MATCH_OFFSET[difficulty][level];
-  const maxSpeed = player.maxSpeed * (1 + offset);
+  const balance = MATCH[difficulty];
+  const topRatio = clamp((rival.maxSpeed / player.maxSpeed - 1) * balance.keepStock, -balance.top, balance.top);
+  const accelRatio = clamp((rival.acceleration / player.acceleration - 1) * balance.keepStock, -balance.accel, balance.accel);
+  const maxSpeed = player.maxSpeed * (1 + offset + topRatio);
   const k = maxSpeed / rival.maxSpeed;
   const car: CarConfig = {
     ...rival,
     maxSpeed,
-    acceleration: player.acceleration * (1 + 1.5 * offset),
+    acceleration: player.acceleration * (1 + 1.5 * offset + accelRatio),
     shiftSpeeds: rival.shiftSpeeds.map(speed => speed * k),
   };
-  const grip = clamp(getHandling(player.id).gripAccel / getHandling(rival.id).gripAccel, 0.9, 1.12) * (1 + 0.5 * offset);
+  const gripDelta = getHandling(player.id).gripAccel / getHandling(rival.id).gripAccel - 1;
+  const grip = 1 + clamp(gripDelta * (1 - balance.keepStock), -0.045, 0.045);
   return { car, grip };
 }

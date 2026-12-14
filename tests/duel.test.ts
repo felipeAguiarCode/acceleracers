@@ -225,6 +225,55 @@ test('the duel is deterministic', () => {
   assert.deepEqual(a.drivers.map(d => d.stats), b.drivers.map(d => d.stats));
 });
 
+test('Rapier duel catch-up closes more of the gap, and shadow preserves the OFF trajectory', async t => {
+  const { createBattleSession } = await import('../src/battle/session.ts');
+  const profile = rivalById('blue-chip');
+  const pedal = { throttle: 0.75, brake: 0, steer: 0, handbrake: false };
+  const run = (boost: 'off' | 'shadow' | 'battle') => {
+    const player = createGame('458', 'auto', 11, 0, undefined, true, { rules: 'battle' });
+    const rival = createGame('458', 'auto', 12, 0, undefined, true, { rules: 'ai' });
+    Object.assign(player, { distance: 400, lateral: -2.05, gear: 4, speed: 150 });
+    Object.assign(rival, { distance: 400, lateral: 2.05, gear: 4, speed: 150 });
+    const traffic = createTraffic(4, 0);
+    const model = modelFor(STRAIGHT);
+    model.reset([player, rival], traffic);
+    const session = createBattleSession(model, player, rival, traffic, STRAIGHT, getHandling(rival.car.id), {
+      rule: 'sp', distance: 'short', difficulty: 'normal', rival: profile, rivalGrip: 1, oncoming: [], seed: 5, boost,
+    });
+    session.driveRival(pedal);
+    session.go();
+    session.setGap(250);
+    let maxBoost = 1;
+    let maxRequest = 1;
+    let meanGap = 0;
+    const count = 16 / STEP;
+    for (let tick = 0; tick < count; tick++) {
+      session.step(pedal, STEP);
+      maxBoost = Math.max(maxBoost, player.perf!.accel);
+      maxRequest = Math.max(maxRequest, session.band.player.accel);
+      meanGap += (rival.distance - player.distance) / count;
+      assert.equal(player.perf?.top, 1);
+      assert.equal(player.perf?.grip, 1);
+      assert.equal(rival.perf?.accel, 1);
+    }
+    const gap = rival.distance - player.distance;
+    session.clearBoost();
+    assert.equal(player.perf?.accel, 1);
+    assert.equal(rival.distance - player.distance, gap);
+    return { gap, meanGap, speeds: [player.speed, rival.speed], maxBoost, maxRequest };
+  };
+  const off = run('off');
+  const shadow = run('shadow');
+  const enabled = run('battle');
+  assert.equal(shadow.maxBoost, 1);
+  assert.equal(shadow.gap, off.gap);
+  assert.deepEqual(shadow.speeds, off.speeds);
+  assert.ok(shadow.maxRequest > 1);
+  assert.ok(enabled.maxBoost > 1 && enabled.maxBoost <= 1.3);
+  assert.ok(enabled.gap > 0 && enabled.meanGap < off.meanGap - 3, JSON.stringify({ off, enabled }));
+  t.diagnostic(`Mean gap ${off.meanGap.toFixed(1)} m OFF vs ${enabled.meanGap.toFixed(1)} m ON; gap at 16 s ${off.gap.toFixed(1)} m vs ${enabled.gap.toFixed(1)} m`);
+});
+
 test('a whole session (R212): side by side on the grid, nothing moves until the green, then the duel from the line', async () => {
   const { createBattleSession, gridLanes, placeOnGrid } = await import('../src/battle/session.ts');
   const { PHASE } = await import('../src/battle/phase.ts');

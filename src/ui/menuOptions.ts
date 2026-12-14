@@ -26,6 +26,7 @@ export const MENU_ICONS = {
   // CAMERA.
   carCamera: 'M3 7h12v10H3zM15 10.5 21 7v10l-6-3.5',
   cinematic: 'M4 10h16v10H4zM4 10 3.3 6.4 18.7 3.4l.7 3.6M8.3 5.5l2 3.8M13.6 4.4l2 3.8',
+  boost: 'M3 7h4m-5 5h7m-6 5h4m7-11 6 6-6 6m-3-12 6 6-6 6',
   cameraRoll: 'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M3.6 15.2 20.4 8.8M12 12h.01',
   // CONTROLLER.
   preset: 'M2 6h20v12H2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10',
@@ -69,7 +70,7 @@ export interface MenuText { label: string; jp: string; icon: MenuIcon; hint: str
 
 /** The OPTIONS groups, in the order of both menus. */
 export const OPTION_GROUPS: (MenuText & { id: OptionGroup })[] = [
-  { id: 'game', label: 'GAME SETTINGS', jp: 'ゲーム設定', icon: 'game', hint: 'Headlights, style rank display, and gauges.' },
+  { id: 'game', label: 'GAME SETTINGS', jp: 'ゲーム設定', icon: 'game', hint: 'Style rank, gauges, and catch-up assistance.' },
   { id: 'camera', label: 'CAMERA', jp: 'カメラ設定', icon: 'camera', hint: 'Car camera, drift camera, and camera roll in corners.' },
   { id: 'controller', label: 'CONTROLLER', jp: '操作設定', icon: 'controller', hint: 'Keyboard, controller shift buttons, and vibration.' },
   { id: 'sound', label: 'SOUND', jp: 'サウンド設定', icon: 'sound', hint: 'Control sound, the eurobeat radio, and the volume of music, cars, and effects.' },
@@ -92,6 +93,7 @@ export const PAUSE_TEXT = {
 export const OPTION_TEXT = {
   styleRank: { label: 'STYLE RANK', jp: 'スタイルランク', icon: 'styleRank', hint: 'Show style rank (D → SSS) on the HUD. The result screen always includes your rank.' },
   meter: { label: 'GAUGES', jp: 'メーター', icon: 'meter', hint: 'Choose the car’s dashboard or the shared race gauges.' },
+  battleBoost: { label: 'CATCH-UP BOOST', jp: '馬力アシスト', icon: 'boost', hint: 'Help a trailing driver regain ground in duels and Story. Applies from the next race.' },
   carCamera: { label: 'CAR CAMERA', jp: 'カメラ視点', icon: 'carCamera', hint: 'Choose a close chase, a high or wide chase, a low camera with a tall field of view, or the hood camera.' },
   cinematic: { label: 'DRIFT CAMERA', jp: 'ドリフトカメラ', icon: 'cinematic', hint: 'During a sustained drift, the camera drops behind the car and turns into the corner.' },
   cameraRoll: { label: 'CAMERA ROLL', jp: 'カメラロール', icon: 'cameraRoll', hint: 'The camera leans into corners at speed while the HUD stays level.' },
@@ -113,7 +115,7 @@ export type OptionKey = keyof typeof OPTION_TEXT;
 
 /** Which shared settings each group holds, in order (the pause adds the keyboard rows to CONTROLLER). */
 export const GROUP_OPTIONS: Record<OptionGroup, OptionKey[]> = {
-  game: ['styleRank', 'meter'],
+  game: ['styleRank', 'meter', 'battleBoost'],
   camera: ['carCamera', 'cinematic', 'cameraRoll'],
   controller: ['padShiftUp', 'padShiftDown', 'rumble'],
   sound: ['sound', 'radio', 'music', 'cars', 'effects'],

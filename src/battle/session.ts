@@ -14,7 +14,7 @@ import { aiStep, createDriver, forceMistake, resetDriver, type AiDriver, type Ai
 import type { MistakeKind } from '../ai/mistakes';
 import { createPhase, enterPhase, stepPhase, type PhaseEvent, type PhaseState } from './phase';
 import { battleLength, createBattle, stepBattle, type BattleEvent, type BattleRule, type BattleState } from './rules';
-import { createRubberBand, stepRubberBand, type Difficulty, type RubberBand } from './rubberBand';
+import { createRubberBand, resetRubberBand, stepRubberBand, type BoostCompetitor, type BoostPolicy, type Difficulty, type RubberBand } from './rubberBand';
 import { PLAYER_SP, rivalSp, type RivalProfile } from './rivals';
 
 export type BattleDistance = 'short' | 'medium' | 'full';
@@ -52,6 +52,8 @@ export interface BattleSetupOptions {
   rivalGrip: number;
   /** Optional handling setup captured at the start of a Story race. */
   playerGrip?: number;
+  boost?: BoostPolicy;
+  handicap?: readonly [player: number, rival: number];
   /** Laterals of the lanes oncoming traffic drives in. */
   oncoming: readonly number[];
   seed: number;
@@ -82,6 +84,7 @@ export interface BattleSession {
   go(): void;
   /** One fixed step; on the grid nothing moves. */
   step(input: GameInput, dt: number): BattleStepResult;
+  clearBoost(): void;
   /** Debug: put the rival `gap` metres ahead of the player (negative: behind) at the player's speed. */
   setGap(gap: number): void;
   /** Debug (R342): drive the rival with these inputs instead of its AI (null gives it back). */
@@ -126,6 +129,17 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
   if (setup.rule === 'race') setup = { ...setup, distance: 'full' };
   const phase = createPhase();
   const band = createRubberBand();
+  const boost = setup.boost ?? 'off';
+  const playerPerf = { top: 1, accel: 1, grip: setup.playerGrip ?? 1 };
+  const rivalPerf = { top: 1, accel: 1, grip: setup.rivalGrip };
+  player.perf = playerPerf;
+  rival.perf = rivalPerf;
+  const competitor = (car: GameState, index: 0 | 1): BoostCompetitor => ({
+    distance: car.distance, speedMps: car.speed / 3.6 * Math.cos(car.slip - car.yawOffset),
+    unsafe: car.offRoad || car.scraping, recovering: car.collisionCooldown > 0 || duel.debug(index).ghost > 0,
+    handicap: setup.handicap?.[index],
+  });
+  const accelerating = (input: GameInput) => input.throttle > 0.05 && input.brake < 0.05 && !input.handbrake;
   const driver = createDriver(setup.rival, setup.seed);
   resetDriver(driver, rival.lateral);
   let battle: BattleState | null = null;
@@ -200,20 +214,17 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
       const remain = battle ? battle.start + battle.length - rival.distance : Infinity;
       const ai = aiStep(driver, {
         self: rival, other: player, otherWidth: widthScale(player.twoWheel), traffic: traffic.cars, track, handling, mode, cruiseKmh: 90,
-        pace: band.u, duelMeters, oncoming: setup.oncoming, remain,
+        duelMeters, oncoming: setup.oncoming, remain,
       }, dt);
-
-      // Rubber band (performance only, in the duel) and the matched base grip.
-      const progress = battle ? Math.max(0, Math.max(player.distance, rival.distance) - battle.start) / battle.length : 0;
-      const hurt = rival.collisionCooldown > 0 || duel.debug(1).ghost > 0;
-      const perf = stepRubberBand(band, {
-        playerDistance: player.distance, rivalDistance: rival.distance, playerSpeed: player.speed, rivalSpeed: rival.speed,
-        progress, difficulty: setup.difficulty, level: setup.rival.level, rivalHurt: hurt, active: phase.phase === 'duel' && !!battle && !battle.outcome,
-      }, dt);
-      rival.perf = { top: perf.rival.top, accel: perf.rival.accel, grip: setup.rivalGrip * perf.rival.grip };
-      player.perf = setup.playerGrip === undefined ? perf.player : { ...perf.player, grip: perf.player.grip * setup.playerGrip };
-
       const rivalDriving = rivalOverride ?? ai.input;
+      if (boost !== 'off' && battle && !battle.outcome && phase.phase === 'duel') {
+        stepRubberBand(band, {
+          player: competitor(player, 0), rival: competitor(rival, 1), finish: battle.finish, lapLength: track.lapLength,
+          difficulty: setup.difficulty, policy: boost, active: true,
+        }, dt);
+        playerPerf.accel = boost === 'battle' && accelerating(input) ? band.player.accel : 1;
+        rivalPerf.accel = boost === 'battle' && accelerating(rivalDriving) ? band.rival.accel : 1;
+      }
       const step: DuelStep = duel.step([player, rival], traffic, [input, rivalDriving], dt);
       const [playerEvents, rivalEvents] = step.events;
 
@@ -223,11 +234,19 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
           { distance: player.distance, scraping: player.scraping },
           { distance: rival.distance, scraping: rival.scraping },
         ], [playerEvents, rivalEvents], dt));
+        if (battle.outcome) session.clearBoost();
       }
       const phaseEvents = stepPhase(phase, { outcome: !!battle?.outcome }, dt);
       return { player: playerEvents, rival: rivalEvents, battle: battleEvents, phase: phaseEvents, contacts: step.contacts, rivalInput: rivalDriving };
     },
+    clearBoost() {
+      const elapsed = band.elapsed;
+      resetRubberBand(band, boost === 'off' ? 'off' : 'inactive');
+      band.elapsed = elapsed;
+      playerPerf.accel = rivalPerf.accel = 1;
+    },
     setGap(gap) {
+      session.clearBoost();
       rival.distance = player.distance + gap;
       rival.speed = player.speed;
       rival.yawOffset = 0;
@@ -236,6 +255,7 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
     driveRival(input) { rivalOverride = input; },
     forceMistake(kind) { forceMistake(driver, kind); },
   };
+  session.clearBoost();
   return session;
 }
 

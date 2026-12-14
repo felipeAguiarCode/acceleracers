@@ -72,6 +72,7 @@ export interface ArcadeMenuHost {
   styleRank: Setting<boolean>;
   /** The car's own meter or the racing meter (R200). */
   meter: Setting<MeterType>;
+  battleBoost: Setting<boolean>;
   camera: Setting<number> & { labels: string[] };
   /** The drift camera (low, close and turning into the corner in a held drift), shared with the pause (R301). */
   cinematic: Setting<boolean>;
@@ -1260,6 +1261,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   const OPTION_ROWS: Record<OptionKey, OptionRow> = {
     styleRank: { key: 'styleRank', options: () => ['HIDDEN', 'VISIBLE'], index: () => host.styleRank.get() ? 1 : 0, choose: index => host.styleRank.set(index === 1) },
     meter: { key: 'meter', options: () => METER_TYPES.map(type => METER_TYPE_LABELS[type]), index: () => Math.max(0, METER_TYPES.indexOf(host.meter.get())), choose: index => host.meter.set(METER_TYPES[index]) },
+    battleBoost: { key: 'battleBoost', options: () => ['OFF', 'ON'], index: () => host.battleBoost.get() ? 1 : 0, choose: index => host.battleBoost.set(index === 1) },
     carCamera: { key: 'carCamera', options: () => host.camera.labels, index: () => host.camera.get(), choose: index => host.camera.set(index) },
     cinematic: { key: 'cinematic', options: () => ['OFF', 'CINEMATIC'], index: () => host.cinematic.get() ? 1 : 0, choose: index => host.cinematic.set(index === 1) },
     cameraRoll: { key: 'cameraRoll', options: () => host.cameraRoll.labels, index: () => host.cameraRoll.get(), choose: index => host.cameraRoll.set(index) },

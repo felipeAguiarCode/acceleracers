@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLACK_CARDS, ENDLESS, EPISODES, SIDE_ARCS, STORY_EPISODES, validateStoryContent } from '../src/battle/story';
 import { applyUpgrade, episodeStatus, invitation, markStoryStarted, newCampaign, prepareStoryRun, profileOf, redistribute,
-  settleStoryRun, storyBoard, storyPosition, storyRaceCar, storySetup, tuningStep, type Campaign, type StoryOutcome } from '../src/battle/storyProgress';
+  settleStoryRun, storyBoard, storyPosition, storyRaceCar, storyRivalTune, storySetup, tuningStep, type Campaign, type StoryOutcome } from '../src/battle/storyProgress';
 import { createStoryStore } from '../src/battle/storySave';
 import { CARS } from '../src/game';
 import { ALL_RIVALS, rivalById } from '../src/battle/rivals';
@@ -138,18 +138,33 @@ test('redistributing a session setup conserves points and leaves every base car 
   assert.deepEqual([-7, -6, -3, -2, 2, 3, 6, 7].map(profileOf), ['HG', 'G', 'G', 'B', 'B', 'D', 'D', 'DG']);
   for (const car of CARS.filter(item => ['f40', 'bmw-m2', 'toyota-ae86'].includes(item.id))) {
     const profile = fresh(car.id);
-    assert.deepEqual(storyRaceCar(car, profile.tuning), car);
+    assert.deepEqual(storyRaceCar(car, storySetup(car, profile.tuning)), car);
     const max = { ...profile, tuning: { ...profile.tuning, bp: 10, bh: 10, ap: 14, extraPower: 14 } };
     const grip = redistribute(max, 0);
     assert.equal(tuningStep(grip.tuning), 34);
     assert.equal(storySetup(car, max.tuning).profile, 'DG');
     assert.equal(storySetup(car, grip.tuning).profile, 'HG');
     assert.ok(storySetup(car, grip.tuning).grip > storySetup(car, max.tuning).grip);
-    const changed = storyRaceCar(car, max.tuning);
+    const changed = storyRaceCar(car, storySetup(car, max.tuning));
     assert.ok(changed.acceleration > car.acceleration);
     assert.notEqual(changed.shiftSpeeds, car.shiftSpeeds);
-    assert.deepEqual(storyRaceCar(car, max.tuning), changed);
+    assert.deepEqual(storyRaceCar(car, storySetup(car, max.tuning)), changed);
   }
+});
+
+test('Story opponents tune at campaign milestones and use their own Power/Handling balance', () => {
+  for (const [episode, expected] of [[1, 0], [11, 10], [21, 20], [41, 30], [61, 32], [100, 33]]) {
+    const result = storyRivalTune(EPISODES[episode - 1], 'clean');
+    assert.equal(result.power + result.handling, expected);
+  }
+  const earlyArc = SIDE_ARCS[0];
+  const side = storyRivalTune(earlyArc.episodes[2], 'clean');
+  const unlockedAfter = storyRivalTune(EPISODES[earlyArc.afterChapter * 10], 'clean');
+  assert.deepEqual(side, unlockedAfter);
+  const speed = storyRivalTune(ENDLESS[0], 'launch');
+  const grip = storyRivalTune(ENDLESS[0], 'grip');
+  assert.equal(grip.power + grip.handling, 34);
+  assert.ok(speed.top > grip.top && speed.accel > grip.accel && grip.grip > speed.grip);
 });
 
 test('save failures preserve prior state and an interrupted race is recovered once', () => {

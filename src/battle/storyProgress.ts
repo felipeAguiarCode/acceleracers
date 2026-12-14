@@ -1,6 +1,8 @@
 import { CARS, type CarConfig } from '../game';
 import { paintChoices } from '../paints';
 import { BLACK_CARDS, EPISODE_BY_ID, EPISODES, SIDE_ARCS, STARTER_IDS, STORY_CONTENT_VERSION, type StoryEpisode } from './story';
+import type { TuneAllocation } from './match';
+import type { RivalStyle } from './rivals';
 
 export const BASIC_PARTS = {
   power: ['Admissão esportiva', 'Escapamento esportivo', 'Filtro de alto fluxo', 'Mapa de potência', 'Coletor de admissão', 'Dutos de alto fluxo', 'Preparação de cabeçote', 'Coletor de escapamento', 'Balanceamento do motor', 'Mapa final'],
@@ -187,16 +189,35 @@ export function redistribute(campaign: Campaign, power: number): Campaign {
 }
 
 const increment = (count: number) => Math.sqrt(1 + 3 * count / 24) - 1;
+const tunePerformance = ({ power, handling }: TuneAllocation) => ({
+  grip: 1 + 0.12 * increment(handling), accel: 1 + 0.24 * increment(power), top: 1 + 0.12 * increment(power),
+});
+const tunedPower = (car: CarConfig, points: number) => Math.round(car.powerPs * (1 + 0.48 * increment(points)));
+
 export function storySetup(car: CarConfig, tuning: Tuning) {
   const power = tuning.bp + tuning.extraPower;
   const handling = tuning.bh + tuning.ap - tuning.extraPower;
-  const hp = (points: number) => Math.round(car.powerPs * (1 + 0.48 * increment(points)));
-  return { power, handling, hp: hp(power), potential: hp(tuning.bp + tuning.ap), profile: profileOf(power - handling),
-    grip: 1 + 0.12 * increment(handling), accel: 1 + 0.24 * increment(power), top: 1 + 0.12 * increment(power) };
+  return { power, handling, hp: tunedPower(car, power), potential: tunedPower(car, tuning.bp + tuning.ap), profile: profileOf(power - handling),
+    ...tunePerformance({ power, handling }) };
 }
-export function storyRaceCar(car: CarConfig, tuning: Tuning): CarConfig {
-  const { hp, accel, top } = storySetup(car, tuning);
-  return { ...car, shiftSpeeds: [...car.shiftSpeeds], powerPs: hp, acceleration: car.acceleration * accel, maxSpeed: car.maxSpeed * top };
+
+export function storyRaceCar(car: CarConfig, tune: TuneAllocation): CarConfig {
+  const { accel, top } = tunePerformance(tune);
+  return { ...car, shiftSpeeds: [...car.shiftSpeeds], powerPs: tune.power ? tunedPower(car, tune.power) : car.powerPs,
+    acceleration: car.acceleration * accel, maxSpeed: car.maxSpeed * top };
+}
+
+/** The opponent enters at the tuning expected for this encounter, irrespective of the player's save. */
+export function storyRivalTune(episode: StoryEpisode, style: RivalStyle) {
+  const arc = episode.kind === 'side' ? SIDE_ARCS.find(entry => entry.episodes.some(item => item.id === episode.id)) : undefined;
+  const prior = episode.kind === 'endless' ? 100 : arc ? arc.afterChapter * 10 : episode.order - 1;
+  const total = Math.floor(prior <= 20 ? prior : prior <= 40 ? 20 + (prior - 20) / 2
+    : prior <= 60 ? 30 + (prior - 40) / 10 : 32 + (prior - 60) / 20);
+  const share = { launch: 0.66, slip: 0.62, wild: 0.58, block: 0.5, clean: 0.47, grip: 0.38, drift: 0.42 }[style];
+  const baseLimit = total <= 20 ? 10 : total - 10;
+  const power = Math.max(Math.min(10, Math.max(0, total - 10)), Math.min(baseLimit, Math.round(total * share)));
+  const handling = total - power;
+  return { power, handling, ...tunePerformance({ power, handling }) };
 }
 
 export function driverRank(xp: number): string {

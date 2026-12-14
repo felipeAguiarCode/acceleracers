@@ -46,8 +46,6 @@ export interface AiContext {
   mode: AiMode;
   /** km/h: cruising speed (cruise), the cap while waiting and rolling. */
   cruiseKmh?: number;
-  /** Rubber-band output (−hinder..+help): the margins move by 30% of it. */
-  pace?: number;
   /** Rolling start: the lateral to pair at. */
   pairLateral?: number;
   /** Metres of duel so far (no mistakes in the first 400). */
@@ -328,7 +326,6 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   driver.lastDistance = state.distance;
   if (Number.isFinite(driver.lastLateral) && dt > 0) driver.latVel += ((state.lateral - driver.lastLateral) / dt - driver.latVel) * (1 - Math.exp(-dt / 0.1));
   driver.lastLateral = state.lateral;
-  const pace = clamp(ctx.pace ?? 0, -0.2, 0.2);
 
   // Mistakes: rare, by level, a little likelier under pressure, one at a time.
   if (driver.mistake) {
@@ -574,8 +571,8 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   const gripShare = Math.min(leanScale.grip, leaning ? TWO_WHEEL.grip : 1);
   const gripAccel = ctx.handling.gripAccel * (state.perf?.grip ?? 1) * gripShare;
   const driftAccel = ctx.handling.driftAccel * (state.perf?.grip ?? 1);
-  const margin = clamp(skill.cornerMargin * (1 + 0.3 * pace) + 0.025 * recovery, 0.5, 0.995) * fx.cornerScale * (leaning ? 0.88 : 1);
-  const brakeMargin = clamp(skill.brakeMargin * (1 + 0.3 * pace) + 0.025 * recovery, 0.4, 0.98);
+  const margin = clamp(skill.cornerMargin + 0.025 * recovery, 0.5, 0.995) * fx.cornerScale * (leaning ? 0.88 : 1);
+  const brakeMargin = clamp(skill.brakeMargin + 0.025 * recovery, 0.4, 0.98);
   const slideTo = driver.drift.phase === 'entry' || driver.drift.phase === 'hold' ? driver.drift.bendEnd : -Infinity;
   const plan = planSpeed(ctx.track, state.distance, v, {
     budget: (_k, d) => (d <= slideTo ? driftAccel : gripAccel), margin, brakeMargin, reaction,

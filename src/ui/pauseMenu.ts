@@ -39,6 +39,7 @@ export interface PauseMenuHost {
   info?(): PauseInfo;
   camera: Setting<number> & { labels: string[] };
   cinematic: Setting<boolean>;
+  battleBoost: Setting<boolean>;
   /** Camera roll in corners (index into labels: off, light, strong). */
   cameraRoll: Setting<number> & { labels: string[] };
   /** Controller vibration (index into labels: off, weak, medium, strong). */
@@ -141,6 +142,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   const shared: Record<OptionKey, Item> = {
     styleRank: choice('style-rank', 'styleRank', () => ['HIDDEN', 'VISIBLE'], () => onOff(host.styleRank.get()), index => host.styleRank.set(index === 1)),
     meter: choice('meter', 'meter', () => METER_TYPES.map(type => METER_TYPE_LABELS[type]), () => Math.max(0, METER_TYPES.indexOf(host.meter.get())), index => host.meter.set(METER_TYPES[index])),
+    battleBoost: choice('battle-boost', 'battleBoost', () => ['OFF', 'ON'], () => onOff(host.battleBoost.get()), index => host.battleBoost.set(index === 1)),
     carCamera: choice('camera', 'carCamera', () => host.camera.labels, () => host.camera.get(), index => host.camera.set(index)),
     cinematic: choice('cinematic', 'cinematic', () => ['OFF', 'CINEMATIC'], () => onOff(host.cinematic.get()), index => host.cinematic.set(index === 1)),
     cameraRoll: choice('camera-roll', 'cameraRoll', () => host.cameraRoll.labels, () => host.cameraRoll.get(), index => host.cameraRoll.set(index)),

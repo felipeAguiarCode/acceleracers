@@ -1,5 +1,5 @@
 import { EPISODE_BY_ID, validateStoryContent, type StoryEpisode } from './battle/story';
-import { markStoryStarted, prepareStoryRun, settleStoryRun, storyCarColor, storyPosition, storyRaceCar, storySetup, type Campaign, type StoryRun } from './battle/storyProgress';
+import { markStoryStarted, prepareStoryRun, settleStoryRun, storyCarColor, storyPosition, storyRaceCar, storyRivalTune, storySetup, type Campaign, type StoryRun } from './battle/storyProgress';
 import { createStoryStore, storyId } from './battle/storySave';
 import { content } from './content/catalog';
 import { CARS, LAUNCH, STAGES, TOTAL_DISTANCE, applyLaunch, carForMode, carTitle, createGame, getResultRank, revInPlace, shiftGear, type GameState, type GameEvent, type Transmission, type GameInput } from './game';
@@ -33,7 +33,7 @@ import { createTalk, createTalkMemory, introSeconds, passStyle, phoneTimeline, r
 import { RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint, unlockedBy, type RivalProfile } from './battle/rivals';
 import { createMood, stepMood, type LaunchGrade as MoodLaunch, type MoodEvent, type MoodState, type MoodView } from './battle/mood';
 import { faceExpressions, preloadFaces } from './battle/faces';
-import { matchCar } from './battle/match';
+import { matchCar, tuningHandicap } from './battle/match';
 import { DIFFICULTIES, type Difficulty } from './battle/rubberBand';
 import { settleOutcome, spShare, type BattleReason } from './battle/rules';
 import type { MistakeKind } from './ai/mistakes';
@@ -334,6 +334,8 @@ let gameType: GameType = parseGameType(getSaved('rosso-game-type', 'challenge'))
 let rivalChoice = rivalById(getSaved('rosso-rival', RIVALS[0].id)).id;
 const savedDifficulty = getSaved('rosso-battle-difficulty', 'normal');
 let battleDifficulty: Difficulty = (DIFFICULTIES as readonly string[]).includes(savedDifficulty) ? savedDifficulty as Difficulty : 'normal';
+let battleBoost = getSaved('rosso-battle-boost', 'false') === 'true';
+const boostShadow = DEBUG && new URLSearchParams(location.search).has('boostShadow');
 const savedDistance = getSaved('rosso-battle-distance', 'medium');
 let outrunDistance: BattleDistance = (BATTLE_DISTANCES as readonly string[]).includes(savedDistance) ? savedDistance as BattleDistance : 'medium';
 const defaultBattleDistance = (game: GameType): BattleDistance => game === 'race' ? 'full' : outrunDistance;
@@ -842,8 +844,9 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
     ...run, rules: battleRun ? 'battle' : heartRun ? 'heart' : 'challenge',
   });
   const stockCar = state.car;
-  const grip = storyRun ? storySetup(stockCar, storyRun.campaign.tuning).grip : undefined;
-  if (storyRun) state.car = storyRaceCar(stockCar, storyRun.campaign.tuning);
+  const playerTune = storyRun ? storySetup(stockCar, storyRun.campaign.tuning) : undefined;
+  const rivalTune = storyEpisode ? storyRivalTune(storyEpisode, profile.style) : undefined;
+  if (playerTune) state.car = storyRaceCar(stockCar, playerTune);
   const grid = content.tracks[CIRCUIT.id]?.grid;
   if (grid) {
     state.distance = state.courseStart = gameType === 'race' ? 0 : grid.distance;
@@ -859,10 +862,10 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   let rival: GameState | null = null;
   let rivalGrip = 1;
   if (battleRun) {
-    // The rival's car: its look, sound and gearbox, on numbers matched to the player's car (EASY, NORMAL).
     const matched = matchCar(rivalCar(profile), stockCar, battleDifficulty, profile.level);
-    rivalGrip = matched.grip;
-    rival = createGame(profile.carId, profile.transmission, (state.rngState ^ 0x5bd1e995) >>> 0, 0, circuitTime(CIRCUIT, course.time), noTraffic, { ...run, rules: 'ai', car: matched.car });
+    const car = rivalTune ? storyRaceCar(matched.car, rivalTune) : matched.car;
+    rivalGrip = matched.grip * (rivalTune?.grip ?? 1);
+    rival = createGame(profile.carId, profile.transmission, (state.rngState ^ 0x5bd1e995) >>> 0, 0, circuitTime(CIRCUIT, course.time), noTraffic, { ...run, rules: 'ai', car });
     // R212: both cars stopped side by side at the start line, in two neighbouring lanes of our way.
     placeOnGrid(state, rival, grid ?? gridLanes(LANES, oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined)));
     rival.rpm = LAUNCH.idle;
@@ -872,7 +875,9 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   if (duel && rival) {
     duel.reset([state, rival], traffic);
     session = createBattleSession(duel, state, rival, traffic, ROSSO_TRACK, getHandling(profile.carId), {
-      rule: gameType === 'laps' ? 'laps' : gameType === 'race' ? 'race' : 'sp', distance: battleDistance, difficulty: battleDifficulty, rival: profile, rivalGrip, playerGrip: grip,
+      rule: gameType === 'laps' ? 'laps' : gameType === 'race' ? 'race' : 'sp', distance: battleDistance, difficulty: battleDifficulty,
+      rival: profile, rivalGrip, playerGrip: playerTune?.grip, boost: boostShadow ? 'shadow' : battleBoost ? 'battle' : 'off',
+      handicap: playerTune && rivalTune ? tuningHandicap(playerTune, rivalTune) : undefined,
       oncoming: oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined), seed: state.rngState,
     });
     battleFinished = false;
@@ -943,6 +948,7 @@ function setPaused(paused: boolean): void {
   if (paused && raceLoading) return;
   if (paused && (mode === 'race' || mode === 'countdown')) {
     pausedMode = mode;
+    session?.clearBoost();
     if (taxiRush && mode === 'countdown') audio.stopTaxiCall();
     mode = 'paused';
     resetInputs();
@@ -2310,6 +2316,7 @@ const perfSetting = {
 };
 /** The drift camera, in the pause's and the main menu's CAMERA group (R301). */
 const cinematicSetting = { get: () => cinematicEnabled, set: (value: boolean) => { cinematicEnabled = value; renderer.setCinematic(value); setSaved('rosso-cinematic', String(value)); } };
+const battleBoostSetting = { get: () => battleBoost, set: (value: boolean) => { battleBoost = value; setSaved('rosso-battle-boost', String(value)); } };
 /** R331: the race on the pause screen: circuit, course and game, and the data so far. */
 function pauseInfo(): PauseInfo {
   const car = CARS.find(candidate => candidate.id === selectedCar) ?? CARS[0];
@@ -2356,6 +2363,7 @@ pauseMenu = createPauseMenu(getElement('pause-overlay'), {
   garage: returnToGarage,
   camera: { labels: CAMERA_PRESETS.map(preset => preset.label), get: () => cameraMode, set: setCameraMode },
   cinematic: cinematicSetting,
+  battleBoost: battleBoostSetting,
   cameraRoll: { labels: [...CORNER_ROLL.labels], get: () => cameraRollLevel, set: setCameraRoll },
   rumble: { labels: [...RUMBLE.labels], get: () => rumbleLevel, set: setRumbleLevel },
   styleRank: styleRankSetting,
@@ -2438,6 +2446,7 @@ menu = createArcadeMenu(garageRoot, {
   meter: meterSetting,
   camera: { labels: CAMERA_PRESETS.map(preset => preset.label), get: () => cameraMode, set: setCameraMode },
   cinematic: cinematicSetting,
+  battleBoost: battleBoostSetting,
   cameraRoll: { labels: [...CORNER_ROLL.labels], get: () => cameraRollLevel, set: setCameraRoll },
   rumble: { labels: [...RUMBLE.labels], get: () => rumbleLevel, set: setRumbleLevel },
   // R336: a gear mapped on CONTROLS to a button outside the usual five (a trigger, A, BACK…) shows as itself.
@@ -2687,9 +2696,9 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
       arrival: mode === 'arrival' ? { time: arrivalTime, shot: arrivalShot, distance: arrivalState?.distance ?? null, lateral: arrivalState?.lateral ?? null, speed: arrivalState?.speed ?? null } : null,
       grid: { player: state.lateral, rival: rival.lateral, line: state.distance - rival.distance }, rivalShare, rivalLaunch: rival.launchGrade, rivalRpm: rival.rpm,
       battle: session.battle && { rule: session.battle.rule, sp: [...session.battle.sp], spMax: [...session.battle.spMax], remain: session.battle.remain, leader: session.battle.leader, outcome: session.battle.outcome, hits: [...session.battle.hits], contacts: session.battle.contacts },
-      rival: { car: rival.car.id, distance: rival.distance, lateral: rival.lateral, speed: rival.speed, gear: rival.gear, drifting: rival.drifting, slip: rival.slip, yawOffset: rival.yawOffset, multiplier: rival.multiplier, twoWheel: rival.twoWheel.phase, draft: rival.draft, perf: { ...rival.perf } },
+      rival: { car: rival.car.id, top: rival.car.maxSpeed, distance: rival.distance, lateral: rival.lateral, speed: rival.speed, gear: rival.gear, drifting: rival.drifting, slip: rival.slip, yawOffset: rival.yawOffset, multiplier: rival.multiplier, twoWheel: rival.twoWheel.phase, draft: rival.draft, perf: { ...rival.perf } },
       player: { draft: state.draft, perf: { ...state.perf }, speed: state.speed, top: state.car.maxSpeed },
-      band: { ...session.band }, input: { ...rivalInput },
+      band: { policy: session.setup.boost, ...session.band }, input: { ...rivalInput },
       // R236/R237: the show-off (its lead to start, its act, what plays now) and the driver's counts.
       ai: { show: { ...session.driver.show }, showLead: session.driver.showLead, showAct: session.driver.showAct, debug: { ...session.driver.debug }, stats: { ...session.driver.stats }, hazard: session.driver.hazard },
       mood: moodView && rivalMood ? { ...moodView, time: rivalMood.time, anger: rivalMood.anger } : null,
@@ -2985,6 +2994,7 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   /** Move the car to `distance` on the course at `speedKmh` (tunnel, scenery and effect checks), `lateral` m off the centre if given. */
   teleport(distance: number, speedKmh = 200, gear?: number, lateral?: number) {
     if (mode !== 'race') return;
+    session?.clearBoost();
     state.distance = distance;
     state.speed = speedKmh;
     if (lateral !== undefined) state.lateral = lateral;
