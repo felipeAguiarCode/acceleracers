@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { withStorage } from '../driver.mjs';
 
 export default async function balance(game) {
-  await withStorage(game, { 'rosso-driver-name': 'BALANCE', 'rosso-circuit': 'wangan-west', 'rosso-battle-boost': 'false' });
+  await withStorage(game, { 'rosso-driver-name': 'BALANCE', 'rosso-game-type': 'race',
+    'rosso-point-to-point-circuit': 'wangan-west', 'rosso-battle-boost': 'false' });
   await game.waitFor(state => state.assetsReady, 90000);
 
   async function selectBoost(enable) {
@@ -28,6 +29,7 @@ export default async function balance(game) {
       if (state.mode === 'race') break;
       await game.sleep(150);
     }
+    assert.equal((await game.debug('circuit')).id, 'wangan-west');
     assert.equal((await game.debug('battleState')).phase, 'duel');
     const input = { throttle: 0.7, brake: 0, steer: 0, handbrake: false };
     await game.evaluate(`window.__rossoDebug.teleport(200, 160, 4); window.__rossoDebug.setGap(250); window.__rossoDebug.drive(${JSON.stringify(input)}, ${JSON.stringify(input)});`);
