@@ -1,26 +1,26 @@
 /**
  * Race audio façade (the interface main.ts uses). Built from src/audio/*:
  * - mixer: engine / sfx / music / ui buses into a compressor;
- * - engine: per-car generated audio, granular playback and combustion-frequency synthesis;
+ * - engine: recorded samples matched to each car and crossfaded by engine speed;
  * - sfx: tire squeal, wind rush, guardrail hits and scrape, crashes, backfires, Doppler pass-bys, bass rumble,
  *   nitro whoosh (CC0/CC-BY samples, synth layers and fallbacks);
  * - tunnel reverb on the engine and effects while the car is in a tunnel (mixer.setTunnel, circuits.tunnelAt);
  * - arcade: original synthesized cabinet blips, countdown, checkpoint / GOAL / TIME UP fanfares, skill stingers, and
- *   the short engine blips of the main menus (cut from the CC0 engine recordings, development/assets/make-menu-revs.mjs);
+ *   the short recorded engine blips of the main menus;
  * - music: the eurobeat radio, original songs composed in the project (development/audio-studio/eurobeat/eurobeat.ts) and pre-rendered to
  *   MP3 by `npm run music` (dist/assets/audio/music/); nothing is synthesized while the game runs;
  * - menu music (R347): the menus' own song (the generator's select style), streamed by a radio of its own on the music
  *   bus from the title to the setup, cut when a race loads and let go during races (src/audio/menuMusic.ts).
  * The AudioContext is created only by start() (a user gesture).
  */
-import { engineSoundOf, type GameEvent, type GameState } from './game';
+import type { GameEvent, GameState } from './game';
 import { createAmbientZones } from './audio/zones';
 import { CIRCUIT, tunnelAt } from './circuits';
-import { createAudioLibrary, GENERATED_ENGINE_INDEX, type AudioLibrary, type RevWindow } from './audio/assets';
+import { createAudioLibrary, RECORDED_ENGINE_INDEX, type AudioLibrary } from './audio/assets';
 import { createArcadeSounds, ARCADE_SAMPLE_IDS, GO_VOICE, type ArcadeSounds, type BattleCue, type ResultCue, type UiCue } from './audio/arcade';
 import { createNoise, playFm, playNoise, playTone, setSmooth, VoicePool, type SynthKit } from './audio/core';
 import { createContinueMusic, type ContinueMusic } from './audio/continueMusic';
-import { createEngineSound, generatedEngineAsset, type EngineSound } from './audio/engine';
+import { createEngineSound, engineRevId, type EngineSound } from './audio/engine';
 import { createMenuMusic, type MenuMusic, type MenuMusicDebug } from './audio/menuMusic';
 import { createMixer, DEFAULT_VOLUMES, type Mixer, type Volumes } from './audio/mixer';
 import { createEurobeatRadio, type EurobeatRadio, type MusicTrackInfo } from './audio/music';
@@ -133,19 +133,6 @@ interface Graph {
 
 const NO_INPUT: AudioInput = { throttle: 0, brake: 0 };
 
-/** Rev windows in the fallback recordings. */
-const REV_CLIPS: Record<string, RevWindow & { id: string }> = {
-  'flat4-air': { id: 'engine-acceleration-1', start: 0.15, end: 1.8, gain: 0.9 },
-  flat4: { id: 'engine-acceleration-1', start: 0.65, end: 2.75, gain: 1.05 },
-  i4: { id: 'engine-acceleration-1', start: 0.35, end: 2.3, gain: 1 },
-  i4t: { id: 'engine-import-dyno-turbo', start: 0.55, end: 2.8, gain: 1.05 },
-  i6t: { id: 'engine-import-dyno-turbo', start: 0.8, end: 3.1, gain: 1.1 },
-  f40: { id: 'engine-amg-s63-v8-revs', start: 0.45, end: 2.95, gain: 1.15 },
-  '458': { id: 'engine-ferrari-360-spider', start: 0.8, end: 3.15, gain: 1.15 },
-  aventador: { id: 'engine-lambo-rev', start: 1.05, end: 3.6, gain: 1.1 },
-  v10: { id: 'engine-lambo-rev', start: 0.9, end: 3.4, gain: 1.12 },
-};
-
 export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): RaceAudio {
   let graph: Graph | undefined;
   let enabled = false;
@@ -164,6 +151,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
   let callId = '';
   let revVoice: AudioBufferSourceNode | null = null;
   let revToken = 0;
+  let lastRev: string | null = null;
   function stopTaxiCall() {
     callVoice?.stop();
     callVoice = null;
@@ -179,45 +167,28 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     const current = () => token === revToken && enabled && running();
     await g.library.ready;
     if (!current()) return;
-    const fallback = REV_CLIPS[engineSoundOf(carId)] ?? REV_CLIPS.f40;
-    const generated = generatedEngineAsset(g.library, carId);
+    const id = engineRevId(carId);
     const claim = {};
     const release = () => {
-      if (!generated?.rev) return;
       g.library.claim(claim, []);
-      g.library.release([generated.id]);
+      g.library.release([id]);
     };
-    let clip: RevWindow = fallback;
-    let buffer: AudioBuffer | null = null;
-    if (generated?.rev) {
-      g.library.claim(claim, [generated.id]);
-      buffer = await g.library.load(generated.id);
-      if (buffer && buffer.duration > generated.rev.start) clip = generated.rev;
-      else buffer = null;
-    }
-    if (!buffer && current()) buffer = await g.library.load(fallback.id);
+    g.library.claim(claim, [id]);
+    const buffer = await g.library.load(id);
     if (!buffer || !current()) { release(); return; }
 
     const { context } = g;
-    const length = Math.min(clip.end, buffer.duration) - clip.start;
-    if (length <= 0) { release(); return; }
     const source = context.createBufferSource();
-    const gain = context.createGain();
-    const now = context.currentTime;
     source.buffer = buffer;
-    gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(clip.gain, now + Math.min(0.04, length / 2));
-    gain.gain.setValueAtTime(clip.gain, now + Math.max(length / 2, length - 0.45));
-    gain.gain.linearRampToValueAtTime(0, now + length);
-    source.connect(gain).connect(g.mixer.buses.sfx);
+    source.connect(g.mixer.buses.sfx);
     source.onended = () => {
       if (revVoice === source) revVoice = null;
       source.disconnect();
-      gain.disconnect();
       release();
     };
+    lastRev = id;
     revVoice = source;
-    source.start(now, clip.start, length);
+    source.start();
   }
 
   let rivalVoice: RivalVoice | null = null;
@@ -233,7 +204,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       gain.gain.value = 0;
       const panner = context.createStereoPanner();
       filter.connect(gain).connect(panner).connect(g.mixer.engineEq.low);
-      rivalVoice = { engine: createEngineSound(g.kit, g.library, filter), filter, gain, panner, carId: '' };
+      rivalVoice = { engine: createEngineSound(g.context, g.library, filter), filter, gain, panner, carId: '' };
     }
     rivalVoice.carId = carId;
     return rivalVoice.engine.setCar(carId);
@@ -257,10 +228,10 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
 
   function build(context: AudioContext): Graph {
     const kit: SynthKit = { context, pool: new VoicePool(56), noise: createNoise(context) };
-    const library = createAudioLibrary(context, undefined, GENERATED_ENGINE_INDEX);
+    const library = createAudioLibrary(context, undefined, RECORDED_ENGINE_INDEX);
     const mixer = createMixer(context, volumes);
     mixer.setCameraMode(cameraMode);
-    const engine = createEngineSound(kit, library, mixer.engineEq.low);
+    const engine = createEngineSound(context, library, mixer.engineEq.low);
     const sfx = createSfx(kit, library, mixer.buses.sfx);
     const wildlifePan = { breach: context.createStereoPanner(), landing: context.createStereoPanner(), roar: context.createStereoPanner() };
     Object.values(wildlifePan).forEach(pan => pan.connect(mixer.buses.sfx));
@@ -269,10 +240,8 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     const music = createEurobeatRadio(context, mixer.buses.music);
     if (musicListener) music.onTrack(musicListener);
     const menuMusic = createMenuMusic(context, mixer.buses.music);
-    // Keep the UI and fallback rev clips ready. Generated takes are decoded on demand by the preview and race voices.
-    const revIds = [...new Set(Object.values(REV_CLIPS).map(clip => clip.id))];
-    library.pin(revIds);
-    void library.preload([...ARCADE_SAMPLE_IDS, ...revIds]);
+    library.pin(ARCADE_SAMPLE_IDS);
+    void library.preload(ARCADE_SAMPLE_IDS);
     const raceSamples = library.preload([...SFX_IDS, GO_VOICE.id]);
     return { context, kit, library, raceSamples, zones: createAmbientZones(context, mixer.buses.sfx), mixer, engine, sfx, arcade, continueMusic, music, menuMusic, wildlifePan };
   }
@@ -474,7 +443,9 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     playDraft(kind, points) { if (enabled && running()) graph!.arcade.draft(kind, points); },
     debug() {
       if (!graph) return null;
-      return { state: graph.context.state, level: graph.mixer.level(), buses: graph.mixer.busLevels(), voices: graph.kit.pool.voices.size, ...graph.library.stats(), tunnel: graph.mixer.tunnel, music: graph.music.debug(), menu: graph.menuMusic.debug(), continue: graph.continueMusic.debug() };
+      return { state: graph.context.state, level: graph.mixer.level(), buses: graph.mixer.busLevels(), voices: graph.kit.pool.voices.size, ...graph.library.stats(),
+        engines: { player: graph.engine.debug(), rival: rivalVoice?.engine.debug() ?? null, lastRev },
+        tunnel: graph.mixer.tunnel, music: graph.music.debug(), menu: graph.menuMusic.debug(), continue: graph.continueMusic.debug() };
     },
 
     dispose() {

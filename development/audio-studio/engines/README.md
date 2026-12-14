@@ -1,12 +1,16 @@
-# Sons de motor
+# Gravações de motor
+
+A garagem toca trechos gravados na velocidade original. Na pista, o jogo alterna entre os loops de rotações vizinhas com uma transição suave. O acelerador modula o volume e o filtro que dá corpo ao escape. O 13B também combina tomadas próprias de aceleração e de retenção. O tráfego usa a passagem gravada do banco de efeitos e o rival usa o mesmo sistema de gravações do carro do jogador.
+
+O catálogo cobre todos os carros, táxis e viaturas. Alguns modelos têm gravações próprias. Os demais usam gravações de motores equivalentes ou próximos. Para trocar uma associação, edite `CAR_BANKS` ou `BANKS` em [prepare-recordings.py](prepare-recordings.py). Os pontos de RPM são aproximações nos trechos sem medidas publicadas.
 
 ```sh
 npm run engines
-npm run engines -- --car=volkswagen-fusca
+node development/headless/run.mjs recorded-engines --serve --mute
 ```
 
-O primeiro comando gera todos os motores do catálogo de `src/game.ts`, incluindo táxis e viaturas. Os MP3 e o índice saem em `dist/assets/audio/engine/generated/`. O segundo comando gera um único MP3 em `development/output/engines/` para ouvir enquanto se ajusta o timbre. Ambos usam o FFmpeg no PATH.
+O primeiro comando usa Python, curl e FFmpeg. Ele baixa os originais no cache `development/output/recorded-engine-sources/`, corta e nivela as gravações, e grava os WAVs, o índice e os créditos em `dist/assets/audio/engine/recorded/`. A compilação do jogo usa o banco já preparado. O segundo comando verifica a decodificação de cada arquivo e a reprodução na garagem e em um duelo.
 
-Cada arquivo de seis segundos passa pela marcha lenta, pela aceleração até o limite de giro e pela desaceleração. O motor é sintetizado a partir dos pulsos de ignição e das ressonâncias do escape e da admissão. A família do motor dá os parâmetros iniciais e o ID do carro determina pequenas diferenças no timbre. `VOICINGS` em [synth.mjs](synth.mjs) permite ajustar um modelo específico.
+As fontes incluem amostras do [Speed Dreams](https://svn.code.sf.net/p/speed-dreams/code/trunk/data/data/sound/SoundCredits.txt), o [pacote do Mazda RX-7 para Vettura](https://vettura.staticgrove.net/en/vehicles/mazda/rx7) e gravações do Freesound e do Wikimedia Commons. Consulte os [créditos por faixa](../../../dist/assets/audio/engine/recorded/CREDITS.txt) para ver autores, links, licenças e alterações.
 
-O índice associa cada MP3 ao ID do veículo e registra a rotação, a carga e a posição do virabrequim 40 vezes por segundo. Em corrida, o jogo combina os trechos com e sem carga na proporção do acelerador e mantém os pulsos de ignição alinhados durante a transição. A rotação guia o tom, e a abertura do acelerador muda a força do escape e o brilho da admissão. O índice também define o trecho da acelerada na seleção. Se faltar um arquivo, o jogo usa as gravações e a síntese do perfil existente. Variantes criadas no Studio podem herdar o som do veículo doador.
+O comando `npm run engines:preview -- --car=volkswagen-fusca` gera uma prévia sintética de desenvolvimento em `development/output/engines/`.

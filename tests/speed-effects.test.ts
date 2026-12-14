@@ -12,7 +12,6 @@ import { POST, speedLensIntensity } from '../src/render/post';
 import { BodySuspension, highSpeedEffect, mountSprungBody, roadIrregularities } from '../src/render/bodyMotion';
 import { getHandling } from '../src/physics/handling';
 import { bassRumbleAmount, dopplerRatios, RAIL_RING, SPEED_OF_SOUND } from '../src/audio/sfx';
-import { gearWhineFrequency, WHINE } from '../src/audio/engine';
 import { tunnelImpulse, TUNNEL_REVERB } from '../src/audio/mixer';
 
 test('every circuit has its tunnels on the course, clear of the gates and the stage starts', () => {
@@ -277,7 +276,7 @@ test('on a smooth straight the high-speed chase camera settles, then follows a s
   assert.ok(camera.position.y > pos.y && camera.quaternion.angleTo(orientation) > 0.0001);
 });
 
-test('audio maths: Doppler, bass rumble, gear whine, guardrail ring', () => {
+test('audio maths: Doppler, bass rumble and guardrail ring', () => {
   const [up, down] = dopplerRatios(40);
   assert.ok(up > 1.1 && down < 0.91, `${up} ${down}`);
   assert.ok(Math.abs(up - SPEED_OF_SOUND / (SPEED_OF_SOUND - 40)) < 1e-9);
@@ -286,8 +285,6 @@ test('audio maths: Doppler, bass rumble, gear whine, guardrail ring', () => {
   assert.equal(bassRumbleAmount(200), 0);
   assert.equal(bassRumbleAmount(360), 1);
   assert.ok(bassRumbleAmount(300) > 0 && bassRumbleAmount(300) < bassRumbleAmount(330));
-  assert.equal(gearWhineFrequency(6000), 6000 / 60 * WHINE.teeth);
-  assert.ok(gearWhineFrequency(8000) > 2000, 'high pitched near the limiter');
   for (let i = 1; i < RAIL_RING.length; i++) {
     assert.ok(RAIL_RING[i][0] > RAIL_RING[i - 1][0] && RAIL_RING[i][1] < RAIL_RING[i - 1][1], 'higher partials die sooner');
     assert.ok(Math.abs(RAIL_RING[i][0] / RAIL_RING[0][0] - Math.round(RAIL_RING[i][0] / RAIL_RING[0][0])) > 0.05, 'inharmonic (metal, not a string)');

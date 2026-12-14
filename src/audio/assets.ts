@@ -1,25 +1,7 @@
 /**
  * Audio indexes from development/assets and development/audio-studio/engines.
- * Buffers decode lazily and are cached; a missing file resolves to null and the caller falls back to synthesis.
+ * Buffers decode lazily; missing files resolve to null.
  */
-export interface EngineSegment { start: number; end: number; rpmStart: number; rpmEnd: number; load: 'on' | 'off'; label: string }
-
-export interface RpmMap {
-  cylinders: number | null;
-  turbo?: boolean;
-  idleRpm: number;
-  redlineRpm: number;
-  rpmRange: [number, number];
-  curveHz: number;
-  curve: number[];
-  /** Generated takes keep the integrated four-stroke cycle and throttle at each RPM sample. */
-  crankCycles?: number[];
-  loadCurve?: number[];
-  segments: EngineSegment[];
-}
-
-export interface RevWindow { start: number; end: number; gain: number }
-
 export interface AudioAsset {
   id: string;
   file: string;
@@ -30,14 +12,11 @@ export interface AudioAsset {
   license: string;
   credit?: string;
   cues?: number[];
-  rpmMap?: RpmMap;
-  rev?: RevWindow;
 }
 
 export interface AudioIndex { baseUrl: string; files: AudioAsset[] }
 
-export const GENERATED_ENGINE_INDEX = 'assets/audio/engine/generated/index.json';
-export const generatedEngineId = (carId: string): string => `engine-generated-${carId}`;
+export const RECORDED_ENGINE_INDEX = 'assets/audio/engine/recorded/index.json';
 
 export interface AudioLibrary {
   readonly ready: Promise<void>;

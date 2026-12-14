@@ -3,7 +3,6 @@ import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { generatedEngineId } from '../../../src/audio/assets.ts';
 import { CARS, engineSoundOf } from '../../../src/game.ts';
 import { PREVIEW, SAMPLE_RATE, synthesizeEngine } from './synth.mjs';
 
@@ -11,8 +10,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const { values } = parseArgs({ options: { car: { type: 'string' } } });
 const cars = values.car === undefined ? CARS : CARS.filter(car => car.id === values.car);
 if (!cars.length) throw new Error(`Veículo desconhecido: ${values.car}`);
-const prefix = 'engine/generated';
-const path = join(root, values.car === undefined ? `dist/assets/audio/${prefix}` : 'development/output/engines');
+const path = join(root, 'development/output/engines');
 mkdirSync(path, { recursive: true });
 
 const files = cars.map(car => {
@@ -30,7 +28,7 @@ const files = cars.map(car => {
     rmSync(temporary, { force: true });
   }
   return {
-    id: generatedEngineId(car.id), file: `${prefix}/${name}`, role: 'engine',
+    id: `engine-generated-${car.id}`, file: name, role: 'engine',
     loop: false, duration: pcm.length / SAMPLE_RATE, gainDb: 0, channels: 1, sampleRate: SAMPLE_RATE,
     format: 'mp3', bytes: statSync(output).size, license: 'project-original',
     rev: PREVIEW, rpmMap,

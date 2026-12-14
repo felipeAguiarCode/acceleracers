@@ -53,14 +53,13 @@ export interface ArcadeSounds {
 export const GO_VOICE = { id: 'voice-go', volume: 1.05, echoes: [[0.09, 0.3], [0.19, 0.12]] as const };
 
 /**
- * Menu engine blips (R168): quick rises of the revs cut from the CC0 engine recordings by development/assets/make-menu-revs.mjs.
- * The trim evens out their loudness (they are peak-normalized, not loudness-normalized).
+ * Menu engine blips use the same recorded pulls as the garage preview, at their original playback speed.
  */
-const REV_BLIPS: readonly (readonly [id: string, trim: number])[] = [['ui-rev-a', 1.15], ['ui-rev-b', 0.8], ['ui-rev-c', 1.05], ['ui-rev-d', 1.4], ['ui-rev-e', 0.8]];
+export const REV_BLIPS = ['rec-458-rev', 'rec-aventador-rev', 'rec-flat4-rev', 'rec-i6t-rev', 'rec-v10-rev'] as const;
 /** Light and short: moving the selection gives a quick, quiet blip; choosing something a slightly fuller one. */
 const REV = {
-  move: { volume: 0.2, rate: 1.18, length: 0.4, minGap: 0.14 },
-  pick: { volume: 0.36, rate: 1.06, length: 0.68, minGap: 0 },
+  move: { volume: 0.24, length: 0.43, minGap: 0.14 },
+  pick: { volume: 0.42, length: 0.76, minGap: 0 },
 };
 
 /**
@@ -73,7 +72,7 @@ const COIN = { id: 'ui-coin-drop', volume: 1, rate: 1.12, chimeAt: 0.3, wait: 0.
 /** R346: the new-credits ring: one pip per credit a coin buys (COIN_CREDITS in src/ui/credits.ts, one since R352), `step` s apart. */
 export const CREDITS_RING = { pips: COIN_CREDITS, step: 0.075 };
 
-export const ARCADE_SAMPLE_IDS = ['ui-cursor', 'ui-confirm', 'ui-cancel', 'ui-tick', 'ui-start', 'ui-error', COIN.id, 'jingle-finish-best', 'jingle-finish-good', 'jingle-finish-bad', GO_VOICE.id, ...REV_BLIPS.map(([id]) => id)];
+export const ARCADE_SAMPLE_IDS = ['ui-cursor', 'ui-confirm', 'ui-cancel', 'ui-tick', 'ui-start', 'ui-error', COIN.id, 'jingle-finish-best', 'jingle-finish-good', 'jingle-finish-bad', GO_VOICE.id, ...REV_BLIPS];
 
 /** A-major arcade palette (MIDI notes). */
 const A4 = 69;
@@ -133,7 +132,7 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
     // A different recording from the last one, so repeated selections don't sound like a loop.
     let pick = Math.floor(Math.random() * REV_BLIPS.length);
     if (pick === revClip) pick = (pick + 1) % REV_BLIPS.length;
-    const [id, trim] = REV_BLIPS[pick];
+    const id = REV_BLIPS[pick];
     const buffer = library.peek(id);
     if (!buffer) return;
     stopRev();
@@ -142,12 +141,11 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
     const source = context.createBufferSource();
     const gain = context.createGain();
     source.buffer = buffer;
-    source.playbackRate.value = style.rate * (0.96 + Math.random() * 0.08);
-    const length = Math.min(style.length, buffer.duration / source.playbackRate.value);
+    const length = Math.min(style.length, buffer.duration);
     const start = now + 0.005;
     gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(style.volume * trim, start + 0.012);
-    gain.gain.setValueAtTime(style.volume * trim, start + length * 0.55);
+    gain.gain.linearRampToValueAtTime(style.volume, start + 0.012);
+    gain.gain.setValueAtTime(style.volume, start + length * 0.55);
     gain.gain.linearRampToValueAtTime(0, start + length);
     source.connect(gain).connect(ui);
     source.start(start);

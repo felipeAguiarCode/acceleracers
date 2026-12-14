@@ -1,5 +1,7 @@
 MIDNIGHT MIAMI DRIFT — Vehicle model credits
 
+Engine recordings, source recordings and alterations: audio/engine/recorded/CREDITS.txt
+
 Ferrari F40 — “Ferrari f40” by Black Snow.
 https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70
 Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/

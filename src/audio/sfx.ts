@@ -31,7 +31,7 @@ export interface SfxPlayer {
 
 export const SFX_IDS = [
   'loop-tire-squeal', 'loop-wind', 'loop-metal-scrape', 'sfx-crash-1', 'sfx-crash-2', 'sfx-crash-glass',
-  'sfx-backfire-1', 'sfx-backfire-2', 'sfx-gear-shift', 'sfx-car-passby', 'sfx-tire-squeal-short',
+  'sfx-backfire-1', 'sfx-backfire-2', 'sfx-gear-shift', 'sfx-car-passby', 'sfx-tire-squeal-short', 'sfx-turbo-spool-bov',
 ];
 
 /** Partials (Hz) and decays (s) of a struck steel guardrail beam: inharmonic, the low ones ring longest. */
@@ -267,11 +267,7 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
 
   function backfire(volume: number): void {
     const id = Math.random() < 0.5 ? 'sfx-backfire-1' : 'sfx-backfire-2';
-    if (!playSample(id, { volume, rate: 0.92 + Math.random() * 0.2, duration: id === 'sfx-backfire-1' ? 0.7 : undefined })) {
-      const now = context.currentTime;
-      playNoise(kit, out, now, 0.09, 0.35 * volume, 700, 'lowpass');
-      playTone(kit, out, 90, now, 0.1, 0.25 * volume, 'square', 45);
-    }
+    playSample(id, { volume, rate: 0.92 + Math.random() * 0.2, duration: id === 'sfx-backfire-1' ? 0.7 : undefined });
   }
 
   /** A guardrail hit: the steel beam rings (inharmonic partials), a sharp crack and a low thud, on the rail's side. */
@@ -286,49 +282,11 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
     playTone(kit, target, 82, now, 0.22, 0.28 * severity, 'sine', 38);
   }
 
-  /** A traffic car going past: its engine hum and tyre roar, pitched down through the crossing (Doppler). */
+  /** One recorded drive-by, timed and panned to the traffic crossing. */
   function passBy(delay: number, closing: number, gap: number, side: number): void {
-    if (pool.full) return;
-    const start = context.currentTime + 0.01;
-    const cross = start + delay;
-    const end = cross + 0.85;
-    const [up, down] = dopplerRatios(closing);
-    const swing = clamp(1.6 * Math.max(gap, 1.2) / Math.max(closing, 1), 0.06, 0.4);
-    const peak = clamp(0.32 / (1 + gap * 0.35), 0.04, 0.26) * clamp(closing / 30, 0.45, 1);
-    const hum = context.createOscillator();
-    hum.type = 'sawtooth';
-    const base = 78 + Math.random() * 46;
-    const roar = context.createBufferSource();
-    roar.buffer = kit.noise;
-    for (const [param, value] of [[hum.frequency, base], [roar.playbackRate, 1]] as const) {
-      param.setValueAtTime(value * up, start);
-      param.setValueAtTime(value * up, Math.max(start, cross - swing));
-      param.exponentialRampToValueAtTime(value * down, cross + swing);
-    }
-    const humFilter = context.createBiquadFilter();
-    humFilter.type = 'lowpass'; humFilter.frequency.value = 650;
-    const humGain = context.createGain();
-    humGain.gain.value = 0.55;
-    const roarFilter = context.createBiquadFilter();
-    roarFilter.type = 'bandpass'; roarFilter.frequency.value = 850; roarFilter.Q.value = 0.7;
-    const envelope = context.createGain();
-    envelope.gain.setValueAtTime(0.0001, start);
-    envelope.gain.exponentialRampToValueAtTime(peak, cross);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, end);
-    hum.connect(humFilter).connect(humGain).connect(envelope);
-    roar.connect(roarFilter).connect(envelope);
-    const chain: AudioNode[] = [humFilter, humGain, roarFilter, envelope];
-    if (stereo) {
-      const pan = context.createStereoPanner();
-      pan.pan.setValueAtTime(side * 0.25, start);
-      pan.pan.linearRampToValueAtTime(side * 0.9, cross);
-      pan.pan.linearRampToValueAtTime(side * 0.5, end);
-      envelope.connect(pan).connect(out);
-      chain.push(pan);
-    } else envelope.connect(out);
-    hum.start(start); roar.start(start, Math.random() * 1.2);
-    pool.track(hum, chain, end + 0.02);
-    pool.track(roar, [], end + 0.02);
+    const [approach] = dopplerRatios(closing);
+    const volume = clamp(0.56 / (1 + gap * 0.32), 0.07, 0.36) * clamp(closing / 30, 0.45, 1);
+    playSample('sfx-car-passby', { offset: 0.9, duration: 1.4, volume, rate: approach, delay: Math.max(0, delay - 0.43), pan: side * 0.8, panTo: -side * 0.5 });
   }
 
   /** R338: how loud a wreck is at `metres` from the player along the course (1 alongside, 0 from 150 m on). */
@@ -429,9 +387,15 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
 
       if (input.traffic?.length) listenTraffic(state, input.traffic, now);
 
-      // Lift-off pops at high RPM (sparse; the engine adds its own crackle).
+      // Recorded blow-off or exhaust pops after a loaded lift.
       const rpmRatio = state.rpm / state.car.redline;
-      if (lastThrottle > 0.8 && input.throttle < 0.2 && rpmRatio > 0.62 && now > nextPop) { backfire(0.55); nextPop = now + 0.5; }
+      if (lastThrottle > 0.8 && input.throttle < 0.2 && rpmRatio > 0.62 && now > nextPop) {
+        const profile = state.car.engineSound ?? state.car.id;
+        const turbo = profile === 'i4t' || profile === 'i6t' || profile === 'f40' || profile === 'rotary' || state.car.id === 'subaru-impreza-gdb';
+        if (turbo && state.speed > 40) playSample('sfx-turbo-spool-bov', { offset: 2.54, duration: 0.94, volume: 0.38 });
+        else backfire(0.55);
+        nextPop = now + 0.5;
+      }
       lastThrottle = input.throttle;
       lastGear = state.gear;
       lastLateral = state.lateral;
