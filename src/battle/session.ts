@@ -50,6 +50,8 @@ export interface BattleSetupOptions {
   rival: RivalProfile;
   /** Base grip of the rival's car (performance matching), 1 on HARD. */
   rivalGrip: number;
+  /** Optional handling setup captured at the start of a Story race. */
+  playerGrip?: number;
   /** Laterals of the lanes oncoming traffic drives in. */
   oncoming: readonly number[];
   seed: number;
@@ -209,7 +211,7 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
         progress, difficulty: setup.difficulty, level: setup.rival.level, rivalHurt: hurt, active: phase.phase === 'duel' && !!battle && !battle.outcome,
       }, dt);
       rival.perf = { top: perf.rival.top, accel: perf.rival.accel, grip: setup.rivalGrip * perf.rival.grip };
-      player.perf = perf.player;
+      player.perf = setup.playerGrip === undefined ? perf.player : { ...perf.player, grip: perf.player.grip * setup.playerGrip };
 
       const rivalDriving = rivalOverride ?? ai.input;
       const step: DuelStep = duel.step([player, rival], traffic, [input, rivalDriving], dt);

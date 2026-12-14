@@ -1,4 +1,6 @@
-import { EPISODES, clearedEpisodes, type StoryEpisode } from './battle/story';
+import { EPISODE_BY_ID, validateStoryContent, type StoryEpisode } from './battle/story';
+import { markStoryStarted, prepareStoryRun, settleStoryRun, storyCarColor, storyPosition, storyRaceCar, storySetup, type Campaign, type StoryRun } from './battle/storyProgress';
+import { createStoryStore, storyId } from './battle/storySave';
 import { content } from './content/catalog';
 import { CARS, LAUNCH, STAGES, TOTAL_DISTANCE, applyLaunch, carForMode, carTitle, createGame, getResultRank, revInPlace, shiftGear, type GameState, type GameEvent, type Transmission, type GameInput } from './game';
 import { paintColor } from './paints';
@@ -315,8 +317,18 @@ const startLights = createStartLights(getElement('hud'));
 const parseGameType = (value: string): GameType => (value === 'sp' || value === 'race' || value === 'heart' || value === 'laps' ? value : 'challenge');
 let storyEpisode: StoryEpisode | null = null;
 let storyRadioIndex = 0;
-const storyKey = () => 'rosso-story-v1-' + driverName();
-const storyCleared = () => clearedEpisodes(getSaved(storyKey(), '0'));
+const storyStore = createStoryStore(localStorage, () => driverName());
+const storyIssues = validateStoryContent();
+interface StoryRaceContext {
+  campaign: Campaign;
+  run: StoryRun;
+  metres: number;
+  started: boolean;
+  resolved?: { outcome: 'win' | 'loss'; date: string };
+}
+let storyRun: StoryRaceContext | null = null;
+let arcadeBeforeStory: { game: GameType; rival: string; difficulty: Difficulty; distance: BattleDistance; track: string;
+  course: CourseConfig; car: string; transmission: Transmission } | null = null;
 
 let gameType: GameType = parseGameType(getSaved('rosso-game-type', 'challenge'));
 let rivalChoice = rivalById(getSaved('rosso-rival', RIVALS[0].id)).id;
@@ -561,6 +573,79 @@ function setCircuit(id: string): void {
 
 }
 
+function saveStoryOutcome(active: StoryRaceContext): Campaign {
+  const resolved = active.resolved;
+  if (!resolved) throw new Error('A corrida ainda está em curso.');
+  const saved = storyStore.update(campaign => {
+    if (campaign.id !== active.campaign.id) throw new Error('Perfil substituído');
+    const settlement = settleStoryRun(campaign, active.run.id, resolved.outcome, active.metres, resolved.date);
+    if (!settlement) throw new Error('Sessão indisponível');
+    return settlement.next;
+  });
+  active.started = false;
+  return saved;
+}
+
+function leaveStoryRace(): boolean {
+  const snapshot = arcadeBeforeStory;
+  if (!snapshot) return true;
+  if (storyRun?.started) {
+    const active = storyRun;
+    try {
+      if (active.resolved) saveStoryOutcome(active);
+      else storyStore.update(campaign => {
+        if (campaign.id !== active.campaign.id || campaign.active?.id !== active.run.id) return campaign;
+        return settleStoryRun(campaign, active.run.id, 'abandoned', 0, new Date().toISOString())?.next ?? campaign;
+      });
+    } catch {
+      if (active.resolved) {
+        showNotification('STORY', 'O resultado continua pendente. Confirme novamente para tentar salvar.');
+        return false;
+      }
+      showNotification('STORY', 'O abandono será recuperado ao abrir a campanha.');
+    }
+  }
+  storyRun = null;
+  storyEpisode = null;
+  arcadeBeforeStory = null;
+  gameType = snapshot.game;
+  rivalChoice = snapshot.rival;
+  battleDifficulty = snapshot.difficulty;
+  battleDistance = snapshot.distance;
+  selectedCar = snapshot.car;
+  transmission = snapshot.transmission;
+  lastCourse = snapshot.course;
+  const circuit = selectCircuit(snapshot.track, circuitGroup(gameType));
+  renderer.setTimeOfDay(circuit.defaultTime);
+  return true;
+}
+
+function launchStory(id: string, gearbox: Transmission): string {
+  if (raceLoading || mode !== 'garage' || !assetReady || !physicsReady || loadingFailed || simulation.model === 'legacy') {
+    return 'Aguarde o jogo carregar. A campanha requer a física completa.';
+  }
+  if (storyIssues.length) return storyIssues[0];
+  const episode = EPISODE_BY_ID.get(id);
+  const { campaign, error } = storyStore.read();
+  if (!campaign || !episode) return error || 'Episódio indisponível.';
+  const run = prepareStoryRun(campaign, episode, storyId());
+  if (!run) return campaign.tuning.pending ? 'Aplique os upgrades pendentes na oficina.' : 'O episódio ainda está bloqueado.';
+  arcadeBeforeStory = { game: gameType, rival: rivalChoice, difficulty: battleDifficulty, distance: battleDistance,
+    track: CIRCUIT.id, course: lastCourse, car: selectedCar, transmission };
+  storyEpisode = episode;
+  storyRun = { campaign, run, metres: 0, started: false };
+  gameType = 'race';
+  battleDistance = 'full';
+  battleDifficulty = episode.difficulty;
+  rivalChoice = campaign.bindings.find(binding => binding.episodeId === id)?.rival ?? episode.rival;
+  selectedCar = campaign.car;
+  transmission = gearbox;
+  setCircuit(episode.circuit);
+  audio.cutMenuMusic();
+  void startRace(circuitCourse(episode.traffic));
+  return '';
+}
+
 async function setCar(id: string): Promise<void> {
   if (!CARS.some(candidate => candidate.id === id)) return;
   const car = carForMode(id, gameType === 'heart');
@@ -700,6 +785,7 @@ function showLoading(course: CourseConfig, duel?: string, heart = false): void {
 }
 
 async function startRace(requested = lastCourse, paidStart = false): Promise<void> {
+  if (storyRun && mode !== 'garage') { returnToGarage('story'); return; }
   if (raceLoading || !assetReady || !physicsReady || loadingFailed || (mode !== 'garage' && mode !== 'paused' && mode !== 'result')) return;
   const allowedCar = carForMode(selectedCar, gameType === 'heart');
   if (allowedCar.id !== selectedCar) void setCar(allowedCar.id);
@@ -726,18 +812,24 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   // A duel needs the Rapier world (two driven bodies); the legacy model only runs the TIME ATTACK.
   const battleRun = isDuelGame(gameType) && simulation.model !== 'legacy';
   const heartRun = gameType === 'heart';
-  const profile = rivalById(rivalChoice);
+  const originalRival = rivalById(rivalChoice);
+  const profile = storyEpisode?.car ? { ...originalRival, carId: storyEpisode.car, paint: null } : originalRival;
   showLoading(course, battleRun ? GAME_LABEL[gameType] : undefined, heartRun);
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   const facesReady = battleRun ? preloadFaces(profile.id) : heartRun ? hud.prepareHeartPhone() : Promise.resolve();
   try {
     simulation.setTrack(ROSSO_TRACK);
     await renderer.setCircuit();
-    await renderer.setCar(selectedCar, true);
+    await renderer.setCar(selectedCar, true, storyRun ? storyCarColor(storyRun.campaign) : undefined);
   } catch (error) {
     raceLoading = false;
     loading.hide();
     console.error('Race scenery unavailable', error);
+    if (storyRun) {
+      returnToGarage('story');
+      showNotification('STORY', 'A corrida não carregou. Tente novamente.');
+      return;
+    }
     showError('The race scenery failed to load. Reload the page to try again.');
     return;
   }
@@ -749,10 +841,9 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   state = createGame(selectedCar, transmission, previewSeed, 0, circuitTime(CIRCUIT, course.time), noTraffic, {
     ...run, rules: battleRun ? 'battle' : heartRun ? 'heart' : 'challenge',
   });
-  if (storyEpisode) {
-    const tune = Math.floor(storyCleared() / 3);
-    state.car = { ...state.car, acceleration: state.car.acceleration * (1 + tune * 0.025) };
-  }
+  const stockCar = state.car;
+  const grip = storyRun ? storySetup(stockCar, storyRun.campaign.tuning).grip : undefined;
+  if (storyRun) state.car = storyRaceCar(stockCar, storyRun.campaign.tuning);
   const grid = content.tracks[CIRCUIT.id]?.grid;
   if (grid) {
     state.distance = state.courseStart = gameType === 'race' ? 0 : grid.distance;
@@ -769,7 +860,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   let rivalGrip = 1;
   if (battleRun) {
     // The rival's car: its look, sound and gearbox, on numbers matched to the player's car (EASY, NORMAL).
-    const matched = matchCar(rivalCar(profile), state.car, battleDifficulty, profile.level);
+    const matched = matchCar(rivalCar(profile), stockCar, battleDifficulty, profile.level);
     rivalGrip = matched.grip;
     rival = createGame(profile.carId, profile.transmission, (state.rngState ^ 0x5bd1e995) >>> 0, 0, circuitTime(CIRCUIT, course.time), noTraffic, { ...run, rules: 'ai', car: matched.car });
     // R212: both cars stopped side by side at the start line, in two neighbouring lanes of our way.
@@ -781,7 +872,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   if (duel && rival) {
     duel.reset([state, rival], traffic);
     session = createBattleSession(duel, state, rival, traffic, ROSSO_TRACK, getHandling(profile.carId), {
-      rule: gameType === 'laps' ? 'laps' : gameType === 'race' ? 'race' : 'sp', distance: battleDistance, difficulty: battleDifficulty, rival: profile, rivalGrip,
+      rule: gameType === 'laps' ? 'laps' : gameType === 'race' ? 'race' : 'sp', distance: battleDistance, difficulty: battleDifficulty, rival: profile, rivalGrip, playerGrip: grip,
       oncoming: oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined), seed: state.rngState,
     });
     battleFinished = false;
@@ -792,7 +883,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
     moodSting = -1;
     moodEvents.length = 0;
     moodView = null;
-    rivalTalk = createTalk(profile.id, (state.rngState ^ 0x6d2b79f5) >>> 0, talkMemory, driverName());
+    rivalTalk = createTalk(profile.id, (state.rngState ^ 0x6d2b79f5) >>> 0, storyRun ? createTalkMemory() : talkMemory, driverName());
     talkEvents.length = 0;
     rivalShowing = false;
     void faceExpressions(profile.id).then(list => { if (list.length) mood.available = new Set(list); });
@@ -869,6 +960,7 @@ function setPaused(paused: boolean): void {
 }
 
 function returnToGarage(screen: MenuScreen = 'mode'): void {
+  if (!leaveStoryRace()) return;
   clearBattle();
   audio.stopTaxiCall();
   taxiRush = null;
@@ -1228,7 +1320,17 @@ function endArrival(): void {
 /** The rival texts during the tracking shot. The last bubble stays up to be read before the countdown. */
 function beginRollingStart(): void {
   storyRadioIndex = 0;
-  arrivalLines = rivalTalk ? rollingIntro(rivalTalk, storyEpisode?.message) : [];
+  if (storyEpisode && storyRun) {
+    const { run, campaign } = storyRun;
+    const intro = !run.first ? 'Já conhecemos esta chegada. Vamos descobrir o que muda hoje.'
+      : run.retry ? 'Podemos voltar ao mesmo ponto. A última corrida terminou, esta ainda está na nossa mão.'
+      : storyEpisode.message;
+    arrivalLines = [intro];
+    if (storyEpisode.card && run.first) arrivalLines.unshift(`Seu convite foi confirmado. A posição #${storyEpisode.card} está em disputa.`);
+    else if (run.first && storyEpisode.kind !== 'main' && storyPosition(campaign)) {
+      arrivalLines.push(`O número #${storyPosition(campaign)} fica no quadro enquanto a gente corre.`);
+    }
+  } else arrivalLines = rivalTalk ? rollingIntro(rivalTalk) : [];
   rollingTalkEnd = arrivalLines.length ? introSeconds(arrivalLines) : 0;
   startTime = 0;
   rivalInput = { throttle: .28, brake: 0, steer: 0, handbrake: false };
@@ -1261,6 +1363,19 @@ function updateRollingStart(duel: BattleSession, dt: number): void {
     audio.playEvent({ type: 'shift', message: digit ? String(digit) : 'VAI!', value: digit ? 2 : 5 });
   }
   if (left > 0) return;
+  if (storyRun) {
+    const story = storyRun;
+    try {
+      const campaign = storyStore.update(saved => saved.id === story.campaign.id && saved.updated === story.campaign.updated
+        ? markStoryStarted(saved, story.run) : saved);
+      if (campaign.active?.id !== story.run.id) throw new Error('Sessão desatualizada');
+      story.started = true;
+    } catch {
+      returnToGarage('story');
+      showNotification('STORY', 'A largada foi cancelada porque o save não pôde ser gravado.');
+      return;
+    }
+  }
   duel.go();
   greenAt = leadCalloutAt = performance.now();
   battleCaller.hold(START_LIGHTS.goTime);
@@ -1370,7 +1485,7 @@ function finishBattle(): void {
   const profile = session.setup.rival;
   const win = outcome.winner === 0;
   let unlock: string | undefined;
-  if (win) {
+  if (win && !storyRun) {
     const before = new Set(rivalWins);
     rivalWins.add(profile.id);
     saveWins();
@@ -1379,17 +1494,27 @@ function finishBattle(): void {
     else if (opened === 'boss') unlock = 'O LÍDER DELES APARECEU NO RIVAL SELECT · NAMELESS LEADER';
   }
   // Its say on the sheet (R232): its loser's line when the player won, else mocking or "let's race again".
-  const said = rivalTalk ? sayLine(rivalTalk, win ? 'lost' : 'won') : undefined;
-  if (win && storyEpisode) {
-    const episode = EPISODES.indexOf(storyEpisode);
-    const cleared = storyCleared();
-    if (episode === cleared) {
-      setSaved(storyKey(), String(cleared + 1));
-      const chapterEnd = (cleared + 1) % 3 === 0;
-      unlock = [unlock, cleared + 1 === EPISODES.length ? 'HISTÓRIA CONCLUÍDA' : 'PRÓXIMO EPISÓDIO LIBERADO', chapterEnd ? 'OFICINA · +2,5% DE ACELERAÇÃO NA HISTÓRIA' : ''].filter(Boolean).join(' · ');
+  let said: string | undefined;
+  let storySaved = true;
+  if (storyRun && storyEpisode) {
+    const active = storyRun;
+    const episode = storyEpisode;
+    active.resolved = { outcome: win ? 'win' : 'loss', date: new Date().toISOString() };
+    try {
+      const saved = saveStoryOutcome(active);
+      const reward = saved.receipts[active.run.id];
+      said = win ? active.run.first ? episode.winLine : `Voltamos a ${episode.title}. Desta vez vou guardar também este tempo.`
+        : episode.lossLine;
+      unlock = [reward.card === 1 ? 'STORY CLEAR · ENDLESS MIDNIGHT' : reward.card ? `BLACK CARD #${reward.card}` : '',
+        `+${reward.tp} TP · +${reward.dp} DP · +${reward.rep} REP · ${(reward.metres / 1000).toFixed(2)} km`,
+        `Sequência ${saved.stats.streak} · recorde ${saved.stats.bestStreak}`,
+        reward.titles.join(' / '), reward.paint.length ? `${reward.paint.length} pinturas liberadas` : ''].filter(Boolean).join(' · ');
+    } catch {
+      storySaved = false;
+      unlock = 'O resultado está pendente. Confirme para tentar gravá-lo novamente.';
     }
-  }
-  if (!win) {
+  } else said = rivalTalk ? sayLine(rivalTalk, win ? 'lost' : 'won') : undefined;
+  if (!win && !storyRun) {
     // A lost duel (R337): the arcade CONTINUE? count, the rival mocking under it; CONTINUE runs the same duel again.
     continueScreen.show({
       kind: 'duel',
@@ -1399,16 +1524,16 @@ function finishBattle(): void {
     });
     return;
   }
-  audio.playBattle('win');
+  if (win && storySaved) audio.playBattle('win');
   battleResult.show({
-    story: !!storyEpisode, win, reason: outcome.reason, rule: session.setup.rule,
+    story: !!storyRun, win: win && storySaved, reason: outcome.reason, rule: session.setup.rule,
     player: { id: 'player', name: driverName(), nick: driverName(), color: '#ff8a1e' },
     rival: { id: profile.id, name: profile.name, nick: profile.nick, color: rivalAccent(profile), nickJp: profile.nickJp },
     rivalLine: said, rivalFace: talkFace(profile.temper, win ? 'lost' : 'won'),
     sp: [spShare(battle, 0), spShare(battle, 1)], maxLead: [battle.maxLead[0], battle.maxLead[1]], contacts: battle.contacts,
     hits: [battle.hits[0], battle.hits[1]], bestDrift: state.bestDrift, driftPoints: state.driftPoints, drifts: state.driftsBanked, elapsed: battle.elapsed,
     difficulty: DIFFICULTY_LABEL[session.setup.difficulty], distance: session.setup.rule === 'laps' ? '3 LAPS' : DISTANCE_LABEL[session.setup.distance], unlock,
-  }, win ? () => battleCover(profile) : undefined);
+  }, win && !storyRun ? () => battleCover(profile) : undefined);
 }
 
 /** A win's magazine cover: the frozen frame from a photographer's angle, a headline about the rival beaten. */
@@ -1576,6 +1701,10 @@ function updateInput(dt: number): void {
   }
   if (mode === 'arrival') {
     if ((edges.includes('confirm') || edges.includes('start')) && arrivalTime >= ARRIVAL.skipAfter) { audio.playUi('confirm'); endArrival(); }
+    return;
+  }
+  if (storyRun && mode === 'countdown' && startTime < rollingTalkEnd && (edges.includes('confirm') || edges.includes('start'))) {
+    startTime = rollingTalkEnd;
     return;
   }
   if (mode === 'result') {
@@ -1965,6 +2094,9 @@ function animate(timestamp: number): void {
         // The duel: the rival's driving, the rubber band, both cars in one physics world, the rules and the phases.
         captureRivalPose();
         const result = session.step(driving, FIXED_STEP);
+        if (storyRun?.started && session.phase.phase === 'duel' && !session.battle?.outcome && crashLeft === 0) {
+          storyRun.metres += Math.max(0, state.speed) * FIXED_STEP / 3.6;
+        }
         rivalInput = result.rivalInput;
         processEvents(result.player);
         processSkillEvents(stepSkills(skillChain, state, traffic, result.player, FIXED_STEP));
@@ -2072,7 +2204,7 @@ function animate(timestamp: number): void {
   if (session && rivalTalk && mode === 'race') {
     // The rival's words in the duel (R229–R231): the crash cut-in and the phone; held while the crash shot plays.
     const phase = session.phase.phase;
-    const cues = stepTalk(rivalTalk, {
+    const cues = storyRun ? [] : stepTalk(rivalTalk, {
       phase: phase === 'duel' ? 'duel' : phase === 'result' ? 'result' : 'grid',
       gap: session.rival.distance - state.distance, tier: moodView?.tier ?? 'calm', hold: crashLeft > 0,
       left: session.battle?.remain,
@@ -2083,13 +2215,13 @@ function animate(timestamp: number): void {
       else battleHud.phone(cue.messages);
     }
     const battle = session.battle;
-    if (storyEpisode && battle && phase === 'duel' && !battle.outcome && storyRadioIndex < storyEpisode.radio.length
-      && crashLeft === 0 && rivalTalk.time >= Math.max(rivalTalk.tauntUntil, rivalTalk.phoneEnd) + 1) {
+    if (storyEpisode && battle && phase === 'duel' && !battle.outcome && storyRadioIndex === 0 && crashLeft === 0) {
       const progress = (state.distance - battle.start) / battle.length;
-      if (progress >= (storyRadioIndex === 0 ? 0.18 : 0.72)) {
-        const line = storyEpisode.radio[storyRadioIndex++];
+      if (progress >= .68) {
+        storyRadioIndex++;
+        const line = storyEpisode.card ? `Ainda dá tempo de buscar o Card #${storyEpisode.card}. Olha a próxima saída.`
+          : 'A chegada está logo depois deste trecho. Escolhe a sua linha.';
         const duration = typeSeconds(line) + 2.4;
-        rivalTalk.tauntUntil = rivalTalk.time + duration;
         battleHud.taunt(line, 'talk', duration);
       }
     }
@@ -2246,6 +2378,7 @@ document.addEventListener('fullscreenchange', () => { pauseMenu.refresh(); menu?
  * drops a coin in (one credit since R352) and the next one starts.
  */
 function continueRace(): void {
+  if (storyRun) { returnToGarage('story'); return; }
   if (credits.spend()) { void startRace(lastCourse, true); return; }
   credits.insert();
   audio.playUi('credit');
@@ -2263,7 +2396,7 @@ const battleResult = createBattleResult(getElement('battle-result'), {
   // REVANCHE: the same rival and setup (a credit, like CONTINUE); OUTRO RIVAL: back to the RIVAL SELECT.
   rematch: continueRace,
   otherRival: () => returnToGarage(storyEpisode ? 'story' : 'rival'),
-  menu: () => returnToGarage(credits.count ? 'mode' : 'title'),
+  menu: () => returnToGarage(storyRun ? 'story' : credits.count ? 'mode' : 'title'),
   playUi: cue => audio.playUi(cue),
   talkBlip: () => audio.playBattle('talk'),
 });
@@ -2379,27 +2512,13 @@ menu = createArcadeMenu(garageRoot, {
     },
   },
   story: {
-    active: () => storyEpisode !== null,
-    cleared: storyCleared,
-    leave: () => {
-      if (!storyEpisode) return;
-      storyEpisode = null;
-      gameType = parseGameType(getSaved('rosso-game-type', 'challenge'));
-      rivalChoice = rivalById(getSaved('rosso-rival', RIVALS[0].id)).id;
-      const preferred = getSaved('rosso-battle-difficulty', 'normal') as Difficulty;
-      battleDifficulty = DIFFICULTIES.includes(preferred) ? preferred : 'normal';
-      battleDistance = defaultBattleDistance(gameType);
-    },
-    select: index => {
-      const episode = EPISODES[index];
-      if (!episode || index > storyCleared()) return;
-      storyEpisode = episode;
-      gameType = 'race';
-      battleDistance = 'full';
-      rivalChoice = episode.rival;
-      battleDifficulty = episode.difficulty;
-      setCircuit(episode.circuit);
-    },
+    open: () => storyStore.interrupt(),
+    read: storyStore.read,
+    create: storyStore.create,
+    recover: storyStore.recover,
+    update: storyStore.update,
+    launch: launchStory,
+    issues: storyIssues,
   },
   battleAvailable: () => physicsReady && simulation.model !== 'legacy',
   rival: { get: () => rivalChoice, set: id => { rivalChoice = rivalById(id).id; setSaved('rosso-rival', rivalChoice); } },
@@ -2496,7 +2615,7 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
     setTransmission(gear); setCameraMode(camera); setQuality(quality);
   },
   async race(options: { circuit?: string; course?: string; car?: string; game?: GameType | 'taxi' } = {}) {
-    storyEpisode = null;
+    if (!leaveStoryRace()) return;
     gameType = options.game === 'taxi' ? 'heart' : options.game ?? 'challenge';
     battleDistance = defaultBattleDistance(gameType);
     if (options.car || gameType === 'heart') await setCar(carForMode(options.car ?? getSaved('rosso-taxi-car', 'miami-cab'), gameType === 'heart').id);
@@ -2537,7 +2656,7 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
    * battleSkipArrival(), battleSkipVersus()).
    */
   async battle(options: { rival?: string; rule?: 'sp' | 'race'; distance?: BattleDistance; difficulty?: Difficulty; car?: string; course?: string } = {}) {
-    storyEpisode = null;
+    if (!leaveStoryRace()) return;
     gameType = options.rule === 'race' ? 'race' : 'sp';
     if (options.car) await setCar(options.car);
     if (options.rival) rivalChoice = rivalById(options.rival).id;

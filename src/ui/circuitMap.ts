@@ -164,12 +164,12 @@ function elevationPlot(elevations: number[]) {
     `${i === 0 ? 'M' : 'L'}${(i * 240 / (elevations.length - 1)).toFixed(1)} ${(26 - (value - min) * 22 / span).toFixed(1)}`).join('');
 }
 
-export function drawCircuitMap(circuit: CircuitConfig, canvas: HTMLCanvasElement, overlay: SVGSVGElement, elevation: SVGPathElement) {
+export function drawCircuitMap(circuit: CircuitConfig, canvas: HTMLCanvasElement, overlay?: SVGSVGElement, elevation?: SVGPathElement) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.clearRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
   const { points, elevations, length } = projectRoute(circuit);
-  elevation.setAttribute('d', elevationPlot(elevations));
+  elevation?.setAttribute('d', elevationPlot(elevations));
   let route: string;
   if (circuit.heartRoad) {
     route = drawForks(ctx, circuit.heartRoad);
@@ -188,6 +188,7 @@ export function drawCircuitMap(circuit: CircuitConfig, canvas: HTMLCanvasElement
     tag(ctx, points[0], circuit.lapLength ? 'START / FINISH' : 'START', false);
     if (!circuit.lapLength) tag(ctx, points[points.length - 1], 'GOAL', true);
   }
+  if (!overlay) return;
   // Restart at the new start line even when the existing SVG document has been open for several seconds.
   overlay.innerHTML = `<defs><path id="cab-selected-route" d="${route}" pathLength="1"/>
       <g id="cab-map-pointer"><path d="M16 0 -11 10 -6 0 -11 -10Z" fill="#fbfcf8" stroke="#20282e" stroke-width="5" stroke-linejoin="round"/>

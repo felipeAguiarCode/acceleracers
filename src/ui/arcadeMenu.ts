@@ -1,4 +1,4 @@
-import { EPISODES } from '../battle/story';
+import { createStoryHub, type StoryHubHost } from './storyHub';
 /**
  * Front-end menus laid out like the start menu of a modern Japanese touge/highway arcade cabinet. Since R309 every
  * screen but the title wears the look of the highway cabinets' select screens (src/styles/wangan.css: light silver
@@ -128,7 +128,7 @@ export interface ArcadeMenuHost {
   /** ARCADE game (R204) and whether the duels can run (they need the Rapier physics). */
   gameType: Setting<GameType>;
   battleAvailable(): boolean;
-  story: { active(): boolean; cleared(): number; select(index: number): void; leave(): void };
+  story: StoryHubHost;
   /** OUTRUN: the rival chosen, the difficulty, the distance and the rivals already beaten (WIN stamps). */
   rival: Setting<string>;
   battleDifficulty: Setting<Difficulty>;
@@ -403,8 +403,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   /** Duels (R204): the RIVAL step and the two extra setup rows (DIFFICULTY, DISTANCE) come in. */
   const isBattle = () => isDuelGame(host.gameType.get()) && host.battleAvailable();
   const difficultyWheel = () => screen === 'duel-settings' && host.gameType.get() === 'race';
-  const flatWheelScreen = () => screen === 'story' || screen === 'course' || difficultyWheel();
-  const arcadeSteps = (): readonly MenuScreen[] => host.story.active() ? ['mode', 'story', 'maker', 'car', 'setup'] : STEPS.filter(step => (step !== 'rival' && step !== 'duel-settings') || isBattle())
+  const flatWheelScreen = () => screen === 'course' || difficultyWheel();
+  const arcadeSteps = (): readonly MenuScreen[] => STEPS.filter(step => (step !== 'rival' && step !== 'duel-settings') || isBattle())
     .filter(step => step !== 'maker' || !taxiMode())
     .filter(step => step !== 'course' || host.gameType.get() !== 'laps');
   function nextArcadeStep(): MenuScreen {
@@ -492,11 +492,12 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const items = screen === 'car'
       ? taxiMode() ? [hint(key(glyph.lr), 'TAXI')] : [hint(key(glyph.lr), 'CAR'), hint(key(glyph.ud), 'COLOR')]
       : screen === 'time' ? [hint(key(glyph.lr), 'HORÁRIO')]
+      : screen === 'story' ? [hint(key(glyph.dirs), 'SELECIONAR'), hint(key(glyph.tabs[0]) + key(glyph.tabs[1]), story.browsing ? 'EPISÓDIO' : 'DETALHES')]
       : screen === 'setup' || (screen === 'duel-settings' && !difficultyWheel()) || screen === 'options' ? [hint(key(glyph.ud), 'ITEM'), hint(key(glyph.lr), 'CHANGE')]
       : screen === 'controls' ? [hint(key(glyph.dirs), 'ITEM'), hint(key(glyph.tabs[0]) + key(glyph.tabs[1]), 'APARELHO'), ...(style === 'keyboard' ? [hint(key('DEL'), 'LIMPAR')] : [])]
       : onCockpit() ? [hint(key(glyph.lr), 'VOLANTE')]
       : [hint(key(glyph.dirs), 'SELECIONAR')];
-    items.push(hint(key(glyph.confirm, 'confirm'), 'CONFIRM'), hint(key(glyph.back, 'back'), 'BACK'));
+    items.push(hint(key(glyph.confirm, 'confirm'), screen === 'story' ? 'CONFIRMAR' : 'CONFIRM'), hint(key(glyph.back, 'back'), screen === 'story' ? 'VOLTAR' : 'BACK'));
     return items.join('');
   }
   function updateKeys(): void {
@@ -520,6 +521,10 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
 
   const inShowroom = () => screen === 'car' || screen === 'rival';
+  const story = createStoryHub(host.story, {
+    close: () => goTo('mode', true), view: host.setView, thumb: host.thumbnail,
+    transmission: host.getTransmission, sound: host.playUi, keys: keysHtml,
+  });
 
   let printIndex = Math.floor(Math.random() * MENU_PRINTS.length);
   let printSelection = '';
@@ -528,7 +533,6 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     if (!photo) { printSelection = ''; return; }
     let choice: string | number = '';
     switch (screen) {
-      case 'story': choice = cursor; break;
       case 'course': choice = courseIndex; break;
       case 'duel-settings': choice = host.battleDifficulty.get(); break;
       case 'setup': choice = host.getTransmission(); break;
@@ -841,7 +845,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
 
   /** The screens with the cabinet's steering wheel. */
   function onCockpit(): boolean {
-    return screen === 'arcade' || screen === 'mode' || screen === 'maker' || screen === 'setup' || screen === 'course' || screen === 'story' || difficultyWheel();
+    return screen === 'arcade' || screen === 'mode' || screen === 'maker' || screen === 'setup' || screen === 'course' || difficultyWheel();
   }
 
   /** A move on the wheel screen: the wheel swings that way, the arrow on that side flashes, light runs along the rim. */
@@ -1004,10 +1008,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
 
   function buildStory(): string {
-    return frame(`<button class="cab-episode" type="button" data-episode>
-      <span class="cab-episode-art"><img data-r="episodePhoto" alt=""><span data-r="episodeFace"></span></span><div><small data-r="chapter"></small><h3 data-r="episodeTitle"></h3>
-      <b data-r="episodeRival"></b><p data-r="episodeText"></p><strong data-r="episodeStatus"></strong></div>
-    </button>${wheelControls()}`, 'cab-drive-body cab-wheel-body');
+    return '<div data-r="storyHub" class="story-root"></div>';
   }
 
   // ---------- maker ----------
@@ -1593,7 +1594,6 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       host.playUi('change');
       render();
     });
-    q('[data-episode]')?.addEventListener('click', confirm);
     if (screen === 'controls') bindControls();
     if (screen === 'title') playTitleVideo();
     if (screen === 'car') {
@@ -1663,7 +1663,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         if (pedal.dataset.pedal === 'accel') confirm(); else back();
       });
       // Scrolling over the cards turns the wheel.
-      const stage = q('.cab-selection-deck') ?? q('.cab-drive-choices') ?? q('.cab-episode');
+      const stage = q('.cab-selection-deck') ?? q('.cab-drive-choices');
       stage?.addEventListener('wheel', event => {
         event.preventDefault();
         const now = performance.now();
@@ -1863,22 +1863,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         q('.cab-traffic-dial')?.style.setProperty('--density', ['#6ceac8', '#9fec84', '#ffee7a', '#ffb659', '#ff6376'][course.level]);
       }
     } else if (screen === 'story') {
-      const episode = EPISODES[cursor];
-      const photo = q<HTMLImageElement>('[data-r="episodePhoto"]')!;
-      const path = circuitShot(episode.circuit);
-      if (photo.getAttribute('src') !== path) photo.src = path;
-      setText('chapter', `CAP. ${Math.floor(cursor / 3) + 1} · ${episode.chapter.toUpperCase()}`);
-      setText('episodeTitle', episode.title);
-      const circuit = circuitsForMode(circuitGroup('race')).find(track => track.id === episode.circuit);
-      const rival = rivalById(episode.rival);
-      const portrait = q<HTMLElement>('[data-r="episodeFace"]')!;
-      if (portrait.dataset.id !== rival.id) {
-        portrait.dataset.id = rival.id;
-        portrait.replaceChildren(faceBox(rival.id, rival.nick, { label: false, expression: 'signature' }));
-      }
-      setText('episodeRival', rival.nick + ' · ' + (circuit?.name ?? ''));
-      setText('episodeText', episode.message);
-      setText('episodeStatus', `${cursor + 1} / ${EPISODES.length} · ${cursor < host.story.cleared() ? 'REJOGAR' : cursor === host.story.cleared() ? 'CORRER' : 'BLOQUEADO'}`);
+      story.mount(q('[data-r="storyHub"]'));
     } else if (screen === 'maker') {
       // R325: no band with the count and the maker's text any more; the pedals show their keys.
       setText('accelKey', pedalKey('accel'));
@@ -1976,6 +1961,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
 
   function enter(next: MenuScreen, back = false): void {
+    if (screen === 'story' && next !== 'story') story.hide();
     if (inShowroom() && next !== 'car' && next !== 'rival') host.setView({ shot: 'title' });
     screen = next;
     built = null;
@@ -1993,8 +1979,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     }
     if (next === 'course' && !back) courseIndex = Math.max(0, trafficChoices().findIndex(course => course.id === host.getCourse()));
     if (next === 'arcade') cursor = Math.max(0, GAMES.findIndex(game => game.id === host.gameType.get()));
-    if (next === 'mode' || next === 'title' || next === 'arcade' || next === 'story') host.story.leave();
-    if (next === 'story') cursor = Math.min(host.story.cleared(), EPISODES.length - 1);
+    if (next === 'story') story.open();
     if (onCockpit()) {
       // The wheel comes up still, on its centre (R333: no shake as it appears); the pedals wait to be let go.
       Object.assign(wheel, createWheel());
@@ -2086,13 +2071,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         decide('[data-lighting][aria-pressed="true"]', confirmTime);
         return;
       case 'course': host.playUi('confirm'); goTo(nextArcadeStep()); return;
-      case 'story':
-        if (cursor > host.story.cleared() || !host.battleAvailable()) { host.playUi('error'); return; }
-        host.story.select(cursor);
-        courseIndex = Math.max(0, circuitCourses().findIndex(c => c.id === EPISODES[cursor].traffic));
-        host.playUi('confirm');
-        goTo('maker');
-        return;
+      case 'story': story.confirm(); return;
       case 'maker': host.playUi('confirm'); decide('.cab-maker.selected', () => { pickMakerCar(); goTo('car'); }); return;
       case 'car': host.playUi('confirm'); host.playRev(host.getCar()); decide('.cab-strip-card.selected', () => goTo(nextArcadeStep())); return;
       case 'duel-settings':
@@ -2117,13 +2096,14 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
 
   function back(): void {
     if (locked) return;
+    if (screen === 'story') { story.back(); return; }
     if (screen === 'license' && !localStorage.getItem(DRIVER_NAME_KEY)) { host.playUi('cancel'); goTo('title', true); return; }
     // ESC inside an OPTIONS group goes back to the list of groups, not to MODE SELECT (R301).
     if (screen === 'options' && optionsGroup >= 0) { host.playUi('cancel'); openOptionsGroup(-1); return; }
     // CONTROLS (R336): asks first when something is not saved.
     if (screen === 'controls') { if (!ctl.capturing) ctlLeave(); return; }
     const steps = arcadeSteps();
-    const target = screen === 'mode' ? 'title' : screen === 'license' || screen === 'options' || screen === 'story' ? 'mode'
+    const target = screen === 'mode' ? 'title' : screen === 'license' || screen === 'options' ? 'mode'
       : steps[steps.indexOf(screen) - 1];
     if (!target) return;
     host.playUi('cancel');
@@ -2189,9 +2169,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     } else if (screen === 'time') {
       cursor = (cursor + step + TIMES_OF_DAY.length) % TIMES_OF_DAY.length;
     } else if (screen === 'story') {
-      if (vertical) return;
-      cursor = (cursor + step + EPISODES.length) % EPISODES.length;
-      turnWheel(step);
+      story.move(edge); return;
     } else if (difficultyWheel()) {
       if (vertical) return;
       turnWheel(step);
@@ -2275,7 +2253,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
 
   return {
     get screen() { return screen; },
-    coversScene: () => !inShowroom() && built === screen && !root.classList.contains('hidden'),
+    coversScene: () => !inShowroom() && !(screen === 'story' && story.previewing) && built === screen && !root.classList.contains('hidden'),
     open(next = 'title') {
       if (next === 'time') trackIndex = Math.max(0, circuitChoices().findIndex(circuit => circuit.id === host.getCircuit()));
       root.classList.remove('hidden');
@@ -2288,6 +2266,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       later(MENU_FX.open, () => { shutter.className = 'cab-shutter'; });
     },
     hide() {
+      if (screen === 'story') story.hide();
       if (inShowroom()) host.setView({ shot: 'title' });
       host.controlSetup.cancelCapture();
       root.classList.add('hidden');
@@ -2303,7 +2282,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       else if (edge === 'back') back();
       else if (edge === 'prevTab' || edge === 'nextTab') {
         const step = edge === 'prevTab' ? -1 : 1;
-        if (screen === 'car') selectCar(garageIndex() + step);
+        if (screen === 'story') story.scrollDetail(step);
+        else if (screen === 'car') selectCar(garageIndex() + step);
         else if (screen === 'controls') { if (!ctl.capturing && ctl.leave < 0) ctlDevice(SETUP_DEVICES[(SETUP_DEVICES.indexOf(draft().device) + step + SETUP_DEVICES.length) % SETUP_DEVICES.length]); }
         else if (screen === 'maker') { selectMaker(makerIndex + step); turnWheel(step); host.playUi('cursor'); render(); }
       }

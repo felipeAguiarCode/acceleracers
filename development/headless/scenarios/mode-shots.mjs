@@ -16,7 +16,7 @@ const scenes = {
     at: 7730, gap: 10, view: lens(-10, 2.8, 3.5, 14, 0, 1),
   },
   'mode-story': {
-    story: true, car: 'toyota-celica-supra', time: 'night',
+    story: true, car: 'toyota-ae86', time: 'night',
     at: 3100, gap: 5, view: lens(11, 1.65, -3.2, 2, 0, .8),
   },
   'mode-license': {
@@ -58,17 +58,16 @@ const scenes = {
 };
 
 async function startStory(game, scene) {
-  await game.debug('selectCar', scene.car);
   await game.debug('menus', 'story');
-  for (const next of ['maker', 'car', 'setup']) {
-    await game.press('Enter', 1100);
-    const deadline = Date.now() + 20000;
-    while (await game.screen() !== next && Date.now() < deadline) await game.sleep(100);
-    assert.equal(await game.screen(), next);
-    await game.sleep(350);
+  for (const id of ['new', scene.car, 'create', 'next', 'ep-001', 'race-start']) {
+    const clicked = await game.evaluate(`(() => {
+      const button = document.querySelector('[data-story-id="${id}"]');
+      if (!button) return false;
+      button.click();
+      return true;
+    })()`);
+    assert.ok(clicked, `Missing Story action ${id}`);
   }
-  await game.press('ArrowDown', 300);
-  await game.tap('Enter');
 }
 
 async function waitForRace(game, scene) {

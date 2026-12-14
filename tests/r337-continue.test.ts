@@ -148,7 +148,7 @@ test('R337: ESC hurries the count a number at a time and skips the GAME OVER hol
 test('R337: wired in the game: a lost duel and a TIME UP open it, GAME OVER goes to MODE SELECT, the race hides it', () => {
   const main = read('src', 'main.ts');
   assert.match(main, /if \(!finished\) \{\n\s+\/\/ TIME UP \(R337\)[\s\S]{0,200}continueScreen\.show\(\{\n\s+kind: 'timeup',/);
-  assert.match(main, /if \(!win\) \{\n\s+\/\/ A lost duel \(R337\)[\s\S]{0,200}continueScreen\.show\(\{\n\s+kind: 'duel',/);
+  assert.match(main, /if \(!win && !storyRun\) \{\n\s+\/\/ A lost duel \(R337\)[\s\S]{0,200}continueScreen\.show\(\{\n\s+kind: 'duel',/);
   assert.match(main, /gameOver: \(\) => returnToGarage\('mode'\),/);
   assert.match(main, /continueRace,\n\s+insertCoin: \(\) => \{ credits\.insert\(\); audio\.playUi\('credit'\); \},/); // R346: a coin that buys credits rings the new credits
   assert.match(main, /results\.hide\(\);\n\s+continueScreen\.hide\(\);\n\s+clearBattle\(\);/, 'startRace');

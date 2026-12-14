@@ -184,6 +184,6 @@ test('the intro in several bubbles (R243): the first as the ring ends, the next 
   assert.match(main, /talkEvents\.push\(\{ type: event\.leader === 1 \? 'pass' : 'passed', style: passStyle\(/);
   assert.match(main, /talkEvents\.push\(\{ type: 'final' \}\)/);
   assert.match(main, /talkEvents\.push\(\{ type: 'show' \}\)/);
-  assert.match(main, /createTalk\(profile\.id, .*, talkMemory, driverName\(\)\)/);
+  assert.match(main, /createTalk\(profile\.id, .*, storyRun \? createTalkMemory\(\) : talkMemory, driverName\(\)\)/);
   assert.match(main, /left: session\.battle\?\.remain/);
 });

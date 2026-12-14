@@ -110,6 +110,7 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
       window.clearInterval(typer);
       line = data.rivalLine ?? '';
       root.dataset.win = data.win ? '1' : '0';
+      root.toggleAttribute('data-story', !!data.story);
       root.style.setProperty('--rival', data.rival.color ?? '#3ddc6a');
       root.classList.remove('hidden');
       const splash = document.createElement('div');
@@ -156,7 +157,7 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
         list.className = 'br-actions';
         ACTIONS.forEach((action, index) => {
           const item = document.createElement('li');
-          item.textContent = data.story && action.id === 'other' ? 'EPISÓDIOS' : action.label;
+          item.textContent = data.story ? (action.id === 'other' ? 'EPISÓDIOS' : action.id === 'rematch' ? 'REVANCHE' : action.label) : action.label;
           item.addEventListener('click', () => { selected = index; paint(); choose(); });
           list!.append(item);
         });

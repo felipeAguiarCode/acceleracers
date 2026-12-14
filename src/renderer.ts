@@ -96,7 +96,7 @@ export interface RivalScreen { x: number; y: number; onScreen: boolean; distance
 
 export interface RaceRenderer {
   ready: Promise<void>;
-  setCar(id: string, waitForHiRes?: boolean): Promise<void>;
+  setCar(id: string, waitForHiRes?: boolean, sessionPaint?: string | null): Promise<void>;
   warmGarage(): void;
   /** Paint colour of a car (null: factory colour); applied at once when the car is on show. */
   setPaint(id: string, color: string | null): void;
@@ -243,7 +243,7 @@ export interface GarageView {
    */
   hideCar?: boolean;
   /** The rival's car, in its paint, and the rival's colour (the parking bay's sign, R332): on show in the RIVAL SELECT. */
-  rival?: { id: string; paint: string; accent?: string } | null;
+  rival?: { id: string; paint: string; accent?: string; headlights?: boolean } | null;
 }
 
 interface TrafficBatch {
@@ -1419,18 +1419,19 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const car = CARS.find(candidate => candidate.id === rivalId) ?? CARS[0];
     const sample = getRoadSample(rival.distance);
     const lamps = RIVAL_PARKED_LAMPS;
+    const front = garageView.rival?.headlights === false ? 0 : lamps;
     for (const material of rivalBrakes) material.emissiveIntensity = brakeEmission(lamps, false, content.cars[car.id]?.lighting);
     const toCamera = lampPoint.copy(camera.position).sub(rivalGroup.position).setY(0).normalize();
     const facing = THREE.MathUtils.smoothstep(toCamera.dot(rivalForward), 0.15, 0.6);
     lightRear(rivalTailGlows, lamps, false, toCamera.dot(rivalForward));
     for (const sprite of rivalHeadGlows) {
-      sprite.material.opacity = lamps * facing * 0.85 * PARKING.heads;
+      sprite.material.opacity = front * facing * 0.85 * PARKING.heads;
     }
     rivalHeadlight.position.copy(rivalGroup.position).addScaledVector(rivalForward, car.length / 2 + 0.2);
     rivalHeadlight.position.y += rivalLampHeight;
     rivalHeadlight.target.position.copy(rivalGroup.position).addScaledVector(rivalForward, car.length / 2 + 26);
-    rivalHeadlight.intensity = LIGHTS.headlightIntensity * lamps * (rivalHeadlight.userData.lampGain ?? 1);
-    rivalHeadBeams.update(lamps, camera, poseBeams(rivalBeamPose, rivalGroup, rival.distance, rival.lateral, sample.heading));
+    rivalHeadlight.intensity = LIGHTS.headlightIntensity * front * (rivalHeadlight.userData.lampGain ?? 1);
+    rivalHeadBeams.update(front, camera, poseBeams(rivalBeamPose, rivalGroup, rival.distance, rival.lateral, sample.heading));
     rivalSirens.update(performance.now() / 1000, lamps, true);
     rivalWake.update(1, 0, 0, camera);
     rivalExhaust.reset();
@@ -1807,6 +1808,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       warmTasks.unshift(...steps);
     });
   }
+  let sessionPaint: { id: string; color: string | null } | null = null;
   function applyCar(carId: string): void {
     const car = CARS.find(candidate => candidate.id === carId) ?? CARS[0];
     const template = templates.get(car.id) ?? lodTemplates.get(car.id);
@@ -1818,7 +1820,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     playerSuspension = suspension;
     brakeMaterials = brakes;
     paintMaterials = paints;
-    for (const material of paints) material.color.set(paintOverride.get(car.id) ?? car.color);
+    const color = sessionPaint?.id === car.id ? sessionPaint.color ?? car.color : paintOverride.get(car.id) ?? car.color;
+    for (const material of paints) material.color.set(color);
     chassis.add(model);
     suspension.shell.add(...tailGlows);
     const size = model.userData.size as THREE.Vector3 | undefined;
@@ -2728,8 +2731,9 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       try { return renderPortrait(car, template); }
       finally { releaseHiRes(new Set([currentCarId])); }
     },
-    async setCar(id, waitForHiRes) {
+    async setCar(id, waitForHiRes, paint) {
       const request = ++carRequestSequence;
+      sessionPaint = paint === undefined ? null : { id, color: paint };
       currentCarId = id;
       await prepareMenu();
       if (!disposed && request === carRequestSequence && currentCarId === id) {
@@ -3332,6 +3336,11 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       return { x: (loadingPoint.x + 1) / 2, y: (1 - loadingPoint.y) / 2 };
     },
     setGarageView(view, playerCar = currentCarId) {
+      if (sessionPaint) {
+        const car = CARS.find(candidate => candidate.id === sessionPaint?.id);
+        sessionPaint = null;
+        if (car?.id === currentCarId) for (const material of paintMaterials) material.color.set(paintOverride.get(car.id) ?? car.color);
+      }
       const studio = view.shot === 'turntable' || view.shot === 'rival';
       if (studioResolution !== studio) {
         studioResolution = studio;
