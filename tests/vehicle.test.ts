@@ -256,18 +256,32 @@ function trafficAhead(distance: number, lateral: number, speed: number): Traffic
 test('traffic: a rear-end is one collision and −2 s; passing 1 m away is a near-miss, 5 m is not', () => {
   const rear = scenario({ track: STRAIGHT, speed: 200, gear: 5, distance: 100, lateral: 2.05, traffic: trafficAhead(140, 2.05, 80) });
   const time = rear.state.timeLeft;
-  rear.run(2, { ...IDLE, throttle: 0.6 });
+  const rearEvents = rear.run(2, { ...IDLE, throttle: 0.6 });
   assert.equal(rear.state.collisions, 1);
   assert.ok(rear.state.timeLeft <= time - 2 - 2 + 0.05, `time ${time} → ${rear.state.timeLeft}`);
+  assert.ok(!rearEvents.some(event => event.type === 'air-scrape'));
 
   const close = scenario({ track: STRAIGHT, speed: 200, gear: 5, distance: 100, lateral: 2.05 - 2.96, traffic: trafficAhead(140, 2.05, 80) });
   const closeEvents = close.run(2.5, { ...IDLE, throttle: 0.6 });
   assert.equal(close.state.collisions, 0);
   assert.ok(closeEvents.some(event => event.type === 'near-miss'));
+  assert.deepEqual(closeEvents.filter(event => event.type === 'air-scrape').map(event => event.contact?.right), [1]);
 
   const far = scenario({ track: STRAIGHT, speed: 200, gear: 5, distance: 100, lateral: 2.05 - 6.96, traffic: trafficAhead(140, 2.05, 80) });
   const farEvents = far.run(2.5, { ...IDLE, throttle: 0.6 });
   assert.ok(!farEvents.some(event => event.type === 'near-miss'));
+  assert.ok(!farEvents.some(event => event.type === 'air-scrape'));
+});
+
+test('traffic: an oncoming car rips the air once on the side where it passed', () => {
+  const traffic = trafficAhead(140, -2.05, 90);
+  traffic.cars[0].direction = -1;
+  const sim = scenario({ track: STRAIGHT, speed: 200, gear: 5, distance: 100, lateral: 0.77, traffic });
+  const passes = sim.run(1.2, { ...IDLE, throttle: 0.6 }).filter(event => event.type === 'air-scrape');
+  assert.equal(sim.state.collisions, 0);
+  assert.equal(passes.length, 1);
+  assert.equal(passes[0].contact?.right, -1);
+  assert.equal(passes[0].other, traffic.cars[0].index);
 });
 
 test('deterministic: the same seed and inputs give the same state after 10 s on the real course', () => {

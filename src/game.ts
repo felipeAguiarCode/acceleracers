@@ -726,7 +726,7 @@ const BASE_ENTRY_SLIP = 0.28;
 
 export interface GameEvent {
   type: 'drift-start' | 'drift-bank' | 'collision' | 'challenge-complete' | 'challenge-new'
-    | 'checkpoint' | 'shift' | 'near-miss' | 'finish' | 'timeout' | 'drift-transfer' | 'respawn'
+    | 'checkpoint' | 'shift' | 'near-miss' | 'air-scrape' | 'finish' | 'timeout' | 'drift-transfer' | 'respawn'
     /** Two-wheel driving: lean start, back on four wheels, knocked down. `value` is the side (+1 right). */
     | TwoWheelEvent
     /**
@@ -741,7 +741,7 @@ export interface GameEvent {
   severity?: number;
   /** Collisions: the player's speed (km/h) at the moment of the hit, before the crash took it away (R199). */
   speed?: number;
-  /** Traffic collisions: index of the traffic car hit, when known (R199 crash camera). */
+  /** Index of the traffic car involved in an impact or air scrape. */
   other?: number;
   /** R357: a wall collision with a wagon standing on the road (the HUD says so). */
   obstacle?: boolean;
@@ -749,7 +749,7 @@ export interface GameEvent {
   blame?: number;
   /**
    * R338: collisions: where the car was hit, as the unit direction from its centre toward the contact in its own
-   * frame (`right` +1 the right side, `forward` +1 the nose), for the body jolt, the sparks and the debris.
+   * frame (`right` +1 the right side, `forward` +1 the nose). Air scrapes use it for the side of the pass.
    */
   contact?: { right: number; forward: number };
 }

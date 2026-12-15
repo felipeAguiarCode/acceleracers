@@ -30,6 +30,7 @@ export function createExhaustFlames(parent: THREE.Group) {
   geometry.dispose();
 
   const material = new THREE.ShaderMaterial({
+    defines: { EXHAUST_JET: 1 },
     uniforms: { uFlame: { value: new THREE.Color() }, uJet: { value: 1 }, age: { value: 1 }, phase: { value: 0 } },
     vertexShader: /* glsl */`
       uniform float age;
@@ -38,10 +39,12 @@ export function createExhaustFlames(parent: THREE.Group) {
       varying float vOpacity;
       varying float vPhase;
       varying float vAge;
+      varying float vJetDepth;
       void main() {
         vec4 eye = modelViewMatrix * vec4(position, 1.0);
         vUv = vec2(uv.x * 2.0 - 1.0, uv.y);
-        vOpacity = (1.0 - age) * (1.0 + 0.5 * age) * smoothstep(1.1, 3.0, -eye.z);
+        vOpacity = (1.0 - age) * (1.0 + 0.5 * age);
+        vJetDepth = -eye.z;
         vPhase = phase;
         vAge = age;
         gl_Position = projectionMatrix * eye;
@@ -106,10 +109,10 @@ export function createExhaustFlames(parent: THREE.Group) {
         float plume = exp(-across * across * 5.4 / (1.12 - 0.8 * along));
         float flash = smoothstep(0.0, 0.06, along) * (1.0 - smoothstep(0.29, 1.0, along));
         float rings = 0.8 + 0.2 * cos(along * 32.0 - age * 28.0);
-        float cameraFade = smoothstep(1.6, 3.7, -eye.z);
-        float alpha = plume * flash * (1.0 - age) * rings * 0.34 * cameraFade;
+        float cameraFade = smoothstep(2.6, 5.0, -eye.z);
+        float alpha = plume * flash * (1.0 - age) * rings * 0.18 * cameraFade;
         if (alpha < 0.012) discard;
-        vec3 ion = mix(tint * 0.62, vec3(0.24, 0.65, 0.93), (1.0 - across) * 0.44);
+        vec3 ion = mix(vec3(0.82, 0.22, 0.085), tint, 0.19 * (1.0 - across));
         gl_FragColor = vec4(ion, alpha);
         #include <colorspace_fragment>
       }`,
@@ -182,11 +185,11 @@ export function createExhaustFlames(parent: THREE.Group) {
       tubes.forEach(({ port, core, halo }, index) => {
         const flash = 0.68 + 0.32 * THREE.MathUtils.smoothstep(age, 0, 0.17);
         const flicker = 0.85 + 0.15 * Math.cos(elapsed * 89 + index * 3);
-        const width = THREE.MathUtils.lerp(0.48, 0.16, age) * Math.sqrt(power) * (outlets > 2 ? 0.76 : 1);
-        const reach = (0.38 + 2.55 * (1 - age) ** 1.27) * flash * flicker * power;
+        const width = THREE.MathUtils.lerp(0.39, 0.12, age) * Math.sqrt(power) * (outlets > 2 ? 0.76 : 1);
+        const reach = (0.35 + 1.85 * (1 - age) ** 1.27) * flash * flicker * power;
         port.scale.setScalar(content.effects.exhaust ?? 1);
         core.scale.set(width, width * 0.89, reach);
-        halo.scale.set(width * 1.85, width * 1.55, reach * 1.06);
+        halo.scale.set(width * 1.55, width * 1.36, reach * 1.06);
       });
     },
     reset,

@@ -5,7 +5,7 @@
  */
 import { stepGame, type GameEvent, type GameInput, type GameState } from './game';
 import { ROAD_HALF_WIDTH, ROSSO_TRACK, type Track } from './track';
-import { stepTraffic, type TrafficState } from './traffic';
+import { stepAirScrapes, stepTraffic, type TrafficState } from './traffic';
 import { initPhysics } from './physics/rapier';
 import { createDuelModel, createRapierModel, type DuelModel, type PhysicsDebug, type TrafficPoolReport } from './physics/vehicle';
 
@@ -32,13 +32,18 @@ export interface Simulation {
 }
 
 export function createLegacySimulation(): Simulation {
+  const contacts = new Set<number>();
   return {
     model: 'legacy',
     reset() { /* road-space state needs no setup */ },
     step(state, traffic, input, dt) {
+      const before = { distance: state.distance, lateral: state.lateral };
       const halfWidth = ROAD_HALF_WIDTH + (ROSSO_TRACK.roadWiden?.(state.distance) ?? 0);
       const events = stepGame(state, input, dt, { curvature: ROSSO_TRACK.curvature(state.distance), halfWidth });
       events.push(...stepTraffic(traffic, state, dt));
+      contacts.clear();
+      for (const event of events) if (event.type === 'collision' && event.kind === 'traffic' && event.other !== undefined) contacts.add(event.other);
+      stepAirScrapes(traffic, state, before, 0.84, contacts, events);
       return events;
     },
     debug: () => null,

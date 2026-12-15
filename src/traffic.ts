@@ -61,6 +61,8 @@ export interface TrafficCar {
   steerYaw?: number;
   previousSteerYaw?: number;
   lateralSpeed?: number;
+  /** Closest approach of the current player pass, kept until the cars are clear of each other. */
+  airPass?: { approach: number; gap: number; side: number; pace: number; touched: boolean };
 }
 
 /** Peak lateral pace (m/s) during a lane change. */
@@ -151,6 +153,7 @@ function placeTraffic(traffic: TrafficState, car: TrafficCar, lanes: readonly nu
 
 function resetDriver(car: TrafficCar, seed: number): void {
   car.wreck = null;
+  car.airPass = undefined;
   car.swerving = false;
   car.change = undefined;
   car.steerYaw = car.previousSteerYaw = car.lateralSpeed = 0;
@@ -208,6 +211,53 @@ export function resetTraffic(traffic: TrafficState, seed = DEFAULT_SEED, startDi
 export interface TrafficSpan { behind: number; ahead: number }
 /** Beyond this gap the traffic stays around the player only. */
 export const TRAFFIC_SPAN_MAX = 600;
+
+const AIR_SCRAPE_GAP = 1.25;
+const sideReach = (halfWidth: number, length: number, yaw: number) =>
+  halfWidth * Math.abs(Math.cos(yaw)) + length * 0.5 * Math.abs(Math.sin(yaw));
+
+/** A pass is complete once the tail clears the other car. Keep the closest gap and suppress any pass with contact. */
+export function stepAirScrapes(
+  traffic: TrafficState, state: GameState, before: { distance: number; lateral: number },
+  playerHalfWidth: number, touched: ReadonlySet<number>, events: GameEvent[], active = true,
+): void {
+  const enabled = active && state.status === 'running' && Math.abs(state.distance - before.distance) < 10;
+  for (const car of traffic.cars) {
+    if (!enabled || car.respawned || car.wreck) { car.airPass = undefined; continue; }
+    const previous = car.previousDistance - before.distance;
+    const delta = car.distance - state.distance;
+    const reach = (state.car.length + car.length) * 0.5;
+    const alongside = Math.min(previous, delta) <= reach && Math.max(previous, delta) >= -reach;
+    const hit = touched.has(car.index);
+    if (!car.airPass && !alongside && !hit) continue;
+    const pass = car.airPass ??= { approach: Math.sign(previous || -delta), gap: Infinity, side: 0, pace: 0, touched: false };
+    pass.touched ||= hit;
+    if (alongside && !pass.touched) {
+      // Clip the lateral sweep to the time when the bumpers overlap, even if the entire pass fits in one tick.
+      const motion = delta - previous;
+      const edge = Math.sign(motion) * reach;
+      const enter = motion ? Math.max(0, (-edge - previous) / motion) : 0;
+      const leave = motion ? Math.min(1, (edge - previous) / motion) : 1;
+      const start = (car.previousLateral ?? car.lateral) - before.lateral;
+      const across = car.lateral - state.lateral - start;
+      const closest = across ? Math.max(enter, Math.min(leave, -start / across)) : enter;
+      const offset = start + across * closest;
+      const gap = Math.abs(offset) - sideReach(playerHalfWidth, state.car.length, state.yawOffset)
+        - sideReach(trafficHalfWidth(car), car.length, car.steerYaw ?? 0);
+      if (gap < pass.gap) {
+        pass.gap = gap;
+        pass.side = Math.sign(offset);
+      }
+      pass.pace = Math.max(pass.pace, Math.abs(state.speed / 3.6 - trafficVelocity(car)));
+    }
+    if (Math.abs(delta) <= reach || hit) continue;
+    car.airPass = undefined;
+    if (Math.sign(delta) === pass.approach || pass.touched || pass.gap > AIR_SCRAPE_GAP || !pass.side) continue;
+    const closeness = 1 - Math.max(0, pass.gap) / AIR_SCRAPE_GAP;
+    const severity = (0.4 + 0.6 * closeness) * Math.min(1, 0.4 + pass.pace / 82);
+    events.push({ type: 'air-scrape', severity, other: car.index, contact: { right: pass.side, forward: 0 } });
+  }
+}
 
 /**
  * Advance traffic by one fixed step and resolve contacts with the player.

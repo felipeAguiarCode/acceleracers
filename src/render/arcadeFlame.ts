@@ -6,6 +6,9 @@ varying vec2 vUv;
 varying float vOpacity;
 varying float vPhase;
 varying float vAge;
+#ifdef EXHAUST_JET
+  varying float vJetDepth;
+#endif
 
 float pulse(float value) {
   return 1.0 - abs(fract(value) * 2.0 - 1.0);
@@ -29,6 +32,10 @@ void main() {
   float halo = (1.0 - smoothstep(width * 0.4, width + 0.22, centre)) * 0.43;
   float envelope = smoothstep(0.0, 0.055, along) * (1.0 - smoothstep(0.80, 1.0, along));
   float alpha = max(max(body * 0.91, tongue * 0.83), halo) * envelope * vOpacity;
+  #ifdef EXHAUST_JET
+    // Fade each fragment so the middle of a jet cannot fill the lens as a flame plane crosses it.
+    alpha *= smoothstep(2.05, 4.25, vJetDepth);
+  #endif
   if (alpha < 0.007) discard;
 
   vec3 violet = vec3(0.25, 0.022, 1.0);
@@ -39,6 +46,11 @@ void main() {
   float core = (1.0 - smoothstep(coreWidth * 0.54, coreWidth, centre)) * (1.0 - smoothstep(0.34, 0.80, along));
   vec3 color = mix(edge, middle, band * body);
   color = mix(color, vec3(1.65, 1.82, 2.15), core);
+  #ifdef EXHAUST_JET
+    vec3 hotTip = mix(vec3(1.18, 0.21, 0.046), vec3(1.48, 0.96, 0.53), core);
+    float root = 1.0 - smoothstep(0.06, 0.36, along);
+    color = mix(hotTip, min(color, vec3(1.6, 1.52, 1.48)), root * 0.78);
+  #endif
   gl_FragColor = vec4(color, alpha);
   #include <colorspace_fragment>
 }`;

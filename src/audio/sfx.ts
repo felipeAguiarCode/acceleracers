@@ -492,11 +492,11 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
             || playNoise(kit, out, now, 0.14, 0.06, 1500);
           playNoise(kit, out, now, .19, .11, 710, 'bandpass', 3700, 1.6);
           break;
-        case 'near-miss': {
-          const side = Math.random() < 0.5 ? -0.8 : 0.8;
-          playSample('sfx-car-passby', { offset: 0.9, duration: 1.4, volume: 0.6, rate: 1.15, pan: side, panTo: -side * 0.6 })
-            || playNoise(kit, out, now, 0.3, 0.1, 1200, 'bandpass', 400);
-          playNoise(kit, out, now, .23, .09, 3300, 'bandpass', 690, 1.4);
+        case 'air-scrape': {
+          const strength = event.severity ?? 0.5;
+          const target = (event.contact?.right ?? 1) < 0 ? railSides.left : railSides.right;
+          playNoise(kit, target, now, 0.15 + 0.12 * strength, 0.13 + 0.22 * strength, 1160 + 930 * strength, 'bandpass', 370, 0.76);
+          playNoise(kit, target, now + 0.009, 0.15, 0.13 * strength, 4900, 'bandpass', 1200, 1.05);
           break;
         }
         case 'respawn':

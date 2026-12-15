@@ -34,7 +34,7 @@ import { createTalk, createTalkMemory, introSeconds, passStyle, phoneTimeline, r
 import { RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint, type RivalProfile } from './battle/rivals';
 import { createMood, stepMood, type LaunchGrade as MoodLaunch, type MoodEvent, type MoodState, type MoodView } from './battle/mood';
 import { faceExpressions, preloadFaces } from './battle/faces';
-import { duelCar } from './battle/match';
+import { duelCar, duelRivalCar } from './battle/match';
 import { settleOutcome, spShare, type BattleReason } from './battle/rules';
 import type { MistakeKind } from './ai/mistakes';
 import { createBattleHud, type BattleHudDriver } from './ui/battleHud';
@@ -873,7 +873,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   }) : null;
   let rival: GameState | null = null;
   if (battleRun) {
-    const car = duelCar(rivalCar(profile));
+    const car = duelRivalCar(rivalCar(profile), state.car);
     rival = createGame(profile.carId, profile.transmission, (state.rngState ^ 0x5bd1e995) >>> 0, 0, circuitTime(CIRCUIT, course.time), noTraffic, { ...run, rules: 'ai', car });
     // R212: both cars stopped side by side at the start line, in two neighbouring lanes of our way.
     placeOnGrid(state, rival, grid ?? gridLanes(LANES, oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined)));
@@ -1634,6 +1634,7 @@ function processEvents(events: GameEvent[]): void {
     }
     else if (event.type === 'shift' && event.message === 'TROCA PERFEITA') { speedLines.pulse(0.35); sfx.trigger('shift', state.driftDirection ? -state.driftDirection : undefined); }
     else if (event.type === 'near-miss') sfx.trigger('nearmiss', state.driftDirection ? -state.driftDirection : undefined);
+    else if (event.type === 'air-scrape') speedLines.rush((event.contact?.right ?? 1) * (controls.rearView ? -1 : 1), event.severity ?? 0.5);
     if (event.type === 'collision') {
       startCrash(event);
       collisionExpires = performance.now() + 190;

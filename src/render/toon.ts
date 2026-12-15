@@ -16,9 +16,10 @@ const tones = [92, 168, 236, 255] as const;
 const paintedDiffuseRamp = /* glsl */`
   vec3 getGradientIrradiance(vec3 n, vec3 direction) {
     float cosine = dot(n, direction);
-    float tone = ${tones[0]}.0 + dot(step(vec3(-.5, 0., .5), vec3(cosine)),
-      vec3(${tones[1] - tones[0]}.0, ${tones[2] - tones[1]}.0, ${tones[3] - tones[2]}.0));
-    return vec3(tone / 255.0);
+    float feather = clamp(fwidth(cosine) * 0.7, .002, .027);
+    vec3 thresholds = vec3(-.28, .20, .66);
+    vec3 bands = smoothstep(thresholds - feather, thresholds + feather, vec3(cosine));
+    return vec3(.23 + dot(bands, vec3(.25, .32, .20)));
   }`;
 
 /** Three tones: shadow, mid, lit (nearest filtering keeps the steps hard). */
@@ -70,7 +71,7 @@ function addHighlight(material: THREE.MeshToonMaterial, highlight: Highlight, co
         float edge = 1.0 - saturate(dot(n, view));
         edge = edge * edge * edge;
         float band = smoothstep(uSpecThreshold - 0.06, uSpecThreshold + 0.01, nh);
-        float gloss = ${coated ? '0.35 * band + 1.18 * smoothstep(.973, .995, nh)' : '0.30 * band + 1.35 * pow(nh, 88.0)'};
+        float gloss = ${coated ? '0.20 * smoothstep(.944, .957, nh) + 0.95 * smoothstep(.978, .984, nh)' : '0.30 * band + 1.35 * pow(nh, 88.0)'};
         result.directSpecular += light.color * nl * (
           uSpec * gloss * (0.72 + 0.65 * edge) + uRimColor * uRim * edge * 0.28);
       }

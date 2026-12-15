@@ -75,9 +75,11 @@ const paintInk = /* glsl */`
   vec3 diffuseLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
   const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
   float exposure = dot(diffuseLight, luma) / max(dot(diffuseColor.rgb, luma), 0.001);
-  float shade = 1.0 - smoothstep(0.20, 1.35, exposure);
+  float shade = 1.0 - smoothstep(0.32, 0.51, exposure);
   float hatch = stroke * line * (1.0 - smoothstep(0.25, 0.62, pixel));
-  outgoingLight -= diffuseLight * shade * (vec3(0.14, 0.10, 0.04) + 0.39 * hatch);
+  float facing = saturate(dot(normal, normalize(vViewPosition)));
+  float crease = 1.0 - smoothstep(0.047, 0.19, facing);
+  outgoingLight -= diffuseLight * (shade * (vec3(0.19, 0.15, 0.055) + 0.10 * hatch) + 0.24 * crease);
 `;
 
 const carbonWeave = /* glsl */`
@@ -113,12 +115,13 @@ function coatReflection(glass: boolean): string {
         float peak = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));
         outgoingLight *= mix(vec3(1.0), vec3(.79, .92, 1.0), smoothstep(.18, .85, peak)) / (1.0 + 1.35 * peak);
       ` : `
-        float coat = .082 + .30 * grazing * grazing;
+        float rimBand = smoothstep(.69, .75, grazing) * (1.0 - smoothstep(.9, .96, grazing));
+        float coat = .033 + .26 * rimBand;
         #ifdef USE_MAP
           // Protect lettering, tyres and black trim baked onto the same sheet as the bodywork.
           coat *= .19 + .55 * smoothstep(.018, .19, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b));
         #endif
-        outgoingLight += coat * (reflected * mix(vec3(.56), vec3(1.0), diffuseColor.rgb) + 1.5 * glints);
+        outgoingLight += coat * (reflected * mix(vec3(.51), vec3(.88), diffuseColor.rgb) + glints);
       `}
     #endif
   `;

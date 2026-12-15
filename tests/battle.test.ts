@@ -3,7 +3,7 @@ import test from 'node:test';
 import { CARS, type GameEvent } from '../src/game.ts';
 import { BATTLE, battleLength, createBattle, hitCost, spDrain, spShare, stepBattle, tugOfWar, type BattleCar, type BattleEvent, type BattleState } from '../src/battle/rules.ts';
 import { createRubberBand, limitBoostAfterImpact, stepRubberBand, type BandInput } from '../src/battle/rubberBand.ts';
-import { duelCar } from '../src/battle/match.ts';
+import { duelCar, duelRivalCar } from '../src/battle/match.ts';
 import { ALL_RIVALS, BOSS, LEVEL_BANDS, MASKED, RIVALS, RIVAL_GREEN, RIVAL_LEVELS, RIVAL_STYLES, REMOVED_RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint } from '../src/battle/rivals.ts';
 import { rivalSkill } from '../src/ai/skill.ts';
 import { RIVAL_MIX, rivalMix } from '../src/audio.ts';
@@ -282,6 +282,23 @@ test('fixed duel profiles compress the garage while retaining models and gearing
   const supra = duelCar(CARS.find(c => c.id === 'toyota-supra')!);
   const mazda = duelCar(CARS.find(c => c.id === 'mazda-rx7-fd')!);
   assert.ok(supra.maxSpeed > mazda.maxSpeed);
+});
+
+test('duel matching changes the powertrain of only a lower-powered rival', () => {
+  const player = duelCar(CARS.find(car => car.id === 'toyota-supra')!);
+  const rival = CARS.find(car => car.id === 'mazda-rx7-fd')!;
+  const balanced = duelRivalCar(rival, player);
+  assert.ok(rival.powerPs < player.powerPs);
+  assert.equal(balanced.maxSpeed, player.maxSpeed);
+  assert.equal(balanced.acceleration, player.acceleration);
+  assert.equal(balanced.powerPs, rival.powerPs);
+  assert.equal(balanced.id, rival.id);
+  assert.equal(balanced.gears, rival.gears);
+  balanced.shiftSpeeds.forEach((speed, i) => close(speed, rival.shiftSpeeds[i] * player.maxSpeed / rival.maxSpeed));
+  for (const powerPs of [player.powerPs, player.powerPs + 1]) {
+    const other = { ...rival, powerPs };
+    assert.deepEqual(duelRivalCar(other, player), duelCar(other));
+  }
 });
 
 test('roster (R213, R218): the owner\'s characters from rookies to S, two masked drivers and their leader in the same roster', () => {

@@ -36,6 +36,8 @@ export interface SpeedLines {
   readonly overlay: { scene: THREE.Scene; camera: THREE.OrthographicCamera; readonly visible: boolean };
   /** Short burst (perfect shift, drift entry, transfer, skill chain tier). */
   pulse(amount: number): void;
+  /** Fan of short air streaks on the side a neighbouring car passed. */
+  rush(side: number, strength: number): void;
   setQuality(quality: 'high' | 'low'): void;
   resize(): void;
   dispose(): void;
@@ -43,7 +45,7 @@ export interface SpeedLines {
 
 import { content } from '../content/catalog';
 
-interface Streak { active: boolean; angle: number; tip: number; speed: number; width: number; alpha: number; age: number; life: number }
+interface Streak { active: boolean; angle: number; tip: number; speed: number; width: number; alpha: number; age: number; life: number; rush: boolean }
 
 const smoothstep = (edge0: number, edge1: number, value: number) => {
   const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
@@ -137,7 +139,7 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
   const random = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
 
   const allocate = () => {
-    streaks = Array.from({ length: SPEED_LINES.slots[quality] }, () => ({ active: false, angle: 0, tip: 0, speed: 0, width: 0, alpha: 0, age: 0, life: 1 }));
+    streaks = Array.from({ length: SPEED_LINES.slots[quality] }, () => ({ active: false, angle: 0, tip: 0, speed: 0, width: 0, alpha: 0, age: 0, life: 1, rush: false }));
     free = streaks.slice();
   };
   /** Angle drawn by rejection against the weight: sides and sky dense, the bottom sparse. */
@@ -152,6 +154,7 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
     const streak = free.pop();
     if (!streak) return;
     streak.active = true;
+    streak.rush = false;
     streak.angle = angle;
     // The point reaches further in at speed: long lines at full level, short edge flicks at the start.
     const reach = SPEED_LINES.tipNear + (SPEED_LINES.tipFar - SPEED_LINES.tipNear) * level;
@@ -161,6 +164,7 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
     streak.alpha = 0.5 + random() * 0.5;
     streak.age = 0;
     streak.life = 0.1 + random() * 0.24;
+    return streak;
   };
   const spawn = (level: number) => {
     const angle = pickAngle();
@@ -251,7 +255,7 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
         // The point slides back out toward the edge: the lines stream outward.
         streak.tip += streak.speed * step * (0.4 + streak.tip);
         const envelope = Math.min(1, t * 7) * Math.min(1, (1 - t) * 5);
-        const alpha = alphaScale * streak.alpha * envelope;
+        const alpha = (streak.rush ? SPEED_LINES.maxAlpha : alphaScale) * streak.alpha * envelope;
         if (alpha < 0.03) continue;
         needle(cx, cy, reach, streak.angle, streak.tip + 0.025, 1.05, streak.width * 1.16 * scale, alpha * 0.22);
         needle(cx, cy, reach, streak.angle, streak.tip, 1.05, streak.width * 0.63 * scale, alpha);
@@ -259,6 +263,19 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
       finish();
     },
     pulse(amount) { boost = Math.min(0.9, boost + amount); },
+    rush(side, strength) {
+      const center = side < 0 ? Math.PI : 0;
+      const count = Math.round(8 + 12 * strength);
+      for (let i = 0; i < count; i++) {
+        const angle = center + (random() - 0.5) * 0.66;
+        const streak = spawnAt(angle, 0.57 + 0.43 * strength, i % 3 === 0);
+        if (!streak) break;
+        streak.rush = true;
+        streak.speed += 0.6;
+        streak.life = 0.14 + random() * 0.095;
+        streak.alpha *= 0.62 + 0.38 * strength;
+      }
+    },
     setQuality(next) {
       if (next === quality) return;
       quality = next;

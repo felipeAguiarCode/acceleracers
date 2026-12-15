@@ -794,7 +794,7 @@ body:has(#pause-overlay:not(.hidden)) .rc-rolling { visibility: hidden; }
 .sms .who-b { color: #1c6fd6; }
 
 /* The crash cut-in (R229): the big face and its line, sliding in at the left, out of the road's way. */
-.tc { position: absolute; left: clamp(18px, 3.1vw, 66px); top: 29%; z-index: 3; display: flex; align-items: center; pointer-events: none; }
+.tc { position: absolute; left: clamp(18px, 3.1vw, 66px); top: 25%; z-index: 3; display: flex; align-items: center; pointer-events: none; }
 .tc.hidden { display: none; }
 .tc-face { position: relative; z-index: 1; }
 .tc-face .face-box { --face: var(--rival, #3ddc6a); }
@@ -1070,7 +1070,7 @@ body:has(#pause-overlay:not(.hidden)) .rc-intro-beat i { animation-play-state: p
 .br-talk .story-text { font-size: 17px; }
 
 @media (max-width: 900px) {
-  .tc { top: 120px; left: 12px; }
+  .tc { top: 104px; left: 12px; }
   .tc-face .face-xl .face-portrait { width: 104px; }
   .tc-box { width: 300px; }
   .story-text, .tc-box .story-text { font-size: 15px; }

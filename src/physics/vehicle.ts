@@ -20,7 +20,7 @@ import {
   type GameEvent, type GameInput, type GameState, type StepStart,
 } from '../game';
 import { GRADE_SHARE, RAIL_OFFSET, ROSSO_TRACK, createFlatSample, type Track } from '../track';
-import { LANES, stepTraffic, type TrafficCar, type TrafficState } from '../traffic';
+import { LANES, stepAirScrapes, stepTraffic, type TrafficCar, type TrafficState } from '../traffic';
 import { bestWake, stepDraft, wakeOf, type WakeSource } from '../slipstream';
 import { createDirector, resetDirector, stepDirector, type DirectorState } from './director';
 import { handlingScale, leanAmount, resetTwoWheel, stepTwoWheel, twoWheelImpact, widthScale, type TwoWheelEvent, type TwoWheelState } from '../twoWheel';
@@ -209,6 +209,7 @@ function createCarWorld(R: Rapier, track: Track) {
   const railStep = lap ? lap / Math.ceil(lap / 5) : track.railEnabled ? 5 : RAIL_SEGMENT;
   let railBase = 0;
   const trafficByHandle = new Map<number, TrafficBody>();
+  const playerTrafficContacts = new Set<number>();
   let trafficBodies: TrafficBody[] = [];
   /** R295: the traffic pool (null while TRAFFIC_POOL.enabled is off) and its bodies by collider handle. */
   let pool: TrafficPool<PoolBody> | null = null;
@@ -743,8 +744,12 @@ function createCarWorld(R: Rapier, track: Track) {
         if (entity?.car && pool) {
           pool.hit(entity);
           rig.trafficHit = { body: entity.handle.body, collider: entity.handle.collider, car: entity.car };
+          if (rig.index === 0) playerTrafficContacts.add(entity.car.index);
         }
-      } else if (started && trafficByHandle.has(other)) rig.trafficHit = trafficByHandle.get(other)!;
+      } else if (started && trafficByHandle.has(other)) {
+        rig.trafficHit = trafficByHandle.get(other)!;
+        if (rig.index === 0) playerTrafficContacts.add(rig.trafficHit.car.index);
+      }
     });
     return pairStarted;
   }
@@ -828,12 +833,15 @@ function createCarWorld(R: Rapier, track: Track) {
       : rig.touchingRails.size ? Math.sign(state.lateral) || 1 : undefined;
     if (state.scraping) { rig.sideVelocity = 0; rig.heldSteer = state.steering; }
     const hit = rig.trafficHit;
-    if (!hit && !state.carScrape && rig.collider && poolBodies.size > 0) {
+    if (rig.collider && (rig.index === 0 || !hit && !state.carScrape) && (poolBodies.size || trafficByHandle.size)) {
       const collider = rig.collider;
       world.contactPairsWith(collider, other => {
-        if (state.carScrape || !poolBodies.has(other.handle)) return;
+        const car = poolBodies.get(other.handle)?.entity?.car ?? trafficByHandle.get(other.handle)?.car;
+        if (!car) return;
         world.contactPair(collider, other, manifold => {
           if (!manifold.numSolverContacts()) return;
+          if (rig.index === 0) playerTrafficContacts.add(car.index);
+          if (hit || state.carScrape) return;
           const point = manifold.solverContactPoint(0);
           if (point) state.carScrape = localContact(body, point.x, point.z);
         });
@@ -982,6 +990,7 @@ function createCarWorld(R: Rapier, track: Track) {
   function stepAll(states: GameState[], traffic: TrafficState, inputs: GameInput[], dt: number): DuelStep {
     const count = states.length;
     const events: GameEvent[][] = states.map(() => []);
+    const playerBefore = { distance: states[0].distance, lateral: states[0].lateral };
     for (let i = 0; i < count; i++) if (!rigAt(i).body) resetCar(rigs[i], states[i]);
     let anyRunning = false;
     for (let i = 0; i < count; i++) {
@@ -1011,6 +1020,7 @@ function createCarWorld(R: Rapier, track: Track) {
 
     world.step(queue);
 
+    playerTrafficContacts.clear();
     const pairStarted = drainContacts(rigs[0].start?.dt ?? dt);
     const contacts: CarContact[] = [];
     if (touchingPair) {
@@ -1022,6 +1032,8 @@ function createCarWorld(R: Rapier, track: Track) {
       const others = states.filter((_, j) => j !== i);
       events[i] = postStep(rigs[i], states[i], traffic, others);
     }
+    stepAirScrapes(traffic, states[0], playerBefore, PLAYER_HALF_WIDTH * rigs[0].appliedWidth,
+      playerTrafficContacts, events[0], rigs[0].ghost <= 0);
     return { events, contacts };
   }
 
