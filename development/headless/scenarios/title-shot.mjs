@@ -37,7 +37,7 @@ export default async function titleShot(game, {
 } = {}) {
   if (use) { await save(String(use)); return; }
   await startRace(game, { circuit, course: 'free', extra: { 'rosso-quality': 'ultra' } });
-  await game.debug('battle', { rival, car, rule: 'sp', course: 'free', difficulty: 'normal', distance: 'full' });
+  await game.debug('battle', { rival, car, rule: 'sp', course: 'free', distance: 'full' });
   for (let i = 0; i < 400; i++) {
     const state = await game.getState();
     if (state.loading) await game.debug('skipLoading');

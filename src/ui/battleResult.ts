@@ -1,7 +1,7 @@
 /**
  * After a duel (R211): the YOU WIN / YOU LOSE splash with the reason, then (a winner first gets the magazine
  * cover, passed in as `beforeSheet`) the duel sheet with both faces, the final SP, the longest lead, contacts and
- * hits, the best drift, the time and the difficulty, and REMATCH / ANOTHER RIVAL / MENU. Original layout
+ * hits, the best drift and the time, with REMATCH / ANOTHER RIVAL / MENU. Original layout
  * (styles: battle.css).
  * Under the faces the rival has its say (R232): mocking or "let's race again" when it won, its loser's line
  * when it lost, typed out in the story box.
@@ -28,7 +28,6 @@ export interface BattleResultData {
   driftPoints: number;
   drifts: number;
   elapsed: number;
-  difficulty: string;
   distance: string;
   /** Set when this win revealed the boss. */
   unlock?: string;
@@ -151,7 +150,7 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
           single('CONTACTS', String(data.contacts)),
           single('DRIFT POINTS', `${Math.round(data.driftPoints).toLocaleString('en-US')} pts · ${data.drifts} ${data.drifts === 1 ? 'drift' : 'drifts'}`),
           single('BEST DRIFT', `${Math.round(data.bestDrift).toLocaleString('en-US')} pts`),
-          single(`TIME · ${data.distance} · ${data.difficulty}`, formatTime(data.elapsed)),
+          single(`TIME · ${data.distance}`, formatTime(data.elapsed)),
         ].join('');
         list = document.createElement('ul');
         list.className = 'br-actions';

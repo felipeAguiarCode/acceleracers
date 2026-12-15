@@ -32,6 +32,8 @@ export interface PauseInfo {
 }
 
 export interface PauseMenuHost {
+  confirmKey?(): string;
+  backKey?(): string;
   resume(): void;
   restart(): void;
   garage(): void;
@@ -69,6 +71,9 @@ type Page = 'main' | PauseTab;
 const groups = [...OPTION_GROUPS, { id: 'hud' as const, ...PAUSE_TEXT.hud }];
 const PARENT: Record<Page, Page | null> = { main: null, game: 'main', camera: 'main', controller: 'main', sound: 'main', display: 'main', developer: 'main', hud: 'main' };
 const TABS: PauseTab[] = groups.map(group => group.id);
+const DUEL_HUD = new Set(['duel', 'rival', 'position', 'laps', 'gap', 'marker', 'battle-calls', 'talk', 'phone']);
+const TAXI_HUD = new Set(['passenger', 'request', 'contract', 'rating', 'fork']);
+const ROAD_EFFECTS_HUD = new Set(['corner', 'comic']);
 
 interface BaseItem { id: string; label: string; jp: string; hint: string; icon: MenuIcon }
 type Item =
@@ -212,9 +217,14 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     }],
     hud: [...HUD_PARTS.map(([id, label]): Item => ({
       kind: 'choice', id: 'hud-' + id, label: label.toUpperCase(), icon: 'display', jp: '表示',
-      hint: 'Show or hide ' + label.toLowerCase() + ' during a race.', options: () => ['OFF', 'ON'],
+      hint: id === 'drift'
+        ? 'Drift calls, chain, angle, skill feed and banked points. Turning this on turns off curve warnings.'
+        : id === 'corner'
+          ? 'Upcoming bends, junctions and hazards. Turning this on turns off the drift box.'
+          : 'Show or hide ' + label.toLowerCase() + ' during a race.',
+      options: () => ['OFF', 'ON'],
       index: () => onOff(host.hud.get(id)), choose: index => host.hud.set(id, index === 1),
-    })), shared.styleRank],
+    })), choice('style-rank', 'styleRank', () => ['OFF', 'ON'], () => onOff(host.styleRank.get()), index => host.styleRank.set(index === 1))],
     developer: groupItems('developer'),
   };
 
@@ -247,6 +257,13 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
           <p class="pz-tab-jp" data-tab-jp></p>
         </header>
         <div class="pz-grid-wrap" data-grid-wrap><ol class="pz-grid" data-grid></ol></div>
+        <aside class="pz-hud-preview" aria-labelledby="pz-hud-title" hidden>
+          <div class="pz-hud-intro"><h3 id="pz-hud-title"></h3><p data-preview-hint></p></div>
+          <div class="pz-hud-examples">
+            <button type="button" data-preview-value="1"><img alt=""><span>ON</span></button>
+            <button type="button" data-preview-value="0"><img alt=""><span>OFF</span></button>
+          </div>
+        </aside>
         <div class="pz-detail" data-detail hidden>
           <div class="pz-detail-card" role="dialog" aria-modal="true" aria-labelledby="pz-detail-title">
             <div class="pz-detail-head"><i class="pz-detail-icon" data-detail-icon></i><div><h3 id="pz-detail-title" data-detail-title></h3><small data-detail-jp></small></div></div>
@@ -265,6 +282,8 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   const gridWrap = root.querySelector<HTMLElement>('[data-grid-wrap]')!;
   const grid = root.querySelector<HTMLOListElement>('[data-grid]')!;
   const detailBox = root.querySelector<HTMLElement>('[data-detail]')!;
+  const hudPreview = root.querySelector<HTMLElement>('.pz-hud-preview')!;
+  const previews = Array.from(hudPreview.querySelectorAll<HTMLButtonElement>('[data-preview-value]'));
   const choices = root.querySelector<HTMLOListElement>('[data-choices]')!;
   const keys = root.querySelector<HTMLElement>('[data-keys]')!;
   const restartAnimation = (node: Element | null | undefined, name: string) => { if (!node) return; node.classList.remove(name); void (node as HTMLElement).offsetWidth; node.classList.add(name); };
@@ -278,6 +297,9 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   root.querySelectorAll<HTMLElement>('[data-tab-step]').forEach(node => node.addEventListener('click', () => { if (!busy) stepTab(Number(node.dataset.tabStep)); }));
   // A click on the film round the open card closes it.
   detailBox.addEventListener('click', event => { if (event.target === detailBox && !busy) closeDetail(); });
+  previews.forEach(button => button.addEventListener('click', () => {
+    if (!busy && page === 'hud') void pick(cursor, Number(button.dataset.previewValue));
+  }));
 
   function valueOf(item: Item): string {
     if (item.kind === 'choice') return item.options()[item.index()] ?? '';
@@ -313,19 +335,27 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   /** The cards of the tab on show. */
   function buildGrid(): void {
     const items = pages[page];
-    builtColumns = columns();
+    builtColumns = page === 'hud' ? 1 : columns();
     grid.style.setProperty('--cols', String(builtColumns));
-    grid.innerHTML = items.map((item, index) => `
+    grid.innerHTML = page === 'hud' ? items.map((item, index) => `
+      <li><button type="button" class="pz-hud-row" data-index="${index}">
+        <span>${escapeHtml(item.label)}</span><em data-value></em>
+      </button></li>`).join('') : items.map((item, index) => `
       <li><button type="button" class="pz-card pz-card-${item.kind}" data-index="${index}" style="--i:${index}">
         ${menuIconHtml(item.icon)}
         <span class="pz-card-title"><b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.jp)}</small></span>
         <span class="pz-card-text">${escapeHtml(item.hint)}</span>
         <em class="pz-card-value" data-value></em>
       </button></li>`).join('');
-    grid.querySelectorAll<HTMLElement>('.pz-card').forEach(node => {
+    grid.querySelectorAll<HTMLElement>('[data-index]').forEach(node => {
       const index = Number(node.dataset.index);
       node.addEventListener('pointerenter', () => { if (!busy && detail < 0 && cursor !== index) { cursor = index; sound('cursor'); render(false); } });
-      node.addEventListener('click', () => { if (busy || detail >= 0) return; cursor = index; void activate(); });
+      node.addEventListener('click', () => {
+        if (busy || detail >= 0) return;
+        cursor = index;
+        if (page === 'hud') render(false);
+        else void activate();
+      });
     });
     tabs.querySelectorAll<HTMLElement>('[data-tab]').forEach(node => {
       const on = node.dataset.tab === page;
@@ -338,17 +368,21 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   }
 
   function keyHint(glyphs: string[], label: string, edge?: MenuEdge): string {
-    const inner = `${glyphs.map(glyph => `<kbd class="cab-k">${glyph}</kbd>`).join('')}<em>${label}</em>`;
+    const inner = `${glyphs.map(glyph => `<kbd class="cab-k">${escapeHtml(glyph)}</kbd>`).join('')}<em>${label}</em>`;
     return edge ? `<button type="button" class="cab-hint-key" data-edge="${edge}">${inner}</button>` : `<span class="cab-hint-key">${inner}</span>`;
   }
 
   let shownKeys = '';
   function renderKeys(): void {
+    const confirm = [host.confirmKey?.() ?? 'ENTER'];
+    const back = [host.backKey?.() ?? 'ESC'];
     const html = page === 'main'
-      ? keyHint(['←→'], 'SELECT') + keyHint(['ENTER'], 'CONFIRM', 'confirm') + keyHint(['ESC'], 'RESUME', 'back')
+      ? keyHint(['←→'], 'SELECT') + keyHint(confirm, 'CONFIRM', 'confirm') + keyHint(back, 'RESUME', 'back')
+      : page === 'hud'
+        ? keyHint(['↑↓'], 'SELECT') + keyHint(['←'], 'OFF', 'left') + keyHint(['→'], 'ON', 'right') + keyHint(back, 'BACK', 'back')
       : detail >= 0
-        ? keyHint(['↑↓'], 'CHANGE') + keyHint(['ENTER'], 'OK', 'confirm') + keyHint(['ESC'], 'CLOSE', 'back')
-        : keyHint(['Q', 'E'], 'TAB') + keyHint(['↑↓←→'], 'ITEM') + keyHint(['ENTER'], 'OPEN', 'confirm') + keyHint(['ESC'], 'BACK', 'back');
+        ? keyHint(['↑↓'], 'CHANGE') + keyHint(confirm, 'OK', 'confirm') + keyHint(back, 'CLOSE', 'back')
+        : keyHint(['Q', 'E'], 'TAB') + keyHint(['↑↓←→'], 'ITEM') + keyHint(confirm, 'OPEN', 'confirm') + keyHint(back, 'BACK', 'back');
     if (html === shownKeys) return;
     shownKeys = html;
     keys.innerHTML = html;
@@ -358,19 +392,22 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   /** Updates the selection, the values, the open card and the keys in place. */
   function render(scroll = true): void {
     shell.dataset.view = page === 'main' ? 'main' : 'options';
+    shell.dataset.page = page;
+    hudPreview.hidden = page !== 'hud';
     if (page === 'main') {
       if (builtPage !== 'main') { buildMain(); builtPage = 'main'; }
       cursor = Math.max(0, Math.min(pages.main.length - 1, cursor));
       buttons.querySelectorAll<HTMLElement>('.pz-button').forEach((node, index) => node.classList.toggle('selected', index === cursor));
       hint.textContent = pages.main[cursor].hint;
     } else {
-      if (builtPage !== page || builtColumns !== columns()) { buildGrid(); builtPage = page; }
+      if (builtPage !== page || builtColumns !== (page === 'hud' ? 1 : columns())) { buildGrid(); builtPage = page; }
       const items = pages[page];
       cursor = Math.max(0, Math.min(items.length - 1, cursor));
-      grid.querySelectorAll<HTMLElement>('.pz-card').forEach((node, index) => {
+      grid.querySelectorAll<HTMLElement>('[data-index]').forEach((node, index) => {
         const item = items[index];
         const waiting = (item.kind === 'bind' && rebinding === item.action) || (item.kind === 'padbind' && padRebinding === item.action);
         node.classList.toggle('selected', index === cursor);
+        if (page === 'hud') node.setAttribute('aria-current', String(index === cursor));
         node.classList.toggle('waiting', waiting);
         const value = node.querySelector<HTMLElement>('[data-value]')!;
         const text = item.kind === 'action' ? 'ENTER' : valueOf(item);
@@ -387,9 +424,29 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
           else if (bottom > gridWrap.scrollTop + gridWrap.clientHeight - fade) gridWrap.scrollTop = bottom - gridWrap.clientHeight + fade;
         }
       }
+      if (page === 'hud') renderHudPreview(items[cursor]);
       renderDetail();
     }
     renderKeys();
+  }
+
+  function renderHudPreview(item: Item): void {
+    if (item.kind !== 'choice') return;
+    const id = item.id.replace(/^hud-/, '');
+    const scene = DUEL_HUD.has(id) ? 'duel' : TAXI_HUD.has(id) ? 'taxi' : ROAD_EFFECTS_HUD.has(id) ? 'road' : 'race';
+    if (hudPreview.dataset.preview !== id) {
+      hudPreview.dataset.preview = id;
+      hudPreview.querySelector('h3')!.textContent = item.label;
+      hudPreview.querySelector('[data-preview-hint]')!.textContent = item.hint;
+      for (const button of previews) {
+        const on = button.dataset.previewValue === '1';
+        const image = button.querySelector('img')!;
+        image.src = `assets/ui/hud/${on ? id : scene + '-off'}.webp`;
+        button.setAttribute('aria-label', `${on ? 'Show' : 'Hide'} ${item.label}`);
+      }
+    }
+    const current = item.index();
+    for (const button of previews) button.setAttribute('aria-pressed', String(Number(button.dataset.previewValue) === current));
   }
 
   /** The open card: its icon, names, full description and its choices, the current one marked. */
@@ -411,7 +468,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       choices.classList.toggle('pz-volume', volume);
       choices.innerHTML = options.map((option, index) => `<li><button type="button" class="pz-choice" data-choice="${index}"${volume ? ` aria-label="${option}"` : ''}>${volume ? '' : `<span>${escapeHtml(option)}</span>`}</button></li>`).join('')
         + (volume ? '<li class="pz-volume-read" data-volume-read></li>' : '');
-      choices.querySelectorAll<HTMLElement>('[data-choice]').forEach(node => node.addEventListener('click', () => { if (!busy) void pick(Number(node.dataset.choice)); }));
+      choices.querySelectorAll<HTMLElement>('[data-choice]').forEach(node => node.addEventListener('click', () => { if (!busy) void pick(detail, Number(node.dataset.choice)); }));
       restartAnimation(root.querySelector('.pz-detail-card'), 'pz-pop');
     }
     choices.querySelectorAll<HTMLElement>('[data-choice]').forEach((node, index) => {
@@ -423,8 +480,8 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   }
 
   /** A choice from the open card (live: the setting changes at once, like the arrows on the old rows). */
-  async function pick(index: number): Promise<void> {
-    const item = pages[page][detail];
+  async function pick(row: number, index: number): Promise<void> {
+    const item = pages[page][row];
     if (!item || item.kind !== 'choice') return;
     const options = item.options();
     const next = (index + options.length) % options.length;
@@ -461,7 +518,10 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   async function activate(): Promise<void> {
     const item = pages[page][cursor];
     if (item.kind === 'page') { sound('confirm'); remembered.main = cursor; page = item.page === 'hud' ? 'hud' : lastTab; cursor = remembered[page]; detail = -1; builtPage = null; render(); return; }
-    if (item.kind === 'choice') { sound('confirm'); detail = cursor; render(); return; }
+    if (item.kind === 'choice') {
+      if (page === 'hud') { await pick(cursor, 1 - item.index()); return; }
+      sound('confirm'); detail = cursor; render(); return;
+    }
     if (item.kind === 'action') {
       // The decide flash on the button or card, then the action (resume, restart, menu, defaults).
       sound('confirm');
@@ -504,6 +564,10 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
 
   /** Moves the selection: along the four buttons, or round the grid (left/right along a row, up/down a column). */
   function move(edge: 'up' | 'down' | 'left' | 'right'): void {
+    if (page === 'hud' && (edge === 'left' || edge === 'right')) {
+      void pick(cursor, edge === 'right' ? 1 : 0);
+      return;
+    }
     const count = pages[page].length;
     if (page === 'main') {
       const step = edge === 'left' || edge === 'up' ? -1 : 1;
@@ -529,7 +593,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       // A list goes down to the next choice; the volume bar goes up (or right) to more.
       else if (item?.kind === 'choice') {
         const more = item.id.startsWith('volume-') ? edge === 'up' || edge === 'right' : edge === 'down' || edge === 'right';
-        void pick(item.index() + (more ? 1 : -1));
+        void pick(detail, item.index() + (more ? 1 : -1));
       }
       return;
     }

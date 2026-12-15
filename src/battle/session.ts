@@ -12,10 +12,11 @@ import type { HandlingConfig } from '../physics/handling';
 import { widthScale } from '../twoWheel';
 import { aiStep, createDriver, forceMistake, resetDriver, type AiDriver, type AiMode } from '../ai/driver';
 import type { MistakeKind } from '../ai/mistakes';
+import { rivalPowerUse } from '../ai/skill';
 import { createPhase, enterPhase, stepPhase, type PhaseEvent, type PhaseState } from './phase';
 import { battleLength, createBattle, stepBattle, type BattleEvent, type BattleRule, type BattleState } from './rules';
-import { createRubberBand, resetRubberBand, stepRubberBand, type BoostCompetitor, type BoostPolicy, type Difficulty, type RubberBand } from './rubberBand';
-import { PLAYER_SP, rivalSp, type RivalProfile } from './rivals';
+import { createRubberBand, limitBoostAfterImpact, resetRubberBand, stepRubberBand, type BoostCompetitor, type BoostPolicy, type RubberBand } from './rubberBand';
+import { PLAYER_SP, type RivalProfile } from './rivals';
 
 export type BattleDistance = 'short' | 'medium' | 'full';
 export const BATTLE_DISTANCES: readonly BattleDistance[] = ['short', 'medium', 'full'];
@@ -25,6 +26,7 @@ export const DISTANCE_METERS: Record<BattleDistance, number> = { short: 5000, me
 
 export const ROLLING_START = { speed: 180, countdown: 3, rivalLead: 8, approach: 3.3, pass: 2 };
 const RIVAL_RUN_IN = 15;
+const RIVAL_RESPONSE_CAP = 0.095;
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const smoothRate = (t: number) => 6 * t * (1 - t);
@@ -46,14 +48,8 @@ function rollingPose(left: number, talk: number) {
 export interface BattleSetupOptions {
   rule: BattleRule;
   distance: BattleDistance;
-  difficulty: Difficulty;
   rival: RivalProfile;
-  /** Base grip of the rival's car (performance matching), 1 on HARD. */
-  rivalGrip: number;
-  /** Optional handling setup captured at the start of a Story race. */
-  playerGrip?: number;
   boost?: BoostPolicy;
-  handicap?: readonly [player: number, rival: number];
   /** Laterals of the lanes oncoming traffic drives in. */
   oncoming: readonly number[];
   seed: number;
@@ -76,6 +72,10 @@ export interface BattleSession {
   readonly band: RubberBand;
   readonly driver: AiDriver;
   readonly setup: BattleSetupOptions;
+  /** Additional rival engine share following a player impact. */
+  readonly impactBoost: number;
+  /** Additional rival engine share after the player gets up on two wheels. */
+  readonly twoWheelBoost: number;
   /** Null until the green. */
   battle: BattleState | null;
   /** Move the two cars along their lanes before the Point-to-Point clock starts. */
@@ -130,17 +130,21 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
   const phase = createPhase();
   const band = createRubberBand();
   const boost = setup.boost ?? 'off';
-  const playerPerf = { top: 1, accel: 1, grip: setup.playerGrip ?? 1 };
-  const rivalPerf = { top: 1, accel: 1, grip: setup.rivalGrip };
+  const playerPerf = { top: 1, accel: 1, grip: 1 };
+  const rivalPerf = { top: 1, accel: 1, grip: 1 };
   player.perf = playerPerf;
   rival.perf = rivalPerf;
   const competitor = (car: GameState, index: 0 | 1): BoostCompetitor => ({
     distance: car.distance, speedMps: car.speed / 3.6 * Math.cos(car.slip - car.yawOffset),
-    unsafe: car.offRoad || car.scraping, recovering: car.collisionCooldown > 0 || duel.debug(index).ghost > 0,
-    handicap: setup.handicap?.[index],
+    unsafe: car.offRoad,
+    recovering: duel.debug(index).ghost > 0,
   });
   const accelerating = (input: GameInput) => input.throttle > 0.05 && input.brake < 0.05 && !input.handbrake;
   const driver = createDriver(setup.rival, setup.seed);
+  const powerUse = rivalPowerUse(setup.rival.rating);
+  rival.aiShiftPoint = powerUse.shiftPoint;
+  let impactBoost = 0;
+  let twoWheelBoost = 0;
   resetDriver(driver, rival.lateral);
   let battle: BattleState | null = null;
   const startLine = player.courseStart;
@@ -155,6 +159,8 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
   let rivalOverride: GameInput | null = null;
   const session: BattleSession = {
     player, rival, phase, band, driver, setup,
+    get impactBoost() { return impactBoost; },
+    get twoWheelBoost() { return twoWheelBoost; },
     get battle() { return battle; },
     set battle(value) { battle = value; },
     rollToLine(secondsLeft, conversationSeconds = 0) {
@@ -194,7 +200,7 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
       }
       const start = setup.rule === 'race' ? startLine : player.distance;
       const length = setup.rule === 'sp' ? battleLength(DISTANCE_METERS[setup.distance], start, TOTAL_DISTANCE) : TOTAL_DISTANCE - start;
-      battle = createBattle({ rule: setup.rule, length, start, spMax: [PLAYER_SP, rivalSp(setup.rival)] });
+      battle = createBattle({ rule: setup.rule, length, start, spMax: [PLAYER_SP, PLAYER_SP] });
       if (setup.rule === 'race') {
         // The rival already held this position in the countdown. Its first physics step isn't a pass.
         battle.previous = [player.distance, rival.distance];
@@ -212,24 +218,54 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
       const mode: AiMode = phase.phase === 'duel' ? 'duel' : 'cruise';
       const duelMeters = battle ? rival.distance - battle.start : 0;
       const remain = battle ? battle.start + battle.length - rival.distance : Infinity;
-      const ai = aiStep(driver, {
-        self: rival, other: player, otherWidth: widthScale(player.twoWheel), traffic: traffic.cars, track, handling, mode, cruiseKmh: 90,
-        duelMeters, oncoming: setup.oncoming, remain,
-      }, dt);
-      const rivalDriving = rivalOverride ?? ai.input;
       if (boost !== 'off' && battle && !battle.outcome && phase.phase === 'duel') {
         stepRubberBand(band, {
           player: competitor(player, 0), rival: competitor(rival, 1), finish: battle.finish, lapLength: track.lapLength,
-          difficulty: setup.difficulty, policy: boost, active: true,
+          rivalRating: setup.rival.rating, policy: boost, active: true,
         }, dt);
-        playerPerf.accel = boost === 'battle' && accelerating(input) ? band.player.accel : 1;
-        rivalPerf.accel = boost === 'battle' && accelerating(rivalDriving) ? band.rival.accel : 1;
       }
+      const ai = aiStep(driver, {
+        self: rival, other: player, otherWidth: widthScale(player.twoWheel), traffic: traffic.cars, track, handling, mode, cruiseKmh: 90,
+        duelMeters, oncoming: setup.oncoming, remain,
+        finalAttack: battle !== null && battle.finish - Math.max(player.distance, rival.distance) < Math.max(35, Math.max(player.speed, rival.speed) / 3.6) * 20,
+      }, dt);
+      const rivalDriving = rivalOverride ?? { ...ai.input, throttle: ai.input.throttle * powerUse.throttle };
+      if (boost !== 'off' && battle && !battle.outcome && phase.phase === 'duel') {
+        const playerPulling = boost === 'battle' && accelerating(input);
+        const rivalPulling = boost === 'battle' && accelerating(rivalDriving);
+        impactBoost = Math.max(0, impactBoost - dt * 0.022);
+        twoWheelBoost = Math.max(0, twoWheelBoost - dt * 0.004);
+        const rivalInControl = rivalPulling && !rival.offRoad && rival.speed > 29;
+        const release = band.elapsed > 3 ? band.finalScale : 0;
+        const response = rivalInControl ? Math.min(RIVAL_RESPONSE_CAP, impactBoost + twoWheelBoost) * band.rival.availability * release : 0;
+        playerPerf.accel = playerPulling ? band.player.accel : 1;
+        rivalPerf.accel = rivalPulling ? band.rival.accel + response : 1;
+        playerPerf.top = playerPulling ? band.player.top : 1;
+        rivalPerf.top = rivalPulling ? Math.min(1.03, band.rival.top + response * 0.16) : 1;
+      }
+      const wasEnteringLean = player.twoWheel.phase === 'entering';
       const step: DuelStep = duel.step([player, rival], traffic, [input, rivalDriving], dt);
       const [playerEvents, rivalEvents] = step.events;
 
       const battleEvents: BattleEvent[] = [];
       if (battle && phase.phase === 'duel') {
+        if (boost !== 'off') {
+          for (const [events, availability] of [[playerEvents, band.player], [rivalEvents, band.rival]] as const) {
+            for (const event of events) {
+              if (event.type === 'collision') limitBoostAfterImpact(availability, event.severity ?? 1, event.kind === 'wall' && !event.obstacle);
+              else if (event.type === 'respawn') limitBoostAfterImpact(availability, 1.2, false);
+            }
+          }
+          if (wasEnteringLean && player.twoWheel.phase === 'active') {
+            twoWheelBoost = Math.min(0.036, twoWheelBoost + 0.012);
+          }
+          for (const event of playerEvents) {
+            if (event.type === 'collision' && (event.kind !== 'car' || (event.blame ?? 0) >= 0.65)) {
+              const gain = event.kind === 'wall' && !event.obstacle ? 0.025 : 0.05;
+              impactBoost = Math.min(RIVAL_RESPONSE_CAP, impactBoost + gain * Math.min(1.4, event.severity ?? 1));
+            }
+          }
+        }
         battleEvents.push(...stepBattle(battle, [
           { distance: player.distance, scraping: player.scraping },
           { distance: rival.distance, scraping: rival.scraping },
@@ -241,9 +277,12 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
     },
     clearBoost() {
       const elapsed = band.elapsed;
+      impactBoost = 0;
+      twoWheelBoost = 0;
       resetRubberBand(band, boost === 'off' ? 'off' : 'inactive');
       band.elapsed = elapsed;
       playerPerf.accel = rivalPerf.accel = 1;
+      playerPerf.top = rivalPerf.top = 1;
     },
     setGap(gap) {
       session.clearBoost();

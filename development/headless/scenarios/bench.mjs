@@ -190,7 +190,7 @@ export default async function bench(game, options = {}) {
       if (wantBattle) {
         await game.debug('race', { circuit: spot.circuit, course });
         await waitRace(game);
-        await game.debug('battle', { rival: 'rose-rivalz', rule: 'sp', course, difficulty: 'normal', distance: 'full' });
+        await game.debug('battle', { rival: 'rose-rivalz', rule: 'sp', course, distance: 'full' });
       } else {
         await game.debug('race', { circuit: spot.circuit, course });
       }

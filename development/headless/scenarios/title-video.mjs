@@ -200,7 +200,7 @@ export default async function titleVideo(game, {
   if (frames) { await makeLoop(String(frames), outDir, { loop: Number(loop), slack: Number(slack), fade: Number(fade), fps: Number(fps), write }); return; }
   const cfg = { entry: Number(entry), speed: Number(speed), player: Number(player), rival: Number(rival), gap: Number(gap), ahead: Number(ahead), up: Number(up), look: Number(look) };
   await startRace(game, { circuit: 'underground', course: 'free', extra: { 'rosso-quality': 'ultra' } });
-  await game.debug('battle', { rival: 'agent-nitro', car: 'ferrari-f40', rule: 'sp', course: 'free', difficulty: 'normal', distance: 'full' });
+  await game.debug('battle', { rival: 'agent-nitro', car: 'ferrari-f40', rule: 'sp', course: 'free', distance: 'full' });
   for (let i = 0; i < 400; i++) {
     const state = await game.getState();
     if (state.loading) await game.debug('skipLoading');

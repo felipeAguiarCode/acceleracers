@@ -161,8 +161,9 @@ test('duel HUD (R219, R222, R225): no small faces on the bars, the rival box und
   assert.match(hud, /setFaceExpression\(rivalFace, view\.expression, first \? false : 'cut'\)/);
   const top = Number(/\.bh-rbox \{[^}]*?top: (\d+)px/s.exec(css)![1]);
   assert.ok(top >= 84, `rival box top ${top}px clears the bar`);
-  const corner = Number(/data-game='battle'\] \.rh-corner \{ top: (\d+)px/.exec(css)![1]);
-  assert.ok(corner >= top + 134 + 20, `next-corner box ${corner}px below the rival box`);
+  assert.doesNotMatch(css, /data-game='battle'\] \.rh-corner/);
+  const raceCss = readFileSync(resolve(root, 'styles', 'hud.css'), 'utf8');
+  assert.match(raceCss, /\.rh-corner \{[^}]*top: 24%;\s+left: 50%;/);
   for (const fx of new Set(Object.values(CUE_FX))) assert.match(css, new RegExp(`\\.fx-${fx} \\{ animation`), fx);
   assert.match(css, /@keyframes face-cut-in/);
 });

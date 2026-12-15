@@ -112,7 +112,7 @@ export default async function continueScenario(game, { rival = 'naomi', full = '
   await waitFor(game, async () => (await game.getState()).mode === 'race', 30000, 200);
 
   // 2) A lost duel, continued with a credit: the same rival again.
-  await game.debug('battle', { rival, rule: 'sp', course: 'free', difficulty: 'normal', distance: 'full' });
+  await game.debug('battle', { rival, rule: 'sp', course: 'free', distance: 'full' });
   const duel = await toDuel(game);
   await game.debug('battleEnd', 1, 'sp-zero');
   await waitFor(game, async () => (await view(game)).open);

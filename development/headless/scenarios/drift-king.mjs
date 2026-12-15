@@ -94,7 +94,7 @@ export default async function driftKing(game, { circuit = 'underground', at = '3
   const problems = [];
   const tag = `${game.width}x${game.height}`;
   const cfg = { entry: Number(entry), speed: Number(speed), lane: Number(lane), hold: Number(hold), rest: Number(rest), drifts: Number(drifts) };
-  await startRace(game, { circuit, course: 'free' });
+  await startRace(game, { circuit, course: 'free', extra: { 'rosso-hud-assist': 'drift' } });
   console.log('traffic', JSON.stringify(await game.debug('traffic')).slice(0, 200));
   await game.debug('teleport', Number(at), cfg.speed + 3, 4, cfg.lane);
   await game.sleep(300);

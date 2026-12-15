@@ -20,7 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CARS } from './cars.config.mjs';
 import { detailUno } from './uno-details.mjs';
-import { fitCelicaAlloys, fitCompactWheels } from './compact-wheels.mjs';
+import { fitCelicaAlloys, fitClassicSportAlloys, fitCompactWheels } from './compact-wheels.mjs';
 import { finishFusca } from './fusca-body.mjs';
 import { fitBarchettaLamps } from './barchetta-lamps.mjs';
 
@@ -261,6 +261,71 @@ function subPrimitive(doc, prim, tris) {
   return compactPrimitive(copy);
 }
 
+/** Separate parts by their position after the source transforms have been baked. */
+function splitFaces(doc, mesh, prim, material, match) {
+  const pos = prim.getAttribute('POSITION');
+  const indices = indicesOf(prim);
+  const picked = [], rest = [];
+  const a = [], b = [], c = [];
+  for (let i = 0; i < indices.length; i += 3) {
+    pos.getElement(indices[i], a);
+    pos.getElement(indices[i + 1], b);
+    pos.getElement(indices[i + 2], c);
+    const x = (a[0] + b[0] + c[0]) / 3;
+    const y = (a[1] + b[1] + c[1]) / 3;
+    const z = (a[2] + b[2] + c[2]) / 3;
+    (match(x, y, z) ? picked : rest).push(i / 3);
+  }
+  if (!picked.length) return;
+  mesh.addPrimitive(subPrimitive(doc, prim, picked).setMaterial(material));
+  if (rest.length) mesh.addPrimitive(subPrimitive(doc, prim, rest));
+  prim.dispose();
+}
+
+function finishClassicVariant(doc, id) {
+  const root = doc.getRoot();
+  if (id === 'honda-s800') {
+    const original = root.listMaterials().find(m => m.getName() === 'EXT_headlight_glass');
+    const lens = original.clone().setName('rear_lens_red');
+    for (const { mesh, prim } of allPrimitives(doc)) {
+      if (prim.getMaterial() === original) splitFaces(doc, mesh, prim, lens, (_x, _y, z) => z < -1.35);
+    }
+  }
+  if (id === 'dodge-viper-acr') {
+    const panel = doc.createMaterial('acr_fog_delete').setBaseColorFactor([.025, .027, .030, 1]).setRoughnessFactor(.71);
+    for (const { mesh, prim } of allPrimitives(doc)) {
+      if (/LightA_Material1|Window_Material1/.test(prim.getMaterial()?.getName() ?? '')) {
+        splitFaces(doc, mesh, prim, panel, (x, y, z) => Math.abs(x) > .36 && y < .50 && z > 1.65);
+      }
+    }
+  }
+  if (id === 'ruf-ctr') {
+    const paint = root.listMaterials().find(m => m.getName() === 'rc_paint');
+    const bounds = getBounds(sceneOf(doc));
+    const zMid = (bounds.min[2] + bounds.max[2]) / 2;
+    const xMid = (bounds.min[0] + bounds.max[0]) / 2;
+    const depth = bounds.max[2] - bounds.min[2];
+    for (const { mesh, prim } of allPrimitives(doc)) {
+      const name = prim.getMaterial()?.getName();
+      if (name === 'Material.002') {
+        // Body-coloured bumper wraps. Leave the tyres, lower grille and rubber trim on the original material.
+        splitFaces(doc, mesh, prim, paint, (x, y, z) => Math.abs(z - zMid) > depth * .395 &&
+          Math.abs(x - xMid) > .21 && y > bounds.min[1] + .17 && y < bounds.min[1] + .40);
+      }
+      if (name !== 'rc_paint') continue;
+      const position = prim.getAttribute('POSITION');
+      const value = [];
+      for (let i = 0; i < position.getCount(); i++) {
+        position.getElement(i, value);
+        const rear = Math.max(0, Math.min(1, (zMid + .05 - value[2]) / .55));
+        const flare = Math.max(0, Math.abs(value[0] - xMid) - .42);
+        value[0] -= Math.sign(value[0] - xMid) * flare * rear * .16;
+        position.setElement(i, value);
+      }
+    }
+  }
+}
+
 /** Rotate a wheel mesh about its centre so its axle lies along X (front wheels exported mid-steer). */
 function straighten(mesh) {
   const v = [0, 0, 0];
@@ -315,6 +380,52 @@ async function finishLancer(doc) {
     mesh.addPrimitive(subPrimitive(doc, prim, selected).setMaterial(finish));
     mesh.addPrimitive(subPrimitive(doc, prim, rest));
     mesh.removePrimitive(prim);
+    prim.dispose();
+  }
+}
+
+// The Evo IX puts the front and rear lenses in one primitive. Keep the brake emission at the rear.
+function splitEvoIxLenses(doc) {
+  for (const { mesh, prim } of allPrimitives(doc)) {
+    const material = prim.getMaterial();
+    if (material.getName() !== 'Lights_Material') continue;
+    const indices = indicesOf(prim);
+    const positions = prim.getAttribute('POSITION');
+    const front = [], rear = [];
+    for (let i = 0; i < indices.length; i += 3) {
+      const z = (positions.getElement(indices[i], [])[2] + positions.getElement(indices[i + 1], [])[2] + positions.getElement(indices[i + 2], [])[2]) / 3;
+      (z < -1.3 ? rear : front).push(i / 3);
+    }
+    if (!rear.length) continue;
+    const lens = material.clone().setName('rear_lens_red').setBaseColorFactor([0.48, 0.055, 0.055, 1]);
+    mesh.addPrimitive(subPrimitive(doc, prim, rear).setMaterial(lens));
+    if (front.length) mesh.addPrimitive(subPrimitive(doc, prim, front));
+    prim.dispose();
+  }
+}
+
+// The Agera's red panels and grey windows share the roof and door atlases.
+async function splitAgeraGlass(doc) {
+  const glass = doc.createMaterial('Agera_cabin_glass').setBaseColorFactor([0.032, 0.046, 0.055, 1]).setRoughnessFactor(0.16);
+  for (const { mesh, prim } of allPrimitives(doc)) {
+    const image = prim.getMaterial()?.getBaseColorTexture();
+    if (!image || !['Mat_Roof', 'Mat_Door'].includes(prim.getMaterial().getName())) continue;
+    const { data, info } = await sharp(image.getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const uv = prim.getAttribute('TEXCOORD_0');
+    const indices = indicesOf(prim);
+    const windows = [], panels = [];
+    for (let i = 0; i < indices.length; i += 3) {
+      const points = Array.from(indices.slice(i, i + 3), vertex => uv.getElement(vertex, []));
+      const centre = axis => points.reduce((sum, point) => sum + point[axis], 0) / 3;
+      const x = Math.floor(centre(0) * info.width), y = Math.floor(centre(1) * info.height);
+      const at = (y * info.width + x) * info.channels;
+      const red = data[at], green = data[at + 1], blue = data[at + 2];
+      const grey = red > 60 && red < 126 && Math.max(red, green, blue) - Math.min(red, green, blue) < 5;
+      (grey ? windows : panels).push(i / 3);
+    }
+    if (!windows.length || !panels.length) throw new Error('Missing Agera window regions on ' + prim.getMaterial().getName());
+    mesh.addPrimitive(subPrimitive(doc, prim, windows).setMaterial(glass));
+    mesh.addPrimitive(subPrimitive(doc, prim, panels));
     prim.dispose();
   }
 }
@@ -444,6 +555,7 @@ async function build(car, lod) {
   await doc.transform(dequantize());
   for (const ext of doc.getRoot().listExtensionsUsed()) if (DROP_EXTENSIONS.includes(ext.extensionName)) ext.dispose();
   if (car.id === 'toyota-celica-supra') prepareCelicaAtlas(doc);
+  if (car.id === 'koenigsegg-agera-rs') await splitAgeraGlass(doc);
   prepareMaterials(doc, car, lod);
   // Bake the closed doors, bonnet and engine cover of the Fusca in their rest pose.
   if (car.id === 'volkswagen-fusca') for (const clip of doc.getRoot().listAnimations()) clip.dispose();
@@ -456,7 +568,9 @@ async function build(car, lod) {
   });
   await doc.transform(flatten());
   bake(doc, car.yaw, car.pitch);
+  if (['honda-s800', 'dodge-viper-acr', 'ruf-ctr'].includes(car.id)) finishClassicVariant(doc, car.id);
   if (car.id === 'mitsubishi-lancer-evo-vii') await finishLancer(doc);
+  if (car.id === 'mitsubishi-lancer-evo-ix') splitEvoIxLenses(doc);
   if (car.id === 'toyota-trueno-zenki' || car.id === 'chrysler-saratoga') await finishPeriodCar(doc, car.id, subPrimitive);
   if (car.id === 'volkswagen-fusca') await finishFusca(doc, sceneOf(doc), components, subPrimitive);
   if (car.id === 'fiat-uno') await detailUno(doc, sceneOf(doc), subPrimitive);
@@ -525,6 +639,10 @@ async function build(car, lod) {
   }
   if (car.id === 'ferrari-166mm') fitBarchettaLamps(doc);
   if (car.id === 'toyota-celica-supra') { fitCelicaAlloys(doc, lod); await doc.transform(weld(), prune()); }
+  if (car.id === 'dodge-viper-acr' || car.id === 'ruf-ctr') {
+    fitClassicSportAlloys(doc, car.id === 'dodge-viper-acr', lod);
+    await doc.transform(weld(), prune());
+  }
   await doc.transform(
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 82, resize: lod ? [car.lodTexSize ?? 128, car.lodTexSize ?? 128] : [car.texSize, car.texSize], slots: /^(?!normalTexture).*$/ }),
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 80, resize: [256, 256], slots: /^normalTexture$/ }),

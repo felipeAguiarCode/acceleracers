@@ -48,9 +48,13 @@ export function createEngineSound(context: AudioContext, library: AudioLibrary, 
   const filter = context.createBiquadFilter();
   filter.type = 'lowpass';
   filter.Q.value = 0.55;
+  const presence = context.createBiquadFilter();
+  presence.type = 'peaking';
+  presence.frequency.value = 1160;
+  presence.Q.value = .8;
   const master = context.createGain();
   master.gain.value = 0;
-  filter.connect(master).connect(output);
+  filter.connect(presence).connect(master).connect(output);
 
   const owner = {};
   let claimed: string[] = [];
@@ -139,9 +143,12 @@ export function createEngineSound(context: AudioContext, library: AudioLibrary, 
       });
       const revs = clamp(rpm / state.car.redline, 0, 1);
       const limiter = targetRpm >= state.car.redline * 0.992 && throttle > 0.5;
-      const volume = (0.51 + 0.4 * load + 0.11 * revs) * (shift ? 0.44 : limiter ? 0.86 : 1);
+      const limiterPulse = limiter ? .80 + .10 * Math.sin(context.currentTime * Math.PI * 36) : 1;
+      const volume = (0.48 + 0.38 * load + 0.13 * revs) * (shift ? 0.42 : limiterPulse);
       setSmooth(master.gain, volume * (tuning?.gain ?? 1), context, shift ? 0.013 : 0.037);
-      setSmooth(filter.frequency, 1150 + 2400 * revs + 4550 * load, context, 0.045);
+      setSmooth(filter.frequency, 1100 + 2500 * revs + 4800 * load, context, .045);
+      setSmooth(presence.frequency, 780 + 880 * revs, context, .065);
+      setSmooth(presence.gain, .5 + 2.7 * load * revs, context, .055);
     },
     silence() {
       if (!playing) return;
@@ -156,6 +163,7 @@ export function createEngineSound(context: AudioContext, library: AudioLibrary, 
       library.claim(owner, []);
       library.release(claimed);
       filter.disconnect();
+      presence.disconnect();
       master.disconnect();
     },
     debug: () => ({ profile: key, recordings: layers.map(layer => layer.id), playing }),

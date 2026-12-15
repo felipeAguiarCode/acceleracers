@@ -14,17 +14,17 @@ import { STYLE_RANKS, createSkillChain, stepSkills } from '../src/skills';
 
 const DIST = path.resolve(import.meta.dirname, '..', 'dist');
 
-test('the garage has 88 cars from nineteen makers, with unique ids and Ferrari first', () => {
-  assert.equal(CARS.length, 88);
+test('the garage has 97 cars from twenty-one makers, with unique ids and Ferrari first', () => {
+  assert.equal(CARS.length, 97);
   assert.equal(new Set(CARS.map(car => car.id)).size, CARS.length);
   assert.equal(CARS[0].id, 'f40');
-  assert.deepEqual([...new Set(CARS.map(car => car.brand))], ['Ferrari', 'Lamborghini', 'McLaren', 'Toyota', 'Chrysler', 'Ford', 'Dodge', 'Mitsubishi', 'Subaru', 'Fiat', 'Volkswagen', 'Pagani', 'Mazda', 'Nissan', 'Honda', 'Porsche', 'Miami Cab', 'Police', 'BMW']);
+  assert.deepEqual([...new Set(CARS.map(car => car.brand))], ['Ferrari', 'Lamborghini', 'McLaren', 'Toyota', 'Chrysler', 'Ford', 'Dodge', 'Mitsubishi', 'Subaru', 'Fiat', 'Volkswagen', 'Pagani', 'Mazda', 'Nissan', 'Honda', 'Porsche', 'Miami Cab', 'Police', 'BMW', 'Koenigsegg', 'RUF']);
   assert.equal(CARS.filter(car => car.brand === 'Ferrari').length, 18);
-  assert.equal(CARS.filter(car => car.brand === 'Nissan').length, 10);
+  assert.equal(CARS.filter(car => car.brand === 'Nissan').length, 11);
   assert.equal(CARS.filter(car => car.brand === 'Mazda').length, 5);
   assert.equal(CARS.filter(car => car.brand === 'Lamborghini').length, 7);
   assert.equal(CARS.filter(car => car.brand === 'Police').length, 7);
-  assert.deepEqual(CARS.filter(car => car.brand === 'BMW').map(car => car.id), ['bmw-m2', 'bmw-m4', 'bmw-m5']);
+  assert.deepEqual(CARS.filter(car => car.brand === 'BMW').map(car => car.id), ['bmw-m2', 'bmw-m4', 'bmw-m5', 'bmw-m3-e46']);
   for (const id of ['ferrari-360-spider', 'ferrari-f50', 'mclaren-artura', 'mclaren-gt']) assert.ok(CARS.some(car => car.id === id), id);
   for (const id of ['nissan-skyline-r33', 'honda-civic-ek9', 'honda-nsx-na2', 'ferrari-250gto', 'ferrari-enzo']) assert.ok(CARS.some(car => car.id === id), id);
   for (const id of ['ferrari-testarossa', 'ferrari-512tr', 'ferrari-288gto', 'ferrari-dino', 'ferrari-dino-gts', 'ferrari-166mm', 'lamborghini-countach', 'lamborghini-countach-qv', 'lamborghini-diablo', 'nissan-silvia-s13', 'nissan-180sx', 'mazda-rx7-fd', 'honda-nsx', 'porsche-930']) assert.ok(CARS.some(car => car.id === id), id);
@@ -101,6 +101,39 @@ test('the linked Sketchfab cars match the original publications and ship their d
       for (const corner of ['FL', 'FR', 'RL', 'RR']) {
         assert.ok(glb.nodes.some(node => node.name === 'rc_wheel_' + corner && node.mesh !== undefined), id + suffix + corner);
       }
+    }
+  }
+});
+
+test('recent imports and conversions credit the original artists and match the distributed driving rigs', () => {
+  const { vehicles } = JSON.parse(fs.readFileSync(path.join(DIST, 'assets/vehicle-credits.json'), 'utf8')) as {
+    vehicles: { id: string; sourceUrl: string; license: string; files: { role: string; url: string }[]; original: { path: string } }[];
+  };
+  for (const [id, uid] of [
+    ['bmw-m3-e46', 'f1b00ff37d504629b10031da32bc7497'],
+    ['mitsubishi-lancer-evo-ix', 'ee88ad9414884bdabaf0658943ac339b'],
+    ['dodge-challenger-rt', '915d29c2e6af4ef8a48a93337835f3c8'],
+    ['pagani-zonda-revolucion', '86a9a131abc74ceea43608851c759cc6'],
+    ['koenigsegg-agera-rs', 'a30e098257254fcfa1323f2841e26d13'],
+    ['honda-s800', 'fa6c6113f1e34d9baaff80b5b586a25d'],
+    ['nissan-240sx', '8c653e23d1d74a5991c947e8a57887a3'],
+    ['dodge-viper-acr', '2a125eb8b25e4a249aab9db8e465274a'],
+    ['ruf-ctr', 'de1ffd344c41481892511f7fd332c136'],
+  ]) {
+    const record = vehicles.find(vehicle => vehicle.id === id)!;
+    assert.equal(record.license, 'CC BY 4.0', id);
+    assert.ok(record.sourceUrl.endsWith(uid), id);
+    const source = fs.readFileSync(path.resolve(DIST, '..', record.original.path));
+    const { asset } = JSON.parse(source.subarray(20, 20 + source.readUInt32LE(12)).toString('utf8'));
+    assert.ok(asset.extras.source.endsWith(uid), id);
+    assert.ok(fs.statSync(path.join(DIST, 'assets/ui/vehicles', id + '.webp')).size > 0, id);
+    const car = CARS.find(vehicle => vehicle.id === id)!;
+    assert.equal(car.shiftSpeeds.length, car.gears - 1, id);
+    for (const { url } of record.files) {
+      const model = glbMetadata(path.join(DIST, url));
+      assert.ok(model.materials.some(mat => carSurface(mat.name ?? '', paintMaterialOf(car), id) === 'glass'), url);
+      if (id !== 'pagani-zonda-revolucion') assert.ok(model.materials.some(mat => isRearLens(mat.name ?? '', id)), url);
+      assert.equal(model.nodes.filter(node => /^rc_wheel_[FR][LR]$/.test(node.name ?? '') && node.mesh !== undefined).length, 4, url);
     }
   }
 });
@@ -212,6 +245,7 @@ test('every car has its own handling, an engine sound and both model files', () 
       assert.equal(bytes.subarray(0, 4).toString('latin1'), 'glTF', `${file} is a binary glTF`);
     }
     if (car.id === 'chrysler-saratoga') assert.equal(car.length, 5.573);
+    else if (car.id === 'honda-s800') assert.equal(car.length, 3.335);
     else assert.ok(car.length > 3.5 && car.length < 5.5, `${car.id}: length ${car.length}`);
     // A game built on any car starts and runs its gearbox.
     const state = createGame(car.id, 'auto', 3);

@@ -49,12 +49,12 @@ test('R336: a key into a slot; one another action had trades places; another\'s 
 
 test('R336: the pad maps every action but steering and pause; triggers stay analog; the handbrake and the R3 may be empty', () => {
   const pad = mergePadBindings(DEFAULT_PAD_BINDINGS);
-  assert.deepEqual(DEFAULT_PAD_BINDINGS, { throttle: [PAD.RT, PAD.A], brake: [PAD.LT], shiftUp: [PAD.X], shiftDown: [PAD.B], camera: [PAD.Y, PAD.SELECT], driftTap: [], twoWheel: [PAD.R3] }, 'the layout the game always had');
+  assert.deepEqual(DEFAULT_PAD_BINDINGS, { throttle: [PAD.RT, PAD.A], brake: [PAD.LT], shiftUp: [PAD.RB], shiftDown: [PAD.LB], camera: [PAD.Y, PAD.SELECT], rearView: [PAD.X], driftTap: [], twoWheel: [PAD.R3] });
   assert.ok(!PAD_MAPPABLE.includes(PAD.START) && !PAD_MAPPABLE.includes(PAD.UP) && !PAD_MAPPABLE.includes(PAD.LEFT), 'START pauses, the D-pad steers');
   const lb = assignPadSlot(pad, 'throttle', 0, PAD.LB)!;
   assert.deepEqual(lb.throttle, [PAD.LB, PAD.A]);
   const traded = assignPadSlot(lb, 'shiftDown', 0, PAD.LB)!;
-  assert.deepEqual([traded.shiftDown, traded.throttle], [[PAD.LB], [PAD.B, PAD.A]]);
+  assert.deepEqual([traded.shiftDown, traded.throttle], [[PAD.LB], [PAD.RT, PAD.A]]);
   // R3 into the handbrake's empty slot: the two-wheel button may be left with none (the right stick still leans).
   const r3 = assignPadSlot(pad, 'driftTap', 0, PAD.R3)!;
   assert.deepEqual([r3.driftTap, r3.twoWheel], [[PAD.R3], []]);
@@ -77,7 +77,7 @@ function fakePad(id: string, values: Record<number, number> = {}): Gamepad {
 }
 
 test('R336: the race reads the map: a trigger as a brake stays analog, a face button accelerates fully, the handbrake and the view follow', () => {
-  const map: PadBindings = { throttle: [PAD.LB], brake: [PAD.RT], shiftUp: [PAD.X], shiftDown: [PAD.B], camera: [PAD.SELECT], driftTap: [PAD.Y], twoWheel: [PAD.L3] };
+  const map: PadBindings = { throttle: [PAD.LB], brake: [PAD.RT], shiftUp: [PAD.X], shiftDown: [PAD.B], camera: [PAD.SELECT], rearView: [PAD.RB], driftTap: [PAD.Y], twoWheel: [PAD.L3] };
   let values: Record<number, number> = {};
   const controller = createInput({ padBindings: map, getGamepads: () => [fakePad('Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e)', values)] });
   controller.sample(1 / 60, CONTEXT);
@@ -138,7 +138,7 @@ test('R336: the capture reports the key or button without binding it, and nothin
 
 test('R336: the cursor walks the chips, crosses to the other column, skips the fixed pad cards, reaches tabs and buttons', () => {
   assert.equal(KEYBOARD_CARDS.length, 11);
-  assert.equal(PAD_CARDS.length, 10);
+  assert.equal(PAD_CARDS.length, 11);
   assert.deepEqual(firstFocus('keyboard'), { zone: 'cards', index: 0, slot: 0 });
   assert.deepEqual(firstFocus('gamepad'), { zone: 'cards', index: 1, slot: 0 }, 'VOLANTE is fixed');
   const go = (focus: Focus, edges: ('up' | 'down' | 'left' | 'right')[], device: 'keyboard' | 'gamepad') => edges.reduce((at, edge) => moveFocus(at, edge, device), focus);
@@ -148,11 +148,10 @@ test('R336: the cursor walks the chips, crosses to the other column, skips the f
   assert.deepEqual(go(firstFocus('keyboard'), ['up'], 'keyboard'), { zone: 'tabs', index: 0 });
   assert.deepEqual(go({ zone: 'cards', index: 5, slot: 1 }, ['down'], 'keyboard'), { zone: 'buttons', index: 0 });
   assert.deepEqual(go({ zone: 'buttons', index: 0 }, ['left'], 'keyboard'), { zone: 'buttons', index: BUTTONS.length - 1 });
-  // Pad: up from ACELERAR skips VOLANTE to the tabs; down from CÂMERA skips PAUSA and MENUS to the buttons.
+  // Pad: down from the rear-view binding skips PAUSA and MENUS to the buttons.
   assert.deepEqual(go(firstFocus('gamepad'), ['up'], 'gamepad'), { zone: 'tabs', index: 0 });
-  assert.deepEqual(go({ zone: 'cards', index: 7, slot: 0 }, ['down'], 'gamepad'), { zone: 'buttons', index: BUTTONS.length - 1 });
-  // → from DUAS RODAS (row 4) lands on the nearest mappable card of the right column (CÂMERA, row 2).
-  assert.deepEqual(go({ zone: 'cards', index: 4, slot: 1 }, ['right'], 'gamepad'), { zone: 'cards', index: 7, slot: 0 });
+  assert.deepEqual(go({ zone: 'cards', index: 8, slot: 0 }, ['down'], 'gamepad'), { zone: 'buttons', index: BUTTONS.length - 1 });
+  assert.deepEqual(go({ zone: 'cards', index: 4, slot: 1 }, ['right'], 'gamepad'), { zone: 'cards', index: 8, slot: 0 });
   assert.deepEqual(BUTTONS, ['save', 'defaults', 'guide', 'wheel', 'back']);
 });
 
@@ -174,7 +173,7 @@ test('R336: the draft, PADRÃO, the pad line and the markup (tabs, a card per ac
   assert.equal((html.match(/data-ctl-button=/g) ?? []).length, 5);
   assert.match(html, /data-r="ctlModal" hidden/);
   const pad = controlsBodyHtml({ draft: { ...draft, device: 'gamepad' }, saved, focus: firstFocus('gamepad'), pad: null, capturing: false });
-  assert.equal((pad.match(/data-ctl-slot=/g) ?? []).length, 14, 'two buttons for each of the seven pad actions');
+  assert.equal((pad.match(/data-ctl-slot=/g) ?? []).length, 16, 'two buttons for each of the eight pad actions');
   assert.equal((pad.match(/data-ctl-fixed=/g) ?? []).length, 5, 'steering (stick, D-pad), START, A / B');
   // The device chosen is saved apart.
   const store = new Map<string, string>();

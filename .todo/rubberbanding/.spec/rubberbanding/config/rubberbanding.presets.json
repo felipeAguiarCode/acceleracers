@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "global": {
+    "featureEnabled": false,
+    "shadowMode": false,
+    "defaultPresetId": "arcade-wangan",
+    "telemetryEnabled": false,
+    "telemetrySampleHz": 10
+  },
+  "defaults": {
+    "curve": "smoothstep",
+    "closingStartMps": 5,
+    "closingFullMps": 15,
+    "minClosingFactor": 0.35,
+    "minReferenceSpeedMps": 8,
+    "minEligibleSpeedMps": 8,
+    "maxTickS": 0.25,
+    "epsilon": 0.0001,
+    "rankTieToleranceM": 0.5,
+    "startGraceS": 3,
+    "startRampS": 4,
+    "collisionSeverityThreshold": 0.5,
+    "collisionSpeedLossThresholdMps": 8,
+    "skillAssistEnabled": false,
+    "qualityFactorEnabled": false,
+    "abuseHeuristicEnabled": false,
+    "defaultProfileScale": 1,
+    "defaultTuningFactor": 1,
+    "defaultQualityFactor": 1
+  },
+  "presets": [
+    {
+      "id": "casual",
+      "policy": "BATTLE",
+      "deadZoneM": 30,
+      "saturationDistanceM": 300,
+      "maxAccelerationBonus": 0.4,
+      "maxSpeedCapBonus": 0.15,
+      "riseTimeS": 1.5,
+      "fallTimeS": 2,
+      "leaderWeight": 0.6,
+      "finishFadeDistanceM": 300,
+      "collisionCooldownS": 0.5,
+      "collisionRampS": 1,
+      "allowExtraSpeedCap": true
+    },
+    {
+      "id": "arcade-wangan",
+      "policy": "BATTLE",
+      "deadZoneM": 50,
+      "saturationDistanceM": 450,
+      "maxAccelerationBonus": 0.3,
+      "maxSpeedCapBonus": 0.1,
+      "riseTimeS": 2,
+      "fallTimeS": 3,
+      "leaderWeight": 0.6,
+      "finishFadeDistanceM": 600,
+      "collisionCooldownS": 1,
+      "collisionRampS": 2,
+      "allowExtraSpeedCap": true
+    },
+    {
+      "id": "competitive",
+      "policy": "BATTLE",
+      "deadZoneM": 60,
+      "saturationDistanceM": 500,
+      "maxAccelerationBonus": 0.15,
+      "maxSpeedCapBonus": 0.04,
+      "riseTimeS": 2.5,
+      "fallTimeS": 3,
+      "leaderWeight": 0.7,
+      "finishFadeDistanceM": 900,
+      "collisionCooldownS": 1,
+      "collisionRampS": 2,
+      "allowExtraSpeedCap": true
+    },
+    {
+      "id": "hardcore",
+      "policy": "OFF",
+      "deadZoneM": 50,
+      "saturationDistanceM": 450,
+      "maxAccelerationBonus": 0,
+      "maxSpeedCapBonus": 0,
+      "riseTimeS": 2,
+      "fallTimeS": 3,
+      "leaderWeight": 0.6,
+      "finishFadeDistanceM": 600,
+      "collisionCooldownS": 1,
+      "collisionRampS": 2,
+      "allowExtraSpeedCap": false
+    }
+  ]
+}

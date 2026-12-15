@@ -102,7 +102,7 @@ test('R311: the car selector displays the chosen paint and keeps its carousel co
   assert.match(renderer, /shot: 'title' \| 'scenery' \| 'battle' \| 'showroom' \| 'course' \| 'rival' \| 'turntable';/);
   // The car parks in the middle and turns (about 21 s a turn); the world, the sky and the petals leave the studio.
   assert.match(renderer, /const TURNTABLE = \{ speed: 0\.3,/);
-  assert.match(renderer, /turntableSpin = \(turntableSpin \+ TURNTABLE\.speed \* dt\) % \(Math\.PI \* 2\);/);
+  assert.match(renderer, /turntableSpin = garageView\.paint \? 0 : \(turntableSpin \+ TURNTABLE\.speed \* dt\) % \(Math\.PI \* 2\);/);
   // R332: the RIVAL SELECT's parking bay hides them too (studioOn = the turntable or the bay).
   assert.match(renderer, /const studioOn = garage \|\| parked;/);
   assert.match(renderer, /if \(world\) world\.root\.visible = !studioOn;/);

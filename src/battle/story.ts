@@ -2,7 +2,6 @@ import { CIRCUITS } from '../circuits';
 import type { CourseConfig } from '../courses';
 import { CARS } from '../game';
 import { ALL_RIVALS } from './rivals';
-import type { Difficulty } from './rubberBand';
 import { CARD_RIVALS, CHAPTER_DIALOGUE, CHAPTER_NAMES, MAIN_DIALOGUE, MAIN_SCRIPT, SIDE_REACTIONS, SIDE_SCRIPT } from './storyScript';
 
 export const STARTER_IDS = ['f40', 'bmw-m2', 'toyota-ae86'] as const;
@@ -19,7 +18,7 @@ export interface StoryEpisode {
   circuit: string;
   rival: string;
   car?: string;
-  difficulty: Difficulty;
+  dressPoints: number;
   traffic: CourseConfig['id'];
   requires: readonly string[];
   message: string;
@@ -48,7 +47,7 @@ export const EPISODES: readonly StoryEpisode[] = MAIN_SCRIPT.map(([title, rival,
   return {
     id: mainId(order), order, kind: 'main', chapter: CHAPTER_NAMES[chapter], title, rival, car, requires, message, briefing, winLine, lossLine, card,
     circuit: roads[chapter < 2 ? mainRoadOrder[slot] : (mainRoadOrder[slot] + chapter) % roads.length],
-    difficulty: chapter < 3 ? 'easy' : chapter < 8 ? 'normal' : card ? 'hard' : 'normal',
+    dressPoints: chapter < 3 ? 50 : chapter >= 8 && card ? 150 : 100,
     traffic: chapter < 2 ? 'easy' : slot === 4 ? 'hard' : 'normal',
   };
 });
@@ -62,7 +61,7 @@ export const SIDE_ARCS = SIDE_SCRIPT.map(([title, afterChapter, reward, scenes],
     briefing: slot === 0 ? `${title}. Um antigo rival marcou um encontro fora da disputa pelo quadro.`
       : slot === 1 ? `${title}. Volte à estrada para a segunda parte do desafio.` : `${title}. Resolva a disputa desta noite na linha de chegada.`,
     requires: [slot === 0 ? mainId(afterChapter * 10) : `${id}-${slot}`],
-    circuit: roads[(arc + slot + 1) % roads.length], difficulty: arc < 3 ? 'easy' : 'normal', traffic: 'easy',
+    circuit: roads[(arc + slot + 1) % roads.length], dressPoints: arc < 3 ? 50 : 100, traffic: 'easy',
   }));
   return { id, title, afterChapter, reward, episodes };
 });
@@ -85,7 +84,7 @@ export const ENDLESS: readonly StoryEpisode[] = CARD_RIVALS.map((rival, i) => ({
   briefing: 'Reencontre um antigo titular em uma corrida de legado. O resultado fica no seu Tuning Card.',
   winLine: 'Quis medir como você corre depois da última conquista. Tive uma boa resposta na linha.',
   lossLine: 'Hoje a chegada ficou comigo. O legado que você construiu continua no quadro.',
-  circuit: roads[(i + 3) % roads.length], difficulty: i > 5 ? 'hard' : 'normal', traffic: 'normal',
+  circuit: roads[(i + 3) % roads.length], dressPoints: i > 5 ? 150 : 100, traffic: 'normal',
 }));
 export const STORY_EPISODES = [...EPISODES, ...SIDE_ARCS.flatMap(arc => arc.episodes), ...ENDLESS];
 export const EPISODE_BY_ID: ReadonlyMap<string, StoryEpisode> = new Map(STORY_EPISODES.map(episode => [episode.id, episode]));

@@ -19,9 +19,11 @@ export const LEAN_HALF = CAR_HALF * 0.7;
 export interface Obstacle {
   distance: number;
   lateral: number;
+  lateralSpeed?: number;
   speed: number;
   halfLength: number;
   halfWidth: number;
+  fixed?: boolean;
   /** The other duel car (the caller may bias around it). */
   player?: boolean;
 }
@@ -59,6 +61,8 @@ export interface PlanInput {
   /** Extra cost per candidate (defence, slipstream, cruising side). */
   bias?: (lateral: number) => number;
   hysteresis?: number;
+  /** An early block may occupy the pursuer's future line. Cars already alongside still count as obstacles. */
+  defending?: boolean;
 }
 
 export interface LaneChoice {
@@ -109,9 +113,10 @@ export function reachTime(input: { distance: number; speed: number; halfLength: 
 }
 
 /** How much a car at `lateral` (half width `half`) overlaps the obstacle with `clearance`: 0 clear .. 1 hit. */
-export function overlap(lateral: number, half: number, obstacle: Obstacle, clearance: number): number {
+export function overlap(lateral: number, half: number, obstacle: Obstacle, clearance: number, time = 0): number {
   const need = half + obstacle.halfWidth + clearance;
-  return smoothstep(-0.3, 0, need - Math.abs(lateral - obstacle.lateral));
+  const predicted = obstacle.lateral + clamp((obstacle.lateralSpeed ?? 0) * time, -3.5, 3.5);
+  return smoothstep(-0.3, 0, need - Math.abs(lateral - predicted));
 }
 
 /** Lateral swept between `from` and `to` comes within `need` of `at`. */
@@ -144,10 +149,11 @@ function trafficCost(input: PlanInput, target: number, half: number, clearance: 
       if (sweeps(input.lateral, target, obstacle.lateral, half + obstacle.halfWidth + clearance * 0.5)) cost += weight * 1.3;
       continue;
     }
-    if (now && now.t < minReach && overlap(sweptLateral(input, target, now.t), half, obstacle, 0) > 0.5) return 100;
+    if (input.defending && obstacle.player && obstacle.distance < input.distance && (!now || now.t > 0.65)) continue;
+    if (now && now.t < minReach && overlap(sweptLateral(input, target, now.t), half, obstacle, 0, now.t) > 0.5) return 100;
     let hit = 0;
-    if (now) hit = Math.max(hit, (1 - now.t / input.horizon) * overlap(sweptLateral(input, target, now.t), half, obstacle, clearance));
-    if (later) hit = Math.max(hit, (1 - later.t / input.horizon) * overlap(sweptLateral(input, target, later.t), half, obstacle, clearance));
+    if (now) hit = Math.max(hit, (1 - now.t / input.horizon) * overlap(sweptLateral(input, target, now.t), half, obstacle, clearance, now.t));
+    if (later) hit = Math.max(hit, (1 - later.t / input.horizon) * overlap(sweptLateral(input, target, later.t), half, obstacle, clearance, later.t));
     cost += weight * hit;
   }
   return cost;
@@ -164,7 +170,7 @@ export function pathLimit(input: PlanInput, target: number, half: number): { fol
     if (obstacle.distance < input.distance) continue; // a car behind is dodged, not braked for
     const now = reachTime(real, obstacle, input.horizon + 1);
     const later = reachTime(pace, obstacle, input.horizon + 1);
-    const blocks = (r: { t: number } | null) => !!r && overlap(sweptLateral(input, target, r.t), half, obstacle, 0.1) >= 0.5;
+    const blocks = (r: { t: number } | null) => !!r && overlap(sweptLateral(input, target, r.t), half, obstacle, 0.1, r.t) >= 0.5;
     const reach = blocks(now) ? now : blocks(later) ? later : null;
     if (!reach) continue;
     ttc = Math.min(ttc, reach.t);
@@ -193,6 +199,7 @@ export function scoreCandidates(input: PlanInput): { lateral: number; base: numb
  */
 export function chooseLane(input: PlanInput): LaneChoice {
   const hysteresis = input.hysteresis ?? 0.8;
+  const movingTraffic = input.obstacles.some(obstacle => !obstacle.fixed && !obstacle.player);
   let best: LaneChoice | null = null;
   let kept: LaneChoice | null = null;
   const seen = new Set<number>();
@@ -205,16 +212,20 @@ export function chooseLane(input: PlanInput): LaneChoice {
     const traffic = trafficCost(input, lateral, input.half ?? CAR_HALF, input.clearance);
     let choice: LaneChoice = { lateral, cost: base + traffic, lean: false, follow: Infinity, ttc: Infinity, risk: traffic };
     if (input.canLean && traffic > 2) {
-      const leanTraffic = trafficCost(input, lateral, LEAN_HALF, 0.05, 1);
-      if (3 + leanTraffic < traffic - 1.5) choice = { lateral, cost: base + 3 + leanTraffic, lean: true, follow: Infinity, ttc: Infinity, risk: leanTraffic };
+      const leanTraffic = trafficCost(input, lateral, LEAN_HALF, 0.08, 0.70);
+      if (2.4 + leanTraffic < traffic - 1.0) choice = { lateral, cost: base + 2.4 + leanTraffic, lean: true, follow: Infinity, ttc: Infinity, risk: leanTraffic };
+    }
+    if (movingTraffic) {
+      const limit = pathLimit(input, lateral, choice.lean ? LEAN_HALF : input.half ?? CAR_HALF);
+      const delay = Math.max(0, Math.max(input.speed, Math.min(input.desired ?? input.speed, input.speed + 12)) - limit.follow);
+      choice = { ...choice, ...limit, cost: choice.cost + Math.min(8, delay * 0.46) };
     }
     if (!best || choice.cost < best.cost) best = choice;
     if (Math.abs(lateral - input.current) <= 0.5 && (!kept || choice.cost < kept.cost)) kept = choice;
   }
   let chosen = best ?? { lateral: clamp(input.current, -input.roadHalf, input.roadHalf), cost: 0, lean: false, follow: Infinity, ttc: Infinity, risk: 0 };
   if (kept && kept !== chosen && chosen.cost > kept.cost - Math.max(hysteresis, 0.25 * kept.cost)) chosen = kept;
-  const limit = pathLimit(input, chosen.lateral, chosen.lean ? LEAN_HALF : input.half ?? CAR_HALF);
-  return { ...chosen, follow: limit.follow, ttc: limit.ttc };
+  return movingTraffic ? chosen : { ...chosen, ...pathLimit(input, chosen.lateral, chosen.lean ? LEAN_HALF : input.half ?? CAR_HALF) };
 }
 
 /** Half width (m) of a car turned `yaw` (rad) to the road: a sliding car takes much more of the road. */

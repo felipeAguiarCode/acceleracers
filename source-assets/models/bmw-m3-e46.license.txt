@@ -1,0 +1,10 @@
+BMW M3 E46
+Autor: Márcio Meireles / MMC Works
+Perfil atual: https://sketchfab.com/mmcworks
+Autor indicado no GLB: Márcio Meireles (https://sketchfab.com/marciomeireles)
+Publicação: https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497
+Licença: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+GLB original arquivado pelo Objaverse: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-119/f1b00ff37d504629b10031da32bc7497.glb
+Verificado em 2026-12-15.
+SHA-256 original: 6c4a9cb801f74323a1b8f4d0532da7359765b8e25b9f63e8f04672f1862fb7c0
+Adaptações: Pintura editável, rodas articuladas e texturas dos materiais restauradas a partir da fonte. Geometria otimizada para corrida e tráfego, compressão Draco.

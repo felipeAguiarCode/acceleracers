@@ -181,7 +181,7 @@ test('the intro in several bubbles (R243): the first as the ring ends, the next 
   assert.match(main, /talkEvents\.push\(\{ type: 'rival-crash'/);
   assert.match(main, /talkEvents\.push\(\{ type: 'contact', blame/);
   // R259: the pass carries how it happened (speed, drift, two wheels), from the car that went by.
-  assert.match(main, /talkEvents\.push\(\{ type: event\.leader === 1 \? 'pass' : 'passed', style: passStyle\(/);
+  assert.match(main, /talkEvents\.push\(\{ type: event\.leader === 1 \? 'pass' : 'passed', style \}\)/);
   assert.match(main, /talkEvents\.push\(\{ type: 'final' \}\)/);
   assert.match(main, /talkEvents\.push\(\{ type: 'show' \}\)/);
   assert.match(main, /createTalk\(profile\.id, .*, storyRun \? createTalkMemory\(\) : talkMemory, driverName\(\)\)/);

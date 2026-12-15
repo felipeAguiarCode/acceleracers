@@ -14,8 +14,8 @@ export const RIVAL_LEVELS: readonly RivalLevel[] = ['D', 'C', 'B', 'A', 'S', 'X'
 
 /**
  * Difficulty (R218): every rival has its own rating, 0 (a rookie who barely knows the road) to 100 (the boss), in
- * smooth steps along the roster. The level letter is the band the rating falls in; the AI's skill, the SP and the
- * launch are read off the rating between the bands' anchors, so no two rivals of a level drive the same.
+ * smooth steps along the roster. The bands anchor the AI and its launch behavior, so no two rivals in a band
+ * drive the same.
  */
 export const LEVEL_BANDS: Record<RivalLevel, readonly [number, number]> = { D: [0, 15], C: [15, 35], B: [35, 55], A: [55, 75], S: [75, 92], X: [92, 100] };
 /** Where each level's table value sits on the rating scale. */
@@ -168,13 +168,8 @@ export const BOSS: RivalProfile = {
 
 export const ALL_RIVALS: readonly RivalProfile[] = [...RIVALS, ...MASKED, BOSS];
 
-/** SP at each level's anchor (the player always has 100); a rival's own SP is read at its rating. */
-export const RIVAL_SP: Record<RivalLevel, number> = { D: 70, C: 80, B: 100, A: 115, S: 130, X: 150 };
+/** Both drivers start an OUTRUN duel with the same reserve. */
 export const PLAYER_SP = 100;
-/** The rival's SP: its rating on the level table, to the nearest 5. */
-export function rivalSp(rival: Pick<RivalProfile, 'rating'>): number {
-  return Math.round(byRating(RIVAL_SP, rival.rating) / 5) * 5;
-}
 
 /** The first roster's ids (R211) and who took their place (R213), by car: a saved choice or WIN stamp carries over. */
 const RENAMED: Record<string, string> = {
@@ -202,20 +197,6 @@ export function rivalById(id: string | null | undefined): RivalProfile {
 
 export function rivalCar(rival: RivalProfile): CarConfig {
   return CARS.find(car => car.id === rival.carId) ?? CARS[0];
-}
-
-/** Rivals on the RIVAL SELECT: the regulars; the masked pair once all of them are beaten; the boss after the pair. */
-export function selectableRivals(wins: ReadonlySet<string>): RivalProfile[] {
-  if (!RIVALS.every(rival => wins.has(rival.id))) return [...RIVALS];
-  return MASKED.every(rival => wins.has(rival.id)) ? [...RIVALS, ...MASKED, BOSS] : [...RIVALS, ...MASKED];
-}
-
-/** What a new WIN stamp opened on the RIVAL SELECT (null: nothing new). */
-export function unlockedBy(before: ReadonlySet<string>, after: ReadonlySet<string>): 'masked' | 'boss' | null {
-  const had = selectableRivals(before).length;
-  const now = selectableRivals(after);
-  if (now.length <= had) return null;
-  return now.includes(BOSS) ? 'boss' : 'masked';
 }
 
 /** The rival's paint: its own colour if the car can be repainted, else the factory colour. */

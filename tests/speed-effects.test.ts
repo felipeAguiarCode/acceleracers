@@ -82,7 +82,7 @@ test('props stay out of the tunnels and the hills over them; the guardrail and i
   setClearZones([]);
 });
 
-test('tail light trails: only at very high speed under hard throttle, gone when braking', () => {
+test('tail light trails are visible at cruise, brighten at top speed and fade when inactive', () => {
   const trails = createLightTrails();
   const camera = new THREE.PerspectiveCamera();
   camera.position.set(0, 2, -6);
@@ -94,8 +94,8 @@ test('tail light trails: only at very high speed under hard throttle, gone when 
     }
   };
   drive(180, 1, true, 1.5);
-  assert.equal(trails.strength < 0.01, true, 'not at 180 km/h');
-  assert.equal(trails.object.visible, false);
+  assert.ok(trails.strength > .1 && trails.strength < .5);
+  assert.equal(trails.object.visible, true);
   drive(LIGHT_TRAILS.full + 10, 1, true, 2);
   assert.ok(trails.strength > 0.8, `full at ${LIGHT_TRAILS.full} km/h: ${trails.strength}`);
   assert.equal(trails.object.visible, true);
@@ -105,7 +105,29 @@ test('tail light trails: only at very high speed under hard throttle, gone when 
   for (let i = 0; i < LIGHT_TRAILS.samples * 2; i += 2) longest = Math.max(longest, Math.hypot(positions[i * 3] - positions[0], positions[i * 3 + 1] - positions[1], positions[i * 3 + 2] - positions[2]));
   assert.ok(longest <= LIGHT_TRAILS.length + 0.5, `streak ${longest.toFixed(2)} m`);
   drive(LIGHT_TRAILS.full + 10, 0, false, 1);
-  assert.ok(trails.strength < 0.05, 'fades out under braking');
+  assert.ok(trails.strength < 0.05, 'fades when the car no longer calls for a trail');
+  trails.dispose();
+});
+
+test('rear trails use the individual lamp count and clear the previous car path', () => {
+  const trails = createLightTrails();
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(0, 2, -7);
+  camera.lookAt(0, .7, 0);
+  const lamps = [-.72, -.46, .46, .72].map(x => new THREE.Vector3(x, .8, 0));
+  const frame = { lamps, camera, speedKmh: 210, throttle: 0, pulling: false, braking: true };
+  for (let i = 0; i < 20; i++) {
+    camera.position.z += 1;
+    for (const lamp of lamps) lamp.z += 1;
+    trails.update(1 / 60, frame);
+  }
+  assert.equal(trails.object.geometry.attributes.position.count, LIGHT_TRAILS.samples * 4 * lamps.length);
+  assert.ok(trails.length > 10);
+  trails.update(1 / 60, { ...frame, lamps: [] });
+  assert.equal(trails.object.visible, false);
+  trails.update(1 / 60, { ...frame, lamps: [new THREE.Vector3()] });
+  assert.equal(trails.object.geometry.attributes.position.count, LIGHT_TRAILS.samples * 4);
+  assert.ok(trails.length < 2);
   trails.dispose();
 });
 
@@ -247,11 +269,11 @@ test('the same seam gives a lighter car a quicker, larger response, consistent a
   const seam = (d: number) => Math.abs(d - 80) < 7 ? 0.055 * (1 - ((d - 80) / 7) ** 2) ** 3 : 0;
   const run = (id: string, hz: number) => {
     const shell = new THREE.Group(), suspension = new BodySuspension(shell, getHandling(id), id);
-    const car = { distance: 0, speed: 324, lateral: 0, steering: 0, slip: 0, yawOffset: 0 };
+    const car = { distance: 0, speed: 252, lateral: 0, steering: 0, slip: 0, yawOffset: 0 };
     let peak = 0, peakTime = 0, motion = 0;
     suspension.update(1 / hz, car, 0, 0, 0, seam);
     for (let i = 1; i <= 5 * hz; i++) {
-      car.distance = i / hz * 90;
+      car.distance = i / hz * 70;
       suspension.update(1 / hz, car, 0, 0, 0, seam);
       if (shell.position.y > peak) { peak = shell.position.y; peakTime = i / hz; }
       if (Math.abs(shell.position.y) > 0.001) motion++;
@@ -311,7 +333,7 @@ test('tunnel reverb impulse: early slaps, then a tail that decays', () => {
   assert.notDeepEqual(channels[0].slice(0, 2000), channels[1].slice(0, 2000), 'stereo');
 });
 
-test('R190: tail light trails stay on through a drift, dimmer, and are soft lines (gaussian across, long-exposure length)', () => {
+test('tail light trails keep a bright arc in a drift and taper at lower speeds', () => {
   const trails = createLightTrails();
   const camera = new THREE.PerspectiveCamera();
   const lamps: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(-0.6, 0.8, 0), new THREE.Vector3(0.6, 0.8, 0)];
@@ -332,8 +354,8 @@ test('R190: tail light trails stay on through a drift, dimmer, and are soft line
   drive(150, -4, true, 2, 0.9);
   assert.ok(trails.object.visible, 'still on in the drift');
   assert.ok(Math.abs(trails.strength - LIGHT_TRAILS.driftShare) < 0.05, `drift strength ${trails.strength}`);
-  assert.ok(trails.strength < pulling, 'dimmer than when pulling');
-  assert.equal(trailGoal({ speedKmh: 150, throttle: 1, pulling: true, accel: -4, drifting: false }), 0, 'without the drift it would go out');
+  assert.ok(trails.strength >= pulling && trails.length > 10, 'strong enough for a visible arc');
+  assert.ok(trailGoal({ speedKmh: 150, throttle: 1, pulling: true, accel: -4, drifting: false }) < .03);
   assert.equal(trailGoal({ speedKmh: 40, throttle: 1, pulling: true, accel: -4, drifting: true }), 0, 'not at a crawl');
   // Long exposure: at low speed the plain ribbon is short.
   drive(70, 5, false, 2);

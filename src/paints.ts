@@ -1,5 +1,5 @@
 /**
- * Paint colours offered in the car select (← / → with the car highlighted). The first choice is always the
+ * Paint colours offered in the Arcade paint screen. The first choice is always the
  * car's factory colour. Cars whose paint is baked into a texture atlas (`fixedPaint`) keep the factory colour.
  * DOM-free: the menu, the renderer and the tests share it.
  */
@@ -30,14 +30,6 @@ export const PAINTS: readonly Paint[] = [
 /** Choices for a car: its factory colour first (null), then the palette (none for a fixed paint). */
 export function paintChoices(car: CarConfig): (Paint | null)[] {
   return car.fixedPaint ? [null] : [null, ...PAINTS];
-}
-
-/** Paint chips shown at once in the car select's colour stack (R252); the rest scroll. */
-export const PAINT_VISIBLE = 7;
-
-/** First chip shown in the stack, so that the chosen one sits in its middle when it can (R252). */
-export function paintWindow(index: number, count: number, visible = PAINT_VISIBLE): number {
-  return Math.max(0, Math.min(index - Math.floor(visible / 2), count - visible));
 }
 
 /** Colour to draw: the saved choice if the car can be repainted, else the factory colour. */

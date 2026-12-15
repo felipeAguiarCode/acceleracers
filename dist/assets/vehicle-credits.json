@@ -6738,6 +6738,706 @@
         "bytes": 7869520,
         "sha256": "777e02cc98371fe9e28d8d1bfd75cea0ac7ff87acdc07190e03068713844818d"
       }
+    },
+    {
+      "id": "bmw-m3-e46",
+      "title": "BMW M3 Coupé (E46)",
+      "name": "M3 Coupé (E46)",
+      "originalTitle": "BMW M3 E46",
+      "artist": "Márcio Meireles / MMC Works",
+      "authorUrl": "https://sketchfab.com/mmcworks",
+      "sourceUrl": "https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-119/f1b00ff37d504629b10031da32bc7497.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.492,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 293,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/bmw-m3-e46.glb",
+          "role": "player",
+          "bytes": 401112,
+          "sha256": "fdad35f7e9886c160d81ced93adf5aed340f857d35903ffbe8908608bd3b252d",
+          "triangles": 104063,
+          "bounds": {
+            "min": [
+              -1.054,
+              -0.768,
+              -2.5
+            ],
+            "max": [
+              1.055,
+              0.748,
+              2.494
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/bmw-m3-e46-lod.glb",
+          "role": "lod",
+          "bytes": 127092,
+          "sha256": "c0ee17b6dc5cb54a7ad91227ba941d227696a0dec78c4907f9c9fc46edb9c6c0",
+          "triangles": 17021,
+          "bounds": {
+            "min": [
+              -1.051,
+              -0.765,
+              -2.477
+            ],
+            "max": [
+              1.025,
+              0.745,
+              2.493
+            ]
+          }
+        }
+      ],
+      "modifications": "Pintura editável, rodas articuladas e texturas dos materiais restauradas a partir da fonte. Geometria otimizada para corrida e tráfego, compressão Draco.",
+      "original": {
+        "path": "source-assets/models/bmw-m3-e46.glb",
+        "bytes": 31047936,
+        "sha256": "6c4a9cb801f74323a1b8f4d0532da7359765b8e25b9f63e8f04672f1862fb7c0"
+      }
+    },
+    {
+      "id": "mitsubishi-lancer-evo-ix",
+      "title": "Mitsubishi Lancer Evolution IX GSR",
+      "name": "Lancer Evolution IX GSR",
+      "originalTitle": "Mitsubishi Lancer Evolution IX",
+      "artist": "Benit Kibabu",
+      "authorUrl": "https://sketchfab.com/benitkibabu",
+      "sourceUrl": "https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-ix-ee88ad9414884bdabaf0658943ac339b",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-014/ee88ad9414884bdabaf0658943ac339b.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-ix-ee88ad9414884bdabaf0658943ac339b",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.49,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 298,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/mitsubishi-lancer-evo-ix.glb",
+          "role": "player",
+          "bytes": 327104,
+          "sha256": "af6216de1e2698a1752da5771ba208c94d34fa2865bceaaa196214253a795680",
+          "triangles": 80429,
+          "bounds": {
+            "min": [
+              -0.962,
+              -0.005,
+              -2.18
+            ],
+            "max": [
+              0.962,
+              1.468,
+              2.18
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/mitsubishi-lancer-evo-ix-lod.glb",
+          "role": "lod",
+          "bytes": 92152,
+          "sha256": "53853818a42311375d86b9b6f087e9af9e500f98ab74f988e1e98597f88f2c6f",
+          "triangles": 16467,
+          "bounds": {
+            "min": [
+              -0.956,
+              -0.005,
+              -2.175
+            ],
+            "max": [
+              0.949,
+              1.458,
+              2.18
+            ]
+          }
+        }
+      ],
+      "modifications": "Pintura editável, rodas articuladas e lentes traseiras separadas da dianteira. Geometria otimizada para corrida e tráfego, compressão Draco.",
+      "original": {
+        "path": "source-assets/models/mitsubishi-lancer-evo-ix.glb",
+        "bytes": 10899688,
+        "sha256": "526627d1ec7eff0315274f025600d7c6df18a18f6891c0615ef78987723466e1"
+      }
+    },
+    {
+      "id": "dodge-challenger-rt",
+      "title": "Dodge Challenger R/T 426",
+      "name": "Challenger R/T 426",
+      "originalTitle": "Dodge Challenger 1970",
+      "artist": "Artem P",
+      "authorUrl": "https://sketchfab.com/temp0.crazy",
+      "sourceUrl": "https://sketchfab.com/3d-models/dodge-challenger-1970-915d29c2e6af4ef8a48a93337835f3c8",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/915d29c2e6af4ef8a48a93337835f3c8.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/dodge-challenger-1970-915d29c2e6af4ef8a48a93337835f3c8",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.86,
+      "paintMaterial": "rc_paint",
+      "gears": 4,
+      "gameTopSpeed": 284,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/dodge-challenger-rt.glb",
+          "role": "player",
+          "bytes": 284160,
+          "sha256": "6c342dac3ca365700f4103d8c90b9e70972d3b42018f0c651d93a6a11fa04175",
+          "triangles": 107748,
+          "bounds": {
+            "min": [
+              -2.741,
+              0,
+              -5.756
+            ],
+            "max": [
+              2.741,
+              3.251,
+              7.736
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/dodge-challenger-rt-lod.glb",
+          "role": "lod",
+          "bytes": 105488,
+          "sha256": "218438243a1359476a360af79802d7b90d3a7276e243f620ef5959671546a685",
+          "triangles": 15606,
+          "bounds": {
+            "min": [
+              -2.728,
+              0,
+              -5.816
+            ],
+            "max": [
+              2.728,
+              3.488,
+              7.833
+            ]
+          }
+        }
+      ],
+      "modifications": "Pintura editável, rodas articuladas e placa original removida. Geometria otimizada para corrida e tráfego, compressão Draco.",
+      "original": {
+        "path": "source-assets/models/dodge-challenger-rt.glb",
+        "bytes": 30697440,
+        "sha256": "0f0e8870e445192f3358cc41f609350e023bb07678a54f3688731657c4c8b10f"
+      }
+    },
+    {
+      "id": "pagani-zonda-revolucion",
+      "title": "Pagani Zonda Revolución",
+      "name": "Zonda Revolución",
+      "originalTitle": "Pagani Zonda Revolucion",
+      "artist": "Yuniesque (Ria_Xana)",
+      "authorUrl": "https://sketchfab.com/Yuniesque",
+      "sourceUrl": "https://sketchfab.com/3d-models/pagani-zonda-revolucion-86a9a131abc74ceea43608851c759cc6",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-133/86a9a131abc74ceea43608851c759cc6.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/pagani-zonda-revolucion-86a9a131abc74ceea43608851c759cc6",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 4.886,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 350,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/pagani-zonda-revolucion.glb",
+          "role": "player",
+          "bytes": 1976516,
+          "sha256": "4afaaab6c89a1e11d484bb2c2a8feb2d1a684b18f81396a6ba94756db8623a59",
+          "triangles": 84944,
+          "bounds": {
+            "min": [
+              -0.421,
+              -0.888,
+              -2.252
+            ],
+            "max": [
+              0.948,
+              -0.062,
+              1.088
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/pagani-zonda-revolucion-lod.glb",
+          "role": "lod",
+          "bytes": 230480,
+          "sha256": "f30ad346aa3eba4b199604c8d9ff74af660a992ea44339ffeeebe6f760f220f0",
+          "triangles": 17892,
+          "bounds": {
+            "min": [
+              -0.421,
+              -0.888,
+              -2.252
+            ],
+            "max": [
+              0.948,
+              -0.062,
+              1.088
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/pagani-zonda-revolucion-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 493432,
+          "sha256": "aba4dd0bde39e4551ae68008e72785a1ca60d1feb98b7803020b0623cc2e5fe1",
+          "triangles": 17892,
+          "bounds": {
+            "min": [
+              -0.421,
+              -0.888,
+              -2.252
+            ],
+            "max": [
+              0.948,
+              -0.062,
+              1.088
+            ]
+          }
+        }
+      ],
+      "modifications": "Carroceria reorientada, rodas articuladas e pintura original preservada. Texturas da fonte por nível de detalhe. Geometria otimizada para corrida e tráfego, compressão Draco.",
+      "original": {
+        "path": "source-assets/models/pagani-zonda-revolucion.glb",
+        "bytes": 21026680,
+        "sha256": "76474a9df09714487aefbc7be3ea9eeaa3af8c9cc4f7dbee842e279aadb31dc6"
+      }
+    },
+    {
+      "id": "koenigsegg-agera-rs",
+      "title": "Koenigsegg Agera RS",
+      "name": "Agera RS",
+      "originalTitle": "Koenigsegg Agera RS",
+      "artist": "RongstadJ",
+      "authorUrl": "https://sketchfab.com/RongstadJ",
+      "sourceUrl": "https://sketchfab.com/3d-models/koenigsegg-agera-rs-a30e098257254fcfa1323f2841e26d13",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-050/a30e098257254fcfa1323f2841e26d13.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/koenigsegg-agera-rs-a30e098257254fcfa1323f2841e26d13",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.293,
+      "paintMaterial": "rc_paint",
+      "gears": 7,
+      "gameTopSpeed": 355,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "files": [
+        {
+          "url": "/assets/models/koenigsegg-agera-rs.glb",
+          "role": "player",
+          "bytes": 1799184,
+          "sha256": "e154ebabce0af1529be7808075c595fd0ebae75b822c45bf6fbeed833dfd9e5d",
+          "triangles": 48406,
+          "bounds": {
+            "min": [
+              -104.906,
+              -0.234,
+              -201.196
+            ],
+            "max": [
+              104.906,
+              107.701,
+              214.498
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/koenigsegg-agera-rs-lod.glb",
+          "role": "lod",
+          "bytes": 426524,
+          "sha256": "5ecede06a5088e83de310cebf70d0b57312c3773a95d00cf5832f9cf6b629a37",
+          "triangles": 15204,
+          "bounds": {
+            "min": [
+              -104.606,
+              -0.234,
+              -201.196
+            ],
+            "max": [
+              104.606,
+              107.514,
+              214.498
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/koenigsegg-agera-rs-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 1172744,
+          "sha256": "bbca6f66ba9dc25ea556e04573712b08792ec84f1001f828ff8315680fab30ca",
+          "triangles": 15204,
+          "bounds": {
+            "min": [
+              -104.606,
+              -0.234,
+              -201.196
+            ],
+            "max": [
+              104.606,
+              107.514,
+              214.498
+            ]
+          }
+        }
+      ],
+      "modifications": "Vidros separados do atlas. Pintura editável com fibra e detalhes preservados, rodas articuladas e texturas da fonte por nível de detalhe. Geometria otimizada para corrida e tráfego, compressão Draco.",
+      "original": {
+        "path": "source-assets/models/koenigsegg-agera-rs.glb",
+        "bytes": 50559128,
+        "sha256": "4b1757aa9dfe8546cb293ba8d8ef621976a2f7483a168ce2897e0fa0322c5130"
+      }
+    },
+    {
+      "id": "honda-s800",
+      "title": "Honda S800 Roadster ’67",
+      "name": "S800 Roadster ’67",
+      "originalTitle": "Honda s800",
+      "artist": "Alexios Apokaukos (Yakpower)",
+      "authorUrl": "https://sketchfab.com/Alexios_Apokaukos",
+      "sourceUrl": "https://sketchfab.com/3d-models/honda-s800-fa6c6113f1e34d9baaff80b5b586a25d",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-064/fa6c6113f1e34d9baaff80b5b586a25d.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/honda-s800-fa6c6113f1e34d9baaff80b5b586a25d",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 3.335,
+      "paintMaterial": "rc_paint",
+      "gears": 4,
+      "gameTopSpeed": 273,
+      "files": [
+        {
+          "url": "/assets/models/honda-s800.glb",
+          "role": "player",
+          "bytes": 2578332,
+          "sha256": "1f036bf610c17c4b11126f1950701cc74218ebc1002d293ed236714728ea0ea4",
+          "triangles": 75211,
+          "bounds": {
+            "min": [
+              -0.771,
+              -0.002,
+              -1.688
+            ],
+            "max": [
+              0.771,
+              1.197,
+              1.659
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/honda-s800-lod.glb",
+          "role": "lod",
+          "bytes": 344092,
+          "sha256": "a3dac414a0965a118c054bb290702f684cafd54152412a4a41f6ad3bf45b446b",
+          "triangles": 13604,
+          "bounds": {
+            "min": [
+              -0.766,
+              -0.002,
+              -1.686
+            ],
+            "max": [
+              0.768,
+              1.191,
+              1.655
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/honda-s800-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 786584,
+          "sha256": "b54122c2d199270f638a16a077a36967a258203dd94a2f2da38d77e73d284ca4",
+          "triangles": 13604,
+          "bounds": {
+            "min": [
+              -0.766,
+              -0.002,
+              -1.686
+            ],
+            "max": [
+              0.768,
+              1.191,
+              1.655
+            ]
+          }
+        }
+      ],
+      "modifications": "Articulação das quatro rodas, pintura editável, placa e chave removidas e lentes traseiras separadas. Geometria Draco e texturas preparadas para os três níveis de detalhe.",
+      "original": {
+        "path": "source-assets/models/honda-s800.glb",
+        "bytes": 16620660,
+        "sha256": "f514300ce60b1eddab1b253b3d78bac6654f10b88278c6e5a2395ffa8f036f84"
+      }
+    },
+    {
+      "id": "nissan-240sx",
+      "title": "Nissan 240SX Fastback ’92",
+      "name": "240SX Fastback ’92",
+      "originalTitle": "Nissan 240SX",
+      "artist": "InstaSky",
+      "authorUrl": "https://sketchfab.com/InstaSky",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-240sx-8c653e23d1d74a5991c947e8a57887a3",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-150/8c653e23d1d74a5991c947e8a57887a3.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-240sx-8c653e23d1d74a5991c947e8a57887a3",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 4.52,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 283,
+      "files": [
+        {
+          "url": "/assets/models/nissan-240sx.glb",
+          "role": "player",
+          "bytes": 1710680,
+          "sha256": "2af0d6c92fa29c7d52fe3039a43119ec450f0c1bf846863074cf35ccb53aea71",
+          "triangles": 85082,
+          "bounds": {
+            "min": [
+              -0.324,
+              -0.208,
+              -0.72
+            ],
+            "max": [
+              0.324,
+              0.208,
+              0.733
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/nissan-240sx-lod.glb",
+          "role": "lod",
+          "bytes": 281972,
+          "sha256": "e012b5a83ca41c2c08c009030f2a0d6cb67f0058074c110c322ea7916820c326",
+          "triangles": 14341,
+          "bounds": {
+            "min": [
+              -0.324,
+              -0.208,
+              -0.72
+            ],
+            "max": [
+              0.324,
+              0.208,
+              0.732
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/nissan-240sx-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 604156,
+          "sha256": "d6f0015910bcc4b352e5747de45a77c2ead7c2b060ea10dd39b63a7148ca284b",
+          "triangles": 14341,
+          "bounds": {
+            "min": [
+              -0.324,
+              -0.208,
+              -0.72
+            ],
+            "max": [
+              0.324,
+              0.208,
+              0.732
+            ]
+          }
+        }
+      ],
+      "modifications": "Carroceria fastback S13 orientada para a pista, piso do expositor removido, pintura e quatro rodas articuladas. Motor e câmbio configurados conforme a ficha de 1992. Geometria Draco e texturas preparadas para os três níveis de detalhe.",
+      "original": {
+        "path": "source-assets/models/nissan-240sx.glb",
+        "bytes": 22038008,
+        "sha256": "14c1ca698e6a361164460f8b75a54d1e1a14fab212da9ad498296c8380d95f7b"
+      }
+    },
+    {
+      "id": "dodge-viper-acr",
+      "title": "Dodge Viper GTS ACR ’99",
+      "name": "Viper GTS ACR ’99",
+      "originalTitle": "1996 Dodge Viper GTS (SR2)",
+      "artist": "ilvskf",
+      "authorUrl": "https://sketchfab.com/ilvskf",
+      "sourceUrl": "https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a",
+      "downloadUrl": "https://api.sketchfab.com/v3/models/2a125eb8b25e4a249aab9db8e465274a/download",
+      "attributionSource": "https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.488,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 326,
+      "files": [
+        {
+          "url": "/assets/models/dodge-viper-acr.glb",
+          "role": "player",
+          "bytes": 1077424,
+          "sha256": "22a8c0983b14e82207dcb22a266f531911542b098a89f23d0f5daaa862cbbb12",
+          "triangles": 77319,
+          "bounds": {
+            "min": [
+              -0.985,
+              0.01,
+              -2.24
+            ],
+            "max": [
+              0.986,
+              1.207,
+              2.247
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/dodge-viper-acr-lod.glb",
+          "role": "lod",
+          "bytes": 232548,
+          "sha256": "c2f96bf0b030246ea49a1cac108a5d93209b45f8b93b8a89c6e20405981eb5d7",
+          "triangles": 12777,
+          "bounds": {
+            "min": [
+              -0.969,
+              0.014,
+              -2.227
+            ],
+            "max": [
+              0.976,
+              1.204,
+              2.243
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/dodge-viper-acr-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 341628,
+          "sha256": "031d381d7fd1c5d0e3d9fa4248805120dbe006c060b331cb31e77f4a3835e191",
+          "triangles": 12777,
+          "bounds": {
+            "min": [
+              -0.969,
+              0.014,
+              -2.227
+            ],
+            "max": [
+              0.976,
+              1.204,
+              2.243
+            ]
+          }
+        }
+      ],
+      "modifications": "Conversão da carroceria GTS SR II para a configuração ACR de 1999. Rodas de raios duplos modeladas no projeto e alojamentos dos faróis de neblina escurecidos. Geometria Draco e texturas preparadas para os três níveis de detalhe.",
+      "original": {
+        "path": "source-assets/models/dodge-viper-gts.glb",
+        "bytes": 21133644,
+        "sha256": "bae14e0e05d2b9b5875d42d6ded801b9a9fa8bf26fb86c7f800a272095ad16c6"
+      }
+    },
+    {
+      "id": "ruf-ctr",
+      "title": "RUF CTR Yellowbird",
+      "name": "CTR Yellowbird",
+      "originalTitle": "Porsche 911 (930) Turbo 1975",
+      "artist": "Lexyc16",
+      "authorUrl": "https://sketchfab.com/Lexyc16",
+      "sourceUrl": "https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-152/de1ffd344c41481892511f7fd332c136.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.29,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 333,
+      "files": [
+        {
+          "url": "/assets/models/ruf-ctr.glb",
+          "role": "player",
+          "bytes": 575724,
+          "sha256": "89fc940d304dc3a2295c473ac87e0937efd24217c764f4dca87c1ad0a641d227",
+          "triangles": 64050,
+          "bounds": {
+            "min": [
+              -1.786,
+              -1.567,
+              -1.582
+            ],
+            "max": [
+              -0.4,
+              -0.552,
+              1.813
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/ruf-ctr-lod.glb",
+          "role": "lod",
+          "bytes": 131452,
+          "sha256": "12fc2e9d33a6c511c6370dcd8b21cf67455a6dc660f4b3929986caa6b4096c9c",
+          "triangles": 12417,
+          "bounds": {
+            "min": [
+              -1.781,
+              -1.566,
+              -1.581
+            ],
+            "max": [
+              -0.402,
+              -0.552,
+              1.797
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/ruf-ctr-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 226820,
+          "sha256": "af3407bedce390123828c6052c66c45cf894c6583b3a8a6a63323663799f5b1f",
+          "triangles": 12417,
+          "bounds": {
+            "min": [
+              -1.781,
+              -1.566,
+              -1.581
+            ],
+            "max": [
+              -0.402,
+              -0.552,
+              1.797
+            ]
+          }
+        }
+      ],
+      "modifications": "Conversão a partir da carroceria 930, com para-choques na cor da carroceria, traseira estreitada e rodas de cinco raios modeladas no projeto. Geometria Draco e texturas preparadas para os três níveis de detalhe.",
+      "original": {
+        "bytes": 4620788,
+        "sha256": "7a7e68e20d29b21d0b5da5d72e7d7766df34fcb5e55f027bcee82508390d7dc4",
+        "path": "source-assets/models/porsche-930.glb",
+        "license": "source-assets/models/porsche-930.license.txt"
+      }
     }
   ],
   "logos": [

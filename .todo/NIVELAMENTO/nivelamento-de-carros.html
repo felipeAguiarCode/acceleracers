@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Estudo técnico da progressão de tuning, da física por modelo e do nivelamento em VS no Wangan Midnight Maximum Tune 3DX+.">
+  <title>Nivelamento dos carros | Wangan Midnight Maximum Tune 3DX+</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172728; --muted: #465959; --line: #cddbd7;
+      --paper: #f5f6f1; --surface: #fff; --accent: #065e50;
+      --tint: #e5f2eb; --hero: #132f30; --hero-text: #d8eee6;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.65 system-ui, sans-serif; }
+    a { color: var(--accent); text-underline-offset: .22em; }
+    a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+    .wrap { width: min(100% - 2.5rem, 66rem); margin-inline: auto; }
+    .skip { position: absolute; left: 1rem; top: .5rem; transform: translateY(-160%); padding: .5rem .75rem; background: var(--surface); }
+    .skip:focus { transform: none; }
+    header { background: var(--hero); color: white; }
+    .report-nav { display: flex; flex-wrap: wrap; gap: .7rem 1.5rem; padding: 1.15rem 0; border-bottom: 1px solid #597875; }
+    .report-nav a { color: var(--hero-text); font-weight: 650; }
+    .report-nav [aria-current] { color: white; }
+    .intro { padding: clamp(2rem, 7vw, 5rem) 0 clamp(2rem, 5vw, 3.5rem); }
+    .eyebrow { margin: 0; color: var(--hero-text); font-weight: 700; }
+    h1, h2, h3 { line-height: 1.15; text-wrap: balance; }
+    h1 { margin: .35rem 0 .9rem; font-size: clamp(2.4rem, 7vw, 5rem); letter-spacing: -.06em; }
+    h2 { margin: 0 0 1rem; font-size: clamp(1.5rem, 4vw, 2.25rem); letter-spacing: -.035em; }
+    h3 { margin-block: 1.5rem .65rem; font-size: 1.2rem; }
+    .lead { max-width: 47rem; margin: 0; color: var(--hero-text); font-size: clamp(1rem, 2.3vw, 1.25rem); }
+    main { padding-block: 1.5rem 3rem; }
+    .contents { padding: 1rem 1.25rem; background: var(--tint); border: 1px solid var(--line); border-radius: .65rem; }
+    .contents strong { display: block; margin-bottom: .3rem; }
+    .contents ul { display: flex; flex-wrap: wrap; column-gap: 1.35rem; row-gap: .3rem; padding: 0; margin: 0; list-style: none; }
+    section { margin-top: 2.6rem; scroll-margin-top: 1.1rem; }
+    p, li, dd { max-width: 78ch; }
+    .refs { display: block; margin-top: .35rem; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+    .table { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: .65rem; margin-block: 1rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+    caption { padding: .75rem 1rem; text-align: left; color: var(--muted); font-weight: 650; }
+    th, td { padding: .58rem .9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    thead th { background: var(--tint); font-size: .9rem; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); gap: 1rem; align-items: start; }
+    .cols .table { margin-block: 0; }
+    .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; padding-left: 0; list-style: none; }
+    .flow li { padding: .85rem 1rem; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: .5rem; }
+    .flow strong { display: block; margin-bottom: .25rem; }
+    pre { background: var(--hero); color: white; padding: 1rem; border-radius: .5rem; overflow-x: auto; line-height: 1.55; }
+    code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .91em; }
+    :not(pre) > code { overflow-wrap: anywhere; }
+    .note { background: var(--tint); border-left: .25rem solid var(--accent); padding: .65rem 1rem; }
+    footer { border-top: 1px solid var(--line); padding-block: 1.25rem; }
+    @media (max-width: 36rem) { .wrap { width: calc(100% - 1.5rem); } th, td { padding: .48rem .58rem; } }
+    @media print {
+      header, pre { background: white; color: black; } .eyebrow, .lead { color: black; }
+      .skip, .report-nav, .contents, footer { display: none; } .intro { padding: 0; }
+      .wrap { width: 100%; } .table { overflow: visible; } .cols { display: block; }
+      h2, h3 { break-after: avoid; } tr { break-inside: avoid; } pre { white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o estudo</a>
+  <header>
+    <div class="wrap">
+      <nav class="report-nav" aria-label="Relatórios">
+        <a href="nivelamento-de-carros.html" aria-current="page">Nivelamento dos carros</a>
+        <a href="rubberband.html">Rubberband</a>
+      </nav>
+      <div class="intro">
+        <p class="eyebrow">Wangan Midnight Maximum Tune 3DX+</p>
+        <h1>Nivelamento dos carros</h1>
+        <p class="lead">O Story Mode libera barras de Power e Handling por carro. Essas barras alimentam a física de cada modelo e também entram, por outra fórmula, no handicap das corridas VS.</p>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="conteudo">
+    <nav class="contents" aria-label="Sumário">
+      <strong>Neste estudo</strong>
+      <ul>
+        <li><a href="#progresso">Progressão</a></li>
+        <li><a href="#hp">HP e siglas</a></li>
+        <li><a href="#fisica">Da garagem à física</a></li>
+        <li><a href="#indice">Coeficiente de VS</a></li>
+        <li><a href="#modos">Níveis e modos</a></li>
+        <li><a href="#metodo">Método</a></li>
+      </ul>
+    </nav>
+
+    <section id="progresso">
+      <h2>Como o tuning avança</h2>
+      <p>A Bandai Namco documenta o <em>Story Mode</em> como a fonte das melhorias de desempenho. Power melhora aceleração e velocidade final. Handling favorece as curvas. O saldo de barras pode ser redistribuído antes da corrida depois de desbloquear a regulagem. Para o GT-R R35, o arcade usa a nomenclatura <em>Step-up</em> e exibe P/H no marco em que os demais carros mostram 600 HP.
+        <span class="refs"><a href="https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3dxplus/system/tuning.php">Bandai Namco · Tuning</a> · <a href="https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3dxplus/faq/g.php">FAQ de tuning, perguntas 1–4</a></span>
+      </p>
+      <p>No Super3DX+, <code>menu_story_points</code> calcula as unidades ganhas por corrida. Com 20 unidades, o medidor zera e o menu de tuning concede uma barra. O excedente daquele ganho é descartado. Na tela de escolha, cada lado pode chegar a 10 barras durante a fase básica. Essa regra orienta o carro para <strong>P10/H10</strong> ao completar as primeiras 20 barras.
+        <span class="refs"><a href="../src/menu.c">src/menu.c · 7269–7304 e 7401–7465 · menu_story_points, tune_open e tune_done</a></span>
+      </p>
+
+      <div class="table" role="region" aria-label="Ganhos e marcos da campanha" tabindex="0">
+        <table>
+          <caption>Primeira volta da campanha no port. Marcos com todos os episódios vencidos na primeira tentativa.</caption>
+          <thead><tr><th scope="col">Episódios</th><th scope="col">Ganho por primeira vitória</th><th scope="col">Barras acumuladas</th><th scope="col">HP disponível no marco</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">1–20</th><td>20 unidades enquanto o total for menor que 20</td><td>20</td><td>600 HP em P10/H10</td></tr>
+            <tr><th scope="row">21–40</th><td>10 enquanto o total for menor que 30</td><td>30</td><td>Até 800 HP em P20/H10</td></tr>
+            <tr><th scope="row">41–60</th><td>2 enquanto o total for no máximo 32</td><td>32</td><td>Até 815 HP em P22/H10</td></tr>
+            <tr><th scope="row">61–100</th><td>1 enquanto o total for menor que 34</td><td>34</td><td>Até 825 HP em P24/H10</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Uma derrota num episódio ainda sem vitória pode render 10 ou 7 unidades nos episódios 1–20, conforme o total de barras, e 5 nos episódios 21–40. Uma nova vitória em episódio já vencido pode render essas mesmas quantias nessas duas faixas, respeitando seus limites. A partir do episódio 41, o ganho requer a primeira vitória. Em voltas posteriores, uma vitória em episódio ainda pendente rende 1 unidade enquanto houver espaço até 34 barras.
+        <span class="refs"><a href="../src/menu.c">src/menu.c · 7269–7304 · regras do medidor</a></span>
+      </p>
+
+      <div class="cols">
+        <div>
+          <h3>STOCK</h3>
+          <p>Começa em P0/H0 e usa as barras ganhas na história. Depois de acumular 20 barras, a regulagem pré-corrida permite redistribuí-las, mantendo cada lado entre 10 e 24 e preservando o total.</p>
+        </div>
+        <div>
+          <h3>FULL TUNED</h3>
+          <p>Começa em P17/H17. O total é 34, Power varia de 10 a 24 e Handling recebe o restante. O próprio Story Mode usa essa regulagem e o medidor de tuning já fica no limite.</p>
+        </div>
+      </div>
+      <p>O save da garagem guarda, por carro, a configuração de Full Tune e o estado da história. A linha <code>tune</code> contém o modo e o Power de Full Tune. A linha <code>sttune</code> contém Power, Handling e as unidades ainda no medidor.
+        <span class="refs"><a href="../src/menu.c">src/menu.c · 1753, 1796, 1967, 4908 e 6848 · seleção da regulagem</a> · <a href="../src/app.c">src/app.c · 1876, 1947 e 2030 · leitura e gravação</a></span>
+      </p>
+    </section>
+
+    <section id="hp">
+      <h2>HP exibido e sigla de equilíbrio</h2>
+      <p><code>car_tune_hp</code> usa o HP de catálogo do modelo com P0. De P1 a P24, consulta a mesma tabela para todos os carros. A sigla mostrada na placa resulta de <code>Handling − Power</code>. O mesmo total de barras admite distribuições e siglas diferentes.
+        <span class="refs"><a href="../src/car.c">src/car.c · 173–184 · car_tune_hp e car_tune_grade</a> · <a href="https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3dxplus/card/record.php">Bandai Namco · dados exibidos no cartão</a></span>
+      </p>
+      <div class="cols">
+        <div class="table" role="region" aria-label="Tabela de HP por barra de Power" tabindex="0">
+          <table id="hp-por-power">
+            <caption>Tabela completa de HP</caption>
+            <thead><tr><th scope="col">Power</th><th scope="col">HP</th><th scope="col">Power</th><th scope="col">HP</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">0</th><td>De fábrica</td><th scope="row">13</th><td>660</td></tr>
+              <tr><th scope="row">1</th><td>360</td><th scope="row">14</th><td>680</td></tr>
+              <tr><th scope="row">2</th><td>400</td><th scope="row">15</th><td>700</td></tr>
+              <tr><th scope="row">3</th><td>420</td><th scope="row">16</th><td>720</td></tr>
+              <tr><th scope="row">4</th><td>450</td><th scope="row">17</th><td>740</td></tr>
+              <tr><th scope="row">5</th><td>470</td><th scope="row">18</th><td>760</td></tr>
+              <tr><th scope="row">6</th><td>500</td><th scope="row">19</th><td>780</td></tr>
+              <tr><th scope="row">7</th><td>530</td><th scope="row">20</th><td>800</td></tr>
+              <tr><th scope="row">8</th><td>550</td><th scope="row">21</th><td>810</td></tr>
+              <tr><th scope="row">9</th><td>580</td><th scope="row">22</th><td>815</td></tr>
+              <tr><th scope="row">10</th><td>600</td><th scope="row">23</th><td>820</td></tr>
+              <tr><th scope="row">11</th><td>620</td><th scope="row">24</th><td>825</td></tr>
+              <tr><th scope="row">12</th><td>640</td><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table" role="region" aria-label="Siglas de equilíbrio DG a HG" tabindex="0">
+          <table>
+            <caption>Equilíbrio entre as duas barras</caption>
+            <thead><tr><th scope="col">Sigla</th><th scope="col">Handling − Power</th><th scope="col">Exemplo com 34 barras</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">DG</th><td>≤ −8</td><td>P24/H10 · 825 HP</td></tr>
+              <tr><th scope="row">D</th><td>−7 a −4</td><td>P19/H15 · 780 HP</td></tr>
+              <tr><th scope="row">B</th><td>−3 a 3</td><td>P17/H17 · 740 HP</td></tr>
+              <tr><th scope="row">G</th><td>4 a 7</td><td>P15/H19 · 700 HP</td></tr>
+              <tr><th scope="row">HG</th><td>≥ 8</td><td>P10/H24 · 600 HP</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="fisica">
+      <h2>Da garagem à física do carro</h2>
+      <ol class="flow">
+        <li><strong>Garagem</strong><code>menu_tune</code> ou <code>menu_story_tune</code> resolve P/H para o carro escolhido.</li>
+        <li><strong>Especificação</strong><code>app.c</code> monta <code>car_spec</code> com P/H, tipo do carro, marchas e geometria das rodas.</li>
+        <li><strong>Configuração</strong><code>car_start</code> grava tipo, P/H e transmissão no <code>SConfigPlay</code>.</li>
+        <li><strong>Simulação</strong><code>CSeq::Init</code> chama <code>CSetting::GetSettingPt</code> para preparar a configuração física da corrida.</li>
+      </ol>
+      <p>O HP de catálogo sai de <code>GetCarData + 0x20</code> e vai para a ficha gerada em <code>cardb.h</code>. Na largada, a física recebe o <code>ECarType</code> e os valores de tuning. O trecho inicial de <code>GetSettingPt</code> limita cada valor superior a 24. Se a soma passa de 34, ajusta o Handling armazenado para <code>34 − Power</code>. O menu já entrega combinações válidas no fluxo comum.
+        <span class="refs"><a href="../tools/cardb.py">tools/cardb.py · 11, 29 e 202 · extração do catálogo</a> · <a href="../src/car.h">src/car.h · 285–298 · car_spec</a> · <a href="../src/app.c">src/app.c · 5296–5303</a> · <a href="../src/car.c">src/car.c · 958–962 e 1049</a> · <a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 48412 e 86017–86062</a></span>
+      </p>
+      <p>Por exemplo, o Skyline GT-R BNR32 tem 280 HP de catálogo e cinco marchas. O GT-R R35 tem 350 HP de catálogo e seis marchas. Em P17/H17, <code>car_tune_hp</code> devolve 740 para ambos, e a configuração física ainda recebe dois <code>ECarType</code> e dois conjuntos de rodas distintos. Essa comparação mostra o que a tabela de HP compartilha e quais parâmetros continuam específicos do veículo. Tempos e velocidade efetiva exigem uma medição em pista.
+        <span class="refs"><a href="../src/cardb.h">src/cardb.h · 115, 119, 176 e 185 · parâmetros dos modelos na build local</a> · <a href="../test/physics_sweep.c">test/physics_sweep.c · ensaio disponível para medir diferenças</a></span>
+      </p>
+    </section>
+
+    <section id="indice">
+      <h2>O coeficiente de nivelamento em VS</h2>
+      <p><code>CBandSetting::GetBattle_Mc</code> converte P/H em um valor adimensional <code>q</code> usando tabelas indexadas pelo percurso interno <code>ECourse</code>. Abaixo estão as duas faixas reconstruídas da build japonesa. <code>lerp(a,b,t)</code> representa <code>a + (b − a) × t</code> e <code>sat</code> limita o argumento ao intervalo de 0 a 1.</p>
+      <pre><code>T = P + H
+q(P,H) identifica o coeficiente em cada um dos pontos de referência.
+
+T ≤ 20:
+  lado P0  = lerp(q(0,0),  q(0,10),  H/10)
+  lado P10 = lerp(q(10,0), q(10,10), H/10)
+  q = lerp(lado P0, lado P10, P/10)
+
+T &gt; 20:
+  q = lerp(q(10,10), q_máx, sat((T − 20)/10))
+
+Nível relativo = sat((q − q(0,0)) / (q_máx − q(0,0)))</code></pre>
+      <p>Os quatro pontos da primeira faixa correspondem a P0/H0, P0/H10, P10/H0 e P10/H10. A segunda faixa depende da soma e satura a partir de 30 barras. A normalização converte o valor em nível relativo quando os extremos do percurso são diferentes. O VS usa os valores brutos para calcular um fator inicial por jogador e os níveis e diferenças para parametrizar o comportamento por oponente.
+        <span class="refs"><a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 69640–69726, 70769–70804 e 70877–70945 · GetLevel_FromTune e GetBattle_Mc</a> · <a href="rubberband.html#formula-vs">Fórmula de grupo no estudo de rubberband</a></span>
+      </p>
+      <div class="table" role="region" aria-label="Exemplos de coeficiente de nivelamento" tabindex="0">
+        <table>
+          <caption>Exemplo calculado com as tabelas locais para o índice interno ECourse = 1</caption>
+          <thead><tr><th scope="col">P/H</th><th scope="col">Total</th><th scope="col">Coeficiente q</th><th scope="col">Nível relativo</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">P0/H0</th><td>0</td><td>1,000000</td><td>0,0000</td></tr>
+            <tr><th scope="row">P0/H10</th><td>10</td><td>1,080785</td><td>0,2330</td></tr>
+            <tr><th scope="row">P10/H0</th><td>10</td><td>1,142645</td><td>0,4114</td></tr>
+            <tr><th scope="row">P10/H10</th><td>20</td><td>1,239704</td><td>0,6913</td></tr>
+            <tr><th scope="row">P15/H10</th><td>25</td><td>1,293218</td><td>0,8457</td></tr>
+            <tr><th scope="row">P17/H17</th><td>34</td><td>1,346732</td><td>1,0000</td></tr>
+            <tr><th scope="row">P24/H10</th><td>34</td><td>1,346732</td><td>1,0000</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">P17/H17 e P24/H10 têm o mesmo <code>q</code> nesse exemplo. Na tabela da placa, suas potências são 740 e 825 HP. O coeficiente explica uma entrada do handicap. A regulagem continua entrando na física do carro pelos dois valores P/H.</p>
+      <details>
+        <summary>Constantes extraídas por índice de percurso</summary>
+        <div class="table" role="region" aria-label="Coeficientes por índice de percurso" tabindex="0">
+          <table id="coeficientes">
+            <caption>Tabelas de seis floats do main japonês. Valores arredondados para seis casas.</caption>
+            <thead><tr><th scope="col">ECourse</th><th scope="col">q(0,0)</th><th scope="col">q(0,10)</th><th scope="col">q(10,0)</th><th scope="col">q(10,10)</th><th scope="col">q máx.</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">0</th><td>1,000000</td><td>1,000000</td><td>1,000000</td><td>1,000000</td><td>1,000000</td></tr>
+              <tr><th scope="row">1</th><td>1,000000</td><td>1,080785</td><td>1,142645</td><td>1,239704</td><td>1,346732</td></tr>
+              <tr><th scope="row">2</th><td>1,000000</td><td>1,026752</td><td>1,118617</td><td>1,189858</td><td>1,228536</td></tr>
+              <tr><th scope="row">3</th><td>1,000000</td><td>1,029152</td><td>1,108040</td><td>1,179866</td><td>1,229477</td></tr>
+              <tr><th scope="row">4</th><td>1,000000</td><td>1,026752</td><td>1,118617</td><td>1,189858</td><td>1,228536</td></tr>
+              <tr><th scope="row">5</th><td>1,000000</td><td>1,026652</td><td>1,117808</td><td>1,191697</td><td>1,234118</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Endereços das tabelas na mesma ordem das colunas de coeficientes. <code>0x9434DB0</code>, <code>0x9434DF8</code>, <code>0x9434DE0</code>, <code>0x9434DC8</code> e <code>0x9434D98</code>. Os índices são do executável. Para o índice 0, os extremos coincidem e a fórmula de normalização publicada acima só se aplica aos índices com extremos distintos.
+          <span class="refs"><a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 69655–69672 e 70769–70789 · endereçamento das tabelas</a></span>
+        </p>
+      </details>
+    </section>
+
+    <section id="modos">
+      <h2>O que significa “nível” em cada modo</h2>
+      <div class="table" role="region" aria-label="Significados de nível por modo" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Indicador</th><th scope="col">O que representa</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Classe do cartão</th><td>Progresso geral, começando em N. A FAQ cita vitórias e resultados de vários modos. O <code>menu_class</code> desta cópia calcula a contribuição de Story e 10 Outrun. <span class="refs"><a href="https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3dxplus/faq/m1.php">FAQ de classe</a> · <a href="../src/menu.c">src/menu.c · 4067–4101</a></span></td></tr>
+            <tr><th scope="row">Ghost Battle por nível</th><td>No arcade, a opção seleciona fantasmas pelo número de barras de tuning conquistadas na história. O README do Super3DX+ lista Ghost Battle e Crowns como recursos pendentes. <span class="refs"><a href="https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3dxplus/faq/h.php">FAQ de Ghost Battle, pergunta 5</a> · <a href="../README.md">README.md · 135–136</a></span></td></tr>
+            <tr><th scope="row">Dress-up Level</th><td>Progressão de personalização. A FAQ descreve as peças como cosméticas e registra a exceção do R35 para o modo Dress-up. <span class="refs"><a href="https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3dxplus/faq/i.php">FAQ de Dress-up, perguntas 1, 9 e 10</a></span></td></tr>
+            <tr><th scope="row">10 Outrun</th><td>Dez dificuldades de adversários por percurso. A documentação associa a dificuldade à potência geral dos rivais. O port passa a dificuldade selecionada para a configuração do modo, que usa a curva <code>LevelCurve10</code>. <span class="refs"><a href="https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3dxplus/system/ten.php">Bandai Namco · 10 Outrun</a> · <a href="../src/car.c">src/car.c · 1039–1046</a> · <a href="../data/carconfig/ytConfigTenFight.txt">ytConfigTenFight.txt · 84–94</a></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="metodo">
+      <h2>Método e versão examinada</h2>
+      <p>As regras de interface do arcade foram consultadas nas páginas oficiais do 3DX+. Progressão, save e HP exibido foram conferidos nos arquivos C do Super3DX+ 1.2.3. A física veio do C gerado a partir do executável i386. As constantes da fórmula foram lidas do <code>main</code> local, com MD5 <code>22b9bbcc5a0cefd42a4e83b2dd892c98</code>, identificado como Japan v386.
+        <span class="refs"><a href="../docs/ARCHITECTURE.md">docs/ARCHITECTURE.md · recompilação e endereços</a> · <a href="../docs/BUILDS.md">docs/BUILDS.md · identificação por MD5</a> · <a href="https://github.com/smolderyguest/Super3DXPlus">Super3DXPlus · projeto público</a></span>
+      </p>
+      <p>Os exemplos foram calculados a partir do código e dos dados locais. As fórmulas descrevem os caminhos estudados nessa build. Curvas de aceleração em pista e paridade numérica com a build Export ficam como perguntas em aberto.</p>
+    </section>
+  </main>
+  <footer><div class="wrap"><a href="rubberband.html">Ler o estudo de rubberband →</a></div></footer>
+</body>
+</html>

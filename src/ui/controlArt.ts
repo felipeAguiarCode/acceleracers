@@ -66,8 +66,8 @@ export function padCallouts(style: PadStyle, given: Partial<PadBindings>): Callo
   const part = (index: number): PadPart => BUTTON_PART[index] ?? 'X';
   const first = (indices: number[], fallback: number) => indices[0] ?? fallback;
   const labels = (indices: number[]) => indices.map(named).join(' / ');
-  const up = first(padBindings.shiftUp, PAD.X);
-  const down = first(padBindings.shiftDown, PAD.B);
+  const up = first(padBindings.shiftUp, PAD.RB);
+  const down = first(padBindings.shiftDown, PAD.LB);
   const throttle = first(padBindings.throttle, PAD.RT);
   const brake = first(padBindings.brake, PAD.LT);
   const camera = first(padBindings.camera, PAD.SELECT);
@@ -83,6 +83,7 @@ export function padCallouts(style: PadStyle, given: Partial<PadBindings>): Callo
   ];
   // The handbrake only when the player gave it a button (the pad has none by default).
   if (padBindings.driftTap.length) list.splice(2, 0, { part: part(padBindings.driftTap[0]), label: 'HANDBRAKE', keys: labels(padBindings.driftTap) });
+  if (padBindings.rearView.length) list.push({ part: part(padBindings.rearView[0]), label: 'LOOK BACK', keys: labels(padBindings.rearView) });
   return list;
 }
 

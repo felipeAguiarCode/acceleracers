@@ -1,0 +1,10 @@
+Koenigsegg Agera RS
+Autor: RongstadJ
+Perfil atual: https://sketchfab.com/RongstadJ
+Autor indicado no GLB: RongstadJ (https://sketchfab.com/RongstadJ)
+Publicação: https://sketchfab.com/3d-models/koenigsegg-agera-rs-a30e098257254fcfa1323f2841e26d13
+Licença: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+GLB original arquivado pelo Objaverse: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-050/a30e098257254fcfa1323f2841e26d13.glb
+Verificado em 2026-12-15.
+SHA-256 original: 4b1757aa9dfe8546cb293ba8d8ef621976a2f7483a168ce2897e0fa0322c5130
+Adaptações: Vidros separados do atlas. Pintura editável com fibra e detalhes preservados, rodas articuladas e texturas da fonte por nível de detalhe. Geometria otimizada para corrida e tráfego, compressão Draco.

@@ -1,5 +1,5 @@
 /**
- * Arcade cabinet sounds, composed for Midnight Miami Drift (original, synthesized in Web Audio): square-wave menu blips,
+ * Arcade cabinet sounds, composed for Midnight Miami Drift (original, synthesized in Web Audio): tuned menu blips,
  * FM bells and analog synth-brass stabs in the style of late-90s/2000s Japanese racing cabinets — coin, cursor,
  * confirm, countdown, checkpoint fanfare, GOAL fanfare, TIME UP, rank-up and drift skill-chain stingers.
  * CC0 UI clicks and finish jingles (Kenney / MintoDog) are layered quietly underneath when decoded; the coin drop
@@ -10,6 +10,7 @@
  */
 import type { AudioLibrary } from './assets';
 import type { AnimeSting } from '../battle/mood';
+import type { WarningTone } from '../curveWarnings';
 import { frequencyForNote as hz, playBrass, playFm, playNoise, playTone, type SynthKit } from './core';
 import { COIN_CREDITS } from '../ui/credits';
 
@@ -22,10 +23,19 @@ export type ResultCue = 'goal' | 'record' | 'timeup';
  * tyre screech of its arrival, the license card's stinger, the VS screen's impact, YOU WIN / YOU LOSE, the
  * low-SP warning and the lead. All original.
  */
-export type BattleCue = 'flash' | 'screech' | 'card' | 'versus' | 'vs-draw' | 'win' | 'lose' | 'sp-low' | 'lead' | 'phone' | 'message' | 'talk' | 'taunt';
+export type BattleCue = 'flash' | 'screech' | 'card' | 'versus' | 'vs-draw' | 'win' | 'lose' | 'sp-low' | 'lead' | 'overtaken' | 'phone' | 'message' | 'talk' | 'taunt';
+
+const WARNING_NOTES: Record<WarningTone, readonly number[]> = {
+  blue: [85],
+  yellow: [86, 90],
+  red: [91, 91, 95],
+  route: [78, 85],
+  hazard: [91, 82, 91],
+};
 
 export interface ArcadeSounds {
   ui(cue: UiCue): void;
+  curveWarning(tone: WarningTone): void;
   /** Fades out a menu engine blip still sounding (the car select's full rev takes over). */
   stopRev(): void;
   /** 3, 2, 1 → step 3..1; GO → 0. */
@@ -96,19 +106,24 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
   }
 
   const bell = (note: number, start: number, duration: number, volume: number, target = ui) =>
-    playFm(kit, target, { frequency: hz(note), start, duration, volume, ratio: 3.5, index: 2.4, indexEnd: 0.15 });
+    playFm(kit, target, { frequency: hz(note), start, duration, volume, ratio: 2.75, index: 3.1, indexEnd: 0.2, attack: .002 });
   const ep = (note: number, start: number, duration: number, volume: number, target = jingles) =>
     playFm(kit, target, { frequency: hz(note), start, duration, volume, ratio: 1, index: 1.6, indexEnd: 0.3, attack: 0.004 });
   const brass = (notes: number[], start: number, duration: number, volume: number, brightness = 3200) =>
     notes.forEach(note => playBrass(kit, jingles, { frequency: hz(note), start, duration, volume: volume / Math.sqrt(notes.length), brightness }));
-  const blip = (note: number, start: number, duration: number, volume: number, target = ui) =>
-    playTone(kit, target, hz(note), start, duration, volume, 'square');
+  const blip = (note: number, start: number, duration: number, volume: number, target = ui) => {
+    const frequency = hz(note);
+    playFm(kit, target, { frequency, start, duration, volume, ratio: 2, index: 1.65, indexEnd: .22, attack: .002, scoop: -.45 });
+    playTone(kit, target, frequency * 2, start, Math.min(.027, duration), volume * .22, 'triangle');
+  };
   /** Struck metal: FM with an inharmonic ratio, a fast decay. */
   const clink = (frequency: number, start: number, duration: number, volume: number) =>
     playFm(kit, ui, { frequency, start, duration, volume, ratio: 2.76, index: 3.2, indexEnd: 0.2, attack: 0.001 });
   const cymbal = (start: number, duration: number, volume: number) => playNoise(kit, jingles, start, duration, volume, 7000, 'highpass');
   const sweep = (start: number, duration: number, volume: number) => playNoise(kit, jingles, start, duration, volume, 600, 'bandpass', 9000, 1.2);
   const kick = (start: number, volume: number) => playTone(kit, jingles, 140, start, 0.16, volume, 'sine', 42);
+  const arp = (notes: readonly number[], start: number, interval: number, volume: number, target = jingles) =>
+    notes.forEach((note, index) => blip(note, start + index * interval, interval * 1.3, volume * (1 - index * .07), target));
 
   /** The story box's typing blips (R228): soft, a few notes apart, never closer than this (s). */
   const TALK_NOTES = [A4 + 12, A4 + 14, A4 + 16, A4 + 19, A4 + 21];
@@ -213,14 +228,20 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
 
   return {
     stopRev() { stopRev(0.06); },
+    curveWarning(tone) {
+      const now = t();
+      const urgent = tone === 'red' || tone === 'hazard';
+      if (urgent) duck(.18, .33);
+      arp(WARNING_NOTES[tone], now, urgent ? .081 : .105, urgent ? .107 : .065);
+    },
     ui(cue) {
       const now = t();
       switch (cue) {
         case 'rev': rev('pick'); break;
         case 'rev-move': rev('move'); break;
         case 'cursor':
-          blip(91, now, 0.035, 0.07);
-          layer('ui-cursor', 0.35);
+          blip(87, now, 0.045, 0.072);
+          layer('ui-cursor', 0.18);
           break;
         case 'count':
           // R317: the SELECT TIME's beep in its last ten seconds, a short square pip like the cabinets'.
@@ -236,9 +257,9 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
           layer('ui-tick', 0.35);
           break;
         case 'confirm':
-          [81, 85, 88, 93].forEach((note, index) => bell(note, now + index * 0.032, 0.32, 0.09));
-          blip(93, now, 0.05, 0.04);
-          layer('ui-confirm', 0.3);
+          arp([76, 83, 88, 92], now, .036, .075, ui);
+          bell(95, now + .11, .30, .065);
+          layer('ui-confirm', .21);
           break;
         case 'cancel':
           blip(88, now, 0.06, 0.06); blip(81, now + 0.065, 0.09, 0.06);
@@ -260,7 +281,8 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
           // Screen change on the cabinet: the panels sweep across with an air whoosh and close with a soft thud.
           sweep(now, 0.24, 0.045);
           playNoise(kit, ui, now + 0.17, 0.05, 0.05, 380, 'lowpass');
-          playTone(kit, ui, 120, now + 0.17, 0.08, 0.05, 'sine', 60);
+          playTone(kit, ui, 155, now + .16, .11, .065, 'sine', 64);
+          clink(1460, now + .16, .07, .031);
           break;
         case 'shutter':
           // Camera shutter: click, clack.
@@ -280,12 +302,13 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
     countdown(step) {
       const now = t();
       if (step > 0) {
-        blip(A4 + 12, now, 0.16, 0.12, jingles);
-        bell(A4 + 24, now, 0.22, 0.05, jingles);
+        const note = step >= 3 ? 73 : step === 2 ? 78 : 81;
+        blip(note, now, .13, .115, jingles);
+        bell(note + 12, now + .012, .2, .046, jingles);
       } else {
         // GO! (R227): the announcer over a bigger stab, a rising sweep and the kick.
         duck(0.55, 1.2);
-        blip(A4 + 24, now, 0.5, 0.1, jingles);
+        arp([81, 88, 93, 97], now, .048, .095);
         brass([...chord(A4), A4 + 12, A4 + 19], now, 0.7, 0.32, 5600);
         sweep(now, 0.55, 0.08);
         cymbal(now + 0.02, 1, 0.05);
@@ -298,13 +321,11 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
     checkpoint() {
       const now = t();
       duck(0.6, 1.4);
-      // Triplet pickup, then a held major chord with a bell answer.
-      [A4, A4 + 4, A4 + 7].forEach((note, index) => brass([note, note + 12], now + index * 0.085, 0.08, 0.2));
-      brass([...chord(A4 + 5), A4 + 12 + 5], now + 0.26, 0.18, 0.26);
-      brass([...chord(A4 + 7), A4 + 19], now + 0.46, 0.7, 0.3, 4600);
-      [A4 + 19, A4 + 24, A4 + 28, A4 + 31].forEach((note, index) => bell(note, now + 0.5 + index * 0.07, 0.6, 0.06, jingles));
-      cymbal(now + 0.46, 0.9, 0.05);
-      kick(now + 0.46, 0.25);
+      arp([81, 86, 90, 93, 95], now, .055, .09);
+      brass([57, 64, 69, 73, 83], now + .19, .52, .27, 4900);
+      bell(97, now + .26, .54, .07, jingles);
+      cymbal(now + .19, .64, .05);
+      kick(now + .19, .24);
     },
 
     result(cue, rank = 'C') {
@@ -346,9 +367,8 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
     skill(level) {
       const now = t();
       const base = A4 + 12 + Math.min(12, level * 2);
-      bell(base, now, 0.28, 0.07, jingles);
-      bell(base + 7, now + 0.045, 0.3, 0.05, jingles);
-      blip(base + 12, now, 0.03, 0.03, jingles);
+      arp([base, base + 7], now, .048, .066);
+      bell(base + 12, now + .056, .22, .035, jingles);
     },
 
     styleRank(rank) {
@@ -472,6 +492,7 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
           playTone(kit, jingles, 82, now, 0.6, 0.22, 'sine', 38);
           playNoise(kit, jingles, now, 0.32, 0.14, 1800, 'lowpass', 300, 0.9);
           brass([A4 - 24, A4 - 17, A4 - 12], now + 0.02, 0.7, 0.3, 2400);
+          arp([72, 75, 82, 87], now + .078, .048, .07);
           cymbal(now + 0.04, 1.2, 0.05);
           break;
         case 'win':
@@ -497,8 +518,11 @@ export function createArcadeSounds(kit: SynthKit, library: AudioLibrary, ui: Aud
           blip(A4 - 7, now + 0.16, 0.12, 0.08, jingles);
           break;
         case 'lead':
-          bell(A4 + 19, now, 0.25, 0.05, jingles);
-          bell(A4 + 26, now + 0.05, 0.3, 0.04, jingles);
+          arp([81, 88, 93], now, .052, .072);
+          break;
+        case 'overtaken':
+          playNoise(kit, jingles, now, .21, .065, 3900, 'bandpass', 650, 1.7);
+          arp([85, 78, 76], now + .026, .057, .085);
           break;
         case 'vs-draw':
           // The VS being drawn (R220): a pen-stroke hiss rising under a shimmer.

@@ -74,7 +74,8 @@ test('R259: the style of a pass comes from the car going by; each style has its 
   // main sends the style of the car that went by: the rival when it took the lead, the player when they did.
   const main = readFileSync(resolve(import.meta.dirname, '..', 'src', 'main.ts'), 'utf8');
   assert.match(main, /const by = event\.leader === 1 \? session\.rival : state;/);
-  assert.match(main, /style: passStyle\(\{ twoWheel: isLeaning\(by\.twoWheel\), drifting: by\.drifting \}\)/);
+  assert.match(main, /const style = passStyle\(\{ twoWheel: isLeaning\(by\.twoWheel\), drifting: by\.drifting \}\)/);
+  assert.match(main, /battleHud\.rivalPass\(style,/);
 });
 
 const STEP = 1 / 60;

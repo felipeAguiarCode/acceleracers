@@ -1,6 +1,6 @@
 /** Deterministic arcade simulation. Distances are metres, speed is km/h. */
 import { content, installCars } from './content/catalog';
-import { createTwoWheel, type TwoWheelEvent, type TwoWheelState } from './twoWheel';
+import { createTwoWheel, TWO_WHEEL, type TwoWheelEvent, type TwoWheelState } from './twoWheel';
 import { REFERENCE_DISTANCE, STAGES, TOTAL_DISTANCE } from './stages';
 import { DEFAULT_COURSE, type CourseTime } from './courses';
 
@@ -15,7 +15,7 @@ export interface CarConfig {
   name: string;
   /** R313: the model's short name only, no maker (F40, F1 LM, AE86): shown over its card in the car select's strip. */
   short: string;
-  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW' | 'Fiat' | 'Volkswagen' | 'Pagani' | 'Chrysler' | 'Dodge' | 'Mitsubishi' | 'Subaru' | 'Ford';
+  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW' | 'Fiat' | 'Volkswagen' | 'Pagani' | 'Chrysler' | 'Dodge' | 'Mitsubishi' | 'Subaru' | 'Ford' | 'Koenigsegg' | 'RUF';
   subtitle: string;
   color: string;
   /** Catalog power in metric horsepower. Fictional builds use a game specification. */
@@ -595,6 +595,60 @@ export const CARS: CarConfig[] = [
     shiftSpeeds: [57, 93, 129, 166, 207, 251, 283], acceleration: 46, handling: 1.01, driftControl: 1.04, length: 4.966,
     modelPath: 'assets/models/bmw-m5.glb', engineSound: 'v8us',
   },
+  {
+    id: 'bmw-m3-e46', name: 'M3 Coupé (E46)', short: 'M3 E46', brand: 'BMW', subtitle: 'S54 3.2 · SIX-SPEED MANUAL',
+    powerPs: 343, color: '#a3acbd', gears: 6, maxSpeed: 293, redline: 8000, shiftRpm: 7900,
+    shiftSpeeds: [66, 116, 169, 216, 258], acceleration: 42, handling: 1.06, driftControl: 1.14, length: 4.492,
+    modelPath: 'assets/models/bmw-m3-e46.glb', engineSound: 'i6',
+  },
+  {
+    id: 'mitsubishi-lancer-evo-ix', name: 'Lancer Evolution IX GSR', short: 'EVO IX', brand: 'Mitsubishi', subtitle: 'CT9A · 4G63 MIVEC · AWD',
+    powerPs: 280, color: '#b51621', gears: 6, maxSpeed: 298, redline: 7600, shiftRpm: 7200,
+    shiftSpeeds: [62, 104, 147, 193, 243], acceleration: 45, handling: 1.1, driftControl: 0.99, length: 4.49,
+    modelPath: 'assets/models/mitsubishi-lancer-evo-ix.glb', engineSound: 'i4t',
+  },
+  {
+    id: 'dodge-challenger-rt', name: 'Challenger R/T 426', short: 'CHALLENGER', brand: 'Dodge', subtitle: '426 HEMI V8 · FOUR-SPEED MANUAL',
+    powerPs: 431, color: '#e76d29', gears: 4, maxSpeed: 284, redline: 6500, shiftRpm: 6000,
+    shiftSpeeds: [81, 147, 214], acceleration: 42, handling: 0.96, driftControl: 1.16, length: 4.86,
+    modelPath: 'assets/models/dodge-challenger-rt.glb', engineSound: 'v8us',
+  },
+  {
+    id: 'pagani-zonda-revolucion', name: 'Zonda Revolución', short: 'REVOLUCIÓN', brand: 'Pagani', subtitle: 'AMG V12 · SIX-SPEED SEQUENTIAL',
+    powerPs: 800, color: '#f4f4f4', gears: 6, maxSpeed: 350, redline: 8000, shiftRpm: 7800,
+    shiftSpeeds: [77, 126, 180, 233, 284], acceleration: 53, handling: 1.16, driftControl: 0.94, length: 4.886,
+    modelPath: 'assets/models/pagani-zonda-revolucion.glb', engineSound: 'aventador', fixedPaint: true,
+  },
+  {
+    id: 'koenigsegg-agera-rs', name: 'Agera RS', short: 'AGERA RS', brand: 'Koenigsegg', subtitle: '5.0 TWIN-TURBO V8 · SEVEN SPEEDS',
+    powerPs: 1176, color: '#d09c34', gears: 7, maxSpeed: 355, redline: 8250, shiftRpm: 7950,
+    shiftSpeeds: [85, 130, 176, 220, 263, 308], acceleration: 55, handling: 1.06, driftControl: 0.97, length: 4.293,
+    modelPath: 'assets/models/koenigsegg-agera-rs.glb', engineSound: 'f40',
+  },
+  {
+    id: 'honda-s800', name: 'S800 Roadster ’67', short: 'S800', brand: 'Honda', subtitle: '791 CC DOHC · FOUR-SPEED MANUAL',
+    powerPs: 70, color: '#ae2425', gears: 4, maxSpeed: 273, redline: 8500, shiftRpm: 8200,
+    shiftSpeeds: [71, 140, 209], acceleration: 36, handling: 1.15, driftControl: 1.05, length: 3.335,
+    modelPath: 'assets/models/honda-s800.glb', engineSound: 'i4',
+  },
+  {
+    id: 'nissan-240sx', name: '240SX Fastback ’92', short: '240SX', brand: 'Nissan', subtitle: 'S13 · KA24DE · FIVE-SPEED MANUAL',
+    powerPs: 157, color: '#9a3033', gears: 5, maxSpeed: 283, redline: 6900, shiftRpm: 6400,
+    shiftSpeeds: [68, 120, 172, 229], acceleration: 40, handling: 1.04, driftControl: 1.17, length: 4.52,
+    modelPath: 'assets/models/nissan-240sx.glb', engineSound: 'i4',
+  },
+  {
+    id: 'dodge-viper-acr', name: 'Viper GTS ACR ’99', short: 'VIPER ACR', brand: 'Dodge', subtitle: 'SR II · AMERICAN CLUB RACER · V10',
+    powerPs: 466, color: '#b7bbbd', gears: 6, maxSpeed: 326, redline: 6000, shiftRpm: 5700,
+    shiftSpeeds: [85, 132, 179, 229, 279], acceleration: 49, handling: 1.03, driftControl: 1.02, length: 4.488,
+    modelPath: 'assets/models/dodge-viper-acr.glb', engineSound: 'v10',
+  },
+  {
+    id: 'ruf-ctr', name: 'CTR Yellowbird', short: 'CTR', brand: 'RUF', subtitle: '1987 · 3.4 TWIN-TURBO FLAT SIX',
+    powerPs: 469, color: '#eeac19', gears: 5, maxSpeed: 333, redline: 7000, shiftRpm: 6600,
+    shiftSpeeds: [95, 149, 212, 270], acceleration: 49, handling: 1.00, driftControl: 1.11, length: 4.29,
+    modelPath: 'assets/models/ruf-ctr.glb', engineSound: 'flat6',
+  },
 ];
 
 const TAXI_CONVERSIONS: readonly (Pick<CarConfig, 'id' | 'name' | 'short' | 'subtitle' | 'color'> &
@@ -794,6 +848,10 @@ export interface GameState {
   offRoad: boolean;
   /** Body touching a guard rail this step (sparks, scrape sound). */
   scraping: boolean;
+  /** Side of the surface against the body, right-positive. */
+  scrapeSide?: number;
+  /** Active body-to-body contact in the car's frame, for sustained friction effects. */
+  carScrape?: { right: number; forward: number };
   /** Whole-fare contacts, including soft touches during crash cooldown. */
   taxiRailContact?: boolean;
   taxiTrafficContact?: boolean;
@@ -818,6 +876,8 @@ export interface GameState {
    * dynamics and drift scoring, which drives its smoke/spark/fire tiers).
    */
   rules: CarRules;
+  /** The AI's fixed upshift point, as a share of the car's optimum. */
+  aiShiftPoint?: number;
   /** Performance multipliers (rubber band, OUTRUN): top speed, engine and grip. 1 = the car as it is. */
   perf: { top: number; accel: number; grip: number };
   /** Slipstream charge 0..1 (src/slipstream.ts): more top speed and engine while tucked behind a car. */
@@ -1121,7 +1181,7 @@ function bankDrift(state: GameState): GameEvent | null {
  * Register a crash. `severity` scales the speed penalty (1 = the classic full hit); the physics model derives it
  * from the approach speed along the contact normal. Time penalty and combo loss are fixed.
  */
-export function collide(state: GameState, kind: 'traffic' | 'wall' | 'car', severity = 1, blame?: number): GameEvent[] {
+export function collide(state: GameState, kind: 'traffic' | 'wall' | 'car', severity = 1, blame?: number, resolvedSpeed?: number): GameEvent[] {
   if (state.rules === 'heart' && (kind === 'traffic' || kind === 'car')) state.taxiTrafficContact = true;
   if (state.status !== 'running' || state.collisionCooldown > 0) return [];
   const level = clamp(finite(severity, 1), 0, 1.6);
@@ -1129,7 +1189,7 @@ export function collide(state: GameState, kind: 'traffic' | 'wall' | 'car', seve
   if (kind === 'car') {
     // Two duel cars rubbing: a smaller speed loss, a short cooldown, and the drift survives a light touch.
     state.collisionCooldown = 0.5;
-    state.speed *= Math.max(0.5, 1 - 0.10 * level);
+    state.speed = resolvedSpeed ?? state.speed * Math.max(0.5, 1 - 0.10 * level);
     const lost = level >= 0.9 ? Math.round(state.comboScore) : 0;
     if (level >= 0.9) {
       state.collisions += 1;
@@ -1144,9 +1204,10 @@ export function collide(state: GameState, kind: 'traffic' | 'wall' | 'car', seve
   const lost = Math.round(state.comboScore);
   state.collisions += 1;
   state.lastCollisionDistance = state.distance;
-  state.collisionCooldown = kind === 'traffic' ? 1.35 : 0.95;
-  const loss = (kind === 'traffic' ? 0.43 : 0.24) * level;
-  state.speed *= Math.max(0.3, 1 - loss);
+  state.collisionCooldown = kind === 'traffic' ? 1.35 : 1.08;
+  if (level >= .62) state.shiftBoost = 0;
+  const loss = (kind === 'traffic' ? 0.46 : 0.35) * level;
+  state.speed = resolvedSpeed ?? state.speed * Math.max(0.3, 1 - loss);
   const clock = hasRaceClock(state.rules);
   if (clock) state.timeLeft = Math.max(0, state.timeLeft - (kind === 'traffic' ? 2 : 1));
   state.slip *= 0.22;
@@ -1244,14 +1305,15 @@ export interface SpeedOptions {
   gradeAccel?: number;
   /** Engine share kept while drifting (legacy 1, physics model 0.8). */
   driftEngineScale?: number;
-  /** Two-wheel driving penalties (1 = none): engine and brake shares. Top speed is never touched. */
+  /** Two-wheel driving penalties (1 = none): engine and brake shares. */
   accelScale?: number;
   brakeScale?: number;
+  /** Eased two-wheel lean (0..1), adding drag and easing down the top speed. */
+  lean?: number;
 }
 
 /**
- * Two-wheel engine share: the small penalty fades out near the top speed, so leaning never lowers the car's
- * maximum (100%), only how quickly it gets there.
+ * Two-wheel engine share: fade the torque penalty near top speed, where lean drag and the lowered speed cap apply.
  */
 function leanEngineShare(state: GameState, share = 1): number {
   if (share >= 1) return 1;
@@ -1270,18 +1332,24 @@ export function integrateSpeed(state: GameState, input: GameInput, dt: number, o
   const launch = state.launchBoost > 0 ? state.launchScale : 1;
   const driftEngine = state.drifting ? options.driftEngineScale ?? 1 : 1;
   // Rubber band and slipstream (R206, R208): engine share and top speed; 1 and 0 for an ordinary car.
-  const perfAccel = (state.perf?.accel ?? 1) * (1 + DRAFT_GAIN.accel * (state.draft ?? 0));
-  const top = topSpeed(state);
+  const recovery = clamp((state.collisionCooldown - .58) / .65, 0, 1);
+  const perfAccel = (1 + ((state.perf?.accel ?? 1) - 1) * (1 - recovery)) * (1 + DRAFT_GAIN.accel * (state.draft ?? 0) * (1 - recovery));
+  const lean = options.lean ?? 0;
+  const top = topSpeed(state) * (1 - (1 - TWO_WHEEL.speed) * lean);
   const engine = state.car.acceleration * (1 - state.speed / state.car.maxSpeed * 0.68) * perfAccel
-    * clamp(torque, 0.09, 1) * highGearLoss * shiftLoss * boost * launch * driftEngine * leanEngineShare(state, options.accelScale);
+    * clamp(torque, 0.09, 1) * highGearLoss * shiftLoss * boost * launch * driftEngine * leanEngineShare(state, options.accelScale)
+    * (1 - .62 * recovery);
   const driftLoss = state.drifting ? (2 + Math.abs(state.slip) * 7) : 0;
   const coastLoss = input.throttle < 0.05 ? 4.2 : 0;
-  const deceleration = input.brake * 85 * (options.brakeScale ?? 1) + (input.handbrake ? 33 : 0) + speedDrag + driftLoss + coastLoss + options.shoulderLoss;
-  state.speed = clamp(state.speed + (engine * input.throttle - deceleration + (options.gradeAccel ?? 0)) * dt, 0, top);
+  const deceleration = input.brake * 85 * (options.brakeScale ?? 1) + (input.handbrake ? 33 : 0)
+    + speedDrag + driftLoss + coastLoss + options.shoulderLoss + TWO_WHEEL.drag * lean;
+  // When a temporary speed ceiling recedes, ease off the excess as the engine loses its pull.
+  const ceiling = Math.max(top, state.speed - 18 * dt);
+  state.speed = clamp(state.speed + (engine * input.throttle - deceleration + (options.gradeAccel ?? 0)) * dt, 0, ceiling);
   // During a shift flick the over-revved lower gear does not scrub speed (the limiter bounces instead).
   const limitGear = state.flickWindow > 0 ? Math.max(state.gear, state.flickFromGear) : state.gear;
   const limit = limitGear >= state.car.gears ? top : getGearLimit(state.car, limitGear);
-  if (state.speed > limit) state.speed = Math.max(limit, state.speed - 130 * dt);
+  if (limitGear < state.car.gears && state.speed > limit) state.speed = Math.max(limit, state.speed - 130 * dt);
   // Just after the start the engine comes down from the revs held at the line instead of dropping to the wheels'.
   state.rpm = Math.max(getRpm(state), Math.min(state.car.redline, state.launchRpm));
 }
@@ -1527,7 +1595,8 @@ export function endStep(state: GameState, input: GameInput, dt: number, distance
   if (state.transmission === 'auto' || state.rules === 'ai') {
     // Off the line the gearbox goes by the wheels, not by the revs still held from the start lights.
     const rpm = state.launchRpm > 0 ? getRpm(state) : state.rpm;
-    const direction = rpm >= state.car.shiftRpm ? 1 : rpm < state.car.redline * 0.36 ? -1 : 0;
+    const shiftPoint = state.car.shiftRpm * (state.aiShiftPoint ?? 1);
+    const direction = rpm >= shiftPoint ? 1 : rpm < state.car.redline * 0.36 ? -1 : 0;
     if (direction !== 0) {
       const event = shiftGear(state, direction);
       if (event) events.push(event);

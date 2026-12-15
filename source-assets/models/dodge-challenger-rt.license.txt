@@ -1,0 +1,10 @@
+Dodge Challenger 1970
+Autor: Artem P
+Perfil atual: https://sketchfab.com/temp0.crazy
+Autor indicado no GLB: Artem P (https://sketchfab.com/temp0.crazy)
+Publicação: https://sketchfab.com/3d-models/dodge-challenger-1970-915d29c2e6af4ef8a48a93337835f3c8
+Licença: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+GLB original arquivado pelo Objaverse: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/915d29c2e6af4ef8a48a93337835f3c8.glb
+Verificado em 2026-12-15.
+SHA-256 original: 0f0e8870e445192f3358cc41f609350e023bb07678a54f3688731657c4c8b10f
+Adaptações: Pintura editável, rodas articuladas e placa original removida. Geometria otimizada para corrida e tráfego, compressão Draco.

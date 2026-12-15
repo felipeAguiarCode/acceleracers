@@ -29,7 +29,8 @@ export function padHints(style: PadStyle, given: Partial<PadBindings>): string {
   const padBindings = mergePadBindings(given);
   const named = (index: number) => padButtonLabel(index, style);
   const list = (indices: number[]) => indices.map(named).join('/');
-  return `${named(padBindings.throttle[0] ?? PAD.RT)} ACELERA · ${named(padBindings.brake[0] ?? PAD.LT)} FREIA · ${list(padBindings.shiftUp)} SOBE · ${list(padBindings.shiftDown)} REDUZ · ${named(PAD.START)} PAUSA`;
+  const rear = padBindings.rearView.length ? ` · ${list(padBindings.rearView)} OLHA ATRÁS` : '';
+  return `${named(padBindings.throttle[0] ?? PAD.RT)} ACELERA · ${named(padBindings.brake[0] ?? PAD.LT)} FREIA · ${list(padBindings.shiftUp)} SOBE · ${list(padBindings.shiftDown)} REDUZ${rear} · ${named(PAD.START)} PAUSA`;
 }
 
 const escape = (text: string) => text.replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!);

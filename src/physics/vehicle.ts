@@ -23,7 +23,7 @@ import { GRADE_SHARE, RAIL_OFFSET, ROSSO_TRACK, createFlatSample, type Track } f
 import { LANES, stepTraffic, type TrafficCar, type TrafficState } from '../traffic';
 import { bestWake, stepDraft, wakeOf, type WakeSource } from '../slipstream';
 import { createDirector, resetDirector, stepDirector, type DirectorState } from './director';
-import { handlingScale, resetTwoWheel, stepTwoWheel, twoWheelImpact, widthScale, type TwoWheelEvent, type TwoWheelState } from '../twoWheel';
+import { handlingScale, leanAmount, resetTwoWheel, stepTwoWheel, twoWheelImpact, widthScale, type TwoWheelEvent, type TwoWheelState } from '../twoWheel';
 import { COMMON, getHandling, type HandlingConfig } from './handling';
 import { contactBlame } from './contact';
 import type { Rapier } from './rapier';
@@ -51,7 +51,7 @@ const RAIL_SEGMENT = 10;
 const RAIL_WINDOW_BEHIND = 60;
 const RAIL_WINDOW_AHEAD = 140;
 const RAIL_HALF_THICKNESS = 0.5;
-/** Rail contact below this approach speed or angle is a scrape (sparks, no penalty). */
+/** Minimum approach for a sharp obstacle contact (m/s and share of speed). */
 const SCRAPE_SPEED = 3.5;
 const SCRAPE_ANGLE = Math.sin(2.5 * Math.PI / 180);
 const GHOST_TIME = 1.5;
@@ -218,6 +218,7 @@ function createCarWorld(R: Rapier, track: Track) {
   const rigs: CarRig[] = [];
   const rigByCollider = new Map<number, CarRig>();
   let pairCooldown = 0;
+  let touchingPair: [CarRig, CarRig] | null = null;
   /** R338: the driven cars this step (a wreck's contacts come back only once it is clear of them). */
   let driven: readonly GameState[] = [];
 
@@ -592,7 +593,7 @@ function createCarWorld(R: Rapier, track: Track) {
     return { x: velocity.x + rig.sideVelocity * Math.cos(yaw) - rig.shoveX, z: velocity.z - rig.sideVelocity * Math.sin(yaw) - rig.shoveZ };
   }
 
-  function readTelemetry(rig: CarRig, state: GameState): number {
+  function readTelemetry(rig: CarRig, state: GameState, ceiling = topSpeed(state) + 5): number {
     const translation = rig.body!.translation();
     const rotation = rig.body!.rotation();
     const yaw = 2 * Math.atan2(rotation.y, rotation.w);
@@ -604,7 +605,7 @@ function createCarWorld(R: Rapier, track: Track) {
     track.sampleInto(projection.distance, flat);
     state.distance = projection.distance;
     state.lateral = projection.lateral;
-    state.speed = Math.min(speed * 3.6, topSpeed(state) + 5);
+    state.speed = Math.min(speed * 3.6, ceiling);
     state.slip = wrap(course - yaw);
     rig.lastBeta = state.slip;
     state.yawOffset = wrap(flat.heading - yaw);
@@ -670,10 +671,10 @@ function createCarWorld(R: Rapier, track: Track) {
 
     // Longitudinal: engine, gearbox, drag and brakes from the rules, on the measured planar speed.
     integrateSpeed(state, input, start.dt, {
-      shoulderLoss: state.offRoad ? COMMON.offRoadLoss : 0,
+      shoulderLoss: (state.offRoad ? COMMON.offRoadLoss : 0) + (rig.touchingRails.size ? 11 * smoothstep(6, 55, state.speed / 3.6) : 0),
       driftEngineScale: COMMON.driftEngineScale,
       gradeAccel: GRADE_SHARE ? -9.81 * 3.6 * GRADE_SHARE * track.grade(state.distance) : 0,
-      accelScale: lean.accel, brakeScale: lean.brake,
+      accelScale: lean.accel, brakeScale: lean.brake, lean: leanAmount(twoWheel),
     });
     const speed = state.speed / 3.6;
 
@@ -719,14 +720,15 @@ function createCarWorld(R: Rapier, track: Track) {
   }
 
   /** The solver's contacts, sorted to the cars: rails touched, traffic hit, the other car hit. */
-  function drainContacts(dt: number): [CarRig, CarRig] | null {
+  function drainContacts(dt: number): boolean {
     pairCooldown = Math.max(0, pairCooldown - dt);
-    const found: { pair: [CarRig, CarRig] | null } = { pair: null };
+    let pairStarted = false;
     queue.drainCollisionEvents((first, second, started) => {
       const one = rigByCollider.get(first);
       const two = rigByCollider.get(second);
       if (one && two) {
-        if (started) found.pair = one.index < two.index ? [one, two] : [two, one];
+        touchingPair = started ? (one.index < two.index ? [one, two] : [two, one]) : null;
+        pairStarted = started;
         return;
       }
       const rig = one ?? two;
@@ -744,7 +746,37 @@ function createCarWorld(R: Rapier, track: Track) {
         }
       } else if (started && trafficByHandle.has(other)) rig.trafficHit = trafficByHandle.get(other)!;
     });
-    return found.pair;
+    return pairStarted;
+  }
+
+  /** Resolve the tangential speed once, using the pre-contact approach and the solver's outgoing speed. */
+  function railReaction(rig: CarRig, state: GameState, side: number, outgoing: number, entering: boolean, events: GameEvent[]): number {
+    if (rig.ghost > 0) return outgoing;
+    track.sampleInto(state.distance, flat);
+    const { before } = rig;
+    const speed = Math.hypot(before.x, before.z);
+    if (speed < 2.5) return outgoing;
+    const approach = Math.max(0, (before.x * -Math.cos(flat.heading) + before.z * Math.sin(flat.heading)) * side);
+    const glancing = approach < Math.max(1.8, 0.025 * speed);
+    const dt = rig.start!.dt;
+    if (!entering) return Math.min(outgoing, Math.max(0, speed - (2 + Math.min(6.5, speed * 0.062) + Math.min(2.5, approach * 0.35)) * dt));
+    if (glancing) return Math.min(outgoing, speed * 0.97);
+    const severity = clamp(0.30 + approach / 14 + approach / speed * 0.72, 0.35, 1.6);
+    const tangent = Math.sqrt(Math.max(0, speed * speed - approach * approach));
+    const resolved = Math.min(outgoing, tangent * (1 - Math.min(0.5, 0.085 + severity * 0.235)));
+    const contact = { right: side, forward: clamp(side * state.yawOffset * 2.5, -0.8, 0.8) };
+    state.speed = speed * 3.6;
+    for (const event of collide(state, 'wall', severity, undefined, resolved * 3.6)) events.push({ ...event, contact });
+    return resolved;
+  }
+
+  function localContact(body: RigidBody, x: number, z: number): { right: number; forward: number } {
+    const position = body.translation();
+    const rotation = body.rotation();
+    const yaw = 2 * Math.atan2(rotation.y, rotation.w);
+    const dx = x - position.x, dz = z - position.z;
+    const length = Math.hypot(dx, dz) || 1;
+    return { right: (-dx * Math.cos(yaw) + dz * Math.sin(yaw)) / length, forward: (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / length };
   }
 
   /** After the solver: impacts, collision rules, telemetry, the safety net and the rules after motion. */
@@ -759,14 +791,7 @@ function createCarWorld(R: Rapier, track: Track) {
     const after = body.linvel();
     const speedAfter = Math.hypot(after.x, after.z);
     state.speed = speedAfter * 3.6;
-    if (!wasTouching && rig.touchingRails.size > 0) {
-      track.sampleInto(state.distance, flat);
-      const approach = (before.x * -Math.cos(flat.heading) + before.z * Math.sin(flat.heading)) * Math.sign(state.lateral);
-      const beforeSpeed = Math.hypot(before.x, before.z);
-      if (approach >= SCRAPE_SPEED && approach >= SCRAPE_ANGLE * beforeSpeed) {
-        for (const event of collide(state, 'wall', clamp(approach / 7, 0.35, 1.4))) events.push({ ...event, contact: { right: Math.sign(state.lateral) || 1, forward: 0 } });
-      }
-    }
+    if (rig.touchingRails.size) state.speed = 3.6 * railReaction(rig, state, Math.sign(state.lateral) || 1, speedAfter, !wasTouching, events);
     const wagon = rig.obstacleHit;
     if (wagon && !rig.wasTouchingObstacle) {
       // R357: a wagon on the road. Its end, head-on (the car's centre still short of it or past it), or its side.
@@ -798,8 +823,22 @@ function createCarWorld(R: Rapier, track: Track) {
     }
     if (state.rules === 'heart' && rig.touchingRails.size) state.taxiRailContact = true;
     state.scraping = rig.touchingRails.size > 0 || rig.touchingObstacles.size > 0;
+    const obstacle = rig.touchingObstacles.size ? obstacleByHandle.get(rig.touchingObstacles.values().next().value!) : undefined;
+    state.scrapeSide = obstacle ? Math.sign(obstacle.lateral - state.lateral) || 1
+      : rig.touchingRails.size ? Math.sign(state.lateral) || 1 : undefined;
     if (state.scraping) { rig.sideVelocity = 0; rig.heldSteer = state.steering; }
     const hit = rig.trafficHit;
+    if (!hit && !state.carScrape && rig.collider && poolBodies.size > 0) {
+      const collider = rig.collider;
+      world.contactPairsWith(collider, other => {
+        if (state.carScrape || !poolBodies.has(other.handle)) return;
+        world.contactPair(collider, other, manifold => {
+          if (!manifold.numSolverContacts()) return;
+          const point = manifold.solverContactPoint(0);
+          if (point) state.carScrape = localContact(body, point.x, point.z);
+        });
+      });
+    }
     if (hit) {
       const target = hit.body.translation();
       const offsetX = target.x - position.x;
@@ -825,7 +864,11 @@ function createCarWorld(R: Rapier, track: Track) {
       const towardRight = normalX * carRightX + normalZ * carRightZ;
       const towardForward = normalX * carForwardX + normalZ * carForwardZ;
       const contact = { right: towardRight, forward: towardForward };
-      for (const event of collide(state, 'traffic', 0.35 + approach / 15)) events.push({ ...event, other: hit.car.index, speed: impactSpeed, contact });
+      state.carScrape = contact;
+      const severity = 0.35 + approach / 15;
+      const targetSpeed = Math.min(state.speed, impactSpeed * (1 - clamp(0.08 + approach / 105, 0.08, 0.68)));
+      for (const event of collide(state, 'traffic', severity, undefined, targetSpeed)) events.push({ ...event, other: hit.car.index, speed: impactSpeed, contact });
+      state.speed = targetSpeed;
       // R338: the car hit takes the blow (knocked aside, or thrown, spun and rolled: wreck.ts), at the contact point
       // on its side of the pair (from its centre, in road space).
       const backX = -offsetX, backZ = -offsetZ;
@@ -847,7 +890,13 @@ function createCarWorld(R: Rapier, track: Track) {
       rig.shoveX += carRightX * shove;
       rig.shoveZ += carRightZ * shove;
     }
-    if (rig.carHit) for (const event of collide(state, 'car', rig.carHit.severity, rig.carHit.blame)) events.push(rig.carHit.contact ? { ...event, contact: rig.carHit.contact } : event);
+    if (rig.carHit) {
+      const { severity, blame, contact } = rig.carHit;
+      const beforeKmh = Math.hypot(before.x, before.z) * 3.6;
+      const targetSpeed = Math.min(state.speed, beforeKmh * (1 - clamp(severity * (0.045 + 0.155 * blame), 0, 0.32)));
+      for (const event of collide(state, 'car', severity, blame, targetSpeed)) events.push({ ...event, speed: beforeKmh, contact });
+      state.speed = targetSpeed;
+    }
     // Hits while on two wheels: a light one wobbles, a hard one unsettles, a severe one knocks the car down.
     const twoWheel = state.twoWheel;
     for (let i = 0; i < events.length; i++) {
@@ -860,7 +909,8 @@ function createCarWorld(R: Rapier, track: Track) {
       body.setLinvel({ x: after.x * scale, y: 0, z: after.z * scale }, true);
     }
 
-    const distanceStep = readTelemetry(rig, state);
+    const ceiling = Math.max(topSpeed(state) + 5, Math.hypot(before.x, before.z) * 3.6);
+    const distanceStep = readTelemetry(rig, state, ceiling);
     const railLimit = RAIL_FACE + (track.roadWiden?.(state.distance) ?? 0);
     const railSide = Math.sign(state.lateral);
     const hasRail = track.railEnabled?.(state.distance, railSide);
@@ -872,11 +922,16 @@ function createCarWorld(R: Rapier, track: Track) {
       const rightX = -Math.cos(point.heading), rightZ = Math.sin(point.heading);
       const across = Math.max(0, railSide * (velocity.x * rightX + velocity.z * rightZ));
       body.setTranslation({ x: point.x, y: BODY_Y, z: point.z }, true);
-      body.setLinvel({ x: velocity.x - across * railSide * rightX, y: 0, z: velocity.z - across * railSide * rightZ }, true);
+      const vx = velocity.x - across * railSide * rightX, vz = velocity.z - across * railSide * rightZ;
+      const outgoing = Math.hypot(vx, vz);
+      const speed = rig.touchingRails.size ? outgoing : railReaction(rig, state, railSide, outgoing, !wasTouching, events);
+      const keep = outgoing > 0 ? speed / outgoing : 0;
+      body.setLinvel({ x: vx * keep, y: 0, z: vz * keep }, true);
       state.lateral = lateral;
-      state.speed = Math.min(Math.hypot(velocity.x - across * railSide * rightX, velocity.z - across * railSide * rightZ) * 3.6, topSpeed(state) + 5);
+      state.speed = Math.min(speed * 3.6, ceiling);
       if (state.rules === 'heart') state.taxiRailContact = true;
       state.scraping = true;
+      state.scrapeSide = railSide;
     }
 
     // Safety net: stuck, facing backwards or outside the rails puts the car back on a free lane.
@@ -892,13 +947,11 @@ function createCarWorld(R: Rapier, track: Track) {
   }
 
   /** Who hit whom: blame and severity from the velocities going into the contact (R204). */
-  function resolveCarContact(pair: [CarRig, CarRig], states: GameState[]): CarContact | null {
-    if (pairCooldown > 0) return null;
+  function resolveCarContact(pair: [CarRig, CarRig], states: GameState[], started: boolean): CarContact | null {
     const [one, two] = pair;
     const a = states[one.index];
     const b = states[two.index];
     if (!a || !b || !one.body || !two.body || !one.start || !two.start) return null;
-    pairCooldown = CAR_CONTACT_COOLDOWN;
     const pa = one.body.translation();
     const pb = two.body.translation();
     let x = (pa.x + pb.x) / 2;
@@ -909,21 +962,19 @@ function createCarWorld(R: Rapier, track: Track) {
         if (point) { x = point.x; z = point.z; }
       });
     }
+    // Where each car was touched, in its own frame (R338: the body jolt).
+    a.carScrape = localContact(one.body, x, z);
+    b.carScrape = localContact(two.body, x, z);
+    if (!started || pairCooldown > 0) return null;
+    pairCooldown = CAR_CONTACT_COOLDOWN;
     track.sampleInto((a.distance + b.distance) / 2, flat);
     const result = contactBlame(
       { vx: one.before.x, vz: one.before.z, distance: a.distance, steer: a.steering },
       { vx: two.before.x, vz: two.before.z, distance: b.distance, steer: b.steering },
       pb.x - pa.x, pb.z - pa.z, flat.heading,
     );
-    // Where each car was touched, in its own frame (R338: the body jolt).
-    const local = (rig: CarRig, px: number, pz: number) => {
-      const rotation = rig.body!.rotation();
-      const yaw = 2 * Math.atan2(rotation.y, rotation.w);
-      const length = Math.hypot(x - px, z - pz) || 1;
-      return { right: ((x - px) * -Math.cos(yaw) + (z - pz) * Math.sin(yaw)) / length, forward: ((x - px) * Math.sin(yaw) + (z - pz) * Math.cos(yaw)) / length };
-    };
-    one.carHit = { severity: result.severity, blame: result.blame[0], contact: local(one, pa.x, pa.z) };
-    two.carHit = { severity: result.severity, blame: result.blame[1], contact: local(two, pb.x, pb.z) };
+    one.carHit = { severity: result.severity, blame: result.blame[0], contact: a.carScrape };
+    two.carHit = { severity: result.severity, blame: result.blame[1], contact: b.carScrape };
     return { a: one.index, b: two.index, x, z, closing: result.closing, severity: result.severity, blame: result.blame };
   }
 
@@ -934,6 +985,7 @@ function createCarWorld(R: Rapier, track: Track) {
     for (let i = 0; i < count; i++) if (!rigAt(i).body) resetCar(rigs[i], states[i]);
     let anyRunning = false;
     for (let i = 0; i < count; i++) {
+      states[i].carScrape = undefined;
       const wakes = count > 1 ? states.filter((_, j) => j !== i).map(wakeOf) : [];
       if (preStep(rigs[i], states[i], inputs[i], dt, traffic, wakes)) anyRunning = true;
     }
@@ -953,16 +1005,16 @@ function createCarWorld(R: Rapier, track: Track) {
         const y = BODY_Y + track.elevation(states[i].distance);
         if (Math.abs(p.y - y) > 0.025) body.setTranslation({ x: p.x, y, z: p.z }, true);
       }
-      rigs[i].wasTouching = rigs[i].touchingRails.size > 0;
+      rigs[i].wasTouching = rigs[i].touchingRails.size > 0 || (states[i].scraping && !rigs[i].touchingObstacles.size);
       rigs[i].wasTouchingObstacle = rigs[i].touchingObstacles.size > 0;
     }
 
     world.step(queue);
 
-    const pair = drainContacts(rigs[0].start?.dt ?? dt);
+    const pairStarted = drainContacts(rigs[0].start?.dt ?? dt);
     const contacts: CarContact[] = [];
-    if (pair) {
-      const contact = resolveCarContact(pair, states);
+    if (touchingPair) {
+      const contact = resolveCarContact(touchingPair, states, pairStarted);
       if (contact) contacts.push(contact);
     }
     if (rigs[0].start) rigs[0].start.events.push(...trafficEvents);
@@ -979,12 +1031,14 @@ function createCarWorld(R: Rapier, track: Track) {
     driven = states;
     updateTrafficBodies(traffic, states, 0, true);
     pairCooldown = 0;
+    touchingPair = null;
     updateRailWindow(states.map(state => state.distance));
     states.forEach((state, index) => readTelemetry(rigs[index], state));
   }
 
   /** Put one car back at its state's pose (a teleport), the others untouched. */
   function placeOne(index: number, state: GameState): void {
+    touchingPair = null;
     resetCar(rigAt(index), state, 0);
     readTelemetry(rigs[index], state);
   }

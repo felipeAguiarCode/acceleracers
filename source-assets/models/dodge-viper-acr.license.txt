@@ -1,0 +1,8 @@
+1996 Dodge Viper GTS (SR2)
+Autor: ilvskf (https://sketchfab.com/ilvskf)
+Publicação: https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a
+Licença: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Arquivo original: source-assets/models/dodge-viper-gts.glb
+Origem do download: https://api.sketchfab.com/v3/models/2a125eb8b25e4a249aab9db8e465274a/download
+SHA-256: bae14e0e05d2b9b5875d42d6ded801b9a9fa8bf26fb86c7f800a272095ad16c6
+Adaptações: Conversão da carroceria GTS SR II para a configuração ACR de 1999. Rodas de raios duplos modeladas no projeto e alojamentos dos faróis de neblina escurecidos. Geometria Draco e texturas preparadas para os três níveis de detalhe.

@@ -1,0 +1,142 @@
+{
+  "package": "rubberbanding-specs-completo.zip",
+  "version": "1.0.0",
+  "files": [
+    {
+      "path": ".spec/rubberbanding/01-research/01-fundamentals.md",
+      "sha256": "ef5d37cea8cf3d0ce290900ea64cb5faee7ad103df0bcd08faa22d8647dd5698"
+    },
+    {
+      "path": ".spec/rubberbanding/01-research/02-wangan-study.md",
+      "sha256": "b2749e447b32bc91a0f4b0ce9572b5b0af55777b8abead581132010bbbda383d"
+    },
+    {
+      "path": ".spec/rubberbanding/01-research/03-sources.md",
+      "sha256": "14ed2f47f438df0267f1feb485ac8cd079a7c1d30b35b69e7f1173bb598cf077"
+    },
+    {
+      "path": ".spec/rubberbanding/02-core/01-glossary-and-policies.md",
+      "sha256": "a41821f0b76a88aa94a4e5c4d2ba927117fcb7c54b5363408fb25ed1943496dc"
+    },
+    {
+      "path": ".spec/rubberbanding/02-core/02-mathematical-model.md",
+      "sha256": "90bd8b143dc7e4aa8d7ff69062c19c40071f7b6ddefd90f84681a237b191a9d3"
+    },
+    {
+      "path": ".spec/rubberbanding/02-core/03-state-machine-and-safety.md",
+      "sha256": "0d4490b6229cc78acb214aedcecaf0da119127e0067a0c0ec829f634485173a3"
+    },
+    {
+      "path": ".spec/rubberbanding/02-core/04-presets-and-tuning.md",
+      "sha256": "56dff4c8c703e332ade3580bfa6167f6fe9837bb9020f0d6ebdf12acedb359f7"
+    },
+    {
+      "path": ".spec/rubberbanding/03-integration/01-architecture-and-contracts.md",
+      "sha256": "a78b8382914bd3a0f03805ee88f49b0adb59f175db5fe99bbecc2f51a7b4aeaa"
+    },
+    {
+      "path": ".spec/rubberbanding/03-integration/02-progress-physics-ai.md",
+      "sha256": "399c111d20a27cc250eb132dc268e8073fbca33e33bf0b4c7654de659866a6e7"
+    },
+    {
+      "path": ".spec/rubberbanding/03-integration/03-modes-and-narrative.md",
+      "sha256": "7a3ae120122db5590b6e446fbc03585176b6b5aff25392c2ad4247c565a4e53e"
+    },
+    {
+      "path": ".spec/rubberbanding/04-validation/01-acceptance-tests.md",
+      "sha256": "02d874d193646da748e79c528e661d0a31bad3e25075c73d2370742d15ed49d2"
+    },
+    {
+      "path": ".spec/rubberbanding/04-validation/02-telemetry-playtests.md",
+      "sha256": "aeb2f8cba3dd3b0a19c75bc6e2b55a92ae304c764a9460f338b8f5d2d1348633"
+    },
+    {
+      "path": ".spec/rubberbanding/04-validation/03-implementation-backlog.md",
+      "sha256": "a46b2a3e379573c38a4b0aac3b71087edca6da92d889ff8315802cd7d56e7d01"
+    },
+    {
+      "path": ".spec/rubberbanding/04-validation/04-simulation-report.md",
+      "sha256": "973a4dc432d4a65f90cdec80cff055223e9d203079f1138a09792e22d6479ce3"
+    },
+    {
+      "path": ".spec/rubberbanding/CODEX-PROMPT.md",
+      "sha256": "8b81e82019169f4a6cb12bd916a24c97a9e796900a8abe3790ad59e29eeb2d8e"
+    },
+    {
+      "path": ".spec/rubberbanding/START-HERE.md",
+      "sha256": "156c62b7bd50438b2782f2374b54a5024fa75ab09e6ab1dd65092a3befb4cfba"
+    },
+    {
+      "path": ".spec/rubberbanding/config/README.md",
+      "sha256": "9af90a52bd9a7a648f16a2e1475079954083e0bf42b2e472bda067751b892f77"
+    },
+    {
+      "path": ".spec/rubberbanding/config/rubberbanding.presets.json",
+      "sha256": "1fef2e7b66cfcaa1e3c1a6caceb5bd38f8fb9082bc7aab73eec3654f261f165e"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/README.md",
+      "sha256": "f618002492b2bc5d013986c96606e5675e91dc0a25431eedd8f423203db8305d"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/chain_four_off.csv",
+      "sha256": "ba54b6e997b98ea33792d5b804c727cb87a60ef45bedbf4b5bb47dfaaa20f41d"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/chain_four_on.csv",
+      "sha256": "8778ee1335e45368a9ce69b9cac444e728183bf18b9f3473e456d1c491839c79"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/core-cases.json",
+      "sha256": "613743114ec556c1f1942d829a31bae66b335c102b657bb64a597f7b58ee53ff"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/duel_collision_off.csv",
+      "sha256": "67b6b2ab361eaee36f7d2cfa6f22dfe95a5a5d68cce0aeb48eb501d218f40186"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/duel_collision_on.csv",
+      "sha256": "b5d71fe3e44fb92912e3b16101ceb5b8f189962bcb4eb677e7b5dedd5dd97e3f"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/duel_equal_off.csv",
+      "sha256": "e0f17ccb934fc3f4ede617452392cbed90608cbfc740dbbba5008b1b4ea741aa"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/duel_equal_on.csv",
+      "sha256": "c5457c2d1e496faaa88f667be3c553af2a1be9ef84864495a03ad0d8924eb751"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/duel_slower_chaser_off.csv",
+      "sha256": "0d8fc55d37ba187cd9aad023dd901ec74f0ba99dd82835472bf5778e5e7c48a8"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/duel_slower_chaser_on.csv",
+      "sha256": "5057af6006a85f4e71157579e575f0cf035dc5cf9df20783ea10add4dabd4060"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/leader_too_fast_off.csv",
+      "sha256": "714026d684ced333f038db6f0cd78b72fe306cafd7be492ac5b60b11f4809e3b"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/leader_too_fast_on.csv",
+      "sha256": "2431695e89f057dc150a158e7e7c1e90ef195dd270154e08696ae76f5cb5f79f"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/overtake_momentum_off.csv",
+      "sha256": "9c11168ea85fc462ac114c896daac88013db04973f36ded8f70e9fe4c7e9bf52"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/overtake_momentum_on.csv",
+      "sha256": "5ee9e1ba98dab7021f9d0d8a678165f41468aca516ebef83328abc9de3ec93f3"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/simulation-inputs.json",
+      "sha256": "d630814b855322546d2ff9072cb02fe2b5ad0ba968c144e3c82aa4c8db554f09"
+    },
+    {
+      "path": ".spec/rubberbanding/fixtures/simulation-summary.json",
+      "sha256": "30eb978c07b9e239469e7a08ba8a340c44165fa71854a7539b645c0b2b0cebba"
+    }
+  ]
+}

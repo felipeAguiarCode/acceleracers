@@ -1,21 +1,23 @@
-# Nivelamento e assistência de retomada
+# Balanceamento adaptativo dos duelos
 
-**CATCH-UP BOOST** começa ligado nos duelos do Arcade e do Story. A opção fica em **OPTIONS → GAME SETTINGS** e a escolha vale a partir da próxima corrida. Time Attack e os demais modos solo ficam fora do sistema de assistência dos duelos.
+OUTRUN, Point-to-Point, corridas de voltas e corridas da campanha usam a mesma regra de balanceamento. O perfil fixo de cada carro o coloca entre 310 e 324 km/h no duelo. A aceleração combina a potência original com um pouco mais de retomada nos carros de menor final. As marchas mantêm seu espaçamento relativo. A direção, a aderência, a massa e as características de cada carro continuam vindo da sua ficha. No OUTRUN, os dois carros largam com 100 SP.
 
-## Desempenho na largada
+O rival usa uma habilidade fixa para planejar curvas, frear, desviar do trânsito, acelerar e escolher o ponto de troca. A personalidade continua influenciando as decisões. O elenco de rivais está disponível desde a primeira corrida do Arcade. O histórico de vitórias e os capítulos da campanha ficam no save. Os campos antigos de tuning e XP são lidos para carregar saves anteriores.
 
-No Fácil e no Normal, o jogo aproxima a velocidade final e a aceleração de fábrica do rival às do jogador. A dificuldade limita quanto da diferença original entra no cálculo. O Difícil usa os valores de fábrica. O rival mantém o modelo, a transmissão e a proporção entre marchas. Cada carro recebe seu tuning depois desse acerto inicial.
+## Assistência durante o duelo
 
-Os rivais da campanha ganham barras nos marcos esperados da história. O estilo distribui essas barras entre Power e Handling. O Arcade usa carros de fábrica, e a campanha lê o P/H instalado no save do jogador. O coeficiente de assistência interpola quatro pontos entre P0/H0 e P10/H10. Acima de 20 barras, usa o total até o patamar de 30. A relação entre os dois coeficientes modula o bônus disponível para quem estiver atrás. Os valores dos pontos são do Rosso Coast.
+**CATCH-UP BOOST** começa ligado. A assistência fica neutra nos três primeiros segundos e entra gradualmente. O perseguidor ativa o boost aos 50 m de diferença. O efeito diminui quando ele já está fechando o vão e desarma aos 30 m. A curva de demanda parte de 40 m e satura a 500 m. Os comandos de aceleração usam constantes de 1,5 s na subida e 2 s na descida.
 
-## Retomada durante o duelo
+| Âncora de habilidade do rival | Aceleração extra do jogador | Aceleração extra do rival |
+| --- | ---: | ---: |
+| 0 | 25% | 5% |
+| 25 | 20% | 8% |
+| 50 | 12% | 12% |
+| 75 | 8% | 15% |
+| 100 | 5% | 20% |
 
-O perseguidor ganha capacidade de aceleração conforme a distância longitudinal ao líder. O efeito começa a partir de 30, 35 ou 60 metros conforme a dificuldade. No Normal, a curva chega à intensidade máxima aos 275 m, o filtro de subida tem constante de 1,15 s e o bônus de referência é de 42%. A assistência considera a velocidade de aproximação, a fase da corrida e o tuning dos carros. Colisões e perda de controle suspendem o efeito, e depois a potência extra volta gradualmente. Na ultrapassagem, o novo líder para de acumular auxílio e o comando restante decai. O bônus dinâmico atua no motor e tem teto global de 48% sobre a aceleração natural. Os perfis ficam em `src/battle/rubberBandPresets.json`.
+Os limites são interpolados pela habilidade fixa do rival. A velocidade final extra da assistência fica limitada a 3%. Impactos do jogador e manobras completas em duas rodas continuam alimentando as reservas acumulativas do rival. As reservas se somam à assistência na aceleração quando há tração e o rival está acelerando. O vácuo usa o sistema de slipstream existente.
 
-O adaptador usa os dois competidores da sessão atual e o progresso acumulado da pista. Uma volta inteira de diferença suspende o auxílio em circuitos. O regulador roda no passo fixo da simulação. Posição, velocidade, aderência, freios e chegada continuam sob as regras e a física dos carros. O diagnóstico `window.__rossoDebug.battleState()` mostra a política, a demanda e a intensidade de cada competidor. `?debug&boostShadow` calcula os mesmos pedidos de potência com aplicação física desligada.
+Um contato reduz temporariamente a assistência disponível ao carro afetado. Uma raspada leve mantém 100%, um contato deixa 80%, uma colisão moderada deixa 60%, uma grave deixa 25% e uma crítica interrompe o boost até recuperar o controle. A velocidade perdida vem da física de colisão. Os dois carros passam pela mesma recuperação de assistência.
 
-## Verificação
-
-- `npm test` verifica a curva por distância, a simetria, o teto, a ultrapassagem, os gates de colisão e fim de corrida, os marcos de tuning e o caminho OFF.
-- No ensaio de 16 segundos com Rapier, a distância média passou de 250,0 m para 237,9 m. A diferença no fim do ensaio caiu de 250,0 m para 204,3 m. Shadow e OFF tiveram a mesma trajetória e as mesmas velocidades nesse cenário.
-- `node development/headless/run.mjs balance --serve --mute` verifica a opção persistida e duelos em Wangan West. `node development/headless/run.mjs story --serve --mute` percorre o primeiro duelo e a retomada do perfil. A calibração em diferentes pistas com jogadores ainda depende de playtest.
+O tempo restante é estimado pela velocidade longitudinal suavizada do líder. Aos 20 s estimados, a assistência começa a cair. Aos 5 s estimados, o bloqueio vale para os dois carros até a chegada, incluindo as reservas de impacto. O diagnóstico do duelo expõe a demanda, as reservas, os limites, a disponibilidade após colisões e o estado da reta final. O preset do Rosso usa o princípio de recuperação descrito pela Namco. [FAQ de Maximum Tune 5DX Plus](https://wanganmaxi-official.com/wanganmaxi5dxplus/na/faq/)

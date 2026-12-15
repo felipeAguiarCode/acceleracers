@@ -26,6 +26,7 @@ import { createMixer, DEFAULT_VOLUMES, type Mixer, type Volumes } from './audio/
 import { createEurobeatRadio, type EurobeatRadio, type MusicTrackInfo } from './audio/music';
 import { createSfx, SFX_IDS, type PassingCar, type SfxInput, type SfxPlayer } from './audio/sfx';
 import type { AnimeSting } from './battle/mood';
+import type { WarningTone } from './curveWarnings';
 import type { SeaAnimal, WildlifeSplash } from './world/taxiWildlife';
 
 export type { UiCue, ResultCue, BattleCue } from './audio/arcade';
@@ -86,6 +87,7 @@ export interface RaceAudio {
   playAnime(sting: AnimeSting): void;
   playEvent(event: GameEvent): void;
   playUi(cue: UiCue): void;
+  playCurveWarning(tone: WarningTone): void;
   playWildlifeSplash(splash: WildlifeSplash, side: number, kind: SeaAnimal): void;
   playCoverStar(index: number): void;
   /** Car select: a short throttle blip of the chosen car (real CC0 recording: idle, rev up, fall, rev again). */
@@ -360,6 +362,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
       }
     },
     playUi(cue) { if (enabled && running()) graph!.arcade.ui(cue); },
+    playCurveWarning(tone) { if (enabled && running()) graph!.arcade.curveWarning(tone); },
     playWildlifeSplash(splash, side, kind) {
       if (!enabled || !running()) return;
       const { wildlifePan, context, kit } = graph!;

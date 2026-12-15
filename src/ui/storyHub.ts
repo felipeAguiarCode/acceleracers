@@ -1,7 +1,8 @@
 import { rivalById, rivalCar } from '../battle/rivals';
+import { duelCar } from '../battle/match';
 import { CHAPTERS, EPISODE_BY_ID, EPISODES, STARTER_IDS, type StoryEpisode } from '../battle/story';
-import { applyUpgrade, BASIC_PARTS, driverRank, episodeStatus, frontier, invitation, redistribute, requiredRep, storyAura,
-  storyBoard, storyCarColor, storyPaints, storyPosition, storySetup, tuningStep, type Campaign } from '../battle/storyProgress';
+import { episodeStatus, frontier, invitation, requiredRep, storyAura,
+  storyBoard, storyCarColor, storyPaints, storyPosition, type Campaign } from '../battle/storyProgress';
 import type { createStoryStore } from '../battle/storySave';
 import { CARS, carTitle, type CarConfig, type Transmission } from '../game';
 import { CIRCUITS } from '../circuits';
@@ -21,8 +22,8 @@ export interface StoryHubHost {
   launch(id: string, gearbox: Transmission): string;
   issues: readonly string[];
 }
-type Page = StoryLibrary | 'welcome' | 'starter' | 'hub' | 'board' | 'garage' | 'parts'
-  | 'setup' | 'paint' | 'card' | 'titles' | 'options' | 'reset' | 'brief' | 'result';
+type Page = StoryLibrary | 'welcome' | 'starter' | 'hub' | 'board'
+  | 'paint' | 'card' | 'titles' | 'options' | 'reset' | 'brief' | 'result';
 type Spotlight = { title: string; image: string; caption: string; track?: string; badge?: string; tone?: string; rival?: string; car?: string };
 type Action = {
   label: string; run: () => void; detail: string; disabled: boolean; id?: string; chip?: string;
@@ -73,7 +74,6 @@ export function createStoryHub(host: StoryHubHost, ui: {
   let gearbox: Transmission = 'manual';
   let paint: string | null = null;
   let starter: string | null = null;
-  let draftPower = 0;
   let preview = '';
   let lastShown: string | null = null;
   let launched = false;
@@ -144,21 +144,6 @@ export function createStoryHub(host: StoryHubHost, ui: {
       slot.append(faceBox(rival.id, rival.nick, { size: 'lg', side: 'rival', expression: 'signature', label: false }));
     });
   }
-  function tracks(campaign: Campaign, power = campaign.tuning.extraPower) {
-    const car = carOf(campaign.car);
-    const tuning = { ...campaign.tuning, extraPower: power };
-    const setup = storySetup(car, tuning);
-    const segments = (stock: number, adjustable: number) => Array.from({ length: 24 }, (_, i) =>
-      `<i class="${i < stock ? 'base' : i < stock + adjustable ? 'extra' : ''}"></i>`).join('');
-    return panel('Car Setting', `<div class="story-setup">
-      ${metrics(['Potência', `${setup.hp} cv`], ['Potencial', `${setup.potential} cv`], ['Perfil', setup.profile], ['Estágio', `${tuningStep(tuning)}/34`])}
-      <label>Power <b>${setup.power}</b><span aria-hidden="true">${segments(tuning.bp, power)}</span></label>
-      <label>Handling <b>${setup.handling}</b><span aria-hidden="true">${segments(tuning.bh, tuning.ap - power)}</span></label>
-      <p>Aceleração +${Math.round((setup.accel - 1) * 100)}% · Velocidade +${Math.round((setup.top - 1) * 100)}% · Aderência +${Math.round((setup.grip - 1) * 100)}%</p>
-      ${progress('Tuning Points', tuning.tp, 100)}
-      ${tuning.pending ? `<p>${tuning.pending} créditos pendentes</p>` : ''}
-    </div>`);
-  }
   function render() {
     if (!root) return;
     actions = [];
@@ -182,7 +167,7 @@ export function createStoryHub(host: StoryHubHost, ui: {
         if (campaign) {
           act('Continuar campanha', () => show('hub'), `${campaign.name} · ${km(campaign.metres)} km`, false, { id: 'continue', icon: 'resume' });
           act('Opções da campanha', () => show('options'), '', false, { id: 'options', icon: 'options' });
-          visual = hero({ image: introShot, track: 'Campanha salva', title: campaign.name, caption: carTitle(car!), badge: `RANK ${driverRank(campaign.rankXP)}` })
+          visual = hero({ image: introShot, track: 'Campanha salva', title: campaign.name, caption: carTitle(car!) })
             + metrics(['Black Cards', `${campaign.cards.length}/10`], ['Notoriedade', `${campaign.rep} REP`], ['Odômetro', `${km(campaign.metres)} km`]);
         } else if (!loadError) {
           act('Nova campanha', () => { starter = null; show('starter'); }, 'Escolha seu primeiro carro.', !!host.issues.length, { id: 'new', icon: 'resume' });
@@ -200,14 +185,15 @@ export function createStoryHub(host: StoryHubHost, ui: {
         title = 'Seu primeiro carro';
         const index = Math.min(cursor, STARTER_IDS.length - 1);
         previewCar = carOf(starter ?? STARTER_IDS[index]);
-        detail = `${carTitle(previewCar)} · ${previewCar.powerPs} cv · ${previewCar.maxSpeed} km/h · ${previewCar.gears} marchas`;
-        visual = panel(carTitle(previewCar), metrics(['Potência', `${previewCar.powerPs} cv`], ['Velocidade', `${previewCar.maxSpeed} km/h`], ['Câmbio', `${previewCar.gears} marchas`]));
+        const speed = Math.round(duelCar(previewCar).maxSpeed);
+        detail = `${carTitle(previewCar)} · ${previewCar.powerPs} cv · ${speed} km/h · ${previewCar.gears} marchas`;
+        visual = panel(carTitle(previewCar), metrics(['Potência', `${previewCar.powerPs} cv`], ['Velocidade', `${speed} km/h`], ['Câmbio', `${previewCar.gears} marchas`]));
         if (starter) {
           act('Confirmar carro', () => { host.create(starter!); browser.reset(); starter = null; parents = ['welcome']; show('hub', false); }, 'Este carro acompanha a campanha.', false, { id: 'create', icon: 'resume' });
           act('Escolher outro', () => { starter = null; cursor = 0; render(); }, '', false, { icon: 'cars' });
         } else for (const id of STARTER_IDS) {
           const item = carOf(id);
-          act(carTitle(item), () => { starter = id; cursor = 0; render(); }, `${item.powerPs} cv · ${item.maxSpeed} km/h`, false, { id, picture: ui.thumb(id) ?? undefined });
+          act(carTitle(item), () => { starter = id; cursor = 0; render(); }, `${item.powerPs} cv · ${Math.round(duelCar(item).maxSpeed)} km/h`, false, { id, picture: ui.thumb(id) ?? undefined });
         }
         break;
       }
@@ -215,14 +201,13 @@ export function createStoryHub(host: StoryHubHost, ui: {
         title = save.clearedAt ? 'Campeão da Black List' : 'Campanha';
         const next = frontier(save);
         detail = `${save.name} · ${carTitle(car!)}`;
-        if (save.tuning.pending) act('Aplicar upgrades', () => show('garage'), `${save.tuning.pending} pendentes`, false, { id: 'upgrades', icon: 'game' });
         if (next) act('Próximo desafio', () => browse('map', save, next), next.title, false, { id: 'next', icon: 'resume' });
         if (save.clearedAt) act('Endless Midnight', () => browse('endless', save), 'Reencontros com os Black Cards', false, { id: 'endless', icon: 'restart' });
         act('Episódios da campanha', () => browse('map', save), '100 desafios em 10 capítulos', false, { id: 'chapters', icon: 'quality' });
         act('Histórias complementares', () => browse('side', save), '12 arcos opcionais', false, { id: 'side', icon: 'radio' });
         act('Black List e convites', () => show('board'), `${save.cards.length}/10 Black Cards`, false, { id: 'black-list', icon: 'styleRank' });
-        act('Oficina', () => show('garage'), `Estágio ${tuningStep(save.tuning)}/34`, false, { id: 'garage', icon: 'game' });
-        act('Tuning Card', () => show('card'), `${km(save.metres)} km`, false, { id: 'card', icon: 'meter' });
+        act('Dress-up', () => { paint = save.paint; show('paint'); }, `${save.dp}/100 DP`, false, { id: 'paint', icon: 'cars' });
+        act('Ficha do piloto', () => show('card'), `${km(save.metres)} km`, false, { id: 'card', icon: 'meter' });
         act('Opções da campanha', () => show('options'), '', false, { id: 'options', icon: 'options' });
         visual = next ? hero({ image: next.id === EPISODES[0].id ? introShot : featureShot(next.circuit), title: next.title, track: circuitName(next.circuit), caption: next.briefing,
           badge: `EP ${String(next.order).padStart(2, '0')}`, rival: next.rival }) : hero({
@@ -274,55 +259,15 @@ export function createStoryHub(host: StoryHubHost, ui: {
           caption: `${rival.name} · ${carTitle(race.car ? carOf(race.car) : rivalCar(rival))}`, rival: rival.id, badge: race.card ? `CARD #${race.card}` : status[phase], tone: phase })}</div>
           ${panel('Briefing', `<p>${safe(race.briefing)}</p><blockquote>${safe(phase === 'cleared' ? 'Uma nova corrida no mesmo trecho. Vamos nos encontrar na largada.' : race.message)}</blockquote>
           ${missing.length ? `<p>Conclua ${safe(missing.join(', '))}.</p>` : ''}
-          ${save.rep < requiredRep(race) ? `<p>Requer ${requiredRep(race)} REP. Você tem ${save.rep}.</p>` : ''}`)}${tracks(save)}`;
+          ${save.rep < requiredRep(race) ? `<p>Requer ${requiredRep(race)} REP. Você tem ${save.rep}.</p>` : ''}`)}`;
         act(phase === 'cleared' ? 'Rejogar' : 'Largar', () => {
           error = host.launch(race.id, gearbox);
           if (error) ui.sound('error'); else launched = true;
           render();
-        }, save.tuning.pending && race.kind === 'main' ? 'Aplique os upgrades pendentes primeiro.' : '',
-        locked || (race.kind === 'main' && save.tuning.pending > 0), { id: 'race-start', icon: 'resume' });
+        }, '', locked, { id: 'race-start', icon: 'resume' });
         act(`Câmbio ${gearbox === 'manual' ? 'manual' : 'automático'}`, () => { gearbox = gearbox === 'manual' ? 'auto' : 'manual'; render(); }, '', false, { icon: 'game' });
-        if (save.tuning.pending) act('Aplicar upgrades', () => show('garage'), '', false, { icon: 'quality' });
-        if (save.tuning.ap) act('Car Setting', () => { draftPower = save.tuning.extraPower; show('setup'); }, '', false, { icon: 'meter' });
         break;
       }
-      case 'garage': {
-        title = 'Oficina';
-        detail = carTitle(car!);
-        previewCar = car;
-        color = storyCarColor(save);
-        visual = tracks(save);
-        for (const branch of ['power', 'handling'] as const) {
-          const lvl = branch === 'power' ? save.tuning.bp : save.tuning.bh;
-          const basic = save.tuning.bp + save.tuning.bh < 20;
-          act(branch === 'power' ? 'Instalar Power' : 'Instalar Handling', () => { host.update(current => applyUpgrade(current, branch)); render(); },
-            basic ? BASIC_PARTS[branch][lvl] ?? 'Trilha completa' : `Ponto redistribuível ${save.tuning.ap + 1}/14`, !save.tuning.pending || (basic && lvl === 10),
-            { id: branch, icon: branch === 'power' ? 'power' : 'game' });
-        }
-        act('Car Setting', () => { draftPower = save.tuning.extraPower; show('setup'); }, 'Redistribua pontos adicionais.', false, { id: 'setup', icon: 'meter' });
-        act('Peças instaladas', () => show('parts'), '', false, { id: 'parts', icon: 'quality' });
-        act('Dress-up', () => { paint = save.paint; show('paint'); }, `${save.dp}/100 DP`, false, { id: 'paint', icon: 'cars' });
-        break;
-      }
-      case 'parts':
-        title = 'Peças da oficina';
-        detail = 'Os pontos básicos ficam instalados no carro da campanha.';
-        visual = `<div class="story-parts">${(['power', 'handling'] as const).map(branch => panel(branch, `<ol>${BASIC_PARTS[branch].map((name, i) => {
-          const installed = i < (branch === 'power' ? save.tuning.bp : save.tuning.bh);
-          return `<li data-installed="${installed}"><b>${branch === 'power' ? 'P' : 'H'}${i + 1}</b><span>${safe(name)}<small>${installed ? 'Instalada' : 'Bloqueada'}</small></span></li>`;
-        }).join('')}</ol>`)).join('')}</div>`;
-        break;
-      case 'setup':
-        title = 'Car Setting';
-        detail = `${save.tuning.ap} pontos redistribuíveis. Os pontos básicos permanecem instalados.`;
-        previewCar = car;
-        color = storyCarColor(save);
-        visual = tracks(save, draftPower);
-        act('Mais Power', () => { draftPower++; render(); }, '', draftPower >= save.tuning.ap, { icon: 'power' });
-        act('Mais Handling', () => { draftPower--; render(); }, '', draftPower <= 0, { icon: 'game' });
-        act('Confirmar ajuste', () => { host.update(current => redistribute(current, draftPower)); back(); }, '', false, { id: 'save-setup', icon: 'resume' });
-        act('Cancelar ajuste', back, '', false, { icon: 'back' });
-        break;
       case 'paint': {
         title = 'Dress-up';
         previewCar = car;
@@ -342,24 +287,22 @@ export function createStoryHub(host: StoryHubHost, ui: {
         break;
       }
       case 'card': {
-        title = 'Tuning Card';
+        title = 'Ficha do piloto';
         const wins = save.stats.wins;
         const completed = wins + save.stats.losses;
         detail = `${save.name} · ${save.title} · ${carTitle(car!)}`;
         visual = `<section class="story-tuning-card" data-aura="${storyAura(save)}" style="--story-paint:${safe(storyCarColor(save) ?? car!.color)}">
-          <div class="story-card-head"><span><small>${safe(save.title)}</small><b>${safe(save.name)}</b></span>
-            <strong><small>RANK</small>${driverRank(save.rankXP)}</strong></div>
+          <div class="story-card-head"><span><small>${safe(save.title)}</small><b>${safe(save.name)}</b></span></div>
           <div class="story-card-car">${photo(car!)}<b>${safe(carTitle(car!))}</b></div>
           ${metrics(['Black List', position ? '#' + position : 'Fora da lista'], ['Cards', `${save.cards.length}/10`],
             ['Notoriedade', `${save.rep} REP`], ['Odômetro', `${km(save.metres)} km`])}</section>
           ${panel('Histórico do piloto', `${metrics(['Corridas', completed], ['Vitórias', wins], ['Derrotas', save.stats.losses], ['Abandonos', save.stats.abandoned])}
-          <p>${completed ? Math.round(wins * 100 / completed) : 0}% de vitórias · ${save.rankXP} XP · ${save.paintUnlocked.length} pinturas</p>
+          <p>${completed ? Math.round(wins * 100 / completed) : 0}% de vitórias · ${save.paintUnlocked.length} pinturas</p>
           <p>Sequência ${save.stats.streak} · Recorde ${save.stats.bestStreak} · Maior sessão ${km(save.recordDistance)} km</p>
           <p>${save.clearedAt ? `Story Clear · ${new Date(save.clearedAt).toLocaleDateString('pt-BR')}` : safe(frontier(save)?.chapter ?? '')}
           · ${save.stats.mainUnbeaten ? 'Campanha principal invicta' : 'Campanha principal com derrotas ou abandonos'}</p>
           ${progress('Campanha principal', save.cleared.filter(id => EPISODE_BY_ID.get(id)?.kind === 'main').length, 100)}
-          ${progress('Histórias complementares', save.cleared.filter(id => EPISODE_BY_ID.get(id)?.kind === 'side').length, 36)}`)}
-          ${tracks(save)}`;
+          ${progress('Histórias complementares', save.cleared.filter(id => EPISODE_BY_ID.get(id)?.kind === 'side').length, 36)}`)}`;
         act('Equipar título', () => show('titles'), '', false, { id: 'titles', icon: 'styleRank' });
         break;
       }
@@ -367,7 +310,7 @@ export function createStoryHub(host: StoryHubHost, ui: {
         title = 'Títulos';
         detail = save.title;
         visual = hero({ title: save.title, image: introShot, track: save.name, caption: carTitle(car!), badge: 'EQUIPADO' })
-          + metrics(['Títulos na coleção', save.titles.length], ['Rank', driverRank(save.rankXP)]);
+          + metrics(['Títulos na coleção', save.titles.length]);
         for (const item of save.titles) act(item, () => { host.update(current => ({ ...current, title: item })); back(); }, item === save.title ? 'Equipado' : '',
           false, { icon: 'styleRank', tone: item === save.title ? 'cleared' : 'available' });
         break;
@@ -399,14 +342,13 @@ export function createStoryHub(host: StoryHubHost, ui: {
           visual = hero({ image: backdrop, title: result.card ? `Black Card #${result.card}` : outcome,
             track: previous ? circuitName(previous.circuit) : '', caption: previous?.title ?? '', badge: result.card === 1 ? 'STORY CLEAR' : undefined,
             tone: result.outcome === 'win' ? 'cleared' : 'locked' }) + panel('Resultado da corrida', `
-            ${metrics(['TP', `+${result.tp}`], ['DP', `+${result.dp}`], ['REP', `+${result.rep}`], ['Distância', `${km(result.metres)} km`])}
+            ${metrics(['DP', `+${result.dp}`], ['REP', `+${result.rep}`], ['Distância', `${km(result.metres)} km`])}
             <p>Sequência ${save.stats.streak} · melhor ${save.stats.bestStreak}</p>
             ${result.titles.length ? `<p>${safe(result.titles.join(' · '))}</p>` : ''}
             ${result.paint.length ? `<p>${result.paint.length} pinturas desbloqueadas</p>` : ''}`);
         }
         const chapter = CHAPTERS.find(item => item.position === result?.card);
         if (chapter) visual += panel(chapter.title, `<p>${safe(chapter.outro)}</p>`);
-        if (save.tuning.pending) act('Aplicar upgrades', () => show('garage'), `${save.tuning.pending} pendentes`, false, { id: 'upgrades', icon: 'game' });
         if (previous && result?.outcome !== 'win') {
           const section = previous.kind === 'main' ? 'map' : previous.kind;
           act('Tentar novamente', () => browse(section, save, previous), previous.title, false, { id: 'retry', icon: 'restart' });
@@ -429,7 +371,7 @@ export function createStoryHub(host: StoryHubHost, ui: {
     detailHtml = visual;
     root.innerHTML = `<main class="story-shell" data-story-page="${page}" ${previewCar ? 'data-preview' : ''}>
       ${previewCar ? '' : `<div class="story-backdrop" aria-hidden="true"><img src="${safe(backdrop)}" alt=""></div>`}
-      <header><div class="story-chrome"><p>STORY MODE</p>${campaign ? `<div class="story-driver"><b>${safe(campaign.name)}</b><strong>${driverRank(campaign.rankXP)}</strong></div>` : ''}</div>
+      <header><div class="story-chrome"><p>STORY MODE</p>${campaign ? `<div class="story-driver"><b>${safe(campaign.name)}</b></div>` : ''}</div>
         <h2>${safe(title)}</h2><span>${safe(detail)}</span></header>
       ${library ? '<div class="story-browser"></div>' : `<div class="story-layout"><nav class="story-actions" aria-label="Ações da campanha">${actions.map((item, i) =>
         `<button type="button" class="story-action${cursor === i ? ' selected' : ''}" data-story-action="${i}" ${item.id ? `data-story-id="${safe(item.id)}"` : ''}

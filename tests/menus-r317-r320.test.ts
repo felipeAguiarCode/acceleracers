@@ -42,7 +42,7 @@ test('R318 (R333): the MODE SELECT has the wheel and pedals of the ARCADE MODE; 
   const css = read('src', 'styles', 'wangan.css');
   assert.match(menu, /mode: buildSelection, arcade: buildSelection/);
   assert.match(menu, /if \(onCockpit\(\)\) stepCockpit\(dt\);/);
-  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup' \|\| screen === 'course' \|\| difficultyWheel\(\);/);
+  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup' \|\| screen === 'course';/);
   assert.doesNotMatch(css, /--lean/, 'R333: the deck stays level between the options');
 });
 

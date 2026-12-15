@@ -30,7 +30,7 @@ export default async function driftCalls(game, { pool = 'normal,strong,king', sh
   const lines = [];
   for (const kind of pool.split(',')) {
     // A race per pool: walking a pool takes most of a race's clock.
-    await startRace(game, { circuit: 'coast', course: 'free' });
+    await startRace(game, { circuit: 'coast', course: 'free', extra: { 'rosso-hud-assist': 'drift' } });
     await game.debug('teleport', 1500, 0, 1, 0);
     await game.sleep(800);
     const words = (await game.evaluate('window.__rossoDebug.driftCallWords()'))[kind];

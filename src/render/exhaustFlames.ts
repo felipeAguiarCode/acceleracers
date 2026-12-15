@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { ARCADE_FLAME_FRAGMENT } from './arcadeFlame';
 
-const DURATION = 0.3;
+const DURATION = 0.44;
+const EMBERS = 32;
 
 import { content } from '../content/catalog';
 
@@ -29,28 +30,96 @@ export function createExhaustFlames(parent: THREE.Group) {
   geometry.dispose();
 
   const material = new THREE.ShaderMaterial({
-    uniforms: { uFlame: { value: new THREE.Color() }, uJet: { value: 1 }, age: { value: 1 } },
+    uniforms: { uFlame: { value: new THREE.Color() }, uJet: { value: 1 }, age: { value: 1 }, phase: { value: 0 } },
     vertexShader: /* glsl */`
       uniform float age;
+      uniform float phase;
       varying vec2 vUv;
       varying float vOpacity;
       varying float vPhase;
       varying float vAge;
       void main() {
+        vec4 eye = modelViewMatrix * vec4(position, 1.0);
         vUv = vec2(uv.x * 2.0 - 1.0, uv.y);
-        vOpacity = (1.0 - age) * (1.0 + 0.5 * age);
-        vPhase = 0.32;
+        vOpacity = (1.0 - age) * (1.0 + 0.5 * age) * smoothstep(1.1, 3.0, -eye.z);
+        vPhase = phase;
         vAge = age;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * eye;
       }
     `,
     fragmentShader: ARCADE_FLAME_FRAGMENT, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     toneMapped: false, forceSinglePass: true,
   });
+  const emberGeometry = new THREE.BufferGeometry();
+  const emberSpread = new Float32Array(EMBERS * 3);
+  for (let i = 0; i < EMBERS; i++) {
+    const angle = i * 2.39996;
+    const spread = 0.38 + (i % 7) * 0.12;
+    emberSpread.set([Math.cos(angle) * spread, Math.sin(angle) * spread + 0.12, (i % 13) / 13], i * 3);
+  }
+  emberGeometry.setAttribute('position', new THREE.BufferAttribute(emberSpread, 3));
+  const emberMaterial = new THREE.ShaderMaterial({
+    uniforms: { age: material.uniforms.age, power: { value: 1 } },
+    vertexShader: /* glsl */`
+      uniform float age;
+      uniform float power;
+      varying float glow;
+      void main() {
+        float time = max(0.0, age - position.z * 0.22);
+        vec2 spread = position.xy * pow(time, 0.82) * power;
+        vec3 plume = vec3(spread.x, spread.y - time * time * 0.55, -time * (2.5 + position.z * 4.6) * power);
+        vec4 view = modelViewMatrix * vec4(plume, 1.0);
+        glow = smoothstep(0.0, 0.07, time) * (1.0 - smoothstep(0.19, 0.64 + position.z * 0.23, time)) * smoothstep(1.0, 2.6, -view.z);
+        gl_PointSize = clamp((6.0 + 34.0 * position.z) / max(1.0, -view.z), 1.1, 10.0);
+        gl_Position = projectionMatrix * view;
+      }`,
+    fragmentShader: /* glsl */`
+      varying float glow;
+      void main() {
+        float radius = length((gl_PointCoord - 0.5) * 2.0);
+        float alpha = (1.0 - smoothstep(0.07, 1.0, radius)) * glow;
+        if (alpha < 0.012) discard;
+        gl_FragColor = vec4(mix(vec3(1.9, 0.38, 0.04), vec3(2.3, 1.66, 0.91), 1.0 - radius), alpha);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+  });
+  const haloMaterial = new THREE.ShaderMaterial({
+    uniforms: { age: material.uniforms.age, tint: material.uniforms.uFlame },
+    vertexShader: /* glsl */`
+      varying vec2 jetUv;
+      varying vec3 eye;
+      void main() {
+        jetUv = uv;
+        vec4 view = modelViewMatrix * vec4(position, 1.0);
+        eye = view.xyz;
+        gl_Position = projectionMatrix * view;
+      }`,
+    fragmentShader: /* glsl */`
+      uniform float age;
+      uniform vec3 tint;
+      varying vec2 jetUv;
+      varying vec3 eye;
+      void main() {
+        float along = jetUv.y;
+        float across = abs(jetUv.x - 0.5) * 2.0;
+        float plume = exp(-across * across * 5.4 / (1.12 - 0.8 * along));
+        float flash = smoothstep(0.0, 0.06, along) * (1.0 - smoothstep(0.29, 1.0, along));
+        float rings = 0.8 + 0.2 * cos(along * 32.0 - age * 28.0);
+        float cameraFade = smoothstep(1.6, 3.7, -eye.z);
+        float alpha = plume * flash * (1.0 - age) * rings * 0.34 * cameraFade;
+        if (alpha < 0.012) discard;
+        vec3 ion = mix(tint * 0.62, vec3(0.24, 0.65, 0.93), (1.0 - across) * 0.44);
+        gl_FragColor = vec4(ion, alpha);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false, forceSinglePass: true,
+  });
   const group = new THREE.Group();
   group.name = 'exhaust-flames';
   group.visible = false;
-  const tubes: THREE.Mesh[] = [];
+  const tubes: { port: THREE.Group; core: THREE.Mesh; halo: THREE.Mesh }[] = [];
   let outlets = 0;
   parent.add(group);
   let elapsed = DURATION;
@@ -73,14 +142,21 @@ export function createExhaustFlames(parent: THREE.Group) {
       material.uniforms.uFlame.value.copy(tint);
       outlets = ports.length;
       while (tubes.length < outlets) {
-        const tube = new THREE.Mesh(crossed, material);
-        tube.renderOrder = 7;
-        tubes.push(tube);
-        group.add(tube);
+        const port = new THREE.Group();
+        const core = new THREE.Mesh(crossed, material);
+        const halo = new THREE.Mesh(crossed, haloMaterial);
+        const embers = new THREE.Points(emberGeometry, emberMaterial);
+        halo.renderOrder = 7;
+        core.renderOrder = 8;
+        embers.renderOrder = 9;
+        embers.frustumCulled = false;
+        port.add(halo, core, embers);
+        tubes.push({ port, core, halo });
+        group.add(port);
       }
       tubes.forEach((tube, index) => {
-        tube.visible = index < ports.length;
-        if (ports[index]) tube.position.copy(ports[index]);
+        tube.port.visible = index < ports.length;
+        if (ports[index]) tube.port.position.copy(ports[index]);
       });
       reset();
     },
@@ -91,8 +167,8 @@ export function createExhaustFlames(parent: THREE.Group) {
       const lifted = lastThrottle >= 0.32 && throttle < 0.32 && loadTime > 0.2 && revs >= 0.66;
       if (cooldown === 0 && (shifted || lifted)) {
         elapsed = 0;
-        power = shifted ? 0.9 + Math.random() * 0.28 : 0.63 + Math.random() * 0.32;
-        cooldown = shifted ? 0.32 : 0.75 + Math.random() * 0.55;
+        power = shifted ? 1.16 + Math.random() * 0.23 : 0.72 + Math.random() * 0.30;
+        cooldown = shifted ? 0.36 : 0.75 + Math.random() * 0.55;
       } else elapsed = Math.min(DURATION, elapsed + dt);
       loadTime = throttle > 0.65 && revs > 0.62 ? Math.min(1, loadTime + dt) : Math.max(0, loadTime - dt * 1.5);
       lastCut = cut;
@@ -101,18 +177,25 @@ export function createExhaustFlames(parent: THREE.Group) {
       if (!group.visible) return;
       const age = elapsed / DURATION;
       material.uniforms.age.value = age;
-      tubes.forEach((tube, index) => {
-        const flash = 0.56 + 0.44 * THREE.MathUtils.smoothstep(age, 0, 0.12);
-        const flicker = 0.91 + 0.09 * Math.cos(elapsed * 83 + index * 3);
-        const width = THREE.MathUtils.lerp(0.43, 0.13, age) * Math.sqrt(power);
-        const reach = (0.23 + 1.43 * (1 - age) ** 0.82) * flash * flicker * power;
-        tube.scale.set(width, width, reach).multiplyScalar(content.effects.exhaust ?? 1);
+      material.uniforms.phase.value = elapsed * 6;
+      emberMaterial.uniforms.power.value = power;
+      tubes.forEach(({ port, core, halo }, index) => {
+        const flash = 0.68 + 0.32 * THREE.MathUtils.smoothstep(age, 0, 0.17);
+        const flicker = 0.85 + 0.15 * Math.cos(elapsed * 89 + index * 3);
+        const width = THREE.MathUtils.lerp(0.48, 0.16, age) * Math.sqrt(power) * (outlets > 2 ? 0.76 : 1);
+        const reach = (0.38 + 2.55 * (1 - age) ** 1.27) * flash * flicker * power;
+        port.scale.setScalar(content.effects.exhaust ?? 1);
+        core.scale.set(width, width * 0.89, reach);
+        halo.scale.set(width * 1.85, width * 1.55, reach * 1.06);
       });
     },
     reset,
     dispose() {
       crossed.dispose();
       material.dispose();
+      emberGeometry.dispose();
+      emberMaterial.dispose();
+      haloMaterial.dispose();
       group.removeFromParent();
     },
   };

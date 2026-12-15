@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BLACK_CARDS, ENDLESS, EPISODES, SIDE_ARCS, STORY_EPISODES, validateStoryContent } from '../src/battle/story';
-import { applyUpgrade, episodeStatus, invitation, markStoryStarted, newCampaign, prepareStoryRun, profileOf, redistribute,
-  settleStoryRun, storyBoard, storyPosition, storyRaceCar, storyRivalTune, storySetup, tuningStep, type Campaign, type StoryOutcome } from '../src/battle/storyProgress';
+import { episodeStatus, invitation, markStoryStarted, newCampaign, prepareStoryRun,
+  settleStoryRun, storyBoard, storyPosition, type Campaign, type StoryOutcome } from '../src/battle/storyProgress';
 import { createStoryStore } from '../src/battle/storySave';
-import { CARS } from '../src/game';
 import { ALL_RIVALS, rivalById } from '../src/battle/rivals';
 import { createTalk, createTalkMemory, rollingIntro } from '../src/battle/talk';
 import { PURSUIT_LINES } from '../src/battle/pursuitLines';
@@ -45,41 +44,30 @@ function run(campaign: Campaign, episode: typeof EPISODES[number], outcome: Stor
   assert.deepEqual(settleStoryRun(result.next, id, 'loss', 123456, today), result);
   return result.next;
 }
-function install(campaign: Campaign) {
-  while (campaign.tuning.pending) {
-    const next = applyUpgrade(campaign, campaign.tuning.bp <= campaign.tuning.bh ? 'power' : 'handling');
-    assert.notEqual(next, campaign);
-    campaign = next;
-  }
-  return campaign;
-}
-
 test('nonlinear starts, losses, retries, and invites obey episode and REP requirements', () => {
   let profile = fresh();
   assert.equal(episodeStatus(profile, EPISODES[4]), 'locked');
   profile = run(profile, EPISODES[1], 'loss', 5432);
-  assert.equal(profile.tuning.tp, 50);
+  assert.equal(profile.tuning.tp, 0);
   assert.equal(profile.metres, 5432);
   assert.equal(profile.rep, 0);
-  profile = install(run(profile, EPISODES[3]));
-  profile = install(run(profile, EPISODES[1]));
-  profile = install(run(profile, EPISODES[0]));
+  profile = run(profile, EPISODES[3]);
+  profile = run(profile, EPISODES[1]);
+  profile = run(profile, EPISODES[0]);
   assert.equal(episodeStatus(profile, EPISODES[4]), 'locked');
-  profile = install(run(profile, EPISODES[2]));
+  profile = run(profile, EPISODES[2]);
   assert.equal(episodeStatus(profile, EPISODES[4]), 'available');
   assert.equal(invitation({ ...profile, rep: 500 }, EPISODES[9]), 'rumored');
-  for (const episode of EPISODES.slice(4, 9)) profile = install(run(profile, episode));
+  for (const episode of EPISODES.slice(4, 9)) profile = run(profile, episode);
   assert.equal(profile.rep, 90);
   assert.equal(invitation(profile, EPISODES[9]), 'eligible');
 });
 
 test('each of the three starters can complete the full planned progression without extras or grind', () => {
-  const milestones = new Map([[10, 10], [20, 20], [30, 25], [40, 30], [50, 31], [60, 32], [80, 33], [100, 34]]);
   for (const car of ['f40', 'bmw-m2', 'toyota-ae86']) {
     let profile = fresh(car);
     for (const episode of EPISODES) {
-      profile = install(run(profile, episode));
-      if (milestones.has(episode.order)) assert.equal(tuningStep(profile.tuning), milestones.get(episode.order));
+      profile = run(profile, episode);
       const board = storyBoard(profile);
       assert.equal(board.length, 10);
       assert.equal(new Set(board.map(row => row.rival)).size, 10);
@@ -97,20 +85,20 @@ test('each of the three starters can complete the full planned progression witho
     assert.equal(storyPosition(profile), 1);
     assert.deepEqual(profile.cards.map(card => card.episode), codes);
     assert.ok(profile.titles.includes('Undefeated Highway Dominator'));
-    assert.equal(tuningStep(profile.tuning), 34);
+    assert.deepEqual(profile.tuning, fresh(car).tuning);
+    assert.equal(profile.rankXP, 0);
   }
 });
 
-test('replays use the current curve, catch-up stops at its cap, and paint has its own balance', () => {
-  let profile = fresh();
-  for (const episode of EPISODES.slice(0, 41)) profile = install(run(profile, episode));
-  const replay = run(profile, EPISODES[0]);
-  assert.equal(replay.tuning.tp - profile.tuning.tp, 10);
-  assert.equal(replay.rep, profile.rep);
-  const behind = { ...profile, tuning: { bp: 10, bh: 9, ap: 0, extraPower: 0, pending: 0, tp: 80 } };
-  const catchup = run(behind, EPISODES[0]);
-  assert.equal(catchup.tuning.pending, 1);
-  assert.equal(catchup.tuning.tp, 0);
+test('a saved setup cannot block a duel and rewards only advance the campaign and cosmetics', () => {
+  const freshProfile = fresh();
+  const legacy = { ...freshProfile, rankXP: 370, tuning: { bp: 10, bh: 9, ap: 0, extraPower: 0, pending: 1, tp: 80 } };
+  const episode = EPISODES[0];
+  assert.deepEqual(prepareStoryRun(legacy, episode, 'first'), prepareStoryRun(freshProfile, episode, 'first'));
+  const result = run(legacy, episode);
+  assert.deepEqual(result.tuning, legacy.tuning);
+  assert.equal(result.rankXP, legacy.rankXP);
+  assert.equal(result.receipts[Object.keys(result.receipts)[0]].tp, 0);
   const ready = { ...fresh(), dp: 80, encounters: { [EPISODES[0].id]: { starts: 1, wins: 0, losses: 1, last: 'loss' as const } } };
   const reward = run(ready, EPISODES[0]);
   assert.equal(reward.dp, 30);
@@ -119,7 +107,7 @@ test('replays use the current curve, catch-up stops at its cap, and paint has it
 
 test('every side arc and postgame rematch remains playable after the last card', () => {
   let profile = fresh();
-  for (const episode of EPISODES) profile = install(run(profile, episode));
+  for (const episode of EPISODES) profile = run(profile, episode);
   const board = storyBoard(profile);
   const cards = structuredClone(profile.cards);
   for (const arc of SIDE_ARCS) {
@@ -132,39 +120,6 @@ test('every side arc and postgame rematch remains playable after the last card',
   assert.ok(profile.titles.includes('Complete Legacy'));
   assert.deepEqual(storyBoard(profile), board);
   assert.deepEqual(profile.cards, cards);
-});
-
-test('redistributing a session setup conserves points and leaves every base car intact', () => {
-  assert.deepEqual([-7, -6, -3, -2, 2, 3, 6, 7].map(profileOf), ['HG', 'G', 'G', 'B', 'B', 'D', 'D', 'DG']);
-  for (const car of CARS.filter(item => ['f40', 'bmw-m2', 'toyota-ae86'].includes(item.id))) {
-    const profile = fresh(car.id);
-    assert.deepEqual(storyRaceCar(car, storySetup(car, profile.tuning)), car);
-    const max = { ...profile, tuning: { ...profile.tuning, bp: 10, bh: 10, ap: 14, extraPower: 14 } };
-    const grip = redistribute(max, 0);
-    assert.equal(tuningStep(grip.tuning), 34);
-    assert.equal(storySetup(car, max.tuning).profile, 'DG');
-    assert.equal(storySetup(car, grip.tuning).profile, 'HG');
-    assert.ok(storySetup(car, grip.tuning).grip > storySetup(car, max.tuning).grip);
-    const changed = storyRaceCar(car, storySetup(car, max.tuning));
-    assert.ok(changed.acceleration > car.acceleration);
-    assert.notEqual(changed.shiftSpeeds, car.shiftSpeeds);
-    assert.deepEqual(storyRaceCar(car, storySetup(car, max.tuning)), changed);
-  }
-});
-
-test('Story opponents tune at campaign milestones and use their own Power/Handling balance', () => {
-  for (const [episode, expected] of [[1, 0], [11, 10], [21, 20], [41, 30], [61, 32], [100, 33]]) {
-    const result = storyRivalTune(EPISODES[episode - 1], 'clean');
-    assert.equal(result.power + result.handling, expected);
-  }
-  const earlyArc = SIDE_ARCS[0];
-  const side = storyRivalTune(earlyArc.episodes[2], 'clean');
-  const unlockedAfter = storyRivalTune(EPISODES[earlyArc.afterChapter * 10], 'clean');
-  assert.deepEqual(side, unlockedAfter);
-  const speed = storyRivalTune(ENDLESS[0], 'launch');
-  const grip = storyRivalTune(ENDLESS[0], 'grip');
-  assert.equal(grip.power + grip.handling, 34);
-  assert.ok(speed.top > grip.top && speed.accel > grip.accel && grip.grip > speed.grip);
 });
 
 test('save failures preserve prior state and an interrupted race is recovered once', () => {

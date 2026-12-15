@@ -6,7 +6,7 @@ import { startRace } from '../driver.mjs';
 
 export default async function draftDuel(game, { circuit = 'coast', rival = 'agent-nitro', at = '1500', kmh = '230', gap = '11' } = {}) {
   await startRace(game, { circuit, course: 'free' });
-  await game.debug('battle', { rival, rule: 'sp', course: 'free', difficulty: 'normal', distance: 'full' });
+  await game.debug('battle', { rival, rule: 'sp', course: 'free', distance: 'full' });
   for (let i = 0; i < 400; i++) {
     const state = await game.getState();
     if (state.loading) await game.debug('skipLoading');

@@ -91,6 +91,55 @@ function lathe(profile, segments, side) {
   return g;
 }
 
+/** Machined faces for the Viper ACR's paired spokes and the CTR's five broad spokes. */
+export function fitClassicSportAlloys(doc, paired, lod) {
+  const root = doc.getRoot();
+  const buffer = root.listBuffers()[0];
+  const alloy = doc.createMaterial(paired ? 'acr_machined_alloy' : 'ctr_machined_alloy')
+    .setBaseColorFactor([.55, .56, .57, 1]).setMetallicFactor(.76).setRoughnessFactor(.31);
+  const recess = doc.createMaterial('classic_alloy_recess').setBaseColorFactor([.056, .057, .059, 1]).setRoughnessFactor(.7);
+  for (const wheel of root.listNodes().filter(node => /^rc_wheel_[FR][LR]$/.test(node.getName()))) {
+    const side = wheel.getName().endsWith('L') ? 1 : -1;
+    const mesh = wheel.getMesh();
+    let outer = -Infinity, radius = 0;
+    for (const prim of mesh.listPrimitives()) {
+      const positions = prim.getAttribute('POSITION');
+      for (let i = 0; i < positions.getCount(); i++) {
+        const [x, y, z] = positions.getElement(i, []);
+        outer = Math.max(outer, x * side);
+        radius = Math.max(radius, Math.hypot(y, z));
+      }
+    }
+    const rim = radius * (paired ? .75 : .69);
+    // Keep the donor tyres. The face stays within the sidewall at the bead.
+    const face = side * (outer - radius * .016);
+    const segments = lod ? 18 : 36;
+    const pieces = [lathe([[.87,0],[1,.008],[.98,.04],[.91,.058],[.86,.044]], segments, side),
+      lathe([[0,.052],[.18,.052],[.23,.024],[.29,.015]], segments, side)];
+    for (let i = 0; i < 5; i++) {
+      for (const offset of paired ? [-.11, .11] : [0]) {
+        const shape = new Shape();
+        const width = paired ? .062 : .122;
+        shape.moveTo(-width, .19);
+        shape.lineTo(width, .19);
+        shape.lineTo(width * .70, .91);
+        shape.lineTo(-width * .70, .91);
+        shape.closePath();
+        pieces.push(new ExtrudeGeometry(shape, { depth: .038, bevelEnabled: !lod, bevelSegments: 1, bevelSize: .016, bevelThickness: .012 })
+          .rotateZ(i * TAU / 5 + offset).rotateY(side * Math.PI / 2));
+      }
+    }
+    const add = (parts, material) => {
+      const shape = mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g)).scale(rim, rim, rim).translate(face, 0, 0);
+      const attribute = name => doc.createAccessor().setType('VEC3').setBuffer(buffer).setArray(shape.attributes[name].array);
+      mesh.addPrimitive(doc.createPrimitive().setMaterial(material).setAttribute('POSITION', attribute('position'))
+        .setAttribute('NORMAL', attribute('normal')));
+    };
+    add(pieces, alloy);
+    add([lathe([[0,-.008],[.92,-.008],[.92,.005]], segments, side)], recess);
+  }
+}
+
 async function tyreMaterial(doc) {
   const width = 512,
     height = 128,

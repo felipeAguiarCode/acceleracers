@@ -49,7 +49,7 @@ function brakeDrift(sim: Scenario, steer: number): void {
 
 test('the tuned showroom cars pull through every gear on the race physics straight', () => {
   for (const car of CARS.filter(c => ['Chrysler', 'Ford', 'Dodge', 'Mitsubishi', 'Subaru', 'Fiat', 'Volkswagen', 'Toyota', 'Pagani'].includes(c.brand)
-    || ['mazda-rx7-veilside', 'nissan-silvia-s15', 'honda-integra-sj', 'honda-s2000'].includes(c.id))) {
+    || ['mazda-rx7-veilside', 'nissan-silvia-s15', 'honda-integra-sj', 'honda-s2000', 'bmw-m3-e46', 'koenigsegg-agera-rs', 'honda-s800', 'nissan-240sx', 'ruf-ctr'].includes(c.id))) {
     for (const transmission of ['auto', 'manual'] as const) {
       const sim = scenario({ track: STRAIGHT, car: car.id, transmission, speed: 0, gear: 1, distance: 0 });
       const throttle = { ...IDLE, throttle: 1 };

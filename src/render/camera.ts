@@ -125,11 +125,9 @@ export const CAMERA_PRESETS: CameraPreset[] = [
     lookAhead: 10, lookHeight: 0.8, fovMin: 60, fovMax: 82, frequency: 9, damping: 1, travelBlend: 0.7, roll: 0, cornerRoll: 0.04, punch: 4, cinematic: 1,
   },
   {
-    // Japanese highway-cabinet chase (Wangan-style main view): set back and a little high, locked tight behind
-    // the car (stiff spring, follows the travel direction), the whole car small-ish at the lower centre, the
-    // horizon near the middle of the screen and a narrow field of view that opens only a little with speed.
-    id: 'wangan', label: 'WANGAN', distance: 6.6, height: 2.25, approach: 0.35, sink: 0.05, surge: 0.025, rumble: 0.016,
-    lookAhead: 16, lookHeight: 1.15, fovMin: 52, fovMax: 64, frequency: 12, damping: 1, travelBlend: 0.88, roll: 0, cornerRoll: 0.02, punch: 2, cinematic: 0.4,
+    // Low arcade chase framing: a broad view of the rear centred above the lower edge, with the horizon near 40%.
+    id: 'wangan', label: 'WANGAN', distance: 5.23, height: 1.77, approach: 0.06, sink: 0.012, surge: 0.018, rumble: 0.026,
+    lookAhead: 18, lookHeight: -0.47, fovMin: 52, fovMax: 54, frequency: 19, damping: 1, travelBlend: 0.92, roll: 0, cornerRoll: 0.009, punch: 1.2, cinematic: 0.08,
   },
   {
     id: 'modellista', label: 'MODELLISTA', distance: 4.2, height: 1.4, approach: 0.3, sink: 0.1, surge: 0.045, rumble: 0.02,
@@ -174,11 +172,14 @@ export interface ChaseInput {
   travelYaw: number;
   /** Road heading at the car. */
   roadYaw: number;
+  /** Road heading a short distance ahead of the car. */
+  roadAheadYaw?: number;
   /** Road grade (dy/ds), so the look-at point follows climbs. */
   grade: number;
   /** Vertical displacement of the player's sprung body in metres. */
   roadHeave?: number;
   speedKmh: number;
+  bodyLength?: number;
   /** Filtered longitudinal acceleration (m/s²), for the surge. */
   accel?: number;
   /** Right-positive drift angle in radians, for roll. */
@@ -197,6 +198,9 @@ export interface ChaseInput {
   launchRev?: number;
   /** The slipstream's charge 0..1, for its wider view and the air's buffet (R292). */
   draft?: number;
+  /** Signed side of a sustained rail contact. */
+  scrape?: number;
+  bodyBuffet?: number;
 }
 
 /**
@@ -241,6 +245,10 @@ export function createChaseRig() {
   let kickVelocity = 0;
   let shake = 0;
   let shakeTime = 0;
+  let contactAge = Infinity;
+  let contactSide = 0;
+  let contactNose = 0;
+  let scrape = 0;
   let surge = 0;
   /** The slipstream's charge as the view feels it (eased). */
   let draftFelt = 0;
@@ -270,13 +278,19 @@ export function createChaseRig() {
       presetIndex = ((index % CAMERA_PRESETS.length) + CAMERA_PRESETS.length) % CAMERA_PRESETS.length;
       initialized = false;
     },
-    reset() { initialized = false; shake = 0; punch = 0; kick = 0; kickVelocity = 0; cine = 0; cineSide = 0; surge = 0; cornerRoll = 0; draftFelt = 0; },
+    reset() { initialized = false; shake = 0; punch = 0; kick = 0; kickVelocity = 0; cine = 0; cineSide = 0; surge = 0; cornerRoll = 0; draftFelt = 0; contactAge = Infinity; scrape = 0; },
     /** Corner roll setting: index into CORNER_ROLL.levels (0 off, 1 light, 2 strong). */
     setCornerRoll(level: number) { cornerRollScale = CORNER_ROLL.levels[Math.max(0, Math.min(CORNER_ROLL.levels.length - 1, level))]; },
     get cornerRoll() { return cornerRoll; },
     get cinematic() { return cine; },
     setCinematic(enabled: boolean) { cinematicEnabled = enabled; },
     addShake(amount: number) { shake = Math.min(1.2, shake + amount); },
+    addContact(contact: { right: number; forward: number } | undefined, severity: number) {
+      const level = THREE.MathUtils.clamp(severity, 0, 1.5);
+      contactAge = 0;
+      contactSide = THREE.MathUtils.clamp(contact?.right ?? 0, -1, 1) * level;
+      contactNose = THREE.MathUtils.clamp(contact?.forward ?? 1, -1, 1) * level;
+    },
     addPunch(amount = 1) { punch = Math.min(1.5, punch + amount); },
     /** Gear change jolt: `up` for an upshift (stronger on a perfect shift), otherwise a softer forward nod. */
     addShiftKick(up: boolean, perfect = false) {
@@ -314,7 +328,8 @@ export function createChaseRig() {
       } else {
         // NFS Underground-style: a subtle approach and sink at speed while the FOV widens (the car stays big,
         // the world stretches), plus a surge that lags on hard acceleration.
-        const back = (preset.distance - preset.approach * feel + surge - LAUNCH_CAM.approach * rev) * THREE.MathUtils.lerp(1, DRIFT_CINEMATIC.distanceScale, blend)
+        const rearClearance = global.id === 'wangan' ? (input.bodyLength ?? 4.45) * 0.40 - 1.78 : 0;
+        const back = (preset.distance + rearClearance - preset.approach * feel + surge - LAUNCH_CAM.approach * rev) * THREE.MathUtils.lerp(1, DRIFT_CINEMATIC.distanceScale, blend)
           + DRIFT_CINEMATIC.slipClearance * Math.abs(Math.sin(input.slip)) * blend;
         const height = preset.height * (1 - preset.sink * feel - LAUNCH_CAM.sink * rev) * THREE.MathUtils.lerp(1, DRIFT_CINEMATIC.heightScale, blend);
         // Positive orbit swings the camera to the driver's right; a slide to the left (slip < 0) puts it there.
@@ -323,7 +338,9 @@ export function createChaseRig() {
         const lookAhead = preset.lookAhead * THREE.MathUtils.lerp(1, DRIFT_CINEMATIC.lookAheadScale, blend);
         const lookHeight = THREE.MathUtils.lerp(preset.lookHeight, DRIFT_CINEMATIC.lookHeight, blend);
         // Aim into the corner: yaw grows to the left, so a slide to the right (side +1) turns the aim right.
-        const lookYaw = anchorYaw - cineSide * DRIFT_CINEMATIC.lookTurn * blend;
+        const preview = global.id === 'wangan' && input.roadAheadYaw !== undefined
+          ? THREE.MathUtils.clamp(wrap(input.roadAheadYaw - input.roadYaw), -0.36, 0.36) * 0.14 * (1 - blend) : 0;
+        const lookYaw = anchorYaw + preview - cineSide * DRIFT_CINEMATIC.lookTurn * blend;
         desiredLook.set(Math.sin(lookYaw) * lookAhead, lookHeight + input.grade * lookAhead, Math.cos(lookYaw) * lookAhead);
         if (!initialized) {
           offset.copy(desired); offsetVelocity.set(0, 0, 0);
@@ -372,6 +389,22 @@ export function createChaseRig() {
       camera.lookAt(target);
       if (Math.abs(roll + cornerRoll) > 1e-4) camera.rotateZ(roll + cornerRoll);
       if (roadLift) camera.rotateX(roadLift * 3);
+
+      contactAge += dt;
+      const recoil = (1 - Math.exp(-65 * contactAge)) * Math.exp(-13 * contactAge);
+      if (recoil > 1e-4) {
+        const mountScale = preset.mounted ? 0.55 : 1;
+        camera.translateX(-contactSide * recoil * 0.21 * mountScale);
+        camera.rotateY(-contactSide * recoil * 0.021 * mountScale);
+        camera.rotateX(-contactNose * recoil * 0.033 * mountScale);
+        camera.rotateZ(contactSide * recoil * 0.027 * Math.min(1, cornerRollScale) * mountScale);
+      }
+      scrape += ((input.scrape ?? 0) - scrape) * (1 - Math.exp(-14 * dt));
+      if (Math.abs(scrape) > 1e-3) {
+        camera.rotateY(scrape * (0.003 + 0.004 * Math.sin(shakeTime * 82)));
+        camera.rotateZ(scrape * (0.004 + 0.003 * Math.sin(shakeTime * 64)) * Math.min(1, cornerRollScale));
+      }
+      if (global.id === 'wangan' && input.bodyBuffet) camera.rotateX(input.bodyBuffet * 0.26);
 
       // Revving at the lights: the engine's tremble through the view, finer and faster than the speed shake.
       if (rev > 1e-3) {
@@ -436,24 +469,23 @@ export function coverShotFor(seed: number): CoverShot {
 }
 
 /**
- * Burnout 3-style crash camera (R199): a traffic hit above `minSpeed` km/h plays for `seconds` (real time) at
- * `timeScale`, filmed from a random angle around the two cars, then the chase camera takes over again. No second
- * crash camera within `cooldown` seconds of the last one.
+ * Severe impacts above `minSpeed` run at `timeScale` for `seconds` in real time.
+ * The camera frames the collision, then returns to the chase view. `cooldown` spaces out consecutive shots.
  */
 export const CRASH_CAM = {
-  minSpeed: 200,
-  timeScale: 0.2,
-  seconds: 2.2,
-  cooldown: 6,
+  minSpeed: 150,
+  timeScale: 0.22,
+  seconds: 1.92,
+  cooldown: 3.2,
   /** Distance from the impact (m; grows with how far the two cars have slid apart), heights, lens (deg). */
-  range: [5.4, 8.2] as const,
-  separation: 0.55,
-  low: [0.35, 1.5] as const,
+  range: [5.6, 7.6] as const,
+  separation: 0.43,
+  low: [0.70, 1.7] as const,
   high: [3.2, 5.2] as const,
   highShare: 0.25,
   fov: [34, 48] as const,
   /** Slow orbit across the shot (rad), push-in (deg of lens), Dutch tilt (rad), the cone behind kept clear (rad). */
-  orbit: 0.5,
+  orbit: 0.92,
   push: 5,
   roll: 0.09,
   behind: 0.5,

@@ -23,7 +23,7 @@ import { createHeartPhone, type HeartForkView } from './heartPhone';
 import { createHeartRoutePreview, type HeartRoutePreview } from './heartRoutePreview';
 import { STAGES, TOTAL_DISTANCE, type GameState } from '../game';
 import { getRoadSample, ROSSO_TRACK, createFlatSample } from '../track';
-import { COMMON, getHandling } from '../physics/handling';
+import type { CurveWarning, WarningShape } from '../curveWarnings';
 import { STYLE_RANKS, chainTimeLeft, chainTotal, styleProgress, type SkillChain, type SkillEvent } from '../skills';
 import { carMeter, limiterRpm, stepNeedle, sweepShare, type CarMeter, type MeterStyle, type MeterType, type Needle } from './meters';
 
@@ -36,9 +36,10 @@ export interface RaceHud {
   sweep(): void;
   /** Shows or hides the stylish rank (D → SSS) on the HUD; it is still counted either way. */
   setStyleVisible(visible: boolean): void;
+  setDriftBox(visible: boolean): void;
   reset(): void;
   prepareHeartPhone(): Promise<void>;
-  update(state: GameState, chain: SkillChain, dt: number, options: { countdown: boolean; heart?: TaxiView; heartBranch?: string; fork?: HeartForkView; heartPreview?: HeartRoutePreview }): void;
+  update(state: GameState, chain: SkillChain, dt: number, options: { countdown: boolean; warning?: CurveWarning | null; heart?: TaxiView; heartBranch?: string; fork?: HeartForkView; heartPreview?: HeartRoutePreview }): void;
   onSkillEvent(event: SkillEvent): void;
   /** A maneuver name in the skill feed's style, without points (two-wheel driving). */
   maneuver(name: string): void;
@@ -46,7 +47,7 @@ export interface RaceHud {
   note(text: string, tone?: 'info' | 'good' | 'bad'): void;
   /** Challenge completed flash. */
   flashChallenge(): void;
-  /** Checkpoint card with the bonus time and the new stage, shown for a moment in place of the corner sign. */
+  /** Checkpoint card with the bonus time and the new stage. */
   checkpoint(bonusSeconds: number, stage: string, seconds?: number): void;
   /** "Now playing" tag for a few seconds when a song starts (title and its katakana reading). */
   nowPlaying(title: string, reading: string, seconds?: number): void;
@@ -124,12 +125,12 @@ const MARKUP = `
     <div class="rh-seg" data-k="challengeSeg"></div>
     <small data-k="challengeValue"></small>
   </div>
-  <div class="rh-corner" data-k="corner">
-    <div><span data-k="cornerDistance"></span><strong data-k="cornerText"></strong><small data-k="cornerSpeed"></small></div>
-    <div class="rh-note"><svg data-k="cornerIcon" viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="square"><path d="M13 42V24q0-11 12-11h14m-8-8 9 8-9 8"/></svg><b data-k="cornerGrade"></b></div>
+  <div class="rh-corner hidden" data-k="corner" role="img">
+    <svg viewBox="0 0 56 56" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path data-k="cornerPath"/>
+    </svg>
   </div>
   <div class="rh-check" data-k="check" aria-live="polite"><span>CHECKPOINT</span><strong data-k="checkBonus"></strong><small data-k="checkStage"></small></div>
-  <div class="rh-np" data-k="np" aria-live="polite"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i><span><small>NOW PLAYING</small><strong data-k="npTitle"></strong><em data-k="npReading"></em></span></div>
   <div class="rh-time" data-k="timePanel"><small>TIME</small><div><span data-k="time">85</span><em data-k="timeDec">.00</em></div></div>
   <div class="rh-chain" data-k="chain">
     <div class="rh-chain-top"><strong data-k="chainPoints">0</strong><span class="rh-mult" data-k="chainMult">×1</span></div>
@@ -145,6 +146,7 @@ const MARKUP = `
     <div class="rh-style-meter"><span data-k="styleMeter"></span></div>
   </div>
   <div class="rh-dash">
+    <div class="rh-np" data-k="np" aria-live="polite"><i aria-hidden="true">♪</i><span><strong data-k="npTitle"></strong><em data-k="npReading"></em></span></div>
     <div class="rh-gearbox" data-k="gearbox"><svg viewBox="0 0 120 96" data-k="gearSvg" aria-hidden="true"></svg><span class="rh-gearbox-mode" data-k="gearMode">MT</span></div>
     <div class="rh-map" aria-label="Navegação">
       <div class="rh-nav-distance"><small>DESTINO</small><b data-k="navRemaining"></b></div>
@@ -241,8 +243,8 @@ export function createHud(root: HTMLElement): RaceHud {
   let chainVisible = false;
   let rankShown = -2;
   let bankedTimer = 0;
-  /** Last pace note shown (a new one pops in). */
-  let cornerKey = '';
+  let driftBox = true;
+  let shownWarning: CurveWarning | null = null;
   let checkUntil = 0;
   let nowPlayingUntil = 0;
   /** Feed line queue: each line stays at least `hold` seconds before the next one replaces it. */
@@ -566,19 +568,22 @@ export function createHud(root: HTMLElement): RaceHud {
       el.style.hidden = !visible;
     },
     prepareHeartPhone: () => heartPhone.prepare(),
+    setDriftBox(visible) {
+      if (visible === driftBox) return;
+      driftBox = visible;
+      if (!visible) clearDriftBox();
+    },
     reset() {
       heartPhone.update();
       heartRoutePreview();
-      shownChain = 0; shownScore = 0; shownMult = 1; chainVisible = false; rankShown = -2; bankedTimer = 0; shownSpeed = 0;
+      clearDriftBox();
+      shownScore = 0; rankShown = -2; shownSpeed = 0;
       speedNeedle.value = speedNeedle.velocity = rpmNeedle.value = rpmNeedle.velocity = 0; sweepTime = -1;
-      feedQueue.length = 0; feedCurrent = null; feedLine = null; feedHold = 0; feedLife = 0;
-      cancelAnimationFrame(feedRoll);
-      el.feed.replaceChildren();
-      el.chain.classList.remove('on');
       el.style.classList.remove('on', 'up', 'down');
-      el.banked.classList.remove('show', 'lost');
       el.np.classList.remove('on');
       nowPlayingUntil = 0;
+      checkUntil = 0;
+      updateWarnings(null);
       // The circuit may have changed since the last race: stage count and checkpoint ticks.
       text('stageCount', `/${STAGES.length}`);
       el.route.querySelectorAll('i').forEach(tick => tick.remove());
@@ -632,7 +637,7 @@ export function createHud(root: HTMLElement): RaceHud {
         el.challenge.classList.toggle('complete', challenge.complete);
       }
       // Corner sign.
-      updateCorner(state, options.countdown);
+      updateWarnings(options.warning ?? null);
       // Speedometer (the big dial) and the small tachometer at its corner (R200): mechanical needles on springs.
       // On the limiter the tach flutters with the fuel cut; at the start both sweep to full scale and back.
       clock += step;
@@ -673,10 +678,10 @@ export function createHud(root: HTMLElement): RaceHud {
       el.shift.classList.toggle('perfect', perfect);
 
       // Skill chain.
-      const total = chainTotal(chain, state);
-      const visible = chain.active || state.drifting;
+      const visible = driftBox && (chain.active || state.drifting);
       if (visible !== chainVisible) { el.chain.classList.toggle('on', visible); chainVisible = visible; }
       if (visible) {
+        const total = chainTotal(chain, state);
         shownChain += (total - shownChain) * (1 - Math.exp(-10 * step));
         if (Math.abs(total - shownChain) < 1) shownChain = total;
         text('chainPoints', formatPoints(shownChain));
@@ -697,10 +702,11 @@ export function createHud(root: HTMLElement): RaceHud {
       if (chain.rank !== rankShown) showRank(chain.rank, rankShown);
       setStyle(el.styleMeter, 'transform', `scaleX(${clamp(styleProgress(chain), 0, 1).toFixed(3)})`);
 
-      stepFeed(step);
+      if (driftBox) stepFeed(step);
       if (bankedTimer > 0) { bankedTimer -= step; if (bankedTimer <= 0) el.banked.classList.remove('show', 'lost'); }
     },
     onSkillEvent(event) {
+      if (!driftBox) return;
       if (event.type === 'skill') enqueueFeed({ label: event.name, points: `+${formatPoints(event.points)}`, tone: event.category, value: event.points });
       else if (event.type === 'hype') enqueueFeed({ label: event.text, points: '', tone: `hype hype-${event.level}` });
       else if (event.type === 'chain-banked') {
@@ -717,8 +723,8 @@ export function createHud(root: HTMLElement): RaceHud {
         bankedTimer = 1.5;
       }
     },
-    note(message, tone = 'info') { enqueueFeed({ label: message, points: '', tone: tone === 'bad' ? 'bad' : 'note' }); },
-    maneuver(name) { enqueueFeed({ label: name, points: '', tone: 'move' }); },
+    note(message, tone = 'info') { if (driftBox) enqueueFeed({ label: message, points: '', tone: tone === 'bad' ? 'bad' : 'note' }); },
+    maneuver(name) { if (driftBox) enqueueFeed({ label: name, points: '', tone: 'move' }); },
     flashChallenge() { restart(el.challenge, 'flash'); },
     checkpoint(bonusSeconds, stage, seconds = 2.8) {
       text('checkBonus', `+${bonusSeconds} s`);
@@ -739,38 +745,43 @@ export function createHud(root: HTMLElement): RaceHud {
     },
   };
 
-  /** Rally-style call: grade 3 (tight) … 6 (flat out) from the corner radius. */
-  function updateCorner(state: GameState, countdown: boolean): void {
-    let distance = 70;
-    let curve = 0;
-    for (let ahead = 70; ahead <= 250; ahead += 15) {
-      const next = getRoadSample(Math.min(TOTAL_DISTANCE, state.distance + ahead)).curvature;
-      if (Math.abs(next) > Math.abs(curve)) { curve = next; distance = ahead; }
-    }
-    const straight = Math.abs(curve) < 0.0007;
-    const right = curve > 0;
-    el.cornerIcon.style.transform = straight ? 'rotate(-90deg)' : right ? '' : 'scaleX(-1)';
-    const checking = performance.now() < checkUntil;
-    if (nowPlayingUntil && performance.now() > nowPlayingUntil) { nowPlayingUntil = 0; el.np.classList.remove('on'); }
-    el.check.classList.toggle('on', checking);
-    el.corner.classList.toggle('hide', countdown || checking);
-    el.corner.classList.toggle('straight', straight);
-    const radius = 1 / Math.max(Math.abs(curve), 1e-5);
-    const grade = radius < 300 ? 3 : radius < 420 ? 4 : radius < 650 ? 5 : 6;
-    text('cornerDistance', straight ? 'PISTA LIVRE' : `${distance} M`);
-    text('cornerText', straight ? 'RETA' : `${right ? 'DIREITA' : 'ESQUERDA'} ${grade}`);
-    text('cornerGrade', straight ? '' : String(grade));
-    // A new call pops in like a rally pace note.
-    const key = countdown ? '' : straight ? 'S' : `${right ? 'R' : 'L'}${grade}`;
-    if (key && key !== cornerKey) restart(el.corner, 'pop');
-    cornerKey = key;
-    const handling = getHandling(state.car.id);
-    const gripSpeed = Math.sqrt(COMMON.understeerAssist * handling.gripAccel / Math.max(Math.abs(curve), 1e-4)) * 3.6;
-    const drift = state.speed > gripSpeed + 8;
-    el.corner.classList.toggle('drift', !straight && drift);
-    text('cornerSpeed', straight ? 'ACELERE TUDO' : drift ? 'DRIFT!' : `${Math.round(Math.min(gripSpeed, 330) / 10) * 10} KM/H`);
+  function clearDriftBox(): void {
+    shownChain = 0; shownMult = 1; chainVisible = false; bankedTimer = 0;
+    feedQueue.length = 0; feedCurrent = null; feedLine = null; feedHold = 0; feedLife = 0;
+    cancelAnimationFrame(feedRoll);
+    el.feed.replaceChildren();
+    el.chain.classList.remove('on');
+    el.banked.classList.remove('show', 'lost');
+  }
+
+  function updateWarnings(warning: CurveWarning | null): void {
+    const now = performance.now();
+    if (nowPlayingUntil && now > nowPlayingUntil) { nowPlayingUntil = 0; el.np.classList.remove('on'); }
+    el.check.classList.toggle('on', now < checkUntil);
+    if (warning === shownWarning) return;
+    shownWarning = warning;
+    el.corner.classList.toggle('hidden', !warning);
+    if (!warning) return;
+    const { path, label } = WARNING_ICONS[warning.shape];
+    el.cornerPath.setAttribute('d', path);
+    el.corner.dataset.tone = warning.tone;
+    el.corner.dataset.shape = warning.shape;
+    el.corner.classList.toggle('left', warning.left === true);
+    const direction = warning.left === undefined ? '' : warning.left ? ' à esquerda' : ' à direita';
+    el.corner.setAttribute('aria-label', label + direction);
+    restart(el.corner, 'pop');
   }
 }
+
+const WARNING_ICONS: Record<WarningShape, { path: string; label: string }> = {
+  gentle: { path: 'M20 45Q19 27 34 11m-13 1 13-1 1 13', label: 'Curva leve' },
+  bend: { path: 'M14 45V33Q14 22 26 16l16-7M29 6l13 3-4 13', label: 'Curva média' },
+  sharp: { path: 'M13 44V17h32m-10-10 10 10-10 10', label: 'Curva fechada' },
+  hairpin: { path: 'M13 46V21a15 15 0 0 1 30 0v12m-9-8 9 8 9-8', label: 'Curva em U' },
+  chicane: { path: 'M13 45l16-10q6-4 2-10l-9-9 8-9M19 8l11-1 1 11', label: 'Chicane, primeira curva' },
+  fork: { path: 'M28 46V33L12 15m0 11V15h11m5 18 16-18m-11 0h11v11', label: 'Bifurcação à frente' },
+  hazard: { path: 'M28 12v20m0 11h.1', label: 'Obstáculo à frente' },
+};
 
 /** The HUD's light accent (hud.css --accent): player arrow and checkpoint rings on the radar. */
 const MAP_ACCENT = '#4fdcff';

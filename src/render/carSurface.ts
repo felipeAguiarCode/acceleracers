@@ -28,13 +28,14 @@ const cabinGlass: Readonly<Record<string, readonly string[] | undefined>> = {
   'nissan-silvia-s14': ['Material.006'],
   'nissan-skyline-r34': ['Material.006'],
   'porsche-930': ['Material.014'],
+  'ruf-ctr': ['Material.014'],
 };
 
 /** Several factory liveries share one atlas across the body, trim and wheels. Keep the atlas
  * and use the same ink treatment as editable paint, without changing the factory colour. */
 export function carSurface(name: string, paintName: string, model: string): CarSurface | undefined {
   if (name === paintName || name === sharedBodyAtlas[model]) return 'paint';
-  if (model === 'dodge-viper-gts' && name === 'color_2') return 'paint';
+  if ((model === 'dodge-viper-gts' || model === 'dodge-viper-acr') && name === 'color_2') return 'paint';
   if (model === 'mazda-rx7-veilside') {
     if (name === 'paint') return 'paint';
     if (name === 'ext_glass' || name === 'ext_glass_rear_tinted' || name === 'int_glass') return undefined;

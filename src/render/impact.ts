@@ -14,7 +14,7 @@ export interface ImpactEffects {
    * road, `severity` 0.35..1.4 and `paint` the car's colour (for the body fragments); `otherPaint`, the colour of
    * the car that was hit (R338: chips of both paints).
    */
-  hit(position: THREE.Vector3, velocity: THREE.Vector3, away: THREE.Vector3, severity: number, paint: THREE.Color, otherPaint?: THREE.Color): void;
+  hit(position: THREE.Vector3, velocity: THREE.Vector3, away: THREE.Vector3, severity: number, paint: THREE.Color, otherPaint?: THREE.Color, glancing?: boolean): void;
   /** R338: loose fragments only (no flash, no light): a wreck landing or scraping, `count` pieces in `paint`. */
   debris(position: THREE.Vector3, velocity: THREE.Vector3, away: THREE.Vector3, count: number, paint: THREE.Color): void;
   /** Rail contact this frame (its point), or null. */
@@ -32,10 +32,10 @@ export const IMPACT = {
   maxDebris: { high: 180, low: 72 },
   debrisLife: [1.4, 2.6] as const,
   gravity: 15,
-  lightPeak: 55,
-  lightDecay: 9,
-  flashTime: 0.24,
-  scrapeLight: [7, 15] as const,
+  lightPeak: 38,
+  lightDecay: 13,
+  flashTime: 0.14,
+  scrapeLight: [5, 11] as const,
 } as const;
 
 interface Shard {
@@ -99,7 +99,7 @@ export function createImpactEffects(scene: THREE.Scene): ImpactEffects {
   // Flash: an additive star sprite, drawn over everything for a few frames.
   const starTexture = createStarTexture();
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: starTexture, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false,
+    map: starTexture, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
   }));
   flash.renderOrder = 20;
   flash.scale.setScalar(0.001);
@@ -108,7 +108,7 @@ export function createImpactEffects(scene: THREE.Scene): ImpactEffects {
   let flashSize = 4;
 
   // Light: the hit's burst, or the scrape's flicker.
-  const light = new THREE.PointLight(0xffa860, 0, 18, 1.4);
+  const light = new THREE.PointLight(0xffa860, 0, 12, 1.55);
   scene.add(light);
   let burst = 0;
   let scraping = false;
@@ -149,15 +149,15 @@ export function createImpactEffects(scene: THREE.Scene): ImpactEffects {
   }
 
   return {
-    hit(at, velocity, away, severity, paint, otherPaint) {
+    hit(at, velocity, away, severity, paint, otherPaint, glancing) {
       const level = Math.min(1.4, Math.max(0.35, severity));
-      const count = Math.round(IMPACT.debris[quality] * level);
+      const count = Math.round(IMPACT.debris[quality] * level * (glancing ? level > 0.85 ? 0.35 : 0 : 1));
       for (let i = 0; i < count; i++) spawnShard(at, velocity, away, level, otherPaint && i % 2 ? otherPaint : paint);
-      flash.position.copy(at);
+      flash.position.copy(at).addScaledVector(away, 0.12);
       flash.material.rotation = Math.random() * Math.PI;
       flashAge = 0;
-      flashSize = 2.6 + 2.6 * level;
-      burst = Math.max(burst, IMPACT.lightPeak * level);
+      flashSize = glancing ? 0.72 + 0.86 * level : 1.15 + 1.45 * level;
+      burst = Math.max(burst, IMPACT.lightPeak * level * (glancing ? 0.62 : 1));
       light.position.copy(at).addScaledVector(away, 0.6);
       light.position.y += 0.4;
     },

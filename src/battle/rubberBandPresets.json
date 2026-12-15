@@ -1,17 +1,22 @@
 {
-  "common": {
-    "minSpeedMps": 8,
-    "closingStartMps": 5,
-    "closingFullMps": 15,
-    "minClosingFactor": 0.35,
-    "startGraceS": 3,
-    "startRampS": 4,
-    "maxTickS": 0.25,
-    "epsilon": 0.0001
-  },
-  "difficulty": {
-    "easy": { "deadZoneM": 30, "saturationM": 300, "accelBonus": 0.4, "riseS": 1.5, "fallS": 2, "fadeM": 300, "cooldownS": 0.5, "recoveryS": 1 },
-    "normal": { "deadZoneM": 35, "saturationM": 275, "accelBonus": 0.42, "riseS": 1.15, "fallS": 2, "fadeM": 450, "cooldownS": 1, "recoveryS": 2 },
-    "hard": { "deadZoneM": 60, "saturationM": 500, "accelBonus": 0.15, "riseS": 2.5, "fallS": 3, "fadeM": 900, "cooldownS": 1, "recoveryS": 2 }
-  }
+  "minSpeedMps": 8,
+  "closingStartMps": 3,
+  "closingFullMps": 12,
+  "minClosingFactor": 0.25,
+  "startGraceS": 3,
+  "startRampS": 4,
+  "maxTickS": 0.25,
+  "epsilon": 0.0001,
+  "neutralM": 40,
+  "engageM": 50,
+  "releaseM": 30,
+  "saturationM": 500,
+  "riseS": 1.5,
+  "fallS": 2,
+  "approachS": 20,
+  "lockS": 5,
+  "recoveryS": 1.8,
+  "topBonus": 0.03,
+  "playerCaps": [0.25, 0.20, 0.12, 0.08, 0.05],
+  "rivalCaps": [0.05, 0.08, 0.12, 0.15, 0.20]
 }

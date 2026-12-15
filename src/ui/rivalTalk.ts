@@ -1,8 +1,7 @@
 /**
  * The rival's words on screen (R228–R232), original designs (styles: src/styles/battle.css):
- * - the story box: a name tab (nickname and katakana) and the line typed out letter by letter, with a blinking ▼
- *   once it is all out, as in the story modes of arcade racers (the genre; not any game's box). Inside the crash
- *   cut-in and on the result sheet.
+ * - the story box types the line letter by letter on the result sheet. The cut-in reuses the typewriter with
+ *   outlined text beside the portrait.
  * - the intro message (R238, R239, R243): over the license card, centred on it, a minimalist phone rings (shakes,
  *   ring waves), then the pre-race line lands as a text message floating in 3D (tilted, with thickness, bobbing);
  *   when the rival sends more, each next one is "typing…" under it first, the earlier ones gliding up.
@@ -94,7 +93,7 @@ export interface TauntCutIn {
   hide(): void;
 }
 
-/** The crash cut-in (R229): big face + story box at the left, sliding in and out. */
+/** The left-side portrait and dialogue, sliding in and out together. */
 export function createTauntCutIn(parent: HTMLElement, onType?: () => void): TauntCutIn {
   const root = document.createElement('div');
   root.className = 'tc hidden';

@@ -17,9 +17,9 @@ test('R185: pad family by id: DualShock/DualSense are PlayStation, every Xbox pa
 });
 
 test('R185: the toast hints follow the gear buttons the player set', () => {
-  assert.match(padHints('xbox', DEFAULT_PAD_BINDINGS), /RT ACELERA · LT FREIA · X SOBE · B REDUZ/);
-  const swapped = { shiftUp: [PAD.RB], shiftDown: [PAD.LB] };
-  assert.match(padHints('xbox', swapped), /RB SOBE · LB REDUZ/);
+  assert.match(padHints('xbox', DEFAULT_PAD_BINDINGS), /RT ACELERA · LT FREIA · RB SOBE · LB REDUZ/);
+  const swapped = { shiftUp: [PAD.X], shiftDown: [PAD.B] };
+  assert.match(padHints('xbox', swapped), /X SOBE · B REDUZ/);
   assert.match(padHints('playstation', DEFAULT_PAD_BINDINGS), /R2 ACELERA · L2 FREIA/);
 });
 
@@ -29,9 +29,10 @@ test('R185/R187: the controller is line art only (no fills, no logo, no image) a
   assert.doesNotMatch(art, /<image|<img|href=|xbox/i);
   assert.equal((art.match(/class="hot"/g) ?? []).length, 2);
   const callouts = padCallouts('xbox', DEFAULT_PAD_BINDINGS);
-  assert.deepEqual(callouts.map(callout => callout.label), ['THROTTLE', 'BRAKE · TAP TO DRIFT', 'STEER', 'SHIFT UP', 'SHIFT DOWN', 'CAMERA', 'PAUSE', 'TWO WHEELS']);
-  assert.equal(callouts.find(callout => callout.label === 'SHIFT UP')?.part, 'X');
-  assert.equal(callouts.find(callout => callout.label === 'SHIFT DOWN')?.part, 'B');
+  assert.deepEqual(callouts.map(callout => callout.label), ['THROTTLE', 'BRAKE · TAP TO DRIFT', 'STEER', 'SHIFT UP', 'SHIFT DOWN', 'CAMERA', 'PAUSE', 'TWO WHEELS', 'LOOK BACK']);
+  assert.equal(callouts.find(callout => callout.label === 'SHIFT UP')?.part, 'RB');
+  assert.equal(callouts.find(callout => callout.label === 'SHIFT DOWN')?.part, 'LB');
+  assert.equal(callouts.find(callout => callout.label === 'LOOK BACK')?.part, 'X');
   // Y made a gear button: the camera moves to VIEW.
   const yGear = padCallouts('xbox', { shiftUp: [PAD.Y], shiftDown: [PAD.B] });
   assert.equal(yGear.find(callout => callout.label === 'CAMERA')?.part, 'VIEW');

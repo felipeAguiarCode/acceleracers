@@ -1,8 +1,7 @@
 /**
  * Two-wheel driving: Midnight Club-style lean onto the two wheels of one side, felt the OutRun 2 way. It is a
- * driving technique on top of the existing handling, not a new vehicle model: the car keeps its speed and its
- * steering, its collision box gets narrower (the strategic gain: slip through gaps in the traffic), and handling
- * takes small penalties while it leans.
+ * driving technique that narrows the collision box to slip through traffic, with small penalties to handling
+ * and speed while the car leans.
  *
  * Controls: hold the modifier (keyboard Left Shift; gamepad right stick, since LB/RB/X/B already shift gears and
  * LB→RB is the shift flick) and give a direction: the first deliberate direction picks the side and locks it.
@@ -40,6 +39,8 @@ export const TWO_WHEEL = {
   /** Relative to normal driving, at full lean (applied progressively with the lean). */
   width: 0.7,
   accel: 0.95,
+  speed: 0.984,
+  drag: 1.4,
   brake: 0.9,
   steer: 0.85,
   grip: 0.85,

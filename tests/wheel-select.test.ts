@@ -87,13 +87,13 @@ test('R303/R304/R306: the screen builds the card, the wheel and the pedals; the 
   assert.match(menu, /lastTurn = Math\.sign\(direction\);/);
   assert.match(menu, /decide\('\.cab-selection-card\.selected', \(\) => goTo\(nextArcadeStep\(\)\)\);/);
   assert.match(menu, /const count = screen === 'mode' \? MODES\.length : GAMES\.length;\s*cursor = \(cursor \+ step \+ count\) % count;\s*turnWheel\(step\);/);
-  // The pedals act once on the press, and only after being let go since the screen opened.
-  assert.match(menu, /const down = value >= 0\.6;\s*if \(value < 0\.2\) state\.armed = true;/);
-  assert.match(menu, /stepPedal\('accel', host\.throttle\(\), confirm\);\s*stepPedal\('brake', host\.brake\(\), back\);/);
-  assert.match(menu, /pedals\.accel = \{ down: false, armed: false \};/);
+  // The cockpit reflects pedal presses. Menu navigation takes discrete input from the controller.
+  assert.match(menu, /classList\.toggle\('pressed', value >= 0\.57\)/);
+  assert.match(menu, /stepPedal\('accel', host\.throttle\(\)\);\s*stepPedal\('brake', host\.brake\(\)\);/);
   // The live input reaches the menu from the game's own input sampling.
   const main = read('src', 'main.ts');
   assert.match(main, /steer: \(\) => input\.steer,\s*throttle: \(\) => input\.throttle,\s*brake: \(\) => input\.brake,/);
+  assert.match(main, /controls\.poll\(pedalMenu, mode === 'garage' && menu\?\.pedalsTakeArrows === true\)/);
   // A drag on the wheel moves the selection past a third of the lock.
   assert.match(menu, /Math\.abs\(drag\.steer\) > 0\.33/);
 });

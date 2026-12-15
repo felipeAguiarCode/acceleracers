@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CARS, type GameEvent } from '../src/game.ts';
 import { BATTLE, battleLength, createBattle, hitCost, spDrain, spShare, stepBattle, tugOfWar, type BattleCar, type BattleEvent, type BattleState } from '../src/battle/rules.ts';
-import { createRubberBand, stepRubberBand, type BandInput } from '../src/battle/rubberBand.ts';
-import { matchCar, tuningCoefficient, tuningHandicap } from '../src/battle/match.ts';
-import { ALL_RIVALS, BOSS, LEVEL_BANDS, MASKED, RIVALS, RIVAL_GREEN, RIVAL_LEVELS, RIVAL_STYLES, REMOVED_RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint, rivalSp, selectableRivals, unlockedBy } from '../src/battle/rivals.ts';
+import { createRubberBand, limitBoostAfterImpact, stepRubberBand, type BandInput } from '../src/battle/rubberBand.ts';
+import { duelCar } from '../src/battle/match.ts';
+import { ALL_RIVALS, BOSS, LEVEL_BANDS, MASKED, RIVALS, RIVAL_GREEN, RIVAL_LEVELS, RIVAL_STYLES, REMOVED_RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint } from '../src/battle/rivals.ts';
 import { rivalSkill } from '../src/ai/skill.ts';
 import { RIVAL_MIX, rivalMix } from '../src/audio.ts';
 import { contactBlame } from '../src/physics/contact.ts';
@@ -154,7 +154,7 @@ test('the duel length fits the course', () => {
 
 const bandInput = (gap: number, patch: Partial<BandInput> = {}): BandInput => ({
   player: { distance: 1000, speedMps: 50 }, rival: { distance: 1000 - gap, speedMps: 50 },
-  finish: 5000, difficulty: 'normal', policy: 'battle', active: true, ...patch,
+  finish: 5000, rivalRating: 50, policy: 'battle', active: true, ...patch,
 });
 const close = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
 
@@ -164,20 +164,31 @@ function settled(input: BandInput) {
   return band;
 }
 
-test('BATTLE follows the documented metre-based smoothstep and only the chaser gains power', () => {
-  for (const [gap, target] of [[0, 0], [35, 0], [95, 0.15625], [155, 0.5], [215, 0.84375], [275, 1], [600, 1]]) {
-    const { player, rival } = settled(bandInput(gap));
-    close(rival.target, target);
-    assert.equal(player.accel, 1);
-    close(rival.accel, 1 + 0.42 * target);
+test('catch-up has a neutral zone, a hysteresis latch and fixed caps by rival skill', () => {
+  for (const gap of [0, 29, 40, 49]) assert.equal(settled(bandInput(gap)).rival.accel, 1);
+  const ramp = settled(bandInput(250));
+  assert.ok(ramp.rival.accel > 1 && ramp.rival.accel < 1.12);
+  assert.equal(ramp.player.accel, 1);
+  assert.ok(ramp.rival.top > 1 && ramp.rival.top < 1.03);
+
+  for (const [rating, playerCap, rivalCap] of [[0, .25, .05], [25, .2, .08], [50, .12, .12], [75, .08, .15], [100, .05, .20]]) {
+    const trailing = settled(bandInput(500, { rivalRating: rating }));
+    const leading = settled(bandInput(-500, { rivalRating: rating }));
+    close(trailing.rival.accel, 1 + rivalCap);
+    close(leading.player.accel, 1 + playerCap);
+    close(trailing.rival.top, 1.03);
+    assert.equal(trailing.player.top, 1);
   }
-  const reverse = settled(bandInput(-155));
-  close(reverse.player.accel, 1.21);
-  assert.equal(reverse.rival.accel, 1);
+  stepRubberBand(ramp, bandInput(45), .1);
+  assert.ok(ramp.rival.engaged && ramp.rival.target > 0);
+  stepRubberBand(ramp, bandInput(30), .1);
+  assert.ok(!ramp.rival.engaged && ramp.rival.target === 0 && ramp.rival.accel > 1);
+  stepRubberBand(ramp, bandInput(45), .1);
+  assert.equal(ramp.rival.target, 0);
 });
 
-test('catch-up ramps in after the start and uses exponential smoothing independent of tick size', () => {
-  const input = bandInput(155);
+test('catch-up starts neutral and smooths independently of the simulation tick', () => {
+  const input = bandInput(600);
   const band = createRubberBand();
   for (let i = 0; i < 12; i++) stepRubberBand(band, input, 0.25);
   assert.equal(band.elapsed, 3);
@@ -185,32 +196,37 @@ test('catch-up ramps in after the start and uses exponential smoothing independe
   for (const dt of [0.01, 0.1, 0.2]) {
     const state = { ...createRubberBand(), elapsed: 7 };
     for (let i = 0; i < Math.round(2 / dt); i++) stepRubberBand(state, input, dt);
-    close(state.rival.intensity, 0.5 * (1 - Math.exp(-2 / 1.15)));
+    close(state.rival.intensity, 1 - Math.exp(-2 / 1.5));
   }
 });
 
-test('closing speed, handicap and finish fade scale the chaser without changing its opponent', () => {
-  const input = bandInput(155, { finish: 1270 });
-  input.rival = { ...input.rival, distance: 1045, speedMps: 60, handicap: 1.1 };
-  input.player.distance = 1200;
-  const { rival, player } = settled(input);
-  close(rival.target, 0.5 * 0.675 * 0.5);
-  close(rival.accel, 1 + 0.42 * 1.1 * rival.target);
-  assert.equal(player.accel, 1);
-  for (const [difficulty, limit] of [['easy', 0.4], ['normal', 0.42], ['hard', 0.15]] as const) {
-    const saturated = settled(bandInput(700, { difficulty }));
-    close(saturated.rival.accel, 1 + limit);
-  }
+test('closing speed softens catch-up, then the approach fades assistance and locks both cars', () => {
+  const input = bandInput(250);
+  const approaching = { ...input, rival: { ...input.rival, speedMps: 56 } };
+  const normal = settled(input);
+  const closing = settled(approaching);
+  close(closing.rival.target, .75 * normal.rival.target);
+  const final = settled({ ...input, finish: 1625 });
+  close(final.finishSeconds, 12.5);
+  close(final.finalScale, .5);
+  close(final.rival.accel - 1, .5 * (normal.rival.accel - 1));
+  stepRubberBand(final, { ...input, finish: 1250 }, .1);
+  assert.equal(final.finalScale, 0);
+  assert.equal(final.rival.reason, 'final-lock');
+  assert.equal(final.rival.accel, 1);
+  assert.equal(final.rival.top, 1);
+  stepRubberBand(final, { ...input, finish: 5000 }, .1);
+  assert.equal(final.finalScale, 0, 'slowing down or losing the lead cannot re-open the final lock');
 });
 
-test('an overtake starts boost decay immediately, while OFF and invalid snapshots neutralize instantly', () => {
+test('passing cancels assistance to the new leader, with immediate reset for OFF or invalid snapshots', () => {
   const input = bandInput(600);
   const band = settled(input);
-  const previous = band.rival.intensity;
   const swapped = { ...input, player: input.rival, rival: input.player };
-  for (let i = 0; i < 20; i++) stepRubberBand(band, swapped, 0.1);
-  assert.equal(band.rival.target, 0);
-  close(band.rival.intensity, previous * Math.exp(-1));
+  stepRubberBand(band, swapped, .1);
+  assert.equal(band.rival.accel, 1);
+  assert.equal(band.rival.top, 1);
+  assert.equal(band.rival.intensity, 0);
   assert.ok(band.player.accel > 1);
   for (const invalid of [
     { ...input, policy: 'off' as const }, { ...input, active: false }, { ...input, finish: 1000 },
@@ -219,6 +235,7 @@ test('an overtake starts boost decay immediately, while OFF and invalid snapshot
     const state = settled(input);
     stepRubberBand(state, invalid, STEP);
     assert.equal(state.rival.accel, 1);
+    assert.equal(state.rival.top, 1);
     assert.equal(state.player.accel, 1);
     assert.equal(state.rival.intensity, 0);
   }
@@ -229,60 +246,45 @@ test('an overtake starts boost decay immediately, while OFF and invalid snapshot
   }
 });
 
-test('a crash clears all stored boost and the chaser builds it again after cooldown', () => {
-  const input = bandInput(600);
-  const band = settled(input);
-  const hit = { ...input, rival: { ...input.rival, recovering: true } };
-  stepRubberBand(band, hit, STEP);
-  assert.equal(band.rival.accel, 1);
-  assert.equal(band.rival.intensity, 0);
-  for (let i = 0; i < 9; i++) stepRubberBand(band, input, 0.1);
-  assert.equal(band.rival.accel, 1);
-  for (let i = 0; i < 10; i++) stepRubberBand(band, input, 0.1);
-  assert.ok(band.rival.accel > 1 && band.rival.accel < 1.15);
-  for (const invalid of [
-    { ...input, rival: { ...input.rival, unsafe: true } },
-    { ...input, player: { ...input.player, speedMps: 0 } },
-    { ...input, rival: { ...input.rival, speedMps: -5 } },
-  ]) {
-    stepRubberBand(band, invalid, STEP);
-    assert.equal(band.rival.accel, 1);
-    assert.equal(band.rival.intensity, 0);
+test('the same impact thresholds and gradual recovery apply to either driver', () => {
+  for (const [gap, car] of [[600, 'rival'], [-600, 'player']] as const) {
+    const input = bandInput(gap);
+    const band = settled(input);
+    const full = band[car].accel;
+    for (const [severity, scrape, expected] of [[.3, true, 1], [.4, false, .8], [.6, false, .6], [.9, false, .25], [1.2, false, 0]] as const) {
+      const sample = settled(input);
+      limitBoostAfterImpact(sample[car], severity, scrape);
+      stepRubberBand(sample, input, STEP);
+      close(sample[car].availability, expected);
+      close(sample[car].accel, 1 + (full - 1) * expected);
+    }
+    stepRubberBand(band, { ...input, [car]: { ...input[car], recovering: true } }, STEP);
+    assert.equal(band[car].accel, 1);
+    assert.equal(band[car].intensity, 0);
+    for (let i = 0; i < 8; i++) stepRubberBand(band, input, .1);
+    assert.ok(band[car].accel > 1 && band[car].accel < full);
+    for (let i = 0; i < 100; i++) stepRubberBand(band, input, .1);
+    assert.ok(band[car].accel > full - .001);
   }
 });
 
-test('stock matching preserves model identity and retains some of its performance in EASY and NORMAL', () => {
-  const player = CARS.find(c => c.id === '458')!;
-  const rival = rivalCar(rivalById('mercant-man'));
-  assert.equal(matchCar(rival, player, 'hard', 'C').car, rival);
-  assert.equal(matchCar(rival, player, 'hard', 'C').grip, 1);
-  const normal = matchCar(rival, player, 'normal', 'A');
-  const easy = matchCar(rival, player, 'easy', 'A');
-  assert.ok(rival.maxSpeed < normal.car.maxSpeed && normal.car.maxSpeed < easy.car.maxSpeed && easy.car.maxSpeed < player.maxSpeed);
-  assert.ok(rival.acceleration < normal.car.acceleration && normal.car.acceleration < player.acceleration);
-  assert.equal(normal.car.id, rival.id);
-  assert.equal(normal.car.gears, rival.gears);
-  const scale = normal.car.maxSpeed / rival.maxSpeed;
-  normal.car.shiftSpeeds.forEach((speed, i) => close(speed, rival.shiftSpeeds[i] * scale));
-  assert.ok(normal.grip >= 0.955 && normal.grip <= 1.045);
+test('fixed duel profiles compress the garage while retaining models and gearing', () => {
+  const tops = CARS.map(car => duelCar(car).maxSpeed);
+  assert.equal(Math.min(...tops), 310);
+  assert.equal(Math.max(...tops), 324);
+  for (const car of CARS) {
+    const balanced = duelCar(car);
+    assert.equal(balanced.id, car.id);
+    assert.equal(balanced.gears, car.gears);
+    assert.equal(balanced.shiftRpm, car.shiftRpm);
+    balanced.shiftSpeeds.forEach((speed, i) => close(speed, car.shiftSpeeds[i] * balanced.maxSpeed / car.maxSpeed));
+  }
+  const supra = duelCar(CARS.find(c => c.id === 'toyota-supra')!);
+  const mazda = duelCar(CARS.find(c => c.id === 'mazda-rx7-fd')!);
+  assert.ok(supra.maxSpeed > mazda.maxSpeed);
 });
 
-test('P/H weights both disciplines and converges at the 30-bar handicap plateau', () => {
-  const stock = { power: 0, handling: 0 };
-  close(tuningCoefficient(stock), 1);
-  close(tuningCoefficient({ power: 0, handling: 10 }), 1.06);
-  close(tuningCoefficient({ power: 10, handling: 0 }), 1.14);
-  close(tuningCoefficient({ power: 5, handling: 5 }), 1.105);
-  close(tuningCoefficient({ power: 15, handling: 10 }), 1.27);
-  const full = { power: 17, handling: 17 };
-  close(tuningCoefficient(full), tuningCoefficient({ power: 24, handling: 10 }));
-  assert.deepEqual(tuningHandicap(full, full), [1, 1]);
-  const [player, rival] = tuningHandicap(stock, full);
-  close(player, 1.32 / 1.16);
-  close(rival, 1 / 1.16);
-});
-
-test('roster (R213, R218): the owner\'s characters from rookies to S, two masked drivers and their leader hidden until earned', () => {
+test('roster (R213, R218): the owner\'s characters from rookies to S, two masked drivers and their leader in the same roster', () => {
   // R339: six regulars left the game for good (MERCANT MAN II, GAMER GT123, RYU DRAGON, RYAN MARTINEZ, ROYAL CLOWN,
   // AGENT NITRO II). R340: twenty-two more from the owner's second batch; the five schoolkids are rookies (D). R343:
   // BACKFIRE left too.
@@ -304,7 +306,6 @@ test('roster (R213, R218): the owner\'s characters from rookies to S, two masked
     assert.ok(CARS.some(c => c.id === rival.carId), `${rival.id} drives a car of the garage`);
     assert.ok(rival.drift >= 0 && rival.drift <= 1 && rival.aggression >= 0 && rival.aggression <= 1);
     assert.match(rivalPaint(rival), /^#[0-9a-f]{6}$/i);
-    assert.ok(rivalSp(rival) >= 70 && rivalSp(rival) <= 150);
     for (const trait of Object.values(rival.temper)) assert.ok(trait >= 0 && trait <= 1, `${rival.id} temper`);
   }
   // Pairings kept out of the roster: no black 930, no orange Supra, no white FC for AKIRA, no dark-blue S30; and (R217)
@@ -321,15 +322,7 @@ test('roster (R213, R218): the owner\'s characters from rookies to S, two masked
   const others = ALL_RIVALS.filter(r => r.carId !== 'toyota-ae86');
   assert.equal(new Set(others.map(r => r.carId)).size, others.length, 'one car per rival (besides the two AE86s)');
   assert.equal(ALL_RIVALS.length - others.length, 2);
-  const regulars = new Set(RIVALS.map(r => r.id));
-  assert.equal(selectableRivals(new Set()).length, 38);
-  assert.equal(selectableRivals(new Set(RIVALS.slice(1).map(r => r.id))).length, 38);
-  assert.deepEqual(selectableRivals(regulars).slice(-2), [...MASKED]);
-  assert.equal(selectableRivals(new Set([...regulars, MASKED[0].id])).length, 40);
-  assert.equal(selectableRivals(new Set([...regulars, ...MASKED.map(r => r.id)])).at(-1), BOSS);
-  assert.equal(unlockedBy(new Set(RIVALS.slice(1).map(r => r.id)), regulars), 'masked');
-  assert.equal(unlockedBy(new Set([...regulars, MASKED[0].id]), new Set([...regulars, ...MASKED.map(r => r.id)])), 'boss');
-  assert.equal(unlockedBy(new Set(), new Set([RIVALS[0].id])), null);
+  assert.deepEqual(ALL_RIVALS.slice(-3), [...MASKED, BOSS]);
   assert.equal(rivalById('nobody'), RIVALS[0]);
   // The first roster's saves carry over to who took each place.
   assert.equal(rivalById('domenica').id, 'mercant-man');
@@ -461,7 +454,7 @@ test('difficulty (R218): every kind, from the rookie to the boss, in smooth step
     if (rival.style === 'grip') assert.ok(rival.drift <= 0.4, rival.id);
     if (rival.style === 'block') assert.ok(rival.aggression >= 0.8, rival.id);
   }
-  // The skill follows the rating: a harder rival reacts faster and errs less (style aside), stars and SP climb.
+  // The skill follows the fixed rating, with personality applied separately.
   const plain = (rating: number) => rivalSkill({ rating, style: 'drift' });
   for (let r = 5; r <= 100; r += 5) {
     const [a, b] = [plain(r - 5), plain(r)];
@@ -469,7 +462,6 @@ test('difficulty (R218): every kind, from the rookie to the boss, in smooth step
   }
   assert.ok(rivalSkill(RIVALS[0]).mistakesPerKm > 3 * rivalSkill(RIVALS[RIVALS.length - 1]).mistakesPerKm);
   assert.ok(rivalSkill(BOSS).cornerMargin < 1 && rivalSkill(BOSS).mistakesPerKm > 0, 'never perfect');
-  assert.ok(rivalSp(RIVALS[0]) < rivalSp(rivalById('paty-swan')) && rivalSp(rivalById('paty-swan')) < rivalSp(BOSS));
   // The kinds bend it: wild errs more and pushes harder, clean barely errs, slipstream hunters pull harder.
   const at = 50;
   assert.ok(rivalSkill({ rating: at, style: 'wild' }).mistakesPerKm > rivalSkill({ rating: at, style: 'grip' }).mistakesPerKm);

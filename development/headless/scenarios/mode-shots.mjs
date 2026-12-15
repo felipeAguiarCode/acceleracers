@@ -13,47 +13,47 @@ const lens = (ahead, up, left, lookAhead = 0, lookLeft = 0, lookUp = 0) =>
 const scenes = {
   'mode-arcade': {
     game: 'race', circuit: 'aonami-crossway', car: 'nissan-skyline-r34', time: 'night',
-    at: 7730, gap: 10, view: lens(-10, 2.8, 3.5, 14, 0, 1),
+    at: 7730, gap: 7, view: lens(-4.1, 1.3, 3.0, .7, 0, .72),
   },
   'mode-story': {
     story: true, car: 'toyota-ae86', time: 'night',
-    at: 3100, gap: 5, view: lens(11, 1.65, -3.2, 2, 0, .8),
+    at: 3100, gap: -5, view: lens(4.7, 1.25, -3.1, .15, 0, .72),
   },
   'mode-license': {
     circuit: 'monaco', game: 'laps', car: 'ferrari-166mm', time: 'day',
-    at: 1510, speed: 0, gap: 90, view: lens(4.7, 1.45, 3.4, 0, 0, .3),
+    at: 1510, speed: 0, gap: 90, view: lens(3.8, 1.2, 2.8, .25, 0, .58),
   },
   'mode-options': {
     circuit: 'underground', car: 'lamborghini-diablo', time: 'night',
-    at: 5570, speed: 0, view: lens(-4.6, 1.45, 2.9, 0, 0, .25),
+    at: 5570, speed: 0, view: lens(-3.35, 1.14, 2.6, -.3, 0, .68),
   },
   'mode-controls': {
     circuit: 'kurotake', car: 'honda-nsx', time: 'day',
-    at: 1175, view: lens(-2.8, 2.25, .6, 18, 0, -.6),
+    at: 1175, view: lens(3.8, 1.3, 2.9, .2, 0, .64),
   },
   'mode-credits': {
     circuit: 'coast', car: 'porsche-911', time: 'cycle',
-    at: 9100, view: lens(-14, 5.8, 4.3, 21, -1, 1.7),
+    at: 9100, view: lens(-4.25, 1.4, -3.1, 0, 0, .69),
   },
   'game-challenge': {
     circuit: 'sakura', car: 'mazda-rx7-fd', time: 'day',
-    at: 1840, speed: 115, view: lens(7, 1.85, 2.9, 0, 0, 1),
+    at: 1840, speed: 115, view: lens(4.0, 1.15, 2.65, .15, 0, .68),
   },
   'game-sp': {
     circuit: 'kasumi-expressway', game: 'sp', rival: 'agent-nitro', car: 'ferrari-f40', time: 'night',
-    at: 1590, gap: -4, view: lens(8, 1.55, -1.4, -2, -1.3, .8),
+    at: 1590, gap: -4, view: lens(4.9, 1.2, -2.3, -.7, -.35, .61),
   },
   'game-race': {
     circuit: 'aonami-crossway', game: 'race', car: 'nissan-silvia-s15', time: 'night',
-    at: 2395, gap: 6, view: lens(-7, 3, -3.3, 13, -.8, 1.2),
+    at: 2395, gap: 5, view: lens(-4.2, 1.25, -2.6, .5, -.4, .72),
   },
   'game-laps': {
     circuit: 'suzuka', game: 'laps', car: 'honda-nsx-na2', time: 'day',
-    at: 630, gap: 9, view: lens(-10, 3.7, 3.2, 17, -.6, .5),
+    at: 630, gap: 6, view: lens(-4.5, 1.48, 2.55, .7, .18, .62),
   },
   'game-heart': {
     circuit: 'cassino-laguna', game: 'taxi', car: 'miami-cab', time: 'day',
-    at: 875, speed: 65, view: lens(6, 2.5, -4, 0, 0, .9),
+    at: 875, speed: 65, view: lens(4.25, 1.45, -3.2, .35, 0, .85),
   },
 };
 

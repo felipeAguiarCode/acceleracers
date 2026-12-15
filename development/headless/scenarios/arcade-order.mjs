@@ -28,6 +28,21 @@ export default async function arcadeOrder(game, { modes = 'sp,race,challenge,hea
     while (await selected('.cab-strip-card.selected') === initialCar && Date.now() < carDeadline) await game.sleep(80);
     const car = await selected('.cab-strip-card.selected');
     assert.ok(car && car !== initialCar, 'the car carousel advanced');
+    await go('Enter', 'paint');
+    const paintName = () => game.evaluate("document.querySelector('[data-r=paintName]').textContent");
+    const paintSave = () => game.evaluate("localStorage.getItem('rosso-car-colors')");
+    if (await game.evaluate("document.querySelectorAll('[data-swatch]').length > 1")) {
+      const original = await paintName();
+      const saved = await paintSave();
+      await game.press('ArrowRight', 350);
+      assert.notEqual(await paintName(), original);
+      assert.equal(await paintSave(), saved, 'changing a swatch only previews the paint');
+      await go('Escape', 'car');
+      await go('Enter', 'paint');
+      assert.equal(await paintName(), original);
+      await game.press('ArrowRight', 350);
+    }
+    if (mode === 'race') await game.shot('pintura', { png: true });
     const rival = () => game.evaluate("document.querySelector('.cab-rival-card.selected')?.dataset.rival");
     if (duel) {
       await go('Enter', 'rival');
@@ -49,7 +64,7 @@ export default async function arcadeOrder(game, { modes = 'sp,race,challenge,hea
     const dayDeadline = Date.now() + 5000;
     while (await lighting() !== 'day' && Date.now() < dayDeadline) await game.sleep(80);
     assert.equal(await lighting(), 'day', mode + ' previews day with the right arrow');
-    await go('Enter', mode === 'laps' ? 'duel-settings' : 'course');
+    await go('Enter', mode === 'laps' ? 'setup' : 'course');
     await go('Escape', 'time');
     assert.equal(await lighting(), 'day', mode + ' restores the confirmed time on back');
     await go('Escape', 'track');
@@ -57,8 +72,10 @@ export default async function arcadeOrder(game, { modes = 'sp,race,challenge,hea
       await go('Escape', 'rival');
       assert.equal(await rival(), chosenRival);
     }
+    await go('Escape', 'paint');
     await go('Escape', 'car');
     assert.equal(await selected('.cab-strip-card.selected'), car);
+    await go('Enter', 'paint');
     if (duel) await go('Enter', 'rival');
     await go('Enter', 'track');
     await go('Enter', 'time');
@@ -69,23 +86,15 @@ export default async function arcadeOrder(game, { modes = 'sp,race,challenge,hea
       assert.equal(await game.evaluate("document.querySelectorAll('[data-route], canvas[data-r=lanes]').length"), 0);
       if (mode === 'race') await game.shot('trafego');
     }
-    if (duel) {
+    if (mode === 'sp') {
       await go('Enter', 'duel-settings');
-      if (mode === 'race') {
-        assert.equal(await game.evaluate("document.querySelectorAll('[data-set=distance]').length"), 0);
-        assert.equal(await game.evaluate("document.querySelectorAll('[data-drive-choice]').length"), 3);
-        assert.equal((await game.debug('titleCover')).covered, true);
-        await game.press('ArrowRight');
-        await game.shot('dificuldade');
-      } else {
-        if (mode === 'sp') assert.equal(await game.evaluate("document.querySelector('[data-set=distance].on')?.dataset.choice"), 'short');
-        await game.press('ArrowDown');
-        if (mode === 'sp') await game.press('ArrowDown');
-      }
+      assert.equal(await game.evaluate("document.querySelector('[data-set=distance].on')?.dataset.choice"), 'short');
+      assert.equal(await game.evaluate("document.querySelector('[data-set=difficulty]')"), null);
+      await game.press('ArrowDown');
     }
     await go('Enter', 'setup');
     if (mode === 'race') await game.shot('cambio');
-    await go('Escape', duel ? 'duel-settings' : 'course');
+    await go('Escape', mode === 'sp' ? 'duel-settings' : mode === 'laps' ? 'time' : 'course');
     console.log(mode, 'car, circuit, settings and back OK', car, chosenRival || '');
   }
 }

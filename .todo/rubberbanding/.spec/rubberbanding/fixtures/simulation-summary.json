@@ -1,0 +1,98 @@
+[
+  {
+    "scenario": "duel_equal",
+    "policy": "OFF",
+    "leaderAt60S": "A",
+    "lastGapM": 250.0,
+    "meanGapM": 250.0,
+    "leadChanges": 0
+  },
+  {
+    "scenario": "duel_equal",
+    "policy": "ON",
+    "leaderAt60S": "A",
+    "lastGapM": 124.57,
+    "meanGapM": 175.897,
+    "leadChanges": 0
+  },
+  {
+    "scenario": "duel_slower_chaser",
+    "policy": "OFF",
+    "leaderAt60S": "A",
+    "lastGapM": 420.0,
+    "meanGapM": 336.528,
+    "leadChanges": 0
+  },
+  {
+    "scenario": "duel_slower_chaser",
+    "policy": "ON",
+    "leaderAt60S": "A",
+    "lastGapM": 212.983,
+    "meanGapM": 233.551,
+    "leadChanges": 0
+  },
+  {
+    "scenario": "leader_too_fast",
+    "policy": "OFF",
+    "leaderAt60S": "A",
+    "lastGapM": 1246.667,
+    "meanGapM": 746.805,
+    "leadChanges": 0
+  },
+  {
+    "scenario": "leader_too_fast",
+    "policy": "ON",
+    "leaderAt60S": "A",
+    "lastGapM": 821.028,
+    "meanGapM": 557.668,
+    "leadChanges": 0
+  },
+  {
+    "scenario": "overtake_momentum",
+    "policy": "OFF",
+    "leaderAt60S": "B",
+    "lastGapM": 176.667,
+    "meanGapM": 83.494,
+    "leadChanges": 1
+  },
+  {
+    "scenario": "overtake_momentum",
+    "policy": "ON",
+    "leaderAt60S": "B",
+    "lastGapM": 175.185,
+    "meanGapM": 84.87,
+    "leadChanges": 1
+  },
+  {
+    "scenario": "duel_collision",
+    "policy": "OFF",
+    "leaderAt60S": "A",
+    "lastGapM": 439.475,
+    "meanGapM": 392.867,
+    "leadChanges": 0
+  },
+  {
+    "scenario": "duel_collision",
+    "policy": "ON",
+    "leaderAt60S": "A",
+    "lastGapM": 183.877,
+    "meanGapM": 274.76,
+    "leadChanges": 0
+  },
+  {
+    "scenario": "chain_four",
+    "policy": "OFF",
+    "leaderAt60S": "A",
+    "lastGapM": 545.253,
+    "meanGapM": 316.944,
+    "leadChanges": 0
+  },
+  {
+    "scenario": "chain_four",
+    "policy": "ON",
+    "leaderAt60S": "A",
+    "lastGapM": 344.244,
+    "meanGapM": 248.894,
+    "leadChanges": 0
+  }
+]

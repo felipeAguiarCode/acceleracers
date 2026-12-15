@@ -7,7 +7,7 @@
  */
 import { faceBox, setFaceExpression } from '../battle/faces';
 
-export interface VersusDriver { id: string; name: string; nick: string; nickJp?: string; level: string; car: string; power: string; color?: string }
+export interface VersusDriver { id: string; name: string; nick: string; nickJp?: string; level?: string; car: string; power: string; color?: string }
 
 export interface VersusData {
   player: VersusDriver;
@@ -20,7 +20,6 @@ export interface VersusData {
   ruleJp: string;
   timeJp?: string;
   distance: string;
-  difficulty: string;
   confirmKey: string;
   /** Which side of the frame the rival's car is on, seen from behind (its plate goes under it). */
   rivalSide: 'left' | 'right';
@@ -105,10 +104,11 @@ export function createVersusScreen(root: HTMLElement): VersusScreen {
     frame.append(face);
     const info = document.createElement('div');
     info.className = 'vs-info';
-    const head = side === 'player' ? 'DRIVER <i>ドライバー</i>' : `RIVAL <i>ライバル</i><em>LV ${escape(driver.level)}</em>`;
+    const head = side === 'player' ? 'DRIVER <i>ドライバー</i>' : 'RIVAL <i>ライバル</i>';
+    const driverInfo = side === 'player' && driver.level ? `${driver.level} · ${driver.power}` : driver.name;
     info.innerHTML = `<small>${head}</small><b>${escape(driver.nick)}</b>`
       + `<span><i>MACHINE</i>${escape(driver.car)}</span>`
-      + `<span><i>${side === 'player' ? 'CLASS' : 'NAME'}</i>${escape(side === 'player' ? `${driver.level} · ${driver.power}` : driver.name)}</span>`
+      + `<span><i>${side === 'player' ? 'CLASS' : 'NAME'}</i>${escape(driverInfo)}</span>`
       + (driver.nickJp ? `<span class="vs-jp">${escape(driver.nickJp)}</span>` : '');
     element.append(frame, info);
     if (side === 'rival') rivalFace = face;
@@ -127,7 +127,7 @@ export function createVersusScreen(root: HTMLElement): VersusScreen {
       const band = document.createElement('div');
       band.className = 'vs-band';
       band.innerHTML = `<b>${[data.circuitJp, data.courseJp, data.ruleJp, data.timeJp ?? '夜'].map(escape).join('<s>／</s>')}</b>`
-        + `<small>${[data.circuit, data.course, data.rule, data.distance, data.difficulty].map(escape).join(' · ')}</small>`;
+        + `<small>${[data.circuit, data.course, data.rule, data.distance].map(escape).join(' · ')}</small>`;
       const mark = document.createElement('div');
       mark.className = 'vs-mark';
       mark.innerHTML = versusMark;

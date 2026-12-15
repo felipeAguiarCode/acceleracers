@@ -199,9 +199,11 @@ export function createStoryBrowser(ui: {
           const done = group.challenges.filter(episode => save.cleared.includes(episode.id)).length;
           const state = done === group.challenges.length ? 'cleared' : episodeStatus(save, group.challenges[0]);
           return `<button type="button" class="story-episode-tile" data-story-group="${index}" data-story-id="${group.id}" data-state="${state}">
-            <img src="${safe(shot(group.challenges.at(-1)!))}" alt="" draggable="false">
+            <span class="story-episode-orb"><img src="${safe(shot(group.challenges.at(-1)!))}" alt="" draggable="false">
+              <span class="story-episode-title">${safe(group.title)}</span>
+            </span>
             <span class="story-episode-number">${pad(index + 1)}</span>
-            <span class="story-episode-title">${safe(group.title)}<small>${done}/${group.challenges.length} desafios</small></span>
+            <small class="story-episode-status">${state === 'locked' ? 'Bloqueado' : `${done}/${group.challenges.length} desafios`}</small>
           </button>`;
         }).join('')}</div>
       </section>

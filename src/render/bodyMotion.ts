@@ -72,6 +72,9 @@ export class BodySuspension {
   private previousDistance = NaN;
   private previousGrade = 0;
   private previousCourse = 0;
+  private lateralLoad = 0;
+  private clock = 0;
+  buffet = 0;
 
   constructor(readonly shell: THREE.Group, setup: HandlingConfig, model: string) {
     const inverseMass = THREE.MathUtils.clamp(1400 / setup.mass, 0.55, 1.85);
@@ -82,24 +85,29 @@ export class BodySuspension {
     let seed = 1;
     for (const c of model) seed = Math.imul(seed, 31) + c.charCodeAt(0);
     const trim = sequence(seed);
-    this.omega = (8.5 + stiffness * 6 + trim() * 1.5) * this.response;
-    this.dampingRatio = 0.62 + 0.19 * stiffness + trim() * 0.11;
-    this.rollGain = (0.038 - 0.022 * stiffness) * inertiaRadius * (0.88 + trim() * 0.24);
+    this.omega = (7.6 + stiffness * 5.1 + trim() * 1.5) * this.response;
+    this.dampingRatio = 0.76 + 0.12 * stiffness + trim() * 0.07;
+    this.rollGain = (0.043 - 0.023 * stiffness) * inertiaRadius * (0.88 + trim() * 0.24);
     this.pitchGain = (2.55 / setup.wheelbase) * (1.3 - 0.6 * stiffness + trim() * 0.15);
     this.speedStiffness = 0.07 + stiffness * 0.18;
     this.halfBase = setup.wheelbase * 0.5;
   }
 
   reset(): void {
-    if (Number.isNaN(this.previousDistance)) return;
     this.previousDistance = NaN;
+    this.lateralLoad = 0;
+    this.clock = this.buffet = 0;
     this.travel.set(0, 0, 0);
     this.velocity.set(0, 0, 0);
     this.shell.position.y = 0;
     this.shell.rotation.set(0, 0, 0);
   }
 
-  update(dt: number, car: Pick<GameState, 'distance' | 'speed' | 'lateral' | 'steering' | 'slip' | 'yawOffset'>,
+  shift(up: boolean, perfect: boolean): void {
+    this.velocity.y += (up ? (perfect ? 0.31 : 0.18) : -0.12) * this.response;
+  }
+
+  update(dt: number, car: Pick<GameState, 'distance' | 'speed' | 'lateral' | 'steering' | 'slip' | 'yawOffset'> & Partial<Pick<GameState, 'scraping' | 'scrapeSide'>>,
     heading: number, grade: number, accelKmhS: number, heightAt: RoadHeight): void {
     if (dt <= 0) return;
     if (Math.abs(car.distance - this.previousDistance) > 30) this.reset();
@@ -110,14 +118,20 @@ export class BodySuspension {
     const course = heading - car.yawOffset + car.slip;
     const turn = THREE.MathUtils.euclideanModulo(this.previousCourse - course + Math.PI, 2 * Math.PI) - Math.PI;
     const cornerLoad = fresh ? 0 : THREE.MathUtils.clamp(turn * speed / (dt * 9.81), -1.4, 1.4);
+    this.lateralLoad += (cornerLoad - this.lateralLoad) * -Math.expm1(-11 * dt);
     const gradeLoad = fresh ? 0 : THREE.MathUtils.clamp((grade - this.previousGrade) * speed / (dt * 9.81), -1, 1);
     this.previousDistance = car.distance;
     this.previousGrade = grade;
     this.previousCourse = course;
     const moving = THREE.MathUtils.smoothstep(car.speed, 1, 35);
     const roadGain = moving * this.response * (0.5 + 0.5 * THREE.MathUtils.smoothstep(car.speed, 30, 200) + 0.35 * highSpeedEffect(car.speed));
-    const lean = -(this.rollGain * cornerLoad + 0.006 * car.steering * Math.min(car.speed / 350, 1)) / this.response;
-    const brakingPitch = fresh ? 0 : THREE.MathUtils.clamp(-accelKmhS * 0.00045 * this.pitchGain, -0.025, 0.025) * moving / this.response;
+    const scrape = car.scraping ? (car.scrapeSide ?? Math.sign(car.lateral)) * moving : 0;
+    this.clock += dt;
+    const gust = THREE.MathUtils.smoothstep(car.speed, 254, 318) * (0.58 + 0.42 * Math.sin(this.clock * 3.7 + car.distance * 0.021) ** 2);
+    const rattle = Math.sin(this.clock * 42) * .60 + Math.sin(this.clock * 67 + 1) * .40;
+    this.buffet = gust * rattle * 0.0105 + Math.abs(scrape) * Math.sin(this.clock * 91) * 0.005;
+    const lean = -(this.rollGain * this.lateralLoad + 0.008 * car.steering * Math.min(car.speed / 350, 1) + 0.017 * scrape) / this.response;
+    const weightTransfer = fresh ? 0 : THREE.MathUtils.clamp(-accelKmhS * 0.00062 * this.pitchGain, -0.034, 0.044) * moving / this.response;
 
     // Exact damped-spring step for a held target. Sample between frames so a
     // short seam still reaches the front and rear axle separately on a 30 Hz display.
@@ -137,15 +151,15 @@ export class BodySuspension {
       const rearLeft = heightAt(station - this.halfBase, left), rearRight = heightAt(station - this.halfBase, right);
       const front = (frontLeft + frontRight) * 0.5, rear = (rearLeft + rearRight) * 0.5;
       this.target.set(
-        roadGain * (front + rear) * 0.5 - 0.017 * gradeLoad / this.response,
-        roadGain * (rear - front) / (2 * this.halfBase) + brakingPitch,
+        roadGain * (front + rear) * 0.5 - 0.017 * gradeLoad / this.response - 0.011 * Math.abs(scrape),
+        roadGain * (rear - front) / (2 * this.halfBase) + weightTransfer,
         roadGain * (frontLeft + rearLeft - frontRight - rearRight) / (2 * (right - left)) + lean,
       );
       this.offset.copy(this.travel).sub(this.target);
       this.travel.copy(this.target).addScaledVector(this.offset, cosine + damping).addScaledVector(this.velocity, sine);
       this.velocity.multiplyScalar(cosine - damping).addScaledVector(this.offset, -omega * omega * sine);
     }
-    this.shell.position.y = this.travel.x;
-    this.shell.rotation.set(this.travel.y, 0, this.travel.z);
+    this.shell.position.y = this.travel.x + this.buffet * 2.8;
+    this.shell.rotation.set(this.travel.y + this.buffet, 0, this.travel.z + gust * Math.sin(this.clock * 54 + 1.7) * 0.007 + scrape * rattle * 0.008);
   }
 }

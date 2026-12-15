@@ -3,8 +3,8 @@
  * Each texel stores a normal (RG), a density (B) and coverage (A), so the shader can light every puff from the
  * sun in two or three flat tones with an ink rim, whatever its rotation.
  *
- * Shapes: cauliflower billows (overlapping spheres, cumulus-like), dense balls, and stretched wisps — eroded
- * with value noise so no two puffs share a silhouette.
+ * Shapes: overlapping billows, dense balls and tapered ink strokes. The strokes form the first part of the
+ * plume under the tyres, then break up into the billows.
  */
 import * as THREE from 'three';
 
@@ -56,15 +56,23 @@ function blobsFor(variant: number, random: () => number): Blob[] {
       const angle = random() * Math.PI * 2;
       blobs.push({ x: Math.cos(angle) * 0.2, y: Math.sin(angle) * 0.2, r: 0.1 + random() * 0.05, sx: 1 });
     }
-  } else {
-    // Wisp: a chain of stretched lobes.
-    const count = 5;
-    for (let i = 0; i < count; i++) {
-      const t = i / (count - 1) - 0.5;
-      blobs.push({ x: t * 0.62, y: Math.sin(t * 5 + random() * 2) * 0.07, r: 0.09 + random() * 0.05 + (0.5 - Math.abs(t)) * 0.06, sx: 1.6 });
-    }
   }
   return blobs;
+}
+
+function inkStroke(x: number, y: number, variant: number): number {
+  let height = 0;
+  for (let blade = 0; blade < 4; blade++) {
+    const start = -.39 + blade * .036;
+    const extent = .79 - blade * .099;
+    const t = (x - start) / extent;
+    if (t <= 0 || t >= 1) continue;
+    const centre = .075 * (blade - 1.5) - (.10 + .033 * blade) * t + .13 * t * t * (variant === 6 ? 1 : -1);
+    const width = (.055 + .012 * blade) * Math.min(1, t * 6) * (1 - t) ** .58;
+    const edge = width - Math.abs(y - centre);
+    height = Math.max(height, Math.min(.30, edge * 8));
+  }
+  return height;
 }
 
 export function createSmokeAtlas(): THREE.DataTexture {
@@ -84,7 +92,7 @@ export function createSmokeAtlas(): THREE.DataTexture {
       for (let x = 0; x < cell; x++) {
         const u = (x + 0.5) / cell - 0.5;
         const v = (y + 0.5) / cell - 0.5;
-        let h = 0;
+        let h = variant >= 6 ? inkStroke(u, v, variant) : 0;
         for (const blob of blobs) {
           const dx = (u - blob.x) / blob.sx;
           const dy = v - blob.y;
@@ -92,7 +100,7 @@ export function createSmokeAtlas(): THREE.DataTexture {
           if (inside > 0) h = Math.max(h, Math.sqrt(inside));
         }
         const n = noise(u * 9 + 3, v * 9 + 7) * 0.65 + noise(u * 23 + 11, v * 23 + 5) * 0.35;
-        h = Math.max(0, h - (0.035 + 0.05 * n) + 0.02);
+        h = Math.max(0, h - (variant >= 6 ? .013 + .022 * n : .015 + .05 * n));
         // Keep a clear border so rotation never samples the neighbouring cell.
         const r = Math.hypot(u, v);
         if (r > 0.47) h = 0;

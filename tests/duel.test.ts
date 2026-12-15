@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyLaunch, createGame, getRpm, type GameEvent, type GameInput, type GameState } from '../src/game.ts';
+import { TOTAL_DISTANCE, applyLaunch, createGame, getRpm, type GameEvent, type GameInput, type GameState } from '../src/game.ts';
 import { createTrack, ROSSO_TRACK, type Track } from '../src/track.ts';
 import { createTraffic, LANES, type TrafficState } from '../src/traffic.ts';
 import { COURSES } from '../src/courses.ts';
 import { initPhysics } from '../src/physics/rapier.ts';
-import { createDuelModel, type CarContact, type DuelModel } from '../src/physics/vehicle.ts';
+import { createDuelModel, RAIL_FACE, type CarContact, type DuelModel } from '../src/physics/vehicle.ts';
 import { getHandling } from '../src/physics/handling.ts';
 import { widthScale } from '../src/twoWheel.ts';
 import { rivalById, rivalCar } from '../src/battle/rivals.ts';
@@ -64,14 +64,16 @@ function solo(id: string, traffic: TrafficState, at: { distance: number; lateral
   const driver = createDriver(rivalById(id), 7);
   const hits = tally();
   let lean = 0;
+  let drifted = false;
   let furthestPastTraffic = -Infinity;
   for (let i = 0; i < Math.round(seconds / STEP); i++) {
     const input = aiStep(driver, { self: state, other: null, traffic: traffic.cars, track: STRAIGHT, handling: getHandling(state.car.id), mode: 'duel', duelMeters: 1000, oncoming }, STEP).input;
     count(hits, model.step([state, parked], traffic, [input, BRAKE], STEP).events[0]);
+    drifted ||= state.drifting;
     if (traffic.cars.length) furthestPastTraffic = Math.max(furthestPastTraffic, state.distance - traffic.cars[0].distance);
     lean = Math.max(lean, 1 - widthScale(state.twoWheel));
   }
-  return { state, driver, hits, lean, furthestPastTraffic };
+  return { state, driver, hits, lean, drifted, furthestPastTraffic };
 }
 
 test('the rival goes around a slow car', () => {
@@ -82,6 +84,13 @@ test('the rival goes around a slow car', () => {
     assert.ok(furthestPastTraffic > 15, `${id}: overtook the traffic car by ${furthestPastTraffic.toFixed(1)} m`);
     assert.ok(state.speed > Math.min(200, state.car.maxSpeed * 0.85), `${id}: keeps pace after the pass`);
   }
+});
+
+test('a drift specialist can slide into a clear lane while passing slow traffic', () => {
+  const traffic = placed([{ distance: 363, lateral: 2.05, speed: 70 }]);
+  const { hits, drifted, furthestPastTraffic } = solo('mike-777', traffic, { distance: 300, lateral: 2.05, speed: 190 }, 4);
+  assert.deepEqual(hits, tally());
+  assert.ok(drifted && furthestPastTraffic > 10, 'the rival drifted and cleared the slow car');
 });
 
 test('the rival leans onto two wheels through a gap between two cars', () => {
@@ -171,6 +180,34 @@ test('each car meets its own guard rails, even far from the other', () => {
   assert.equal(hits[0].wall, 0);
 });
 
+test('a high-speed rail impact loses meaningful speed in the rigid body, and a shallow scrape loses less', t => {
+  const model = modelFor(STRAIGHT);
+  const input = { throttle: 1, brake: 0, steer: 0, handbrake: false };
+  const run = (angle: number, rules: 'battle' | 'ai' = 'battle') => {
+    const state = createGame('458', 'auto', 1, 0, undefined, true, { rules });
+    Object.assign(state, { distance: 350, lateral: RAIL_FACE - 1.42, speed: 290, gear: 5, yawOffset: angle });
+    const traffic = createTraffic(1, 0);
+    model.reset([state], traffic, [{ courseOffset: angle }]);
+    for (let i = 0; i < 100; i++) {
+      const before = state.speed;
+      const out = model.step([state], traffic, [input], STEP);
+      if (!state.scraping && !out.events[0].some(event => event.kind === 'wall')) continue;
+      const after = state.speed;
+      model.step([state], traffic, [input], STEP);
+      assert.ok(state.speed < after + 2, 'the loss survives the next simulation step');
+      return before - after;
+    }
+    assert.fail('the car should reach the guardrail');
+  };
+  const crash = run(.17);
+  const scrape = run(.018);
+  assert.ok(Math.abs(run(.17, 'ai') - crash) < 0.5, 'the rival loses as much speed as the player in the same impact');
+  assert.ok(Math.abs(run(.018, 'ai') - scrape) < 0.5, 'the rival scrapes under the same rules');
+  t.diagnostic(`290 km/h entry: sharp contact lost ${crash.toFixed(1)} km/h, scrape lost ${scrape.toFixed(1)} km/h`);
+  assert.ok(crash > 48, `sharp contact should take at least 48 km/h, lost ${crash}`);
+  assert.ok(scrape >= 4 && scrape < crash * 0.4, `shallow contact should take a smaller share, lost ${scrape}`);
+});
+
 /** Two rivals racing each other on the coast in rush-hour traffic. */
 function coastDuel(seed: number, seconds: number, ids: [string, string]) {
   const states = ids.map((id, i) => rivalState(id, seed + i, { distance: 300 + i * 12, lateral: i ? 2.05 : 6.15, speed: 140 }));
@@ -238,40 +275,161 @@ test('Rapier duel catch-up closes more of the gap, and shadow preserves the OFF 
     const model = modelFor(STRAIGHT);
     model.reset([player, rival], traffic);
     const session = createBattleSession(model, player, rival, traffic, STRAIGHT, getHandling(rival.car.id), {
-      rule: 'sp', distance: 'short', difficulty: 'normal', rival: profile, rivalGrip: 1, oncoming: [], seed: 5, boost,
+      rule: 'sp', distance: 'short', rival: profile, oncoming: [], seed: 5, boost,
     });
     session.driveRival(pedal);
     session.go();
     session.setGap(250);
     let maxBoost = 1;
+    let maxTop = 1;
     let maxRequest = 1;
     let meanGap = 0;
     const count = 16 / STEP;
     for (let tick = 0; tick < count; tick++) {
       session.step(pedal, STEP);
       maxBoost = Math.max(maxBoost, player.perf!.accel);
+      maxTop = Math.max(maxTop, player.perf!.top);
       maxRequest = Math.max(maxRequest, session.band.player.accel);
       meanGap += (rival.distance - player.distance) / count;
-      assert.equal(player.perf?.top, 1);
       assert.equal(player.perf?.grip, 1);
       assert.equal(rival.perf?.accel, 1);
+      assert.equal(rival.perf?.top, 1);
     }
     const gap = rival.distance - player.distance;
     session.clearBoost();
     assert.equal(player.perf?.accel, 1);
+    assert.equal(player.perf?.top, 1);
     assert.equal(rival.distance - player.distance, gap);
-    return { gap, meanGap, speeds: [player.speed, rival.speed], maxBoost, maxRequest };
+    return { gap, meanGap, speeds: [player.speed, rival.speed], maxBoost, maxTop, maxRequest };
   };
   const off = run('off');
   const shadow = run('shadow');
   const enabled = run('battle');
   assert.equal(shadow.maxBoost, 1);
+  assert.equal(shadow.maxTop, 1);
+  assert.equal(off.maxTop, 1);
   assert.equal(shadow.gap, off.gap);
   assert.deepEqual(shadow.speeds, off.speeds);
   assert.ok(shadow.maxRequest > 1);
-  assert.ok(enabled.maxBoost > 1 && enabled.maxBoost <= 1.42);
-  assert.ok(enabled.gap > 0 && enabled.meanGap < off.meanGap - 10, JSON.stringify({ off, enabled }));
+  assert.ok(enabled.maxBoost > 1 && enabled.maxBoost <= 1.25);
+  assert.ok(enabled.maxTop > 1 && enabled.maxTop <= 1.03);
+  assert.ok(enabled.gap > 0 && enabled.gap < off.gap - 15 && enabled.meanGap < off.meanGap - 3, JSON.stringify({ off, enabled }));
   t.diagnostic(`Mean gap ${off.meanGap.toFixed(1)} m OFF vs ${enabled.meanGap.toFixed(1)} m ON; gap at 16 s ${off.gap.toFixed(1)} m vs ${enabled.gap.toFixed(1)} m`);
+});
+
+test('an assisted rival gains ground before the finish and returns to natural speed as the final lock takes effect', async t => {
+  const { createBattleSession } = await import('../src/battle/session.ts');
+  const profile = rivalById('blue-chip');
+  const track = createTrack({ heading: () => 0, elevation: () => 0, start: -200, end: TOTAL_DISTANCE + 100 });
+  const throttle = { throttle: 1, brake: 0, steer: 0, handbrake: false };
+  const run = (boost: 'off' | 'battle') => {
+    const player = createGame('458', 'auto', 11, 0, undefined, true, { rules: 'battle' });
+    const rival = createGame('458', 'auto', 12, 0, undefined, true, { rules: 'ai' });
+    const model = modelFor(track);
+    const traffic = createTraffic(4, 0);
+    model.reset([player, rival], traffic);
+    const session = createBattleSession(model, player, rival, traffic, track, getHandling(rival.car.id), {
+      rule: 'race', distance: 'full', rival: profile, oncoming: [], seed: 5, boost,
+    });
+    session.go();
+    const finish = session.battle!.finish;
+    Object.assign(player, { distance: finish - 2650, lateral: -2.05, speed: 325, gear: 7 });
+    Object.assign(rival, { distance: player.distance - 280, lateral: 2.05, speed: 325, gear: 7 });
+    model.place(0, player);
+    model.place(1, rival);
+    session.driveRival(throttle);
+    let peak = rival.speed;
+    let maxApproach = 1;
+    let locked = 0;
+    for (let tick = 0; !session.battle!.outcome && tick < 35 / STEP; tick++) {
+      const before = rival.speed;
+      session.step(throttle, STEP);
+      peak = Math.max(peak, rival.speed);
+      if (session.band.finalScale > 0 && session.band.finalScale < 1) maxApproach = Math.max(maxApproach, rival.perf!.top);
+      if (session.band.finalScale === 0) {
+        locked += STEP;
+        assert.equal(rival.perf!.top, 1);
+        assert.equal(rival.perf!.accel, 1);
+        assert.ok(rival.speed >= before - .25, 'the ceiling recedes without a snap in speed');
+      }
+    }
+    assert.deepEqual(session.battle!.outcome, { winner: 0, reason: 'goal' });
+    assert.equal(rival.perf?.top, 1);
+    return { gap: player.distance - rival.distance, peak, maxApproach, locked };
+  };
+  const off = run('off');
+  const on = run('battle');
+  assert.ok(on.peak > off.peak + 5 && on.gap < off.gap - 12, JSON.stringify({ off, on }));
+  assert.ok(on.maxApproach > 1 && on.locked >= 4.8 && on.locked <= 5.1, JSON.stringify(on));
+  t.diagnostic(`Gap at finish ${off.gap.toFixed(1)} m OFF vs ${on.gap.toFixed(1)} m ON; rival peak ${on.peak.toFixed(1)} km/h`);
+});
+
+test('player impacts and full two-wheel maneuvers stack rival boosts that decay and respect the OFF policy', async () => {
+  const { createBattleSession } = await import('../src/battle/session.ts');
+  const profile = rivalById('blue-chip');
+  const pedal = { throttle: 0.75, brake: 0, steer: 0, handbrake: false };
+  const run = (boost: 'off' | 'battle') => {
+    const player = createGame('458', 'auto', 11, 0, undefined, true, { rules: 'battle' });
+    const rival = createGame('458', 'auto', 12, 0, undefined, true, { rules: 'ai' });
+    Object.assign(player, { distance: 650, lateral: -2.05, gear: 4, speed: 150 });
+    Object.assign(rival, { distance: 400, lateral: 2.05, gear: 4, speed: 150 });
+    const traffic = createTraffic(4, 0);
+    const world = modelFor(STRAIGHT);
+    world.reset([player, rival], traffic);
+    let hit: 'wall' | 'traffic' | null = null;
+    const model: DuelModel = { ...world, step(...args) {
+      const frame = world.step(...args);
+      if (hit) frame.events[0].push({ type: 'collision', kind: hit, severity: 1 });
+      return frame;
+    } };
+    const session = createBattleSession(model, player, rival, traffic, STRAIGHT, getHandling(rival.car.id), {
+      rule: 'sp', distance: 'short', rival: profile, oncoming: [], seed: 5, boost,
+    });
+    session.driveRival(pedal);
+    session.go();
+    for (let i = 0; i < 7 / STEP; i++) session.step(pedal, STEP);
+    hit = 'wall'; session.step(pedal, STEP);
+    const rail = session.impactBoost;
+    hit = 'traffic'; session.step(pedal, STEP);
+    const stacked = session.impactBoost;
+    hit = 'wall'; session.step(pedal, STEP);
+    const capped = session.impactBoost;
+    hit = null;
+    session.step(pedal, STEP);
+    const extraAccel = rival.perf!.accel - session.band.rival.accel;
+    const base = session.band.rival.accel;
+    for (let i = 0; i < 5 / STEP; i++) session.step(pedal, STEP);
+    assert.equal(session.impactBoost, 0);
+    const tick = (seconds: number, input: GameInput) => {
+      for (let i = 0; i < Math.round(seconds / STEP); i++) session.step(input, STEP);
+    };
+    const lean = { ...pedal, lean: true, leanDirection: 1 };
+    session.step(lean, STEP);
+    tick(0.4, pedal);
+    assert.equal(session.twoWheelBoost, 0, 'a tap never gets the car fully up');
+    tick(0.3, lean);
+    assert.equal(player.twoWheel.phase, 'active');
+    const singleLean = session.twoWheelBoost;
+    tick(0.35, lean);
+    const heldLean = session.twoWheelBoost;
+    tick(0.3, pedal);
+    tick(0.3, lean);
+    const stackedLean = session.twoWheelBoost;
+    hit = 'wall'; session.step(lean, STEP);
+    hit = null; session.step(lean, STEP);
+    const combined = rival.perf!.accel - session.band.rival.accel;
+    return { rail, stacked, capped, extraAccel, base, singleLean, heldLean, stackedLean, combined };
+  };
+  const on = run('battle');
+  assert.equal(on.rail, .025);
+  assert.ok(on.stacked - on.rail > on.rail && on.stacked < .075);
+  assert.equal(on.capped, .095);
+  assert.ok(on.base > 1 && on.extraAccel > .094);
+  assert.ok(on.singleLean > .011 && on.singleLean <= .012);
+  assert.ok(on.heldLean < on.singleLean && on.heldLean > .009, 'holding never grants another bonus');
+  assert.ok(on.stackedLean > on.singleLean && on.stackedLean < .024, 'another lean stacks with the first');
+  assert.ok(on.combined > .043 && on.combined < .049, 'the guardrail bonus stacks with both leans');
+  assert.deepEqual(run('off'), { rail: 0, stacked: 0, capped: 0, extraAccel: 0, base: 1, singleLean: 0, heldLean: 0, stackedLean: 0, combined: 0 });
 });
 
 test('a whole session (R212): side by side on the grid, nothing moves until the green, then the duel from the line', async () => {
@@ -289,7 +447,7 @@ test('a whole session (R212): side by side on the grid, nothing moves until the 
   const model = modelFor(ROSSO_TRACK);
   model.reset([player, rival], traffic);
   const session = createBattleSession(model, player, rival, traffic, ROSSO_TRACK, getHandling(rival.car.id), {
-    rule: 'sp', distance: 'short', difficulty: 'normal', rival: profile, rivalGrip: 1, oncoming: [], seed: 5,
+    rule: 'sp', distance: 'short', rival: profile, oncoming: [], seed: 5,
   });
   assert.equal(session.phase.phase, 'grid');
   assert.ok(Math.abs(rival.distance - player.distance) < 1e-3, 'level at the line');

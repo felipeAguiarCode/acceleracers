@@ -60,16 +60,16 @@ test('two wheels: a gap too narrow on four wheels is clean on two (30% narrower)
   assert.equal(leaning.state.twoWheel.phase, 'normal');
 });
 
-test('two wheels: no artificial speed (entry keeps the pace, top speed unchanged), small brake penalty', () => {
+test('two wheels: speed loss builds smoothly, with a slightly lower top speed and less brake bite', () => {
   const plain = scenario({ speed: 150, gear: 4 });
   plain.run(0.3, { ...IDLE, throttle: 1 });
   const leanRun = scenario({ speed: 150, gear: 4 });
   leanRun.run(STEP, { ...IDLE, throttle: 1, lean: true, leanDirection: 1 });
   leanRun.run(0.3 - STEP, { ...IDLE, throttle: 1, lean: true });
-  assert.ok(leanRun.state.speed <= plain.state.speed + 1e-6, 'no boost');
-  assert.ok(plain.state.speed - leanRun.state.speed < 0.5, `no abrupt slow-down: ${plain.state.speed.toFixed(2)} vs ${leanRun.state.speed.toFixed(2)}`);
+  const entryLoss = plain.state.speed - leanRun.state.speed;
+  assert.ok(entryLoss > 0.1 && entryLoss < 1, `gradual entry loss: ${entryLoss.toFixed(2)} km/h`);
 
-  // Top speed: every car reaches the same maximum on two wheels (the accel penalty fades out near the top).
+  // Compare a sustained lean to the same run on four wheels.
   for (const car of CARS.slice(0, 6)) {
     const gears = car.gears;
     const top = (lean: boolean) => {
@@ -79,7 +79,8 @@ test('two wheels: no artificial speed (entry keeps the pace, top speed unchanged
       return sim.state.speed;
     };
     const flatTop = top(false), leanTop = top(true);
-    assert.ok(Math.abs(flatTop - leanTop) < 1, `${car.id}: ${flatTop.toFixed(1)} vs ${leanTop.toFixed(1)} km/h`);
+    assert.ok((flatTop - leanTop) / flatTop > 0.01 && (flatTop - leanTop) / flatTop < 0.04,
+      `${car.id}: ${flatTop.toFixed(1)} vs ${leanTop.toFixed(1)} km/h`);
   }
 
   // Braking from 200 for 1 s: a little less bite on two wheels (90%), never more.

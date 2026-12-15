@@ -36,7 +36,7 @@ export default async function recordedEngines(game) {
   })()`);
   assert.ok(decoded >= 70);
 
-  await game.debug('battle', { rival: 'blue-chip', car: 'mazda-rx7-fd', rule: 'race', course: 'free', difficulty: 'normal' });
+  await game.debug('battle', { rival: 'blue-chip', car: 'mazda-rx7-fd', rule: 'race', course: 'free' });
   for (let attempt = 0; attempt < 220; attempt++) {
     const state = await game.getState();
     if (state.loading) await game.debug('skipLoading');

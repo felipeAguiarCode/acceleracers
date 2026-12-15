@@ -61,7 +61,7 @@ export const KEYBOARD_CARDS: readonly ControlCard[] = [
   card('twoWheel', 'TWO WHEELS', '片輪走行', MENU_ICONS.twoWheel, 'HOLD + STEER'),
 ];
 
-/** Joystick: seven mappable actions and three fixed controls (steering, pause, the menus' A / B). */
+/** Joystick: mappable driving actions and fixed steering, pause and menu controls. */
 export const PAD_CARDS: readonly ControlCard[] = [
   { fixed: 'steer', label: 'STEER', jp: 'ハンドル', icon: CONTROL_ICONS.steer, note: 'FIXED' },
   card('throttle', 'THROTTLE', 'アクセル', MENU_ICONS.throttle),
@@ -71,14 +71,15 @@ export const PAD_CARDS: readonly ControlCard[] = [
   card('shiftUp', 'SHIFT UP', 'シフトアップ', MENU_ICONS.shiftUp),
   card('shiftDown', 'SHIFT DOWN', 'シフトダウン', MENU_ICONS.shiftDown),
   card('camera', 'CAMERA', '視点切替', MENU_ICONS.cameraKey),
+  card('rearView', 'LOOK BACK', '視点', MENU_ICONS.rearView, 'HOLD'),
   { fixed: 'pause', label: 'PAUSE', jp: 'ポーズ', icon: CONTROL_ICONS.pause, note: 'FIXED' },
   { fixed: 'menus', label: 'MENUS', jp: 'メニュー', icon: CONTROL_ICONS.menus, note: 'FIXED' },
 ];
 
 export const cardsOf = (device: SetupDevice): readonly ControlCard[] => device === 'keyboard' ? KEYBOARD_CARDS : PAD_CARDS;
 export const slotsOf = (device: SetupDevice) => device === 'keyboard' ? KEY_SLOTS : PAD_SLOTS;
-/** Controller cards use five rows. The keyboard has one extra row for the rear-view binding. */
-export const CARD_ROWS = 5;
+/** Six rows for the two-column keyboard and controller grids. */
+export const CARD_ROWS = 6;
 export const BUTTONS = ['save', 'defaults', 'guide', 'wheel', 'back'] as const;
 export type SetupButton = typeof BUTTONS[number];
 export const BUTTON_TEXT: Record<SetupButton, { label: string; jp: string; icon: string }> = {
@@ -101,7 +102,6 @@ export const LEAVE_TEXT: Record<LeaveChoice, string> = { save: 'SAVE AND EXIT', 
 export type Focus = { zone: 'tabs'; index: number } | { zone: 'cards'; index: number; slot: number } | { zone: 'buttons'; index: number };
 
 const editable = (device: SetupDevice, index: number) => !!cardsOf(device)[index]?.action;
-const cardRows = (device: SetupDevice) => device === 'keyboard' ? CARD_ROWS + 1 : CARD_ROWS;
 
 /** The first chip a fresh screen points at: the first mappable card. */
 export function firstFocus(device: SetupDevice): Focus {
@@ -110,13 +110,13 @@ export function firstFocus(device: SetupDevice): Focus {
 
 /** The editable card of `col` nearest to `row` going `step` (±1), or −1. */
 function walk(device: SetupDevice, col: number, row: number, step: number): number {
-  const rows = cardRows(device);
+  const rows = CARD_ROWS;
   for (let r = row; r >= 0 && r < rows; r += step) if (editable(device, col * rows + r)) return col * rows + r;
   return -1;
 }
 /** The editable card of `col` nearest to `row` either way. */
 function nearest(device: SetupDevice, col: number, row: number): number {
-  const rows = cardRows(device);
+  const rows = CARD_ROWS;
   for (let d = 0; d < rows; d++) {
     for (const r of [row - d, row + d]) if (r >= 0 && r < rows && editable(device, col * rows + r)) return col * rows + r;
   }
@@ -129,7 +129,7 @@ function nearest(device: SetupDevice, col: number, row: number): number {
  */
 export function moveFocus(focus: Focus, edge: 'up' | 'down' | 'left' | 'right', device: SetupDevice): Focus {
   const slots = slotsOf(device);
-  const rows = cardRows(device);
+  const rows = CARD_ROWS;
   if (focus.zone === 'tabs') {
     if (edge === 'left' || edge === 'right') return { zone: 'tabs', index: focus.index ? 0 : 1 };
     if (edge === 'up') return { zone: 'buttons', index: focus.index ? BUTTONS.length - 1 : 0 };

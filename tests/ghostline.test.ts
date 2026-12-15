@@ -238,7 +238,7 @@ test('R357: two rivals race through the station throat and shed: round every wag
       }
     }
     model.dispose();
-    assert.ok(Math.min(...states.map(s => s.distance)) >= 8500, 'both cleared the station');
+    assert.ok(Math.min(...states.map(s => s.distance)) >= 8500, `both clear the station (${states.map(s => `${s.distance.toFixed(1)} m at ${s.speed.toFixed(1)} km/h`).join(', ')}, ${hits} wagon hits)`);
     assert.ok(hits <= 1 && respawns === 0, `${hits} wagon hits, ${respawns} respawns past eleven wagons`);
   });
 });

@@ -110,7 +110,7 @@ test('R342: the video is made by a headless scenario that can run again: virtual
   // The debug hooks it needs, only with ?debug: scripted inputs for both cars and the camera car.
   assert.match(read('src', 'main.ts'), /drive\(player\?: GameInput \| null, rival\?: GameInput \| null\) \{/);
   assert.match(read('src', 'main.ts'), /const own = debugDrive \?\? input;/);
-  assert.match(read('src', 'battle', 'session.ts'), /const rivalDriving = rivalOverride \?\? ai\.input;/);
+  assert.match(read('src', 'battle', 'session.ts'), /const rivalDriving = rivalOverride \?\? /);
   assert.match(read('src', 'renderer.ts'), /if \(debugCamera\?\.rail\) \{/);
 });
 

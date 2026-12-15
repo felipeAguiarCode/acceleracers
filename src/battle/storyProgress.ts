@@ -1,21 +1,8 @@
-import { CARS, type CarConfig } from '../game';
+import { CARS } from '../game';
 import { paintChoices } from '../paints';
 import { BLACK_CARDS, EPISODE_BY_ID, EPISODES, SIDE_ARCS, STARTER_IDS, STORY_CONTENT_VERSION, type StoryEpisode } from './story';
-import type { TuneAllocation } from './match';
-import type { RivalStyle } from './rivals';
 
-export const BASIC_PARTS = {
-  power: ['Admissão esportiva', 'Escapamento esportivo', 'Filtro de alto fluxo', 'Mapa de potência', 'Coletor de admissão', 'Dutos de alto fluxo', 'Preparação de cabeçote', 'Coletor de escapamento', 'Balanceamento do motor', 'Mapa final'],
-  handling: ['Pastilhas esportivas', 'Kit de suspensão', 'Pneus de aderência', 'Travessa de chassi', 'Barra estabilizadora', 'Suspensão ajustável', 'Diferencial esportivo', 'Reforço estrutural', 'Conjunto de freios', 'Reforço leve'],
-} as const;
-
-const PHASES = [
-  { limit: 20, win: 100, loss: 50 },
-  { limit: 30, win: 50, loss: 25 },
-  { limit: 32, win: 10, loss: 0 },
-  { limit: 34, win: 5, loss: 0 },
-] as const;
-export const MILESTONES = [
+const MILESTONES = [
   [100, 'Street Runner'], [500, 'Night Rider'], [1000, 'Highway Veteran'], [2500, 'Midnight Specialist'],
   [5000, 'Highway Legend'], [10000, 'Road Master'], [25000, 'Midnight King'], [50000, 'Immortal Machine'], [100000, 'Eternal Legend'],
 ] as const;
@@ -113,7 +100,6 @@ export function newCampaign(name: string, car: string, id: string, date: string,
 }
 
 export const tuningStep = ({ bp, bh, ap }: Tuning) => bp + bh + ap;
-export const profileOf = (delta: number) => delta >= 7 ? 'DG' : delta >= 3 ? 'D' : delta >= -2 ? 'B' : delta >= -6 ? 'G' : 'HG';
 export const frontier = (campaign: Campaign) => EPISODES.find(episode => !campaign.cleared.includes(episode.id));
 export const storyPosition = (campaign: Campaign) => campaign.cards.at(-1)?.position ?? null;
 export const requiredRep = (episode: StoryEpisode) => episode.card === undefined ? 0 : episode.order * 10 - 10;
@@ -144,88 +130,19 @@ export function invitation(campaign: Campaign, episode: StoryEpisode): 'hidden' 
   return (frontier(campaign)?.order ?? 101) > episode.order - 10 ? 'rumored' : 'hidden';
 }
 
-const phaseFor = (order: number) => Math.min(3, Math.floor((order - 1) / 20));
 export function prepareStoryRun(campaign: Campaign, episode: StoryEpisode, id: string): StoryRun | null {
   const status = episodeStatus(campaign, episode);
   if (campaign.active || campaign.receipts[id] || (status !== 'available' && status !== 'cleared')) return null;
   const first = status !== 'cleared';
   const main = episode.kind === 'main';
-  if (main && campaign.tuning.pending > 0) return null;
-  const current = phaseFor(first && main ? episode.order : frontier(campaign)?.order ?? 101);
-  const earned = tuningStep(campaign.tuning) + campaign.tuning.pending;
-  const phase = PHASES.find((item, i) => i <= current && earned < item.limit) ?? PHASES[current];
-  return { id, episode: episode.id, limit: phase.limit, winTP: phase.win, lossTP: main && first ? phase.loss : 0,
+  // Keep the old receipt fields readable while new races use fixed vehicle profiles.
+  return { id, episode: episode.id, limit: 34, winTP: 0, lossTP: 0,
     first, retry: first && main && campaign.encounters[episode.id]?.last === 'loss' };
 }
 
 const titleForStep = (titles: string[], value: string, condition: boolean) => {
   if (condition && !titles.includes(value)) titles.push(value);
 };
-function tuningTitles(campaign: Campaign): void {
-  titleForStep(campaign.titles, 'Power Maniac', campaign.tuning.bp === 10);
-  titleForStep(campaign.titles, 'Handling Specialist', campaign.tuning.bh === 10);
-  titleForStep(campaign.titles, 'Full Tuned Machine', tuningStep(campaign.tuning) === 34);
-}
-export function applyUpgrade(campaign: Campaign, track: keyof typeof BASIC_PARTS): Campaign {
-  const { tuning } = campaign;
-  if (!tuning.pending || tuningStep(tuning) >= 34) return campaign;
-  const next = structuredClone(campaign);
-  if (tuning.bp + tuning.bh < 20) {
-    const field = track === 'power' ? 'bp' : 'bh';
-    if (tuning[field] >= 10) return campaign;
-    next.tuning[field]++;
-  } else {
-    next.tuning.ap++;
-    if (track === 'power') next.tuning.extraPower++;
-  }
-  next.tuning.pending--;
-  tuningTitles(next);
-  return next;
-}
-export function redistribute(campaign: Campaign, power: number): Campaign {
-  const { tuning } = campaign;
-  if (!Number.isInteger(power) || power < 0 || power > tuning.ap || power === tuning.extraPower) return campaign;
-  return { ...campaign, tuning: { ...tuning, extraPower: power } };
-}
-
-const increment = (count: number) => Math.sqrt(1 + 3 * count / 24) - 1;
-const tunePerformance = ({ power, handling }: TuneAllocation) => ({
-  grip: 1 + 0.12 * increment(handling), accel: 1 + 0.24 * increment(power), top: 1 + 0.12 * increment(power),
-});
-const tunedPower = (car: CarConfig, points: number) => Math.round(car.powerPs * (1 + 0.48 * increment(points)));
-
-export function storySetup(car: CarConfig, tuning: Tuning) {
-  const power = tuning.bp + tuning.extraPower;
-  const handling = tuning.bh + tuning.ap - tuning.extraPower;
-  return { power, handling, hp: tunedPower(car, power), potential: tunedPower(car, tuning.bp + tuning.ap), profile: profileOf(power - handling),
-    ...tunePerformance({ power, handling }) };
-}
-
-export function storyRaceCar(car: CarConfig, tune: TuneAllocation): CarConfig {
-  const { accel, top } = tunePerformance(tune);
-  return { ...car, shiftSpeeds: [...car.shiftSpeeds], powerPs: tune.power ? tunedPower(car, tune.power) : car.powerPs,
-    acceleration: car.acceleration * accel, maxSpeed: car.maxSpeed * top };
-}
-
-/** The opponent enters at the tuning expected for this encounter, irrespective of the player's save. */
-export function storyRivalTune(episode: StoryEpisode, style: RivalStyle) {
-  const arc = episode.kind === 'side' ? SIDE_ARCS.find(entry => entry.episodes.some(item => item.id === episode.id)) : undefined;
-  const prior = episode.kind === 'endless' ? 100 : arc ? arc.afterChapter * 10 : episode.order - 1;
-  const total = Math.floor(prior <= 20 ? prior : prior <= 40 ? 20 + (prior - 20) / 2
-    : prior <= 60 ? 30 + (prior - 40) / 10 : 32 + (prior - 60) / 20);
-  const share = { launch: 0.66, slip: 0.62, wild: 0.58, block: 0.5, clean: 0.47, grip: 0.38, drift: 0.42 }[style];
-  const baseLimit = total <= 20 ? 10 : total - 10;
-  const power = Math.max(Math.min(10, Math.max(0, total - 10)), Math.min(baseLimit, Math.round(total * share)));
-  const handling = total - power;
-  return { power, handling, ...tunePerformance({ power, handling }) };
-}
-
-export function driverRank(xp: number): string {
-  const step = Math.floor(xp / 50);
-  if (step < 1) return 'N';
-  if (step > 45) return 'SSS';
-  return ['C', 'B', 'A', 'S', 'SS'][Math.floor((step - 1) / 9)] + (9 - (step - 1) % 9);
-}
 export function storyPaints(campaign: Campaign) {
   const car = CARS.find(item => item.id === campaign.car);
   return car ? paintChoices(car).filter(item => item !== null) : [];
@@ -295,16 +212,9 @@ export function settleStoryRun(campaign: Campaign, id: string, outcome: StoryOut
   next.metres += metres;
   next.recordDistance = Math.max(next.recordDistance, metres);
 
-  const award = win ? run.winTP : outcome === 'loss' ? run.lossTP : 0;
-  const room = Math.max(0, run.limit - tuningStep(next.tuning) - next.tuning.pending);
-  const tp = Math.max(0, Math.min(award, room * 100 - next.tuning.tp));
-  const total = next.tuning.tp + tp;
-  next.tuning.pending += Math.floor(total / 100);
-  next.tuning.tp = total % 100;
-
-  const tier = episode.difficulty;
-  const grossDP = win ? !run.first ? 50 : run.retry || tier === 'hard' ? 150 : tier === 'easy' ? 50 : 100
-    : outcome === 'loss' && run.first && tier !== 'easy' ? 50 : 0;
+  const tp = 0;
+  const grossDP = win ? !run.first ? 50 : run.retry ? 150 : episode.dressPoints
+    : outcome === 'loss' && run.first && episode.dressPoints > 50 ? 50 : 0;
   const paints = storyPaints(next).slice(next.paintUnlocked.length);
   const dp = Math.max(0, Math.min(grossDP, paints.length * 100 - next.dp));
   const dressTotal = next.dp + dp;
@@ -317,21 +227,17 @@ export function settleStoryRun(campaign: Campaign, id: string, outcome: StoryOut
     next.cleared.push(episode.id);
     if (main) {
       next.rep += 10;
-      next.rankXP += 10;
       const binding = next.bindings.find(item => item.episodeId === episode.id);
       if (binding) {
         card = binding.position;
         next.cards.push({ position: card, rival: binding.rival, episode: episode.id, date });
-        next.rankXP += 20;
         if (card === 1) next.clearedAt = date;
       }
     } else if (episode.kind === 'side') {
       next.rep += 3;
-      next.rankXP += 5;
       const arc = SIDE_ARCS.find(item => item.episodes.at(-1)?.id === episode.id);
       if (arc) {
         next.rep += 5;
-        next.rankXP += 10;
         titleForStep(next.titles, arc.reward, true);
       }
     }

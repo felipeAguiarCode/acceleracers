@@ -2,11 +2,11 @@
  * Unified race and menu input in the spirit of OutRun 2 Coast 2 Coast: accelerator, brake, wheel and
  * gearbox, no handbrake. Every keyboard column (arcade arrows + X/Z, WASD) works at the same time.
  * Gamepads (XInput / Xbox and PlayStation 5 DualSense) use OutRun 2's Xbox layout: RT accelerates, LT brakes,
- * X shifts up, B shifts down, Y changes the view, START pauses (✕ ○ □ △ on a DualSense). The gear buttons are
+ * RB shifts up, LB shifts down, X looks back, Y changes the view and START pauses. The gear buttons are
  * the player's to change (GEAR_ACTIONS, "PRESS A BUTTON"); by default only X and B shift (R179). Since R336 the
  * CONTROLS screen maps every keyboard action and every pad action but steering and pause (PAD_ACTIONS), with a
  * draft: captureKey / capturePad report the key or button and the screen applies it (assignKeySlot / assignPadSlot).
- * In menus A/✕ confirms and B/○ goes back. Steering is right-positive.
+ * Menus accept the mapped accelerator and brake as well as confirm/back shortcuts. Steering is right-positive.
  */
 import type { GameInput } from './game';
 import { browserGamepads, isWheelDevice, readRacingWheel, type RacingWheelProfile, type WheelAction } from './racingWheel';
@@ -54,27 +54,27 @@ export type PadStyle = 'keyboard' | 'xbox' | 'playstation';
  * Gamepad actions the player can map: the gears since R179, every race action but steering and pause since R336
  * (CONTROLS). Steering stays on the left stick and the D-pad, pause on START, and the right stick always leans.
  */
-export type PadAction = 'throttle' | 'brake' | 'shiftUp' | 'shiftDown' | 'camera' | 'driftTap' | 'twoWheel';
+export type PadAction = 'throttle' | 'brake' | 'shiftUp' | 'shiftDown' | 'camera' | 'rearView' | 'driftTap' | 'twoWheel';
 export type PadBindings = Record<PadAction, number[]>;
-export const PAD_ACTIONS: PadAction[] = ['throttle', 'brake', 'shiftUp', 'shiftDown', 'camera', 'driftTap', 'twoWheel'];
+export const PAD_ACTIONS: PadAction[] = ['throttle', 'brake', 'shiftUp', 'shiftDown', 'camera', 'rearView', 'driftTap', 'twoWheel'];
 /** The gearbox: the two pad actions the OPTIONS / pause CONTROLLER rows set (R179). */
 export type GearAction = 'shiftUp' | 'shiftDown';
 export const GEAR_ACTIONS: GearAction[] = ['shiftUp', 'shiftDown'];
 /**
  * Pad actions that may have no button: the handbrake (the pad never had one; OutRun 2's layout has none) and the
- * two-wheel button (the right stick leans anyway). Every other action always keeps at least one.
+ * two-wheel button (the right stick leans anyway) and the rear view. Every other action keeps at least one.
  */
-export const PAD_OPTIONAL: readonly PadAction[] = ['driftTap', 'twoWheel'];
+export const PAD_OPTIONAL: readonly PadAction[] = ['rearView', 'driftTap', 'twoWheel'];
 /** Buttons per pad action and keys per keyboard action on the CONTROLS screen (R336). */
 export const PAD_SLOTS = 2;
 export const KEY_SLOTS = 3;
 
 /**
- * OutRun 2's Xbox layout, as the game always played: RT accelerates (A as a digital fallback), LT brakes, X shifts up,
- * B shifts down (□ and ○ on a DualSense), Y and BACK change the view, R3 holds two wheels, no handbrake.
+ * RT accelerates, LT brakes, the bumpers shift down/up, X holds the rear view and Y changes the camera.
  */
 export const DEFAULT_PAD_BINDINGS: PadBindings = {
-  throttle: [PAD.RT, PAD.A], brake: [PAD.LT], shiftUp: [PAD.X], shiftDown: [PAD.B], camera: [PAD.Y, PAD.SELECT], driftTap: [], twoWheel: [PAD.R3],
+  throttle: [PAD.RT, PAD.A], brake: [PAD.LT], shiftUp: [PAD.RB], shiftDown: [PAD.LB], camera: [PAD.Y, PAD.SELECT],
+  rearView: [PAD.X], driftTap: [], twoWheel: [PAD.R3],
 };
 /**
  * Buttons a gear can be bound to from OPTIONS and the pause: the face buttons other than A/✕ (accelerator fallback and
@@ -341,7 +341,7 @@ export interface InputController {
   /** Continuous race input for this frame. */
   sample(dt: number, context: InputContext): GameInput;
   /** Discrete presses since the previous call (keyboard and gamepad). */
-  poll(): EdgeAction[];
+  poll(pedals?: boolean, arrowsAsPedals?: boolean): EdgeAction[];
   setBindings(bindings: Bindings): void;
   /** Next key pressed becomes the only binding for `action` ("PRESS A KEY"); Escape cancels. */
   rebind(action: Action): Promise<string | null>;
@@ -384,17 +384,20 @@ export interface InputOptions {
 }
 
 const MENU_KEYS: Record<string, EdgeAction> = {
-  ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Enter: 'confirm', NumpadEnter: 'confirm', Space: 'confirm', Escape: 'back', Backspace: 'back',
   KeyQ: 'prevTab', PageUp: 'prevTab', KeyE: 'nextTab', PageDown: 'nextTab',
 };
+type QueuedEdge = EdgeAction | 'pedalConfirm' | 'pedalBack' | 'arrowUpPedal' | 'arrowDownPedal';
 
 export function createInput(options: InputOptions = {}): InputController {
   let bindings = mergeBindings(options.bindings ?? DEFAULT_BINDINGS);
   const getGamepads = options.getGamepads ?? browserGamepads;
   const keys = new Set<string>();
   const touch = new Set<TouchControl>();
-  const edges: EdgeAction[] = [];
+  const edges: QueuedEdge[] = [];
+  let acceleratorDown = false;
+  let brakeDown = false;
   let padButtons: boolean[] = [];
   let padStickDirection = 0;
   let activePad: Gamepad | null = null;
@@ -411,7 +414,7 @@ export function createInput(options: InputOptions = {}): InputController {
   const output: GameInput = { throttle: 0, brake: 0, steer: 0, handbrake: false, lean: false, leanDirection: 0 };
 
   const held = (action: Action) => bindings[action].some(code => keys.has(code));
-  const pushEdge = (edge: EdgeAction) => { if (edges.length < 32) edges.push(edge); };
+  const pushEdge = (edge: QueuedEdge) => { if (edges.length < 32) edges.push(edge); };
 
   function connectedPads(): Gamepad[] {
     return getGamepads().filter((pad): pad is Gamepad => !!pad && pad.connected !== false && !isWheelDevice(pad.id, wheelProfile));
@@ -446,6 +449,8 @@ export function createInput(options: InputOptions = {}): InputController {
     const pressed = reading.pressed;
     const value = (index: number) => reading.value[index] ?? 0;
     const edge = (index: number) => pressed[index] && !padButtons[index];
+    const amount = (index: number) => index === PAD.LT || index === PAD.RT ? value(index) : pressed[index] ? 1 : 0;
+    const strongest = (indices: number[]) => indices.reduce((most, index) => Math.max(most, amount(index)), 0);
     if (pendingPadRebind) {
       // "PRESS A BUTTON": the first bindable button becomes the gear's only one; START cancels. Nothing else
       // reaches the menus meanwhile (the button pressed must not also confirm or go back).
@@ -459,18 +464,17 @@ export function createInput(options: InputOptions = {}): InputController {
         resolve(chosen);
       }
       padButtons = pressed;
-      return { throttle: 0, brake: 0, analogSteer: 0, digitalLeft: false, digitalRight: false, lean: false, leanDirection: 0, handbrake: false };
+      return { throttle: strongest(padBindings.throttle), brake: strongest(padBindings.brake), analogSteer: 0, digitalLeft: false, digitalRight: false, lean: false, leanDirection: 0, handbrake: false };
     }
-    // OutRun 2 (Xbox) by default: X up, B down, Y and BACK change the view; R336: every one of them is the player's.
     if (padBindings.shiftUp.some(edge)) pushEdge('shiftUp');
     if (padBindings.shiftDown.some(edge)) pushEdge('shiftDown');
     if (padBindings.camera.some(edge)) pushEdge('camera');
     if (edge(PAD.START)) { pushEdge('start'); pushEdge('pause'); }
     // Menus: A/✕ confirms, B/○ (or BACK/Create) goes back. Race code ignores these edges.
-    if (edge(PAD.A)) pushEdge('confirm');
+    if (edge(PAD.A) && !padBindings.brake.includes(PAD.A)) pushEdge('confirm');
     if (edge(PAD.LB)) pushEdge('prevTab');
     if (edge(PAD.RB)) pushEdge('nextTab');
-    if (edge(PAD.B) || edge(PAD.SELECT)) pushEdge('back');
+    if ((edge(PAD.B) && !padBindings.throttle.includes(PAD.B)) || (edge(PAD.SELECT) && !padBindings.throttle.includes(PAD.SELECT))) pushEdge('back');
     if (edge(PAD.UP)) pushEdge('up');
     if (edge(PAD.DOWN)) pushEdge('down');
     if (edge(PAD.LEFT)) pushEdge('left');
@@ -493,8 +497,6 @@ export function createInput(options: InputOptions = {}): InputController {
     const lean = rightPush >= LEAN_STICK || padBindings.twoWheel.some(index => pressed[index]);
     const stickSide = Math.abs(reading.rightX) >= LEAN_STICK ? Math.sign(reading.rightX) : 0;
     // A trigger gives how far it is pressed; any other button is all or nothing.
-    const amount = (index: number) => index === PAD.LT || index === PAD.RT ? value(index) : pressed[index] ? 1 : 0;
-    const strongest = (indices: number[]) => indices.reduce((most, index) => Math.max(most, amount(index)), 0);
     return {
       lean,
       leanDirection: stickSide || leanDirection(!!pressed[PAD.LEFT], !!pressed[PAD.RIGHT], axisX),
@@ -513,10 +515,11 @@ export function createInput(options: InputOptions = {}): InputController {
     get padBindings() { return padBindings; },
     get device() { return device; },
     get padStyle(): PadStyle { return device === 'gamepad' ? (sonyPad ? 'playstation' : 'xbox') : 'keyboard'; },
-    get rearView() { return !controller.capturing && held('rearView'); },
+    get rearView() { return !controller.capturing && (held('rearView') || padBindings.rearView.some(index => padButtons[index])); },
     get wheelName() { return device === 'gamepad' ? wheelName : ''; },
     get racingWheel() { return wheelProfile; },
     sample(dt, context) {
+      const wasCapturing = controller.capturing;
       const pad = readPad();
       const reading = wheelProfile && !controller.capturing ? readRacingWheel(wheelProfile, getGamepads()) : null;
       const wheel = reading?.name ? reading : null;
@@ -529,6 +532,14 @@ export function createInput(options: InputOptions = {}): InputController {
         pushEdge('anyButton');
       }
       wheelButtons = wheel?.buttons ?? [];
+      const throttlePedal = Math.max(pad.throttle, wheel?.throttle ?? 0, Number(touch.has('throttle')));
+      const brakePedal = Math.max(pad.brake, wheel?.brake ?? 0, Number(touch.has('brake')));
+      if (!wasCapturing && !controller.capturing) {
+        if (!acceleratorDown && throttlePedal >= 0.57) pushEdge('pedalConfirm');
+        if (!brakeDown && brakePedal >= 0.57) pushEdge('pedalBack');
+      }
+      acceleratorDown = throttlePedal >= (acceleratorDown ? 0.25 : 0.57);
+      brakeDown = brakePedal >= (brakeDown ? 0.25 : 0.57);
       const left = held('steerLeft') || touch.has('left') || pad.digitalLeft;
       const right = held('steerRight') || touch.has('right') || pad.digitalRight;
       const limit = digitalSteerLimit(context.speedKmh, context.drifting);
@@ -544,9 +555,21 @@ export function createInput(options: InputOptions = {}): InputController {
       output.leanDirection = keyLean && keyDirection ? keyDirection : pad.lean ? pad.leanDirection : keyDirection;
       return output;
     },
-    poll() {
+    poll(pedals = false, arrowsAsPedals = false) {
       if (!firstPad()) padButtons = [];
-      return edges.splice(0, edges.length);
+      const actions = new Set<EdgeAction>();
+      for (const edge of edges.splice(0)) {
+        if (edge === 'pedalConfirm' || edge === 'pedalBack') {
+          if (pedals) {
+            actions.add(edge === 'pedalConfirm' ? 'confirm' : 'back');
+            if (edge === 'pedalConfirm') actions.add('anyButton');
+          }
+        } else if (edge === 'arrowUpPedal' || edge === 'arrowDownPedal') {
+          const up = edge === 'arrowUpPedal';
+          actions.add(pedals && arrowsAsPedals ? up ? 'confirm' : 'back' : up ? 'up' : 'down');
+        } else actions.add(edge);
+      }
+      return [...actions];
     },
     setBindings(next) { bindings = mergeBindings(next); },
     setPadBindings(next) { padBindings = mergePadBindings(next); },
@@ -639,7 +662,13 @@ export function createInput(options: InputOptions = {}): InputController {
       if (bindings.pause.includes(event.code)) pushEdge('pause');
       if (event.code === 'Enter' || event.code === 'NumpadEnter') pushEdge('start');
       const menu = MENU_KEYS[event.code];
-      if (menu) pushEdge(menu);
+      if (event.code === 'ArrowUp' && bindings.throttle.includes(event.code)) pushEdge('arrowUpPedal');
+      else if (event.code === 'ArrowDown' && bindings.brake.includes(event.code)) pushEdge('arrowDownPedal');
+      else {
+        if (bindings.throttle.includes(event.code)) pushEdge('pedalConfirm');
+        else if (bindings.brake.includes(event.code)) pushEdge('pedalBack');
+        else if (menu) pushEdge(menu);
+      }
     },
     handleKeyUp(event) { keys.delete(event.code); },
     attach(target) {
@@ -686,7 +715,14 @@ const PAD_BINDINGS_KEY = 'rosso-pad-bindings';
 export function loadPadBindings(): PadBindings {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(PAD_BINDINGS_KEY) : null;
-    return mergePadBindings(raw ? JSON.parse(raw) as Partial<PadBindings> : null);
+    const saved: Partial<PadBindings> | null = raw ? JSON.parse(raw) : null;
+    if (saved && saved.rearView === undefined && saved.shiftUp?.length === 1 && saved.shiftUp[0] === PAD.X
+      && saved.shiftDown?.length === 1 && saved.shiftDown[0] === PAD.B) {
+      const { shiftUp, shiftDown, ...other } = saved;
+      const occupied = Object.values(other).flat();
+      if (!occupied.includes(PAD.RB) && !occupied.includes(PAD.LB)) return mergePadBindings(other);
+    }
+    return mergePadBindings(saved);
   } catch { return mergePadBindings(null); }
 }
 

@@ -172,7 +172,7 @@ export type TalkCue =
   | { type: 'phone'; kind: PhoneKind; messages: string[]; seconds: number };
 
 export type TalkEvent =
-  | { type: 'player-crash'; severity: number }
+  | { type: 'player-crash'; severity: number; guardRail?: boolean }
   | { type: 'rival-launch' }
   /** Its own crash (rail or traffic). */
   | { type: 'rival-crash'; severity: number }
@@ -188,6 +188,7 @@ export type TalkEvent =
   | { type: 'outcome' };
 
 export interface TalkInput {
+  tauntsOnly?: boolean;
   phase: 'grid' | 'duel' | 'result';
   /** Rival distance − player distance (m). */
   gap: number;
@@ -368,6 +369,14 @@ export function stepTalk(talk: TalkState, input: TalkInput, events: readonly Tal
     else if (event.type === 'show') trigger(talk, 'show');
     else if (event.type === 'final') trigger(talk, input.gap > 0 ? 'final' : 'behind');
   }
+  const cues: TalkCue[] = [];
+  if (!input.hold && talk.taunt && time >= talk.taunt.at) {
+    const cue: TalkCue = { type: 'taunt', line: talk.taunt.line, seconds: tauntSeconds(talk.taunt.line) };
+    talk.tauntUntil = time + cue.seconds;
+    talk.taunt = null;
+    cues.push(cue);
+  }
+  if (input.tauntsOnly) return cues;
   // Dominance (R231): a gloat once it has been far ahead a moment; again only after a spell out of it.
   if (input.tier === 'dominant' || input.gap >= TALK.phone.far) { talk.dominantFor += dt; talk.calmFor = 0; }
   else { talk.calmFor += dt; talk.dominantFor = 0; if (talk.calmFor >= TALK.phone.reset) talk.gloated = false; }
@@ -390,14 +399,7 @@ export function stepTalk(talk: TalkState, input: TalkInput, events: readonly Tal
     } else talk.nextChat = Math.max(talk.nextChat, time + 3);
   }
   if (talk.pending && time > talk.pending.until) talk.pending = null;
-  const cues: TalkCue[] = [];
   if (input.hold) return cues;
-  if (talk.taunt && time >= talk.taunt.at) {
-    const cue: TalkCue = { type: 'taunt', line: talk.taunt.line, seconds: tauntSeconds(talk.taunt.line) };
-    talk.tauntUntil = time + cue.seconds;
-    talk.taunt = null;
-    cues.push(cue);
-  }
   // A message waits for its reaction time, the cut-in to go and the last message to be off the screen (with a gap;
   // the launch one excepted from the first seconds).
   const pending = talk.pending;

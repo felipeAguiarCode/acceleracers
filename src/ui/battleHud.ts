@@ -27,7 +27,7 @@
  * - Calls: who leads, SP low, FINAL STRETCH, the rival's start, and "SP −8" jumping off a bar. (The slipstream shows
  *   as the DRAFTING counter, src/ui/draftMeter.ts, in every mode since R292.)
  * - The rival's words (R229, R230; src/ui/rivalTalk.ts): the crash cut-in at the left (its big face and a mocking
- *   line) and its phone under its box (ringing, typing, the bubbles), the next-corner box stepping aside meanwhile.
+ *   line) and its phone under its box (ringing, typing, the bubbles).
  * The race HUD hides its TIME, missions, checkpoints, stage line and score while this is on (`data-game`).
  */
 import { raceLap, RACE_LAPS } from '../tracks/closedCircuit';
@@ -35,11 +35,17 @@ import { BATTLE, spShare, type BattleRule, type BattleState } from '../battle/ru
 import { faceBox, setFaceExpression } from '../battle/faces';
 import { MOOD_STYLE, type AnimeSting, type BoxVfx, type MoodView } from '../battle/mood';
 import type { PhaseState } from '../battle/phase';
+import type { PassStyle } from '../battle/talk';
 import { createRivalPhone, createTauntCutIn, type PhoneSound, type TalkSpeaker } from './rivalTalk';
 
 /** The rival box's nick: 21px in battle.css, and the smallest a long one may shrink to (R340). */
 const NICK_BASE_PX = 21;
 const NICK_MIN_PX = 14;
+const PASS_WORDS: Record<PassStyle, readonly string[]> = {
+  speed: ['ビュン', 'ズバッ', 'ゴォッ', 'シュン'],
+  drift: ['ギャッ', 'ギュルッ', 'ザザッ'],
+  two: ['ヒュッ', 'スッ', 'バシュッ'],
+};
 
 export interface BattleHudDriver { id: string; name: string; nick?: string; color?: string; car?: string; nickJp?: string }
 
@@ -67,6 +73,7 @@ export interface BattleHud {
   show(rule: BattleRule, player: BattleHudDriver, rival: BattleHudDriver): void;
   hide(): void;
   update(view: BattleHudView, dt: number): void;
+  rivalPass(style: PassStyle, side: 'left' | 'right'): void;
   spHit(car: 0 | 1, amount: number): void;
   /** The rival's face and mood this frame (R213). */
   mood(view: MoodView): void;
@@ -178,6 +185,7 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
         <path class="bhm-glint" d="m19 -10 2.4 6.4L30 -1l-8.6 2.2L19 8l-2.2-6.8L8 -1l8.8-2.6z"/>
       </g></svg></div>
     <div class="bh-edge" data-k="edge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 16H3z"/></svg><small data-k="edgeDistance"></small></div>
+    <div class="bh-pass-sound" data-k="passSound" aria-hidden="true"></div>
     <div class="bh-pops" data-k="pops"></div>`;
   hud.append(root);
   // The mood's ambience behind the portrait and the effect layer over it (R234).
@@ -191,6 +199,7 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
   let speaker: TalkSpeaker = { id: '', nick: '', nickJp: '', color: '#3ddc6a' };
   const el = Object.fromEntries(Array.from(root.querySelectorAll<HTMLElement>('[data-k]')).map(node => [node.dataset.k!, node])) as Record<string, HTMLElement>;
   let rule: BattleRule = 'sp';
+  let rivalPassCount = 0;
   let rivalFace: HTMLElement | null = null;
   let moodChanges = -1;
   let moodTier = '';
@@ -313,12 +322,25 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
       phone.hide();
       text('counterLabel', nextRule === 'sp' ? 'DISTANCE' : 'GAP');
       el.pops.replaceChildren();
+      el.passSound.replaceChildren();
+      rivalPassCount = 0;
     },
     hide() {
       delete hud.dataset.game;
       root.classList.add('hidden');
       cutIn.hide();
       phone.hide();
+      el.passSound.replaceChildren();
+    },
+    rivalPass(style, side) {
+      const index = rivalPassCount++;
+      if (index % 2 !== 0) return;
+      const words = PASS_WORDS[style];
+      const word = document.createElement('b');
+      word.textContent = words[Math.floor(index / 2) % words.length];
+      word.dataset.side = side;
+      word.addEventListener('animationend', () => word.remove(), { once: true });
+      el.passSound.replaceChildren(word);
     },
     taunt(line, expression, seconds) { cutIn.show(speaker, line, expression, seconds); },
     phone(messages) { phone.show(messages, speaker.color); },

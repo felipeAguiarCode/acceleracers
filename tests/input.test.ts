@@ -84,7 +84,7 @@ test('both keyboard columns accelerate and brake at the same time (arrows/X/Z an
   assert.ok(DEFAULT_BINDINGS.shiftUp.includes('ShiftRight') && DEFAULT_BINDINGS.shiftDown.includes('ControlRight'));
 });
 
-test('gamepad: OutRun 2 Xbox layout (RT/LT pedals, X up, B down, Y view); by default only X and B shift', () => {
+test('gamepad: triggers drive, bumpers shift and X holds the rear camera by default', () => {
   const triggers = createInput({ getGamepads: () => [fakePad({ values: { [PAD.RT]: 0.6, [PAD.LT]: 0.3 } })] });
   const sample = triggers.sample(1 / 60, CONTEXT);
   assert.equal(sample.throttle, 0.6);
@@ -93,21 +93,46 @@ test('gamepad: OutRun 2 Xbox layout (RT/LT pedals, X up, B down, Y view); by def
   let pressed: number[] = [PAD.X];
   const buttons = createInput({ getGamepads: () => [fakePad({ pressed })] });
   const pressedSample = buttons.sample(1 / 60, CONTEXT);
-  assert.equal(pressedSample.brake, 0, 'X is a gear button, not the brake');
+  assert.equal(pressedSample.brake, 0);
+  assert.equal(buttons.rearView, true);
   const step = (next: number[]) => { pressed = []; buttons.sample(1 / 60, CONTEXT); pressed = next; buttons.sample(1 / 60, CONTEXT); };
   step([PAD.B]);
   step([PAD.LB]);
   step([PAD.RB]);
   step([PAD.Y]);
   const edges = buttons.poll();
-  assert.deepEqual(edges.filter(edge => edge.startsWith('shift')), ['shiftUp', 'shiftDown'], 'LB/RB are menu tabs, not gears, by default');
+  assert.deepEqual(edges.filter(edge => edge.startsWith('shift')), ['shiftDown', 'shiftUp']);
+  assert.equal(buttons.rearView, false);
   assert.ok(edges.includes('prevTab') && edges.includes('nextTab'));
   assert.ok(edges.includes('camera'));
   assert.ok(edges.includes('back'), 'B also goes back in menus');
-  assert.deepEqual(padGears(DEFAULT_PAD_BINDINGS), { shiftUp: [PAD.X], shiftDown: [PAD.B] });
+  assert.deepEqual(padGears(DEFAULT_PAD_BINDINGS), { shiftUp: [PAD.RB], shiftDown: [PAD.LB] });
 });
 
-test('gamepad gear buttons can be rebound (PRESS A BUTTON); START cancels; bad saved values fall back to X/B', async () => {
+test('menu pedals confirm and go back once per press, while list arrows can still move', () => {
+  let trigger = 0;
+  const controller = createInput({ getGamepads: () => [fakePad({ values: { [PAD.RT]: trigger } })] });
+  const tick = () => controller.sample(1 / 60, CONTEXT);
+  const key = (code: string, arrowsAsPedals = false) => {
+    controller.handleKeyDown({ code });
+    controller.handleKeyUp({ code });
+    return controller.poll(true, arrowsAsPedals).filter(edge => edge !== 'anyButton');
+  };
+  assert.deepEqual(key('KeyW'), ['confirm']);
+  assert.deepEqual(key('KeyS'), ['back']);
+  assert.deepEqual(key('ArrowDown'), ['down']);
+  assert.deepEqual(key('ArrowDown', true), ['back']);
+  trigger = 0.7; tick();
+  assert.ok(controller.poll(true).includes('confirm'));
+  trigger = 0.5; tick();
+  trigger = 0.7; tick();
+  assert.ok(!controller.poll(true).includes('confirm'));
+  trigger = 0; tick();
+  trigger = 0.7; tick();
+  assert.ok(!controller.poll().includes('confirm'), 'the pedal still drives during racing');
+});
+
+test('gamepad gear buttons can be rebound; START cancels and invalid saves use the defaults', async () => {
   let pressed: number[] = [];
   const controller = createInput({ getGamepads: () => [fakePad({ pressed })] });
   const press = (button: number) => { pressed = [button]; controller.sample(1 / 60, CONTEXT); pressed = []; controller.sample(1 / 60, CONTEXT); };
@@ -116,17 +141,17 @@ test('gamepad gear buttons can be rebound (PRESS A BUTTON); START cancels; bad s
   press(PAD.A);   // not bindable (accelerator fallback / confirm): ignored, still waiting
   press(PAD.RB);
   assert.equal(await pending, PAD.RB);
-  assert.deepEqual(padGears(controller.padBindings), { shiftUp: [PAD.RB], shiftDown: [PAD.B] });
+  assert.deepEqual(padGears(controller.padBindings), { shiftUp: [PAD.RB], shiftDown: [PAD.LB] });
   assert.ok(!controller.poll().includes('confirm'), 'the presses while waiting reach no menu');
   // Taking the other gear's button swaps the two: neither gear is ever left without one.
   const second = controller.rebindPad('shiftDown');
   press(PAD.RB);
   assert.equal(await second, PAD.RB);
-  assert.deepEqual(padGears(controller.padBindings), { shiftUp: [PAD.B], shiftDown: [PAD.RB] });
+  assert.deepEqual(padGears(controller.padBindings), { shiftUp: [PAD.LB], shiftDown: [PAD.RB] });
   press(PAD.RB);
-  press(PAD.B);
+  press(PAD.LB);
   assert.deepEqual(controller.poll().filter(edge => edge.startsWith('shift')), ['shiftDown', 'shiftUp']);
-  assert.deepEqual(assignPadButton(DEFAULT_PAD_BINDINGS, 'shiftUp', PAD.B), { ...DEFAULT_PAD_BINDINGS, shiftUp: [PAD.B], shiftDown: [PAD.X] });
+  assert.deepEqual(assignPadButton(DEFAULT_PAD_BINDINGS, 'shiftUp', PAD.LB), { ...DEFAULT_PAD_BINDINGS, shiftUp: [PAD.LB], shiftDown: [PAD.RB] });
   const cancelled = controller.rebindPad('shiftUp');
   press(PAD.START);
   assert.equal(await cancelled, null);
@@ -143,12 +168,12 @@ test('gamepad: a DualSense without the standard mapping is remapped (□ ✕ ○
   const axes = [0, 0, 0, -1, 0.8, 0, 0, 0, 0, 3.28];
   const pad = { axes, buttons, connected: true, id: '054c-0ce6-Wireless Controller', index: 0, mapping: '', timestamp: 0 } as unknown as Gamepad;
   const controller = createInput({ getGamepads: () => [pad] });
-  buttons[0] = { pressed: true, touched: true, value: 1 } as GamepadButton;   // □ → gear up
+  buttons[5] = { pressed: true, touched: true, value: 1 } as GamepadButton;   // R1 → gear up
   const sample = controller.sample(1 / 60, CONTEXT);
   assert.ok(Math.abs(sample.throttle - 0.9) < 1e-6, 'R2 on axis 4');
   assert.equal(sample.brake, 0);
   assert.equal(controller.padStyle, 'playstation');
-  buttons[0] = { pressed: false, touched: false, value: 0 } as GamepadButton;
+  buttons[5] = { pressed: false, touched: false, value: 0 } as GamepadButton;
   axes[9] = -1 + 2 / 7 * 2;   // hat: right
   controller.sample(1 / 60, CONTEXT);
   buttons[1] = { pressed: true, touched: true, value: 1 } as GamepadButton;   // ✕ → confirm

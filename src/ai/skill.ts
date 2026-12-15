@@ -29,6 +29,12 @@ export interface DriverSkill {
   draftPull: number;
 }
 
+/** How much throttle and how late a driver shifts on a clear lap. The car's profile stays fixed. */
+export function rivalPowerUse(rating: number): { throttle: number; shiftPoint: number } {
+  const skill = Math.max(0, Math.min(1, rating / 100));
+  return { throttle: .94 + .06 * skill, shiftPoint: .925 + .075 * skill };
+}
+
 export const SKILLS: Record<RivalLevel, DriverSkill> = {
   D: { reaction: 0.38, lineNoise: 1.1, cornerMargin: 0.82, brakeMargin: 0.63, trafficHorizon: 1.7, clearance: 1.05, mistakesPerKm: 0.5, draftPull: 1 },
   C: { reaction: 0.30, lineNoise: 0.8, cornerMargin: 0.86, brakeMargin: 0.70, trafficHorizon: 2.0, clearance: 0.9, mistakesPerKm: 0.30, draftPull: 1 },

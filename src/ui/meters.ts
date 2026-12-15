@@ -151,6 +151,9 @@ const CAR_STYLE: Record<string, MeterStyleId> = {
   'nissan-silvia-s13': 'jdm-white', 'nissan-silvia-s14': 'jdm-white', 'nissan-180sx': 'jdm-white', 'nissan-sileighty': 'jdm-white',
   'toyota-ae86': 'jdm-classic', 'nissan-fairlady-240z': 'jdm-classic', 'mazda-rx7-fc': 'jdm-classic', 'mazda-mx5-na': 'jdm-white',
   'porsche-911': 'porsche-classic', 'porsche-930': 'porsche-classic',
+  'bmw-m3-e46': 'porsche-classic', 'mitsubishi-lancer-evo-ix': 'jdm-white',
+  'dodge-challenger-rt': 'usa-police', 'pagani-zonda-revolucion': 'italia-yellow', 'koenigsegg-agera-rs': 'mclaren-modern',
+  'honda-s800': 'jdm-white', 'nissan-240sx': 'jdm-white', 'dodge-viper-acr': 'usa-police', 'ruf-ctr': 'porsche-classic',
 };
 const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
   Chrysler: 'usa-police',
@@ -160,6 +163,8 @@ const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
   Subaru: 'jdm-90s',
   Fiat: 'jdm-90s', Volkswagen: 'porsche-classic', Pagani: 'italia-yellow',
   BMW: 'toro-digital',
+  Koenigsegg: 'mclaren-modern',
+  RUF: 'porsche-classic',
   Ferrari: 'italia-yellow', Lamborghini: 'toro-digital', McLaren: 'mclaren-modern', Toyota: 'jdm-90s', Mazda: 'jdm-90s',
   Nissan: 'jdm-90s', Honda: 'jdm-90s', Porsche: 'porsche-classic', 'Miami Cab': 'usa-police', Police: 'usa-police',
 };

@@ -29,7 +29,7 @@ test('R321/R333: the wheel screens do not shake: a critically damped wheel, no k
   assert.equal(crossed, false, 'never past the centre');
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.doesNotMatch(menu, /kickWheel/);
-  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup' \|\| screen === 'course' \|\| difficultyWheel\(\);/);
+  assert.match(menu, /return screen === 'arcade' \|\| screen === 'mode' \|\| screen === 'maker' \|\| screen === 'setup' \|\| screen === 'course';/);
   const cabinet = read('src', 'styles', 'cabinet.css');
   const flash = /@keyframes cab-chev-go \{ 0% \{([^}]*)/.exec(cabinet)?.[1] ?? '';
   assert.match(flash, /background-color:.*box-shadow:/);
@@ -45,12 +45,17 @@ test('R322/R323: the circuit print and the course box are upright boxes (no slan
   assert.match(css, /\.cab-root \.cab-cc-label > \* \{ max-width: 100%; transform: none; \}/);
 });
 
-test('R324/R325: the makers in the middle with the wheel and pedals under them, no count band', () => {
+test('manufacturer selection centres the logo tiles between animated arrows above the steering controls', () => {
   const css = read('src', 'styles', 'wangan.css');
-  assert.match(css, /\.cab-root\[data-screen='maker'\] \.cab-maker-ring \{ top: calc\(var\(--u\) \* 35\.2\); \}/);
+  assert.match(css, /\.cab-maker-carousel \.cab-maker-plate\s*\{[^}]*align-items: center/);
+  assert.match(css, /\.cab-maker-ring \{ top: 50%; height: 0; \}/);
+  assert.match(css, /\.cab-maker-carousel \.cab-arrow \{[^}]*animation: wm-chev/);
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  assert.match(menu, /R325: no band with the count and the maker's text any more/);
-  assert.match(menu, /R324: the makers in the middle of the screen and, under them, the wheel and the pedals/);
+  const build = menu.slice(menu.indexOf('function buildMaker'), menu.indexOf('function layoutRing'));
+  assert.doesNotMatch(build, /cab-maker-focus/);
+  assert.match(build, /data-maker-step="-1"[\s\S]*data-maker-step="1"/);
+  assert.match(build, /brandBadge\(brand\)/);
+  assert.match(build, /steeringWheelHtml\(\).*pedalHtml\('brake'\).*pedalHtml\('accel'\)/);
 });
 
 test('R326/R332: the car select and the RIVAL SELECT wait for the hi-res model with a spinner where the car stands', () => {
@@ -66,6 +71,7 @@ test('R327: the rival board sits lower, the count is gone and each card shows th
   assert.match(css, /\.cab-root\[data-screen='rival'\] \.cab-rival-board \{ top: calc\(var\(--u\) \* 27\); \}/);
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.match(menu, /<span class="cab-cc-label"><em>\$\{escape\(rival\.nick\)\}<\/em><b class="cab-rival-model">\$\{escape\(car\.short\)\}<\/b><\/span>/);
+  assert.match(menu, /data-thumb="\$\{car\.id\}" data-paint="\$\{rivalPaint\(rival\)\}"/);
 });
 
 test('Starting a race opens loading before its first asynchronous wait', () => {

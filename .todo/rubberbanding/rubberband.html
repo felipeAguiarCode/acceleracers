@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Estudo técnico do HP handicap em VS e do rubberband dos rivais do Story Mode no Wangan Midnight Maximum Tune 3DX+.">
+  <title>Rubberband | Wangan Midnight Maximum Tune 3DX+</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #2b251e; --muted: #5e5244; --line: #dfd3bf;
+      --paper: #f8f5ee; --surface: #fff; --accent: #82440d;
+      --tint: #f7e9d5; --hero: #36271c; --hero-text: #f7dfba;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.65 system-ui, sans-serif; }
+    a { color: var(--accent); text-underline-offset: .22em; }
+    a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+    .wrap { width: min(100% - 2.5rem, 66rem); margin-inline: auto; }
+    .skip { position: absolute; left: 1rem; top: .5rem; transform: translateY(-160%); padding: .5rem .75rem; background: var(--surface); }
+    .skip:focus { transform: none; }
+    header { background: var(--hero); color: white; }
+    .report-nav { display: flex; flex-wrap: wrap; gap: .7rem 1.5rem; padding: 1.15rem 0; border-bottom: 1px solid #816c52; }
+    .report-nav a { color: var(--hero-text); font-weight: 650; }
+    .report-nav [aria-current] { color: white; }
+    .intro { padding: clamp(2rem, 7vw, 5rem) 0 clamp(2rem, 5vw, 3.5rem); }
+    .eyebrow { margin: 0; color: var(--hero-text); font-weight: 700; }
+    h1, h2, h3 { line-height: 1.15; text-wrap: balance; }
+    h1 { margin: .35rem 0 .9rem; font-size: clamp(2.4rem, 7vw, 5rem); letter-spacing: -.06em; }
+    h2 { margin: 0 0 1rem; font-size: clamp(1.5rem, 4vw, 2.25rem); letter-spacing: -.035em; }
+    h3 { margin-block: 1.5rem .65rem; font-size: 1.2rem; }
+    .lead { max-width: 47rem; margin: 0; color: var(--hero-text); font-size: clamp(1rem, 2.3vw, 1.25rem); }
+    main { padding-block: 1.5rem 3rem; }
+    .contents { padding: 1rem 1.25rem; background: var(--tint); border: 1px solid var(--line); border-radius: .65rem; }
+    .contents strong { display: block; margin-bottom: .3rem; }
+    .contents ul { display: flex; flex-wrap: wrap; column-gap: 1.35rem; row-gap: .3rem; padding: 0; margin: 0; list-style: none; }
+    section { margin-top: 2.6rem; scroll-margin-top: 1.1rem; }
+    p, li, dd { max-width: 78ch; }
+    .refs { display: block; margin-top: .35rem; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+    .table { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: .65rem; margin-block: 1rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+    caption { padding: .75rem 1rem; text-align: left; color: var(--muted); font-weight: 650; }
+    th, td { padding: .58rem .9rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    thead th { background: var(--tint); font-size: .9rem; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .75rem; padding-left: 0; list-style: none; }
+    .flow li { padding: .85rem 1rem; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: .5rem; }
+    .flow strong { display: block; margin-bottom: .25rem; }
+    pre { background: var(--hero); color: white; padding: 1rem; border-radius: .5rem; overflow-x: auto; line-height: 1.55; }
+    code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .91em; }
+    :not(pre) > code { overflow-wrap: anywhere; }
+    .note { background: var(--tint); border-left: .25rem solid var(--accent); padding: .65rem 1rem; }
+    footer { border-top: 1px solid var(--line); padding-block: 1.25rem; }
+    @media (max-width: 36rem) { .wrap { width: calc(100% - 1.5rem); } th, td { padding: .48rem .58rem; } }
+    @media print {
+      header, pre { background: white; color: black; } .eyebrow, .lead { color: black; }
+      .skip, .report-nav, .contents, footer { display: none; } .intro { padding: 0; }
+      .wrap { width: 100%; } .table { overflow: visible; }
+      h2, h3 { break-after: avoid; } tr { break-inside: avoid; } pre { white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o estudo</a>
+  <header>
+    <div class="wrap">
+      <nav class="report-nav" aria-label="Relatórios">
+        <a href="nivelamento-de-carros.html">Nivelamento dos carros</a>
+        <a href="rubberband.html" aria-current="page">Rubberband</a>
+      </nav>
+      <div class="intro">
+        <p class="eyebrow">Wangan Midnight Maximum Tune 3DX+</p>
+        <h1>Rubberband</h1>
+        <p class="lead">O VS prepara um fator de assistência a partir da regulagem dos participantes e usa o progresso na pista para atualizar o ajuste. Na história, a configuração dos rivais também leva em conta o personagem, a volta da campanha e as derrotas no episódio.</p>
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="conteudo">
+    <nav class="contents" aria-label="Sumário">
+      <strong>Neste estudo</strong>
+      <ul>
+        <li><a href="#vs">HP handicap em VS</a></li>
+        <li><a href="#formula-vs">Fórmula inicial</a></li>
+        <li><a href="#por-passo">Ajuste durante a corrida</a></li>
+        <li><a href="#story">Rivais da história</a></li>
+        <li><a href="#outros-modos">Outros modos</a></li>
+        <li><a href="#metodo">Método</a></li>
+      </ul>
+    </nav>
+
+    <section id="vs">
+      <h2>Como o HP handicap é ativado</h2>
+      <p>No arcade, a Namco descreve o HP handicap como assistência para quem fica muito para trás, com intensidade dependente das barras de tuning. Uma batalha aceita até quatro jogadores. Durante a tela de horário, todos os participantes precisam pressionar o freio para desativar a assistência. No executável japonês, a rotina dessa tela chama <code>clNet::setJoinNoRubberBand</code>, e <code>clRaceThread::initJoin</code> consulta o estado agregado com <code>isJoinNoRubberBand</code>.
+        <span class="refs"><a href="https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3dxplus/faq/k.php">Bandai Namco · FAQ de VS, perguntas 2 e 9</a> · <a href="https://bandainamco-am.co.jp/am/vg/wanganmaxi3dxplus/faq/k.php">FAQ japonesa · 馬力アシスト</a> · Referências no main v386 <code>0x878F95D</code> e <code>0x89027EC</code></span>
+      </p>
+      <p>No Super3DX+ 1.2.3, o host inicia a sessão com o perfil de cada participante. <code>app.c</code> recolhe os P/H dos remotos e prepara <code>car_set_versus</code>. <code>car_start</code> grava <code>NoRubberBand = 0</code> sempre que prepara o modo de batalha. Assim, o VS do port solicita a assistência ligada por padrão. Com o byte diferente de zero, <code>CSeq::Init</code> pula a configuração específica de handicap de <code>GetBattle_Mc</code>.
+        <span class="refs"><a href="../src/app.c">src/app.c · 5342–5375 · perfis de VS</a> · <a href="../src/car.c">src/car.c · 309–324 e 1008–1037 · configuração do VS</a> · <a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 48412–48420 e 50064–50085 · desvio por modo e por NoRubberBand</a></span>
+      </p>
+      <div class="table" role="region" aria-label="Campos de configuração do handicap em VS" tabindex="0">
+        <table>
+          <caption>Campos de SConfigPlay usados na entrada da corrida</caption>
+          <thead><tr><th scope="col">Offset</th><th scope="col">Informação</th><th scope="col">Uso</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>+0x08 / +0x0C</code></th><td>P/H local</td><td>Física do carro e configuração de handicap.</td></tr>
+            <tr><th scope="row"><code>+0x60</code></th><td>Byte <code>NoRubberBand</code></td><td>Zero permite a configuração de handicap no caminho VS.</td></tr>
+            <tr><th scope="row"><code>+0x68</code></th><td>Número de rivais conectados</td><td>Define quantos ajustes remotos entram no cálculo local.</td></tr>
+            <tr><th scope="row"><code>+0x90 / +0x9C</code></th><td>Vetores de P/H remotos</td><td>Fornecem os pares de tuning dos demais participantes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="formula-vs">
+      <h2>Como o fator inicial é calculado</h2>
+      <p><code>GetBattle_Mc</code> recebe o percurso, o par P/H do jogador local e os pares dos rivais. A função calcula um coeficiente adimensional <code>q</code> para cada participante e obtém a média do grupo. O fator inicial do jogador local é o produto dos coeficientes dos <strong>outros</strong> participantes, cada um dividido pela média.
+        <span class="refs"><a href="nivelamento-de-carros.html#indice">Origem de q e tabela de exemplo</a> · <a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 70721–70827, 71126–71216 e 71338–71396 · GetBattle_Mc</a> · Símbolo correspondente no main v386 <code>GetBattleBoost</code> em <code>0x89A8058</code></span>
+      </p>
+      <pre><code>N = contagem de participantes, incluindo o jogador local i
+média = (q₁ + … + qₙ) / N
+Bᵢ = produto de (qⱼ / média) para cada j diferente de i</code></pre>
+      <p>Com tuning equivalente para todos no mesmo percurso, <code>B</code> é 1 para todos. O cálculo isolado também devolve 1 quando recebe zero rivais. Para configurar a resposta ao longo da prova, <code>GetBattle_Mc</code> ainda monta parâmetros por adversário, usando os níveis relativos do local e do remoto e a diferença entre eles.
+        <span class="refs"><a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 70806–70827 e 70877–70946</a> · <a href="../src/car.c">src/car.c · 387–390 · Free Drive usa a configuração de VS com zero rivais</a></span>
+      </p>
+      <div class="table" role="region" aria-label="Exemplos em corridas de dois e quatro jogadores" tabindex="0">
+        <table id="exemplos-vs">
+          <caption>Exemplos analíticos na build japonesa, ECourse = 1</caption>
+          <thead><tr><th scope="col">Grupo</th><th scope="col">P/H do jogador</th><th scope="col">q</th><th scope="col">Média do grupo</th><th scope="col">Fator inicial B</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">2 jogadores</th><td>P0/H0</td><td>1,000000</td><td>1,173366</td><td>1,147751</td></tr>
+            <tr><th scope="row">2 jogadores</th><td>P17/H17</td><td>1,346732</td><td>1,173366</td><td>0,852249</td></tr>
+            <tr><th scope="row">4 jogadores</th><td>P0/H0</td><td>1,000000</td><td>1,182270</td><td>1,154410</td></tr>
+            <tr><th scope="row">4 jogadores</th><td>P10/H0</td><td>1,142645</td><td>1,182270</td><td>1,010296</td></tr>
+            <tr><th scope="row">4 jogadores</th><td>P10/H10</td><td>1,239704</td><td>1,182270</td><td>0,931198</td></tr>
+            <tr><th scope="row">4 jogadores</th><td>P17/H17</td><td>1,346732</td><td>1,182270</td><td>0,857194</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">O fator acima é um campo inicial de <code>SBandData</code>. Os exemplos comparam esse campo para diferentes regulagens. O resultado dinâmico também depende da posição na pista e do estado da corrida, e precisa ser observado separadamente para quantificar ganhos em km/h.</p>
+    </section>
+
+    <section id="por-passo">
+      <h2>O que muda durante a corrida</h2>
+      <ol class="flow">
+        <li><strong>Recepção</strong>O código de link recebe e compensa a posição e o odômetro dos remotos.</li>
+        <li><strong>Preparação</strong><code>PrepBand</code> copia o progresso longitudinal dos carros para a estrutura do rubberband.</li>
+        <li><strong>Classificação</strong><code>CBandDriver::Drive</code> ordena essas estruturas por odômetro e calcula diferenças de posição.</li>
+        <li><strong>Atualização</strong>As curvas e limites de cada relação de corrida entram no cálculo do fator atualizado.</li>
+      </ol>
+      <p>A sequência aparece no próprio <code>CSeq::Exec</code>. O jogador local fornece o odômetro da sua <code>CMachine</code>. Um rival humano fornece o odômetro do pacote <code>CLxRival</code>. Um rival da história usa o estado da <code>CRivalCar</code>. O driver compara diferenças assinadas de progresso e leva em conta o estado dos carros participantes. A implementação usa fatores dependentes de distância, progresso e tempo. As mensagens de depuração do original identificam componentes com os rótulos <code>Help</code>, <code>Barrier</code> e <code>Battle</code>.
+        <span class="refs"><a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 43059–43119, 67556–69519, 77864–77876, 100836–100853 e 120529–120543 · CSeq::Exec, PrepBand e CBandDriver::Drive</a></span>
+      </p>
+      <h3>Como distância, progresso e tempo entram no fator</h3>
+      <p>O driver calcula a diferença assinada <code>odômetro próprio − odômetro do rival</code>. Um valor negativo indica que o carro está atrás daquele rival. Também calcula uma fração de progresso entre os odômetros de início e fim, limitada a 0–1. Depois de agregar os resultados das relações com os rivais, combina <code>Battle</code>, <code>Barrier</code> e <code>Help</code>. Em seguida aplica pesos que dependem do quadrado da fração de progresso e do quadrado do trecho restante.
+        <span class="refs"><a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 67928–67979, 68606–68670 e 68922–68977 · diferença, progresso e componentes</a></span>
+      </p>
+      <pre><code>p = fração de progresso da corrida
+F_dist = max(Battle + Barrier − 1, Help)
+
+m = 1 + (F_dist − 1) × lerp(c₀, c₁, p²)
+      + lerp(s_base, s_fim, p²) + (s_início − s_base) × (1 − p)²
+
+F_etapa = min(max(m, 0.35), 2.00) × fator_temporal × fator_base</code></pre>
+      <p>Os pesos <code>c₀</code> e <code>c₁</code> e os deslocamentos <code>s_início</code>, <code>s_base</code> e <code>s_fim</code> são os cinco campos de progresso de <code>SBandData</code>. Nesse caminho, o fator temporal é calculado com o tempo acumulado e uma inclinação configurada, entre um piso e 1. O fator base é lido do primeiro campo de <code>SBandData</code>, onde o VS instala o <code>B</code> calculado na largada. O limite de 0,35 a 2,0 vale para a etapa intermediária antes das multiplicações. O driver ainda contém tratamento de grupo após o cálculo individual.
+        <span class="refs"><a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 67801–67818, 68289–68344, 68623–68695 e 70824–70827</a></span>
+      </p>
+      <p>O driver grava o resultado em <code>CBand + 0x48</code>. No carro local, o objeto <code>CBand</code> começa em <code>CMachine + 0x248</code> e o resultado aparece em <code>CMachine + 0x290</code>. Esse campo é lido adiante pelo próprio código recompilado do carro. O estado do port expõe separadamente o boost do turbo, vindo de <code>CTurbo + 4</code>. O HP da placa continua sendo calculado por <code>car_tune_hp</code>.
+        <span class="refs"><a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 68656, 80348–80362 e 81240–81252 · escrita, leitura e inicialização</a> · <a href="../src/car.c">src/car.c · 173 e 2198 · HP e boost do turbo</a></span>
+      </p>
+      <p>Na rede, <code>CLinx::Compensate</code> e o hook <code>lx_override</code> estimam onde os oponentes remotos deveriam estar dado o atraso dos pacotes. Esse caminho pode alterar o odômetro remoto que chega ao cálculo da distância. Sua função é sincronizar a representação do rival. Cada máquina simula o próprio carro, e o cálculo de handicap roda na física da corrida de cada máquina.
+        <span class="refs"><a href="../src/car.c">src/car.c · 478, 604 e 651 · predição e odômetro</a> · <a href="../docs/VERSUS.md">docs/VERSUS.md · 61–74 · arquitetura da sincronização</a></span>
+      </p>
+    </section>
+
+    <section id="story">
+      <h2>O rubberband dos rivais da história</h2>
+      <p>O port monta até três rivais com série, personagem, carro, volta da campanha e derrotas no episódio. O dado entra em <code>SConfigPlay</code> pelos campos de Story, incluindo <code>+0x38</code> para a volta e <code>+0x3C</code> para as derrotas. Na inicialização, <code>CRivalSetting::GetSettingPt</code> chama <code>CConfigLoader::GetStoryRivalFeature</code> com personagem e volta. Isso permite que o mesmo personagem receba parâmetros diferentes nas voltas seguintes.
+        <span class="refs"><a href="../src/app.c">src/app.c · 5378–5394 · montagem dos rivais</a> · <a href="../src/car.c">src/car.c · 983–1004 · campos de Story</a> · <a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 51166–51193 e 88330–88337 · chamada e leitura do perfil</a></span>
+      </p>
+      <p><code>ytConfigStory.txt</code> contém blocos <code>Band</code> por personagem. O cabeçalho do arquivo identifica os grupos de força e tolerância, faixas de deslocamento, parâmetros distintos para frente e atrás, ajuste de chegada e deslocamentos de início, base e fim. Blocos próprios também descrevem características de condução, configuração de largada e eventos. Nos dados locais, a mesma entrada de Akio muda entre as voltas.
+        <span class="refs"><a href="../data/carconfig/ytConfigStory.txt">data/carconfig/ytConfigStory.txt · 2–7, 1553–1561 e 3693–3702</a></span>
+      </p>
+      <div class="table" role="region" aria-label="Exemplos de parâmetros de rivais da história" tabindex="0">
+        <table>
+          <caption>Campos selecionados dos blocos Band, na ordem do arquivo</caption>
+          <thead><tr><th scope="col">Perfil</th><th scope="col">Nível e tolerância</th><th scope="col">Par nOfs</th><th scope="col">Ajuste de chegada</th><th scope="col">Início, base e fim</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Akio, primeira volta</th><td>−0,15 / 0</td><td>15 / −50</td><td>−20</td><td>1 / 5 / −8</td></tr>
+            <tr><th scope="row">Akio, segunda volta</th><td>0,81 / 0</td><td>15 / −30</td><td>−20</td><td>1 / 5 / −6</td></tr>
+            <tr><th scope="row">Blackbird, primeira volta</th><td>0,70 / 0</td><td>10 / 0</td><td>0</td><td>0 / 0 / 0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Derrotas no mesmo episódio</h3>
+      <p><code>menu_story_lost</code> reinicia a contagem após uma vitória ou ao registrar o resultado de outro episódio. Em seguida incrementa o contador se houver derrota, até 99. <code>menu_story_losses</code> entrega o valor para o episódio corrente. Na física japonesa, o índice da tabela de ajuste é limitado a 0–3. Cada faixa escolhe três correções e o código soma cada uma, multiplicada por 0,01, ao campo correspondente do perfil do rival.
+        <span class="refs"><a href="../src/menu.c">src/menu.c · 6860–6867 · contador do port</a> · <a href="../src/app.c">src/app.c · 5388 e 6607 · uso do contador</a> · <a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 48493–48498, 51179–51180 e 88575–88628</a> · Tabela no main v386 <code>0x94379E0</code></span>
+      </p>
+      <div class="table" role="region" aria-label="Correções por número de derrotas" tabindex="0">
+        <table id="derrotas">
+          <caption>Trincas de correção, na ordem dos três campos de destino de SBandData</caption>
+          <thead><tr><th scope="col">Índice do perfil</th><th scope="col">0 derrotas</th><th scope="col">1 derrota</th><th scope="col">2 derrotas</th><th scope="col">3 ou mais</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0</th><td>0 / 0 / 0</td><td>0 / 0 / 0</td><td>−1 / −3 / −6</td><td>−3 / −8 / −14</td></tr>
+            <tr><th scope="row">1</th><td>0 / 0 / 0</td><td>−1 / −2 / −3</td><td>−3 / −9 / −13</td><td>−5 / −17 / −25</td></tr>
+            <tr><th scope="row">2</th><td>0 / 0 / 0</td><td>−1 / −2 / −3</td><td>−2 / −4 / −6</td><td>−3 / −9 / −14</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Por exemplo, o último valor da faixa 1 com três derrotas acrescenta <code>−0,25</code> ao terceiro campo. A linha também depende de um parâmetro do perfil, limitado a 0–2. Os valores da tabela são correções de coeficientes internos. Traduzir o efeito para velocidade exige medir o carro em cada trecho.</p>
+
+      <h3>Perfis Exhibition para carro quase stock</h3>
+      <p>No arcade, <code>clRaceThread::initStory</code> copia o retorno de <code>hasCard()</code> para <code>SConfigPlay + 0x19</code>. O ramo Exhibition de <code>CSeq::Init</code> exige que esse byte seja <strong>zero</strong>, que <code>P + H ≤ 1</code> e que o valor interno <code>ESeries</code> seja maior que 35. Nessa situação ele zera o contador passado à física e usa o seletor <code>P + H + 1</code>, escolhendo Exhibition 1 em P0/H0 ou Exhibition 2 com uma barra.
+        <span class="refs">main v386 · <code>0x88F6CD2</code> e <code>0x88F6CD7</code> · origem do byte de cartão · <a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 48493–48512, 50520–50521 e 88388–88408</a> · <a href="../data/carconfig/ytConfigStory.txt">ytConfigStory.txt · 1518–1546</a></span>
+      </p>
+      <p class="note">O comentário em <code>car.c</code> associa a assistência Exhibition à presença do cartão. A instrução gerada em <code>0x898ABEB</code> pula o ramo quando o byte é 1. Como o port grava 1 para representar o save como cartão, o caminho normal de Story no Super3DX+ mantém o perfil usual e o ajuste por derrotas.
+        <span class="refs"><a href="../src/car.c">src/car.c · 983–995 · comentário e valor gravado</a> · <a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 48496–48510 e 50520–50521 · condição executada</a></span>
+      </p>
+    </section>
+
+    <section id="outros-modos">
+      <h2>Outros caminhos encontrados</h2>
+      <div class="table" role="region" aria-label="Rubberband por modo de jogo" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Modo</th><th scope="col">Configuração consultada</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">10 Outrun</th><td>O arcade documenta dez dificuldades por percurso. O port entrega percurso e nível a <code>car_set_ten</code> e usa outra sobrecarga de <code>CRivalSetting::GetSettingPt</code> quando troca o rival. Os dados de dificuldade ficam em <code>ytConfigTenFight.txt</code>. <span class="refs"><a href="https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3dxplus/system/ten.php">Bandai Namco · 10 Outrun</a> · <a href="../src/car.c">src/car.c · 302–306 e 1039–1046</a> · <a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 44059</a> · <a href="../data/carconfig/ytConfigTenFight.txt">ytConfigTenFight.txt · 84–94</a></span></td></tr>
+            <tr><th scope="row">Time Attack</th><td><code>car_start</code> prepara o modo de tomada de tempo antes das substituições específicas de Story, VS e 10 Outrun. A física inicializa a configuração padrão de banda e aplica os ajustes de VS apenas no ramo de batalha. <span class="refs"><a href="../src/car.c">src/car.c · 957–983</a> · <a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 48412–48420 e 86373</a></span></td></tr>
+            <tr><th scope="row">Ghost Battle</th><td>A FAQ do arcade documenta a seleção por nível de tuning. A física recompilada contém símbolos de configuração para alvo e fantasma. Ghost Battle e Crowns constam como pendentes no README do port. <span class="refs"><a href="https://bandainamco-am.co.jp/am/english/aa/wanganmaxi3dxplus/faq/h.php">Bandai Namco · FAQ de Ghost Battle</a> · <a href="../src/phys/phys_rc.c">src/phys/phys_rc.c · 69729, 70389 e 115524</a> · <a href="../README.md">README.md · 135–136</a></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="metodo">
+      <h2>Método e versão examinada</h2>
+      <p>A regra de ativação no arcade veio das FAQs oficiais em inglês e japonês. A integração do port veio de <code>app.c</code>, <code>menu.c</code> e <code>car.c</code>. As chamadas e fórmulas foram rastreadas em <code>phys_rc.c</code> e nos símbolos e tabelas do <code>main</code> japonês v386 local, MD5 <code>22b9bbcc5a0cefd42a4e83b2dd892c98</code>. Os endereços numéricos se referem a essa build.
+        <span class="refs"><a href="../docs/ARCHITECTURE.md">docs/ARCHITECTURE.md · física recompilada</a> · <a href="../docs/BUILDS.md">docs/BUILDS.md · identificação por MD5</a> · <a href="https://github.com/smolderyguest/Super3DXPlus">Super3DXPlus · projeto público</a></span>
+      </p>
+      <p>A análise estática confirma o fator inicial de VS, a fonte do progresso comparado durante a corrida e a tabela de derrotas da história. A curva completa de assistência por distância em cada percurso, a aplicação final a cada parâmetro físico e a paridade com a build Export ficam como pontos em aberto. Os exemplos numéricos são cálculos sobre os coeficientes extraídos, com arredondamento para seis casas.</p>
+    </section>
+  </main>
+  <footer><div class="wrap"><a href="nivelamento-de-carros.html">Ler o estudo de nivelamento →</a></div></footer>
+</body>
+</html>

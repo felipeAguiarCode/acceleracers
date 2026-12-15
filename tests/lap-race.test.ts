@@ -75,7 +75,7 @@ for (const entry of circuitsForMode('laps')) test('a real rival completes three 
     placeOnGrid(player, rival, gridLanes(circuit.lanes, []));
     model.reset([player, rival], traffic);
     const run = createBattleSession(model, player, rival, traffic, circuit.track(), getHandling(rival.car.id),
-      { rule: 'laps', distance: 'short', difficulty: 'normal', rival: profile, rivalGrip: 1, oncoming: [], seed: 3 });
+      { rule: 'laps', distance: 'short', rival: profile, oncoming: [], seed: 3 });
     run.go();
     assert.equal(run.battle!.length, RACE_LAPS * lap);
     const crossed = new Set<number>();

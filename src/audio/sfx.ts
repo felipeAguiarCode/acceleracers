@@ -9,7 +9,7 @@
 import type { GameEvent, GameState } from '../game';
 import { instability, isLeaning, leanAmount } from '../twoWheel';
 import type { AudioLibrary } from './assets';
-import { clamp, playNoise, playTone, setSmooth, VoicePool, type SynthKit } from './core';
+import { clamp, playFm, playNoise, playTone, setSmooth, VoicePool, type SynthKit } from './core';
 
 /** A traffic car as the pass-by sound needs it (course distance, right-positive lateral, km/h, way). */
 export interface PassingCar { index: number; distance: number; lateral: number; speed: number; direction: 1 | -1; wreck?: { mode: string } | null }
@@ -267,7 +267,8 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
 
   function backfire(volume: number): void {
     const id = Math.random() < 0.5 ? 'sfx-backfire-1' : 'sfx-backfire-2';
-    playSample(id, { volume, rate: 0.92 + Math.random() * 0.2, duration: id === 'sfx-backfire-1' ? 0.7 : undefined });
+    playSample(id, { volume: volume * .83, rate: 0.92 + Math.random() * 0.2, duration: id === 'sfx-backfire-1' ? 0.54 : undefined });
+    playNoise(kit, out, context.currentTime, .048, .11 * volume, 2200, 'bandpass', 580, 1.1);
   }
 
   /** A guardrail hit: the steel beam rings (inharmonic partials), a sharp crack and a low thud, on the rail's side. */
@@ -278,8 +279,10 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
     RAIL_RING.forEach(([frequency, decay], index) => {
       playTone(kit, target, frequency * detune, now + index * 0.002, decay * (0.6 + 0.4 * severity), (0.075 - index * 0.008) * severity, 'sine');
     });
-    playNoise(kit, target, now, 0.07 + 0.05 * severity, 0.22 * severity, 3200, 'highpass');
-    playTone(kit, target, 82, now, 0.22, 0.28 * severity, 'sine', 38);
+    playNoise(kit, target, now, 0.07 + 0.05 * severity, 0.20 * severity, 3200, 'highpass', 5200);
+    playFm(kit, target, { frequency: 590 * detune, start: now + .012, duration: .23, volume: .105 * severity,
+      ratio: 2.41, index: 3.6, indexEnd: .26, attack: .002, scoop: -3 });
+    playTone(kit, target, 95, now, 0.21, 0.24 * severity, 'sine', 38);
   }
 
   /** One recorded drive-by, timed and panned to the traffic crossing. */
@@ -320,7 +323,9 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
     const now = context.currentTime;
     playNoise(kit, out, now, 0.55, 0.3, 380, 'bandpass', 3400, 0.9);
     playNoise(kit, out, now + 0.12, 0.85, 0.16, 2600, 'bandpass', 520, 0.8);
-    playTone(kit, out, 72, now, 0.38, 0.24, 'sine', 36);
+    playTone(kit, out, 72, now, 0.38, 0.18, 'sine', 36);
+    playFm(kit, out, { frequency: 780, start: now + .025, duration: .29, volume: .066,
+      ratio: 2, index: 2.4, indexEnd: .4, attack: .018, scoop: -16 });
   }
 
   return {
@@ -331,10 +336,11 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
       const target = squealAmount(state, input) * (content.audio.skid ?? 1);
       squeal += (target - squeal) * (1 - Math.exp(-(target > squeal ? 14 : 6) * step));
       const speedRatio = clamp(state.speed / 330, 0, 1);
-      setSmooth(tires.gain.gain, squeal * 0.85, context, 0.04);
-      if (tires.source) setSmooth(tires.source.playbackRate, 0.82 + squeal * 0.3 + speedRatio * 0.12, context, 0.06);
-      setSmooth(squealToneGain.gain, tires.source ? 0 : squeal * 0.08, context, 0.05);
-      setSmooth(squealTone.frequency, 760 + squeal * 480 + Math.sin(now * 13) * 22, context, 0.05);
+      setSmooth(tires.gain.gain, squeal * 0.81, context, 0.04);
+      if (tires.source) setSmooth(tires.source.playbackRate, .77 + squeal * .27 + speedRatio * .23, context, .055);
+      setSmooth(tires.filter.frequency, 1700 + 6600 * Math.max(squeal, speedRatio * .62), context, .08);
+      setSmooth(squealToneGain.gain, squeal * (tires.source ? .023 : .08), context, 0.05);
+      setSmooth(squealTone.frequency, 670 + squeal * 410 + speedRatio * 190 + Math.sin(now * 14) * 32, context, 0.05);
 
       // Wind: the recorded loop plus the synthesized rush (it takes over at the top end, with gusts); a little
       // louder with the car tipped up on two wheels.
@@ -348,7 +354,7 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
       setSmooth(tunnelBuffet.gain, slip.tunnel * 0.25, context, 0.2);
       setSmooth(tunnelLow.frequency, slip.band, context, 0.25);
       setSmooth(tunnelHigh.frequency, slip.band * 2.1, context, 0.25);
-      const rush = Math.pow(speedRatio, 2.2) * 0.34 * slip.wind;
+      const rush = Math.pow(speedRatio, 2.45) * 0.38 * slip.wind;
       setSmooth(rushGain.gain, rush, context, 0.12);
       setSmooth(gustDepth.gain, rush * 0.22, context, 0.2);
       setSmooth(rushFilter.frequency, 450 + speedRatio * 2800, context, 0.15);
@@ -406,11 +412,17 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
       switch (event.type) {
         case 'collision': {
           const severity = clamp(event.severity ?? 1, 0.3, 1.6);
-          const traffic = event.kind === 'traffic';
-          if (!traffic) {
-            // Guardrail: the steel rings over a lighter crash; the side comes from where the car is.
-            railHit(clamp(0.45 + severity * 0.45, 0.4, 1.2), Math.sign(lastLateral) || 1);
-            playSample('sfx-crash-2', { volume: 0.2 + severity * 0.25, rate: 1.12 - severity * 0.1 });
+          const side = Math.sign(event.contact?.right || lastLateral) || 1;
+          if (event.kind === 'wall' && !event.obstacle) {
+            railHit(clamp(0.45 + severity * 0.45, 0.4, 1.2), side);
+            playSample('sfx-crash-2', { volume: .18 + severity * .20, rate: 1.15 - severity * .11, pan: side * .45 });
+            break;
+          }
+          if (event.kind === 'car' && severity < .85) {
+            const target = side < 0 ? railSides.left : railSides.right;
+            playSample('sfx-crash-2', { volume: .32 * severity, duration: .40, rate: 1.18, pan: side * .4 });
+            playNoise(kit, target, now, .12, .18 * severity, 1700, 'bandpass', 520, 1.1);
+            playTone(kit, target, 112, now, .16, .18 * severity, 'sine', 49);
             break;
           }
           const played = playSample('sfx-crash-1', { offset: 0.3, duration: 1.6, volume: 0.45 + severity * 0.35, rate: 1.05 - severity * 0.1 });
@@ -420,7 +432,8 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
             playTone(kit, out, 115, now, 0.25, 0.25 * severity, 'sine', 36);
           }
           // R338, Burnout punch: a low thump under the crunch, and the tyres yelping as the car is knocked aside.
-          playTone(kit, out, 62, now, 0.34, 0.16 + 0.14 * severity, 'sine', 30);
+          playTone(kit, out, 74, now, .29, .15 + .14 * severity, 'sine', 31);
+          playNoise(kit, out, now + .012, .14, .11 * severity, 3900, 'bandpass', 760, 1.35);
           if (severity > 0.7) playSample('sfx-tire-squeal-short', { offset: 2.4 + Math.random(), duration: 0.45, volume: 0.22 + 0.12 * severity, rate: 0.92, delay: 0.05 });
           break;
         }
@@ -466,6 +479,8 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
           if (event.message === 'VAI!' || /^[123]$/.test(event.message ?? '')) break;
           playSample('sfx-gear-shift', { offset: 0.28, duration: 0.32, volume: 0.35, rate: 1.1 }) || playNoise(kit, out, now, 0.045, 0.06, 700);
           const up = gear > lastGear;
+          playFm(kit, out, { frequency: up ? 396 : 285, start: now + .012, duration: .072, volume: .064,
+            ratio: 2.8, index: 2.9, indexEnd: .34, attack: .001, scoop: up ? -4 : 8 });
           if (event.message === 'TROCA PERFEITA') nitroWhoosh();
           if (event.message === 'TROCA RÁPIDA' || event.message === 'TROCA PERFEITA' || (up && Math.random() < 0.45)) backfire(event.message === 'TROCA PERFEITA' ? 0.8 : 0.6);
           lastGear = gear;
@@ -475,15 +490,18 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
         case 'drift-transfer':
           playSample('sfx-tire-squeal-short', { offset: 2.6 + Math.random() * 1.5, duration: 0.55, volume: 0.55, rate: 1.05 })
             || playNoise(kit, out, now, 0.14, 0.06, 1500);
+          playNoise(kit, out, now, .19, .11, 710, 'bandpass', 3700, 1.6);
           break;
         case 'near-miss': {
           const side = Math.random() < 0.5 ? -0.8 : 0.8;
           playSample('sfx-car-passby', { offset: 0.9, duration: 1.4, volume: 0.6, rate: 1.15, pan: side, panTo: -side * 0.6 })
             || playNoise(kit, out, now, 0.3, 0.1, 1200, 'bandpass', 400);
+          playNoise(kit, out, now, .23, .09, 3300, 'bandpass', 690, 1.4);
           break;
         }
         case 'respawn':
           playNoise(kit, out, now, 0.35, 0.08, 3000, 'highpass', 600);
+          playFm(kit, out, { frequency: 660, start: now, duration: .18, volume: .047, ratio: 2, index: 2.4, indexEnd: .2, scoop: -7 });
           break;
         // Two-wheel driving: weight transfer (a low heave and the chassis creaking) with a short tyre chirp; the
         // landing thump; and the impact when it is knocked down.

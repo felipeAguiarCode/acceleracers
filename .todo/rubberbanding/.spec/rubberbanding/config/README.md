@@ -1,0 +1,3 @@
+# Configuração de referência
+
+`rubberbanding.presets.json` é um contrato de dados versionado, não código nem uma configuração automaticamente reconhecida pelo jogo. O Codex deve adaptá-lo ao loader existente, mantendo os valores, unidades e validações. `global.featureEnabled=false` por segurança; `defaultPresetId=arcade-wangan` seleciona o perfil quando habilitado explicitamente. `shadowMode` permite calcular comandos sem atuação; nenhuma assistência efetiva com flag OFF. Para testes puros, habilitar explicitamente o perfil e desligar shadow. As chaves por preset substituem defaults globais apenas nos campos correspondentes. Não alterar os arquivos de carros persistentes.

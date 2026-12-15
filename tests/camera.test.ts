@@ -121,19 +121,42 @@ test('new chase cameras: CHASE W sits further back and higher, CHASE FOV Y low w
   assert.ok(chaseW.screen.y < 0 && chaseFov.screen.y < 0, 'car below the centre of the frame');
 });
 
-test('WANGAN camera: set back behind the car, locked and centred, car in the lower middle, narrow field of view', () => {
+test('WANGAN camera: tight behind the car, centred low in the frame with a consistent field of view', () => {
   const ids = CAMERA_PRESETS.map(preset => preset.id);
   const index = ids.indexOf('wangan');
   const wangan = CAMERA_PRESETS[index];
   const outrun = CAMERA_PRESETS[ids.indexOf('outrun')];
   assert.equal(wangan.label, 'WANGAN');
   assert.equal(index, 1, 'right after the default in the C / Y cycle');
-  assert.ok(wangan.distance > outrun.distance && wangan.height > outrun.height, 'further back and a little higher than OUTRUN');
+  assert.ok(wangan.distance < 5.5 && wangan.height < outrun.height, 'low rear perspective with a view of the roof');
   assert.ok(wangan.fovMax < outrun.fovMax - 10, 'narrower view');
   assert.ok(wangan.frequency > outrun.frequency && wangan.travelBlend > outrun.travelBlend, 'locked tighter behind the car');
   const view = simulate(0, false, 2, index);
   assert.ok(Math.abs(view.screen.x) < 0.03, `centred: ${view.screen.x}`);
-  assert.ok(view.screen.y < -0.1 && view.screen.y > -0.6, `lower middle: ${view.screen.y}`);
+  const rearPoint = view.position.clone().add(new THREE.Vector3(-2.15 * Math.sin(.3), 0.55, -2.15 * Math.cos(.3)));
+  const rear = rearPoint.clone().project(view.camera);
+  const rearWidth = rearPoint.clone().addScaledVector(right(.3), .93).project(view.camera).x - rear.x;
+  assert.ok(view.screen.y < -0.25 && view.screen.y > -0.62, `car below centre: ${view.screen.y}`);
+  assert.ok(rear.y < -0.47 && rear.y > -.9, `rear bumper inside the bottom edge: ${rear.y}`);
+  assert.ok(rearWidth > .24 && rearWidth < .34, `rear width share: ${rearWidth}`);
+});
+
+test('chase impact recoils away from the contact and recentres the view', () => {
+  const position = new THREE.Vector3();
+  const input: ChaseInput = { position, bodyYaw: 0, travelYaw: 0, roadYaw: 0, grade: 0, speedKmh: 200, slip: 0, steering: 0 };
+  const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 2000);
+  const rig = createChaseRig();
+  rig.setPreset(CAMERA_PRESETS.findIndex(preset => preset.id === 'wangan'));
+  rig.update(camera, input, 1 / 60);
+  const settled = camera.position.clone();
+  const rotation = camera.quaternion.clone();
+  rig.addContact({ right: 1, forward: 0.3 }, 1);
+  rig.update(camera, input, 1 / 60);
+  assert.ok(camera.position.x > settled.x + 0.05);
+  assert.ok(camera.quaternion.angleTo(rotation) > 0.01);
+  for (let tick = 0; tick < 60; tick++) rig.update(camera, input, 1 / 60);
+  assert.ok(camera.position.distanceTo(settled) < 0.001);
+  assert.ok(camera.quaternion.angleTo(rotation) < 0.001);
 });
 
 test('two-wheel driving tips the view a little toward the side the car leans onto (at most 4 degrees)', () => {
@@ -165,7 +188,7 @@ test('R199: crash shots come from random angles around the cars, never the chase
   assert.ok(bins.size >= 7, `angle bins ${[...bins]}`);
   assert.ok(shots.some(shot => shot.height > CRASH_CAM.high[0]) && shots.some(shot => shot.height < CRASH_CAM.low[1]));
   assert.deepEqual(crashShotFor(0.42), crashShotFor(0.42), 'same seed, same shot');
-  assert.ok(CRASH_CAM.minSpeed === 200 && CRASH_CAM.timeScale <= 0.3 && CRASH_CAM.seconds >= 1.5 && CRASH_CAM.cooldown > 0);
+  assert.ok(CRASH_CAM.minSpeed === 150 && CRASH_CAM.timeScale <= 0.3 && CRASH_CAM.seconds >= 1.5 && CRASH_CAM.cooldown > 0);
 });
 
 test('R199: a collision reports the speed of the hit (before the crash slows the car) for the crash camera', () => {

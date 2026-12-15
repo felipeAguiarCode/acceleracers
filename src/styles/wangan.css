@@ -288,7 +288,7 @@
 .cab-root .cab-cc.selected .cab-cc-tag { opacity: 1; animation: wm-tag .5s var(--cab-ease) both; }
 @keyframes wm-tag { from { opacity: 0; translate: -50% calc(var(--u) * 1); scale: .7; } }
 /* ≪ ≫ at the sides of the chosen card: yellow-orange double chevrons pulsing outward. */
-.cab-root .cab-ring::before, .cab-root .cab-ring::after, .cab-root .cab-maker-carousel::before, .cab-root .cab-maker-carousel::after {
+.cab-root .cab-ring::before, .cab-root .cab-ring::after {
   content: '';
   position: absolute;
   z-index: 30;
@@ -300,8 +300,8 @@
   pointer-events: none;
   animation: wm-chev .7s ease-in-out infinite alternate;
 }
-.cab-root .cab-ring::before, .cab-root .cab-maker-carousel::before { left: calc(50% - var(--chev-x, var(--u) * 17) - var(--u) * 6.6); transform: scaleX(-1); --chev: -1; }
-.cab-root .cab-ring::after, .cab-root .cab-maker-carousel::after { left: calc(50% + var(--chev-x, var(--u) * 17)); --chev: 1; }
+.cab-root .cab-ring::before { left: calc(50% - var(--chev-x, var(--u) * 17) - var(--u) * 6.6); transform: scaleX(-1); --chev: -1; }
+.cab-root .cab-ring::after { left: calc(50% + var(--chev-x, var(--u) * 17)); --chev: 1; }
 @keyframes wm-chev { from { translate: 0 0; opacity: .6; } to { translate: calc(var(--chev, 1) * var(--u) * .9) 0; opacity: 1; } }
 .cab-root .cab-arrow { background: var(--wm-chev) center / contain no-repeat; clip-path: none; width: calc(var(--u) * 4.4); height: calc(var(--u) * 4.4); filter: drop-shadow(0 0 calc(var(--u) * .5) rgba(255, 150, 0, .7)); }
 .cab-root .cab-arrow.prev { transform: scaleX(-1); }
@@ -315,40 +315,41 @@
 }
 .cab-root:is([data-screen='mode'], [data-screen='arcade']) .cab-foot { justify-content: flex-start; }
 
-/*
- * ---------- MAKER SELECT ----------
- * R324: the makers in the middle of the screen (the cards' centre at 47u, the chosen one 37.3–56.7u, clear of the
- * licence card) and the ARCADE MODE's cockpit under them (the wheel's rim from 65u, the pedals 72–91.5u), with the
- * control pill to the left of the wheel; the row does not lean with it (R321). R325: no band with the count and the
- * maker's text.
- */
-.cab-root[data-screen='maker'] .cab-maker-ring { top: calc(var(--u) * 35.2); }
-.cab-root[data-screen='maker'] .cab-maker-carousel { --chev-y: calc(var(--u) * 47); --chev-x: calc(var(--u) * 17.6); }
-.cab-root[data-screen='maker'] .cab-maker-carousel .cab-arrow { top: calc(var(--u) * 43.5); }
-.cab-root[data-screen='maker'] .cab-maker-carousel::before, .cab-root[data-screen='maker'] .cab-maker-carousel::after { content: none; }
+/* ---------- MAKER SELECT ---------- */
+.cab-root[data-screen='maker'] .cab-maker-ring { top: 50%; height: 0; }
+.cab-root[data-screen='maker'] .cab-maker-carousel .cab-arrow {
+  top: 50%; margin-top: calc(var(--u) * -2.8); width: calc(var(--u) * 5.6); height: calc(var(--u) * 5.6);
+  animation: wm-chev .7s ease-in-out infinite alternate;
+}
+.cab-root[data-screen='maker'] .cab-maker-carousel .cab-arrow.prev { left: calc(50% - min(var(--u) * 57, 47vw)); --chev: -1; }
+.cab-root[data-screen='maker'] .cab-maker-carousel .cab-arrow.next { right: calc(50% - min(var(--u) * 57, 47vw)); }
+.cab-root[data-screen='maker'] .cab-arrow:focus-visible { outline: 2px solid #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .cab-root[data-screen='maker'] .cab-maker-carousel .cab-arrow { animation: none; }
+}
 .cab-root[data-screen='maker'] .cab-prompt { display: none; }
 .cab-root[data-screen='maker'] .cab-foot { justify-content: flex-start; }
 .cab-maker-ring > .cab-maker {
-  position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 26);
-  transform: translate(-50%, -50%) translateX(calc(var(--slot, 0) * var(--u) * 31)) scale(.82);
-  opacity: .64; transition: transform .32s var(--cab-ease), opacity .25s;
+  position: absolute; left: 50%; top: 50%; width: min(calc(var(--u) * 12.4), 11vw);
+  transform: translate(-50%, -50%) translateX(calc(var(--slot, 0) * min(var(--u) * 14, 12vw)));
+  transition: transform .32s var(--cab-ease), opacity .25s;
 }
 .cab-maker-ring > .cab-maker.selected { transform: translate(-50%, -50%); opacity: 1; z-index: 2; }
 .cab-maker-ring > .cab-maker.far { opacity: 0; visibility: hidden; pointer-events: none; }
 .cab-maker-ring > .cab-maker.jump { transition: none; }
-.cab-maker-sign { width: 100%; padding: calc(var(--u) * 2) 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.cab-maker-sign { width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .cab-maker-sign:focus-visible { outline: 2px solid white; outline-offset: 2px; }
-.cab-maker-sign .cab-maker-plate {
+.cab-maker-carousel .cab-maker-plate {
   display: flex; flex-direction: column; justify-content: center; align-items: center; gap: calc(var(--u) * .4);
-  min-width: 0; height: calc(var(--u) * 10); padding: 0; background: none; box-shadow: none;
-  filter: drop-shadow(0 2px 3px #15202799);
+  box-sizing: border-box; min-width: 0; height: calc(var(--u) * 12); padding: 10%;
+  border-radius: 3px 9px 3px 3px; border: 2px solid #829199;
+  background: linear-gradient(150deg, #fffef9, #e8eeec 76%); box-shadow: 0 4px 0 #12243090;
 }
-.cab-maker-sign .cab-logo-mark { width: 80%; height: 80%; background: white; }
-.cab-maker-sign .cab-logo-mark.sub { display: block; height: 22%; }
-.cab-maker-sign .cab-logo-type { color: #fff; font-size: calc(var(--u) * 3.7); letter-spacing: .02em; }
-.cab-maker-caption { display: block; margin-top: calc(var(--u) * 1.4); font: 650 calc(var(--u) * 1.45)/1.3 var(--cab-cond); letter-spacing: .09em; opacity: 0; }
-.cab-maker.selected .cab-maker-caption { opacity: 1; }
-.cab-maker.selected .cab-maker-caption::before { content: ''; display: block; width: 26%; height: 2px; background: #fff; margin: 0 auto calc(var(--u) * 1.1); }
+.cab-maker-carousel .cab-maker-plate img { width: 82%; max-height: 100%; object-fit: contain; min-height: 0; }
+.cab-maker-carousel .cab-maker-plate img[src$='.webp'] { filter: brightness(.16) saturate(1.15); }
+.cab-maker-carousel .cab-maker-plate img + img { max-height: 24%; }
+.cab-maker-carousel .cab-logo-type { font-size: clamp(8px, 1.25vw, 18px); max-width: 100%; }
+.cab-maker.selected .cab-maker-plate { border-color: #f3bd79; box-shadow: 0 4px 0 #a1633d, 0 0 20px #ffac6b8c; }
 
 /* ---------- CIRCUIT SELECT (R310) and COURSE SELECT: picture cards on top, the map and the facts under them ---------- */
 .cab-root:is([data-screen='track'], [data-screen='course']) :is(.cab-player, .cab-prompt) { display: none; }
@@ -480,11 +481,10 @@
 .cab-root[data-screen='course'] .cab-route span { color: #1b1d21; }
 .cab-root[data-screen='course'] .cab-route canvas { max-height: calc(var(--u) * 9); }
 
-/* ---------- RIVAL SELECT: charcoal cards, the boss under a red 強敵 star ---------- */
+/* ---------- RIVAL SELECT: charcoal cards ---------- */
 .cab-root[data-screen='rival'] .cab-ring { --chev-y: calc(var(--u) * 11.8); --chev-x: calc(var(--u) * 17.6); }
 .cab-root .cab-rival-card .cab-cc-art { inset: calc(var(--u) * 3.4) calc(var(--u) * .8) calc(var(--u) * 3.6); }
 .cab-root .cab-rival-card .cab-cc-label { padding-top: calc(var(--u) * .7); }
-.cab-root .cab-rival-card.boss::after { content: '強敵'; position: absolute; right: calc(var(--u) * -2.4); top: calc(var(--u) * -2.6); z-index: 5; display: grid; place-items: center; width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); font: 800 calc(var(--u) * 1.7) / 1 var(--wm-jp); color: #fff; background: radial-gradient(circle, #ff4a5e, #c4001c 70%); clip-path: polygon(50% 0, 61% 18%, 82% 8%, 80% 31%, 100% 38%, 85% 54%, 97% 74%, 74% 76%, 70% 98%, 52% 85%, 33% 100%, 27% 77%, 4% 77%, 15% 57%, 0 39%, 20% 31%, 17% 8%, 38% 18%); rotate: 10deg; mix-blend-mode: normal; animation: none; background-size: auto; }
 /* R326/R332: the spinner where the car will stand while its hi-res model loads (car select and RIVAL SELECT): a circle
    arc that turns while it grows and shrinks, shown after .15s so a model already in memory never flickers it. The menu
    places it on the point the renderer aims at (arcadeMenu.ts, stepLoading). */
@@ -509,6 +509,36 @@
 /* ---------- CAR SELECT (R311): the car on the turntable in the middle, its card at left, the strip at the foot ---------- */
 .cab-root[data-screen='car'] :is(.cab-player, .cab-prompt) { display: none; }
 .cab-root[data-screen='car'] .cab-bg-shade { background: linear-gradient(180deg, rgba(248, 249, 251, .94) 0%, rgba(244, 246, 248, .5) 12%, rgba(244, 246, 248, 0) 22%, rgba(232, 235, 238, 0) 66%, rgba(226, 229, 233, .8) 78%, rgba(208, 212, 217, .95) 100%); }
+.cab-root[data-screen='paint'] :is(.cab-player, .cab-prompt) { display: none; }
+.cab-root[data-screen='paint'] .cab-bg-shade {
+  background: linear-gradient(90deg, #0b171d42, transparent 42%),
+    linear-gradient(180deg, #edf6fa6e, #edf6fa00 28%, #152b3800 62%, #1c3030aa 82%, #101c21ee);
+}
+.cab-paint-car {
+  position: absolute; top: 31%; left: 5%; display: grid; gap: .55em; width: min(23%, 16rem);
+  padding: 1.2em; border-left: 3px solid #43edc5; background: linear-gradient(112deg, #101a23ec, #173039aa);
+  color: #f7fbff; font: 700 clamp(10px, 1.5vw, 19px)/1.12 var(--cab-cond); box-shadow: 0 .4em 1.8em #0a141b3d;
+}
+.cab-paint-car small { color: #9ff9e6; letter-spacing: .16em; text-transform: uppercase; }
+.cab-paint-car strong { font-size: 1.55em; text-transform: uppercase; }
+.cab-palette {
+  position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%);
+  width: min(88%, 52rem); display: grid; justify-items: center; gap: clamp(6px, 1vh, 12px);
+}
+.cab-palette > b {
+  min-width: min(40%, 13em); padding: .42em 1.45em; text-align: center; border-radius: 2px;
+  border-bottom: 2px solid #54f0cd; background: #111e29ec; color: #f2fffd;
+  font: 800 clamp(12px, 2.1vw, 24px)/1.12 var(--cab-cond); letter-spacing: .075em; text-transform: uppercase;
+}
+.cab-paint-swatches { width: 100%; display: flex; justify-content: center; gap: clamp(3px, .75vw, 10px); padding: 5px 3px; }
+.cab-swatch {
+  flex: 0 1 3.25rem; min-width: 0; height: clamp(17px, 3.4vh, 34px); cursor: pointer;
+  border: 1px solid #c5e3ecbf; border-radius: 3px;
+  background: linear-gradient(166deg, #ffffff70 4%, #ffffff14 40%, #00000099 100%), var(--paint);
+  box-shadow: inset 0 0 0 1px #0712177a, 0 3px 8px #0a111769;
+  transition: transform .14s ease, outline-color .14s ease;
+}
+.cab-swatch:is(.selected, :focus-visible) { outline: 2px solid #6effde; outline-offset: 2px; transform: translateY(-3px); }
 .cab-return-maker {
   position: absolute; right: calc(var(--u) * 2.4); top: calc(var(--u) * 13);
   padding: .45em .85em; border: 1px solid #ffffff80; border-radius: 2px;
@@ -541,10 +571,6 @@
 .cab-car-chev.prev { left: calc(var(--u) * 54); transform: scaleX(-1); --chev: -1; }
 .cab-car-chev.next { right: calc(var(--u) * 19); --chev: 1; }
 .cab-car-chev:active { scale: .9; }
-.cab-root .cab-garage-paint { top: calc(var(--u) * 17); right: calc(var(--u) * 1.6); }
-.cab-root .cab-paint { clip-path: none; border-top: 0; border-radius: calc(var(--u) * 1.4); background: var(--wm-panel); box-shadow: var(--wm-rim); }
-.cab-root .cab-paint-cap { border-right-color: #ff3552; }
-.cab-root .cab-paint-cap em { color: #2fe2b4; }
 /*
  * The strip: small dark thumbnails, the chosen one framed in orange. R313: over each one the model's short name in
  * plain letters with no box (charcoal on the silver, the chosen one red and bigger with its card); the cards are a
@@ -739,6 +765,50 @@ body:has(#pause-overlay:not(.hidden)) :is(#hud, #sfx-layer, #race-banner, #notif
 .pz-card.selected .pz-card-title small { color: var(--wm-yellow); }
 .pz-card.waiting .pz-card-value { color: #fff; background: var(--wm-red-gel); animation: cab-blink .6s steps(1) infinite; }
 
+/* HUD settings show both states beside a one-column list. */
+.pz-root[data-page='hud'] .pz-grid-wrap {
+  right: 65%; padding: calc(var(--u) * .65);
+  border: 1px solid #a6b4c83d; border-radius: calc(var(--u) * 1.2);
+  background: #0c111af2; mask-image: none; -webkit-mask-image: none;
+  scrollbar-width: thin; scrollbar-color: #64758b #0c111a;
+}
+.pz-root[data-page='hud'] .pz-grid { gap: 2px; }
+.pz-root[data-page='hud'] .pz-grid > li { animation: none; }
+.pz-hud-row {
+  display: flex; align-items: center; justify-content: space-between; gap: .7em;
+  min-height: calc(var(--u) * 5.3); width: 100%; padding: .62em 1em;
+  color: #e5edf7; background: #1d2633; border-radius: .35em;
+  font: 700 clamp(11px, calc(var(--u) * 1.95), 22px)/1.12 var(--cab-display); text-align: left;
+}
+.pz-hud-row em { color: #a6b5c5; font-size: .85em; font-style: normal; letter-spacing: .1em; white-space: nowrap; }
+.pz-hud-row.selected { color: #fff; background: linear-gradient(95deg, #8f253a, #441a28); box-shadow: inset 3px 0 #ff6469; }
+.pz-hud-row.selected em { color: #ffde91; }
+.pz-hud-preview {
+  position: absolute; left: 38%; right: calc(var(--u) * 5); top: calc(var(--u) * 19.5); bottom: calc(var(--u) * 10.5);
+  display: grid; align-content: center; gap: calc(var(--u) * 2.35); padding: calc(var(--u) * 2.6);
+  border: 1px solid #a6b4c83d; border-radius: calc(var(--u) * 1.2); background: #101720eb;
+}
+.pz-hud-preview[hidden] { display: none; }
+.pz-hud-intro h3 { margin: 0; font: italic 900 clamp(20px, calc(var(--u) * 3.9), 46px)/1.05 var(--cab-display); }
+.pz-hud-intro p { margin: .5em 0 0; color: #ced8e4; font: 600 clamp(12px, calc(var(--u) * 2.05), 22px)/1.3 var(--cab-cond); }
+.pz-hud-examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 1.6); }
+.pz-hud-examples button {
+  position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border-radius: calc(var(--u) * .7);
+  border: 2px solid #697689; background: #121923; cursor: pointer;
+}
+.pz-hud-examples button[aria-pressed='true'] { border-color: #ffba63; box-shadow: 0 0 0 1px #ffba63; }
+.pz-hud-examples img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.pz-hud-examples span {
+  position: absolute; left: .5em; bottom: .5em; padding: .25em .65em; color: #fff;
+  font: 800 clamp(10px, calc(var(--u) * 1.65), 20px)/1 var(--cab-display);
+  background: #111923eb; border-radius: .25em; letter-spacing: .1em;
+}
+@media (max-aspect-ratio: 4/3) {
+  .pz-hud-preview { left: 41%; padding: calc(var(--u) * 1.6); }
+  .pz-root[data-page='hud'] .pz-grid-wrap { right: 62%; }
+  .pz-hud-examples { grid-template-columns: 1fr; width: min(100%, calc(var(--u) * 43)); margin: 0 auto; }
+}
+
 /* An open card: over the grid, with its choices. */
 .pz-detail { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .pz-detail[hidden] { display: none; }
@@ -809,8 +879,7 @@ body:has(#pause-overlay:not(.hidden)) :is(#hud, #sfx-layer, #race-banner, #notif
 .cab-ctl-pad.on { color: #fff; }
 .cab-ctl-pad.on i { background: var(--wm-teal); box-shadow: 0 0 calc(var(--u) * .8) var(--wm-teal); }
 /* Two columns of five cards: driving on the left, gears, view, two wheels and pause on the right. */
-.cab-ctl-cards { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, calc(var(--u) * 8.6))); align-content: center; gap: calc(var(--u) * .9) calc(var(--u) * 1.6); min-height: 0; margin: 0; padding: 0; list-style: none; }
-.cab-ctl[data-device='keyboard'] .cab-ctl-cards { grid-template-rows: repeat(6, minmax(0, calc(var(--u) * 7.0))); }
+.cab-ctl-cards { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, calc(var(--u) * 7))); align-content: center; gap: calc(var(--u) * .9) calc(var(--u) * 1.6); min-height: 0; margin: 0; padding: 0; list-style: none; }
 .cab-ctl-card { position: relative; display: grid; grid-template-columns: calc(var(--u) * 3.2) minmax(0, 1fr) auto; align-items: center; gap: calc(var(--u) * 1.2); min-height: 0; padding: 0 calc(var(--u) * 1.2) 0 calc(var(--u) * 1.4); border-left: calc(var(--u) * .5) solid #5a5e65; border-radius: calc(var(--u) * .9); color: #fff; background: var(--wm-panel); box-shadow: var(--wm-rim); animation: cab-plate-in .36s var(--cab-ease) calc(var(--i, 0) * 25ms + 100ms) both; }
 .cab-ctl-card .cab-row-icon { width: calc(var(--u) * 3); height: calc(var(--u) * 3); }
 .cab-ctl-name { display: grid; gap: calc(var(--u) * .5); min-width: 0; }

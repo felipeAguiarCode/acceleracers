@@ -560,7 +560,7 @@
 }
 
 .story-episode-track {
-  --story-episode-visible: 5;
+  --story-episode-visible: 4;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: calc((100% - (var(--story-episode-visible) - 1) * 8px) / var(--story-episode-visible));
@@ -586,24 +586,49 @@
   cursor: pointer;
 }
 .story-episode-tile {
-  min-height: clamp(62px, 13.4vh, 142px);
-  padding: .38em .49em;
+  --orb: #55c9f4;
+  --orb-dark: #113757;
+  min-height: clamp(100px, 20vh, 185px);
+  padding: .34em .24em .27em;
+  justify-items: center;
+  align-content: center;
+  gap: .3em;
+  border-radius: 7px;
+  border-color: transparent;
+  text-align: center;
+  background: transparent;
 }
+.story-episode-tile:nth-child(4n + 2) { --orb: #7cd6a6; --orb-dark: #174238; }
+.story-episode-tile:nth-child(4n + 3) { --orb: #ffbc75; --orb-dark: #643b25; }
+.story-episode-tile:nth-child(4n) { --orb: #f684a5; --orb-dark: #4d203f; }
+.story-episode-orb {
+  width: min(90%, clamp(78px, 15vh, 145px));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-width: 0;
+  padding: clamp(8px, 1.05vw, 14px);
+  border: 2px solid var(--orb);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 34% 19%, var(--orb), var(--orb-dark) 59%, #0a1525 94%);
+  box-shadow: inset 0 -6px 13px #0206148f, 0 5px 10px #0008;
+  scale: .91;
+  transition: scale .22s ease;
+}
+.story-episode-tile.selected .story-episode-orb { scale: 1; border-color: #effcff; box-shadow: 0 0 13px var(--orb), 0 5px 10px #000a; }
 .story-episode-tile img {
   position: absolute;
-  z-index: -2;
+  z-index: -1;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   pointer-events: none;
-}
-.story-episode-tile::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(0deg, #0b1724 3%, #122233e8 27%, #0b172241 81%);
-  content: '';
+  opacity: .30;
+  mix-blend-mode: luminosity;
 }
 .story-episode-tile[data-state='locked'] img {
   filter: saturate(.25) brightness(.75);
@@ -623,9 +648,6 @@
   outline: 1px solid #ffe699;
   outline-offset: -3px;
 }
-.story-browser[data-story-lane='episodes'] .story-episode-tile.selected::before {
-  background: linear-gradient(0deg, #441025 3%, #6e1b34ec 28%, #66192a42 81%);
-}
 .story-episode-number, .story-challenge-number {
   position: absolute;
   top: .36em;
@@ -634,13 +656,24 @@
   font: italic 900 .91em / 1 var(--cab-display);
 }
 .story-episode-number {
+  left: 50%;
+  top: .26em;
+  translate: -50% 0;
+  z-index: 2;
   padding: .2em .34em;
   border: 1px solid #9f8758;
   border-radius: 3px;
   background: #0c1826d9;
 }
-.story-episode-title { overflow-wrap: anywhere; font: italic 850 .93em / 1.06 var(--cab-display); }
-.story-episode-title small { display: block; margin-top: .26em; color: #badce3; font: 650 .76em / 1 var(--cab-cond); }
+.story-episode-title { max-width: 100%; font: italic 850 clamp(9px, 1.02vw, 14px)/1.08 var(--cab-display); text-shadow: 0 2px 3px #000, 1px 0 #08101c; }
+.story-episode-status { color: #d5eef3; font: 650 .72em/1.2 var(--cab-cond); }
+.story-episode-tile[data-state='locked'] .story-episode-status { color: #ffdf9d; }
+.story-browser .story-episode-tile.selected { border-color: transparent; box-shadow: none; }
+.story-browser .story-episode-tile.selected:focus-visible { outline: 1px solid var(--orb); }
+.story-episode-tile[data-state='locked'] .story-episode-status::before {
+  display: inline-block; width: .67em; height: .63em; margin-right: .45em;
+  border: 1px solid currentColor; border-top-width: 3px; border-radius: .12em; content: '';
+}
 
 .story-challenge-body {
   display: grid;

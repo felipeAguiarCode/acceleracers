@@ -50,6 +50,15 @@ const MODEL_HEADLAMPS: Record<string, LampPoint> = {
   'bmw-m2': [0.7, 0.73, 2.03],
   'bmw-m4': [0.7, 0.74, 2.12],
   'bmw-m5': [0.73, 0.78, 2.19],
+  'bmw-m3-e46': [0.64, 0.58, 1.98],
+  'mitsubishi-lancer-evo-ix': [0.65, 0.68, 1.99],
+  'dodge-challenger-rt': [0.72, 0.60, 2.30],
+  'pagani-zonda-revolucion': [0.61, 0.66, 1.94],
+  'koenigsegg-agera-rs': [0.73, 0.57, 1.79],
+  'honda-s800': [.59, .63, 1.54],
+  'nissan-240sx': [.60, .72, 1.99],
+  'dodge-viper-acr': [.68, .55, 1.88],
+  'ruf-ctr': [.615, .675, 1.86],
   f40: [0.63, 0.45, 1.964],
   'ferrari-testarossa': [0.52, 0.43, 2.203],
   'ferrari-512tr': [0.555, 0.585, 2.062],
@@ -112,7 +121,7 @@ export function headLamp(carId: string, length: number): LampPoint {
 }
 
 /** Rear lens centres (metres), horizontal glow width and optional single/paired exhaust outlets. */
-type RearLayout = readonly [x: number, y: number, width: number, exhaust?: readonly number[], exhaustHeight?: number, exhaustZ?: number, outletHeights?: readonly number[]];
+type RearLayout = readonly [x: number, y: number, width: number, exhaust?: readonly number[], exhaustHeight?: number, exhaustZ?: number | readonly number[], outletHeights?: readonly number[]];
 const REAR_LAYOUTS: Readonly<Record<string, RearLayout>> = {
   'subaru-impreza-gdb': [0.68, 0.89, 0.26, [0.54], 0.33],
   'nissan-silvia-s15': [0.50, 0.64, 0.34, [-0.075, 0.075], 0.19],
@@ -134,7 +143,7 @@ const REAR_LAYOUTS: Readonly<Record<string, RearLayout>> = {
   'toyota-chaser': [0.55, 0.8, 0.28, [-0.6], 0.28],
   'toyota-mark-ii': [0.55, 0.83, 0.28, [-0.57], 0.26],
   'toyota-soarer': [0.56, 0.71, 0.25, [-0.56, 0.56], 0.28],
-  'nissan-skyline-r33': [0.61, 0.86, 0.24, [-0.43, 0.43], 0.30],
+  'nissan-skyline-r33': [0.61, 0.86, 0.24, [-0.404, 0.404], 0.333, -2.292],
   'honda-civic-ek9': [0.69, 0.72, 0.22, [-0.40], 0.26],
   'honda-nsx-na2': [0.58, 0.76, 0.35, [-0.54, 0.54], 0.30],
   'ferrari-250gto': [0.6, 0.61, 0.21, [-0.66, -0.55, 0.55, 0.66], 0.30],
@@ -146,13 +155,22 @@ const REAR_LAYOUTS: Readonly<Record<string, RearLayout>> = {
   'bmw-m2': [0.61, 0.89, 0.3, [-0.55, -0.44, 0.44, 0.55], 0.30],
   'bmw-m4': [0.66, 0.87, 0.31, [-0.54, -0.43, 0.43, 0.54], 0.32],
   'bmw-m5': [0.63, 0.86, 0.33, [-0.70, -0.59, 0.59, 0.70], 0.33],
+  'bmw-m3-e46': [0.63, 0.77, 0.28],
+  'mitsubishi-lancer-evo-ix': [0.67, 0.77, 0.30, [-0.53], 0.35, -2.14],
+  'dodge-challenger-rt': [0.51, 0.72, 0.55],
+  'pagani-zonda-revolucion': [0.74, 0.66, 0.18, [-0.053, 0.053, -0.053, 0.053], 0.55, -2.20, [0.49, 0.49, 0.61, 0.61]],
+  'koenigsegg-agera-rs': [0.66, 0.73, 0.31, [0], 0.22, -1.97],
+  'honda-s800': [.59, .58, .15, [-.37, .37], .30, -1.62],
+  'nissan-240sx': [.66, .75, .31, [.53], .31, -2.12],
+  'dodge-viper-acr': [.65, .66, .36, [-.08, .08], .34],
+  'ruf-ctr': [.44, .56, .28, [-.52], .24],
   f40: [0.54, 0.65, 0.25, [-0.13, 0, 0.13], 0.36],
   'ferrari-testarossa': [0.66, 0.65, 0.38, [-0.48, -0.40, 0.40, 0.48], 0.28],
   'ferrari-512tr': [0.68, 0.58, 0.37, [-0.64, -0.54, 0.54, 0.64], 0.26],
   'ferrari-288gto': [0.54, 0.69, 0.23, [-0.41, -0.32, 0.32, 0.41], 0.31],
-  'ferrari-dino': [0.42, 0.54, 0.18, [-0.60, -0.49, 0.49, 0.60], 0.24],
-  'ferrari-dino-gts': [0.42, 0.54, 0.18, [-0.60, -0.49, 0.49, 0.60], 0.24],
-  'ferrari-166mm': [0.48, 0.55, 0.13],
+  'ferrari-dino': [0.42, 0.54, 0.18, [-0.389, -0.332, 0.332, 0.389], 0.222, [-2.049, -2.069, -2.069, -2.049]],
+  'ferrari-dino-gts': [0.42, 0.54, 0.18, [-0.389, -0.332, 0.332, 0.389], 0.222, [-2.037, -2.066, -2.066, -2.037]],
+  'ferrari-166mm': [0.48, 0.55, 0.13, [-0.42, 0.42], 0.22, -1.68],
   '458': [0.76, 0.87, 0.22, [-0.14, 0, 0.14], 0.43],
   'ferrari-f430': [0.59, 0.87, 0.23, [-0.77, -0.65, 0.65, 0.77], 0.37],
   'ferrari-488': [0.75, 0.82, 0.24, [-0.35, 0.35], 0.38],
@@ -160,13 +178,13 @@ const REAR_LAYOUTS: Readonly<Record<string, RearLayout>> = {
   'ferrari-sf90': [0.72, 0.82, 0.24, [-0.24, 0.24], 0.61],
   'ferrari-12cilindri': [0.69, 0.85, 0.22, [-0.73, -0.59, 0.59, 0.73], 0.39],
   'ferrari-roma': [0.73, 0.83, 0.2, [-0.68, -0.55, 0.55, 0.68], 0.38],
-  aventador: [0.64, 0.77, 0.34, [0], 0.48],
+  aventador: [0.64, 0.77, 0.34, [-0.29, 0.287], 0.612, -2.344],
   'lamborghini-countach': [0.71, 0.7, 0.18, [-0.40, -0.30, 0.30, 0.40], 0.40],
   'lamborghini-countach-qv': [0.56, 0.72, 0.31, [-0.45, -0.35, 0.35, 0.45], 0.38],
   'lamborghini-diablo': [0.65, 0.76, 0.23, [-0.42, -0.31, 0.31, 0.42], 0.28],
   'lamborghini-huracan': [0.66, 0.74, 0.29, [-0.32, 0.32], 0.54],
   'lamborghini-revuelto': [0.68, 0.83, 0.25, [-0.18, 0.18], 0.77],
-  'lamborghini-temerario': [0.66, 0.85, 0.29, [0], 0.77],
+  'lamborghini-temerario': [0.66, 0.85, 0.29, [-0.003], 0.842, -2.306],
   'mclaren-f1lm': [0.51, 0.73, 0.22, [-0.16, -0.055, 0.055, 0.16], 0.38],
   'mclaren-570s': [0.66, 0.8, 0.22, [-0.48, 0.48], 0.51],
   'mclaren-elva': [0.68, 0.78, 0.22, [-0.52, 0.52], 0.48],
@@ -201,8 +219,31 @@ export function rearLayout(car: CarConfig): RearLayout {
   return REAR_LAYOUTS[car.taxiBase ?? car.id] ?? REAR_LAYOUTS[content.cars[car.id]?.base] ?? [0.65, 0.65, 0.46];
 }
 
+type RearLens = readonly [x: number, y: number, width: number];
+
+/** Separate red lenses within a cluster, mirrored on the other side. */
+const REAR_CLUSTERS: Readonly<Record<string, readonly RearLens[] | undefined>> = {
+  'nissan-skyline-r32': [[.70, .73, .14], [.48, .73, .14]],
+  'nissan-skyline-r33': [[.71, .86, .14], [.51, .86, .14]],
+  'nissan-skyline-r34': [[.73, .84, .15], [.50, .84, .13]],
+  'toyota-supra': [[.54, .82, .13], [.39, .82, .13]],
+  f40: [[.69, .65, .14], [.48, .65, .14]],
+  'ferrari-288gto': [[.64, .69, .14], [.44, .69, .14]],
+  'ferrari-f50': [[.77, .68, .14], [.56, .68, .14]],
+  'ferrari-f430': [[.69, .87, .14], [.48, .87, .13]],
+  'ferrari-812': [[.80, .83, .13], [.60, .83, .13]],
+  'ferrari-sf90': [[.82, .80, .13], [.60, .80, .13]],
+  'pagani-zonda': [[.71, .56, .09], [.60, .56, .09]],
+  'pagani-zonda-revolucion': [[.79, .66, .10], [.68, .66, .10]],
+};
+
+export function rearLensLayout(car: CarConfig): readonly RearLens[] {
+  const [x, y, width] = rearLayout(car);
+  return REAR_CLUSTERS[car.taxiBase ?? content.cars[car.id]?.base ?? car.id] ?? [[x, y, width]];
+}
+
 const COOL_HEADLAMPS = new Set([
-  'bmw-m2', 'bmw-m4', 'bmw-m5', 'mclaren-artura', 'mclaren-gt',
+  'bmw-m2', 'bmw-m4', 'bmw-m5', 'bmw-m3-e46', 'mclaren-artura', 'mclaren-gt', 'koenigsegg-agera-rs', 'pagani-zonda-revolucion',
   '458', 'ferrari-488', 'ferrari-812', 'ferrari-sf90', 'ferrari-roma', 'ferrari-12cilindri',
   'aventador', 'lamborghini-huracan', 'lamborghini-revuelto', 'lamborghini-temerario',
   'mclaren-570s', 'mclaren-elva', 'police-thunderbolt', 'police-urban10', 'police-saba',

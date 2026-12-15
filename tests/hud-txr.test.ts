@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { resolve } from 'node:path';
-import { PAINT_VISIBLE, PAINTS, paintChoices, paintWindow } from '../src/paints.ts';
+import { PAINTS, paintChoices } from '../src/paints.ts';
 import { DISTANCE_METERS } from '../src/battle/session.ts';
 import { CARS } from '../src/game.ts';
 
@@ -79,29 +79,15 @@ test('R251: in the race the phone is the bare handset, at the right under the ri
   assert.match(css, /\.rp \{ --rival-ink[^}]*right: max\(20px, calc\(50vw - 590px\)\)/);
 });
 
-test('R252: the paint is a vertical stack that scrolls with the choice, ▲ / ▼ when there is more', () => {
-  assert.equal(PAINT_VISIBLE, 7);
-  const count = PAINTS.length + 1;
-  assert.equal(paintWindow(0, count), 0);
-  assert.equal(paintWindow(3, count), 0);
-  assert.equal(paintWindow(6, count), 3, 'the choice in the middle');
-  assert.equal(paintWindow(count - 1, count), count - PAINT_VISIBLE, 'the last chip at the bottom');
-  assert.equal(paintWindow(0, 1), 0, 'a fixed paint: one chip, no scroll');
-  for (let index = 0; index < count; index++) {
-    const top = paintWindow(index, count);
-    assert.ok(index >= top && index < top + PAINT_VISIBLE, `chip ${index} shown`);
-  }
+test('paint selection lists the named palette in its own screen and preserves fixed liveries', () => {
+  assert.equal(new Set(PAINTS.map(paint => paint.name)).size, PAINTS.length);
   const fixed = CARS.find(car => car.fixedPaint);
-  if (fixed) assert.equal(paintChoices(fixed).length, 1);
+  assert.deepEqual(paintChoices(fixed!), [null]);
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  assert.match(menu, /BODY COLOR<em>カラー<\/em>/);
-  assert.match(menu, /cab-paint-more up" data-paint-step="-1"/);
-  assert.match(menu, /cab-paint-more down" data-paint-step="1"/);
-  const css = read('src', 'styles', 'cabinet.css');
-  assert.match(rule(css, '.cab-paint-cap'), /writing-mode: vertical-rl/);
-  assert.match(rule(css, '.cab-paint-list'), /flex-direction: column/);
-  assert.match(rule(css, '.cab-paint-more'), /visibility: hidden/);
-  assert.match(css, /\.cab-paint-more\.on \{ visibility: visible;/);
+  assert.match(menu, /'maker', 'car', 'paint', 'rival'/);
+  assert.match(menu, /data-r="paintName" aria-live="polite"/);
+  assert.match(menu, /host\.setView\(\{ shot: 'turntable', paint:/);
+  assert.match(rule(read('src', 'styles', 'wangan.css'), '.cab-paint-swatches'), /display: flex/);
 });
 
 test('R249: the duel distances are longer, and the screens read them from one place', () => {

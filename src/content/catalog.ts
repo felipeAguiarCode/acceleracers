@@ -38,6 +38,8 @@ export interface VehicleEdit {
   rear?: Point;
   frontRight?: Point;
   rearRight?: Point;
+  /** Individual rear light centres in car space. An empty array disables glows and ribbons. */
+  rearLamps?: Point[];
   lighting?: LampSettings;
   wheels?: Record<string, Point>;
   wheelNodes?: Record<string, string>;

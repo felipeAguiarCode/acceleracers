@@ -18,10 +18,11 @@ test('brake lens aliases exclude shared headlamps, wheels and other cars’ numb
   assert.equal(isRearLens('redg', 'bmw-m5'), true);
 });
 
-test('every car can reach full rear light trails under power and cuts them under braking', () => {
+test('every car can reach full rear light trails under power and leaves a bright trail under braking', () => {
   for (const car of CARS) {
     const frame = { maxSpeedKmh: car.maxSpeed, speedKmh: car.maxSpeed, throttle: 1, pulling: true };
     assert.equal(trailGoal(frame), 1, car.id);
+    assert.ok(trailGoal({ ...frame, pulling: false, throttle: 0, braking: true }) > 0.7, car.id);
     assert.equal(trailGoal({ ...frame, pulling: false }), 0, car.id);
   }
 });

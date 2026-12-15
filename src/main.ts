@@ -1,5 +1,5 @@
 import { EPISODE_BY_ID, validateStoryContent, type StoryEpisode } from './battle/story';
-import { markStoryStarted, prepareStoryRun, settleStoryRun, storyCarColor, storyPosition, storyRaceCar, storyRivalTune, storySetup, type Campaign, type StoryRun } from './battle/storyProgress';
+import { markStoryStarted, prepareStoryRun, settleStoryRun, storyCarColor, storyPosition, type Campaign, type StoryRun } from './battle/storyProgress';
 import { createStoryStore, storyId } from './battle/storySave';
 import { content } from './content/catalog';
 import { CARS, LAUNCH, STAGES, TOTAL_DISTANCE, applyLaunch, carForMode, carTitle, createGame, getResultRank, revInPlace, shiftGear, type GameState, type GameEvent, type Transmission, type GameInput } from './game';
@@ -27,14 +27,14 @@ import { createTaxiRush, taxiFrame, type TaxiEvent } from './taxiRush';
 import { taxiRatingText } from './ui/taxiStars';
 import { ROAD_OBSTACLES } from './obstacles';
 import { BATTLE_DISTANCES, DISTANCE_METERS, ROLLING_START, createBattleSession, gridLanes, placeOnGrid, type BattleDistance, type BattleSession, type BattleStepResult } from './battle/session';
+import { rollingIntroAt } from './render/rollingIntroCamera';
 import { ARRIVAL, VERSUS_ROLL, arrivalPose, launchSpread, rivalLaunchPedal, rivalLaunchShare, versusRoll, type ArrivalShot } from './battle/arrival';
-import { createRivalCard } from './ui/rivalCard';
+import { createRivalCard, rollingIntroSoundsAt } from './ui/rivalCard';
 import { createTalk, createTalkMemory, introSeconds, passStyle, phoneTimeline, rollingIntro, sayIntro, sayLine, sayMessage, stepTalk, talkFace, typeSeconds, type PhoneKind, type TalkEvent, type TalkState } from './battle/talk';
-import { RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint, unlockedBy, type RivalProfile } from './battle/rivals';
+import { RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint, type RivalProfile } from './battle/rivals';
 import { createMood, stepMood, type LaunchGrade as MoodLaunch, type MoodEvent, type MoodState, type MoodView } from './battle/mood';
 import { faceExpressions, preloadFaces } from './battle/faces';
-import { matchCar, tuningHandicap } from './battle/match';
-import { DIFFICULTIES, type Difficulty } from './battle/rubberBand';
+import { duelCar } from './battle/match';
 import { settleOutcome, spShare, type BattleReason } from './battle/rules';
 import type { MistakeKind } from './ai/mistakes';
 import { createBattleHud, type BattleHudDriver } from './ui/battleHud';
@@ -60,6 +60,7 @@ import { QUALITY_LABEL, ULTRA, baseQuality, nextQuality, parseQuality, type Qual
 import { setCanvasDetail } from './world/common';
 import { TRAFFIC_POOL } from './physics/trafficPool';
 import { createHudPreferences } from './ui/hudPreferences';
+import { createCurveWarnings } from './curveWarnings';
 import { DEFAULT_TIME_OF_DAY, parseTimeOfDay, type LightingChoice, type TimeOfDay } from './render/atmosphere';
 import { createHud } from './ui/hud';
 import { STYLE_RANKS, createSkillChain, stepSkills, type SkillEvent } from './skills';
@@ -144,6 +145,10 @@ const PERSONALITIES: Record<string, { year: string; line: string; handling: stri
   'nissan-300zx': { year: '1989', line: 'TWIN-TURBO V6 · THE 1990S Z', handling: 'Heavy and fast, with wide drifts in open corners.' },
   'honda-nsx': { year: '1990', line: 'MID-MOUNTED VTEC · ALUMINUM CHASSIS', handling: 'Precise and balanced. Takes practice to get sideways.' },
   'porsche-930': { year: '1975', line: '1970S TURBO · WHALE TAIL', handling: 'Rear-engine balance and sudden boost call for careful mid-corner throttle.' },
+  'honda-s800': { year: '1967', line: 'HIGH-REVVING DOHC · ROADSTER', handling: 'Light and nimble, with a short wheelbase and close control of the rear.' },
+  'nissan-240sx': { year: '1992', line: 'KA24DE · NORTH AMERICAN FASTBACK', handling: 'A naturally aspirated S13 with smooth transitions between grip and drift.' },
+  'dodge-viper-acr': { year: '1999', line: 'AMERICAN CLUB RACER · 8.0 V10', handling: 'Firm suspension and strong acceleration. A little patience keeps the rear planted on corner exit.' },
+  'ruf-ctr': { year: '1987', line: 'YELLOWBIRD · TWIN TURBO FLAT SIX', handling: 'A light rear-engine car with strong boost and quick rotation when braking into a corner.' },
   'toyota-supra': { year: '1994', line: 'TWIN-TURBO STRAIGHT-SIX', handling: 'Stable and powerful in long, open corners.' },
   'nissan-skyline-r34': { year: '1999', line: 'GODZILLA · ATTESA ALL-WHEEL DRIVE', handling: 'Strong grip takes a deliberate input to get sideways.' },
   'nissan-skyline-r33': { year: '1995', line: 'RB26DETT · ATTESA ALL-WHEEL DRIVE', handling: 'A long wheelbase keeps the slide steady.' },
@@ -160,6 +165,11 @@ const PERSONALITIES: Record<string, { year: string; line: string; handling: stri
   'mclaren-artura': { year: '2023', line: 'HYBRID TWIN-TURBO V6', handling: 'Strong response on exit, with a stable drift entry.' },
   'mclaren-gt': { year: '2020', line: 'TWIN-TURBO V8 GRAND TOURER', handling: 'A long, stable chassis with broad power through fast corners.' },
   'bmw-m2': { year: '2023', line: 'TWIN-TURBO STRAIGHT-SIX COUPE', handling: 'A compact wheelbase helps it change direction quickly.' },
+  'bmw-m3-e46': { year: '2003', line: 'S54 3.2 · SIX-SPEED', handling: 'Progressive rear axle and strong response near the redline.' },
+  'mitsubishi-lancer-evo-ix': { year: '2005', line: 'CT9A · MIVEC TURBO', handling: 'All-wheel drive holds a tight line on corner exits.' },
+  'dodge-challenger-rt': { year: '1970', line: '426 HEMI · FOUR-SPEED', handling: 'Long gears and a heavy chassis. Set the car early before a fast bend.' },
+  'pagani-zonda-revolucion': { year: '2013', line: 'CARBON CHASSIS · AMG V12', handling: 'Lightweight with enough grip to carry speed through a long bend.' },
+  'koenigsegg-agera-rs': { year: '2015', line: 'TWIN-TURBO V8 · SEVEN-SPEED', handling: 'Strong pull in the upper gears and quick changes of direction.' },
   'bmw-m4': { year: '2021', line: 'TWIN-TURBO STRAIGHT-SIX COUPE', handling: 'Responsive at turn-in with a stable, wide drift.' },
   'bmw-m5': { year: '2018', line: 'TWIN-TURBO V8 SPORTS SEDAN', handling: 'More weight and strong traction coming out of a bend.' },
   'taxi-pearl': { year: '1990', line: 'GOLDEN PEARL · EXECUTIVE SERVICE', handling: 'The NSX chassis feels balanced through a precise drift.' },
@@ -257,7 +267,7 @@ function setRumbleLevel(level: number): void {
 // Assigned once the DOM handlers exist (see createPauseMenu / createArcadeMenu below).
 let pauseMenu: ReturnType<typeof createPauseMenu>;
 let menu: ArcadeMenu | undefined;
-/** Course (difficulty) of the last race: retry keeps it, the course select starts on it. */
+/** Traffic setting of the last race: retry keeps it, the course select starts on it. */
 let lastCourse: CourseConfig = circuitCourse(getSaved('rosso-course', 'normal'));
 let loadProgress = 0;
 let bestScore = Number(getSaved('rosso-best', '0')) || 0;
@@ -295,6 +305,8 @@ const touchButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[d
 /** Race HUD (gauges, stage line, skill chain, style rank) and the skill chain it shows. */
 const hudPreferences = createHudPreferences(getSaved, setSaved);
 const hud = createHud(getElement('hud'));
+hud.setDriftBox(hudPreferences.get('drift'));
+const curveWarnings = createCurveWarnings(tone => audio.playCurveWarning(tone));
 /** Drift calls (R202): GO!, KEEP IT!… now and then in a long drift. */
 const driftCaller = createDriftCaller();
 const driftCallView = createDriftCallView(getElement('hud'));
@@ -327,13 +339,11 @@ interface StoryRaceContext {
   resolved?: { outcome: 'win' | 'loss'; date: string };
 }
 let storyRun: StoryRaceContext | null = null;
-let arcadeBeforeStory: { game: GameType; rival: string; difficulty: Difficulty; distance: BattleDistance; track: string;
+let arcadeBeforeStory: { game: GameType; rival: string; distance: BattleDistance; track: string;
   course: CourseConfig; car: string; transmission: Transmission } | null = null;
 
 let gameType: GameType = parseGameType(getSaved('rosso-game-type', 'challenge'));
 let rivalChoice = rivalById(getSaved('rosso-rival', RIVALS[0].id)).id;
-const savedDifficulty = getSaved('rosso-battle-difficulty', 'normal');
-let battleDifficulty: Difficulty = (DIFFICULTIES as readonly string[]).includes(savedDifficulty) ? savedDifficulty as Difficulty : 'normal';
 let battleBoost = getSaved('rosso-battle-boost', 'true') !== 'false';
 const boostShadow = DEBUG && new URLSearchParams(location.search).has('boostShadow');
 const savedDistance = getSaved('rosso-battle-distance', 'medium');
@@ -346,7 +356,6 @@ const rivalWins = new Set<string>((() => {
   try { const list: unknown = JSON.parse(getSaved('rosso-battle-wins', '[]')); return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string' && isRival(id)).map(migrateRivalId) : []; } catch { return []; }
 })());
 const saveWins = () => setSaved('rosso-battle-wins', JSON.stringify([...rivalWins]));
-const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'EASY', normal: 'NORMAL', hard: 'HARD' };
 const DISTANCE_LABEL: Record<BattleDistance, string> = { short: `${DISTANCE_METERS.short / 1000} KM`, medium: `${DISTANCE_METERS.medium / 1000} KM`, full: 'FULL COURSE' };
 /** The duel running (null in the TIME ATTACK), the rival's last pedals, its pose before the last fixed step. */
 let session: BattleSession | null = null;
@@ -383,6 +392,8 @@ const talkMemory = createTalkMemory();
 const ARRIVAL_TALK_AT = 0.8;
 let arrivalLines: string[] = [];
 let rollingTalkEnd = 0;
+let rollingIntroIndex = -1;
+let rollingFraming = rollingIntroAt(0);
 /** The rival was showing off last step (its phone texts as a show starts, R240). */
 let rivalShowing = false;
 let arrivalEnd: number = ARRIVAL.length;
@@ -442,24 +453,29 @@ function showError(message: string): void {
 let renderer: ReturnType<typeof createRaceRenderer>;
 let wasScraping = false;
 /** Hard rail hits: a short slow-motion beat (time scale and length in ms, above this severity). */
-const IMPACT_SLOW = { scale: 0.35, ms: 260, severity: 0.8 } as const;
+const IMPACT_SLOW = { scale: 0.8, ms: 110, severity: 1.25 } as const;
 let impactSlowUntil = 0;
 /**
- * Burnout 3-style crash (R199): a traffic hit above CRASH_CAM.minSpeed plays in slow motion from a random camera on
- * the two cars, with letterbox bars and the CRASH title, then the race goes on. Real seconds left of the shot and
- * of the cooldown (both count only while racing, so a pause holds them).
+ * A severe impact triggers a slow-motion shot with the CRASH title, then returns to the chase camera.
+ * The shot and cooldown count real seconds while racing and hold during pause.
  */
 let crashLeft = 0;
 let crashCooldown = 0;
 let crashSeed = 0;
 let crashOther: number | null = null;
+let crashSide = 0;
+let crashRival = false;
 function startCrash(event: GameEvent): void {
-  if (event.kind !== 'traffic' || (event.speed ?? 0) < CRASH_CAM.minSpeed || crashLeft > 0 || crashCooldown > 0 || mode !== 'race') return;
+  const severity = event.severity ?? 1;
+  const threshold = event.kind === 'wall' && !event.obstacle ? .85 : event.kind === 'car' ? 1.0 : .74;
+  if (!event.kind || severity < threshold || (event.speed ?? 0) < CRASH_CAM.minSpeed || crashLeft > 0 || crashCooldown > 0 || mode !== 'race') return;
   crashLeft = CRASH_CAM.seconds;
   crashCooldown = CRASH_CAM.seconds + CRASH_CAM.cooldown;
   crashSeed = Math.random();
   crashOther = event.other ?? null;
-  renderer.setCrash({ seed: crashSeed, other: crashOther, progress: 0 });
+  crashRival = event.kind === 'car';
+  crashSide = event.kind === 'wall' && !event.obstacle ? -Math.sign(event.contact?.right || state.lateral) : 0;
+  renderer.setCrash({ seed: crashSeed, other: crashOther, side: crashSide, rival: crashRival, progress: 0, contact: event.contact });
   crashOverlay.show(event.speed ?? 0);
   audio.setSlowMotion(1);
   document.body.classList.add('crash-shot');
@@ -472,11 +488,11 @@ function endCrash(): void {
   audio.setSlowMotion(0);
   document.body.classList.remove('crash-shot');
 }
-/** Burnout-style beat on a rail hit: the hot flash on the hit side, and slow motion when it is hard. */
+/** A side flash on rail impact, with a brief time dip for the hardest hits. */
 function impactBeat(severity: number, side: number): void {
   const flash = getElement('impact-flash');
   flash.style.setProperty('--side', side > 0 ? '78%' : '22%');
-  flash.style.setProperty('--power', Math.min(1, 0.45 + severity * 0.4).toFixed(2));
+  flash.style.setProperty('--power', Math.min(0.65, 0.12 + severity * 0.36).toFixed(2));
   flash.classList.remove('on');
   void flash.offsetWidth;
   flash.classList.add('on');
@@ -612,7 +628,6 @@ function leaveStoryRace(): boolean {
   arcadeBeforeStory = null;
   gameType = snapshot.game;
   rivalChoice = snapshot.rival;
-  battleDifficulty = snapshot.difficulty;
   battleDistance = snapshot.distance;
   selectedCar = snapshot.car;
   transmission = snapshot.transmission;
@@ -631,14 +646,13 @@ function launchStory(id: string, gearbox: Transmission): string {
   const { campaign, error } = storyStore.read();
   if (!campaign || !episode) return error || 'Episódio indisponível.';
   const run = prepareStoryRun(campaign, episode, storyId());
-  if (!run) return campaign.tuning.pending ? 'Aplique os upgrades pendentes na oficina.' : 'O episódio ainda está bloqueado.';
-  arcadeBeforeStory = { game: gameType, rival: rivalChoice, difficulty: battleDifficulty, distance: battleDistance,
+  if (!run) return 'O episódio ainda está bloqueado.';
+  arcadeBeforeStory = { game: gameType, rival: rivalChoice, distance: battleDistance,
     track: CIRCUIT.id, course: lastCourse, car: selectedCar, transmission };
   storyEpisode = episode;
   storyRun = { campaign, run, metres: 0, started: false };
   gameType = 'race';
   battleDistance = 'full';
-  battleDifficulty = episode.difficulty;
   rivalChoice = campaign.bindings.find(binding => binding.episodeId === id)?.rival ?? episode.rival;
   selectedCar = campaign.car;
   transmission = gearbox;
@@ -773,6 +787,7 @@ function showLoading(course: CourseConfig, duel?: string, heart = false): void {
     circuit: CIRCUIT.name,
     circuitJp: CIRCUIT.jp,
     photo: circuitTimeShot(CIRCUIT.id, lightingSetting.get()),
+    vehiclePhoto: `assets/ui/modes/${storyRun ? 'mode-story' : `game-${gameType}`}.webp`,
     course: CIRCUIT.lapLength && duel ? `${duel} · 3 LAPS` : duel ? `${course.name} · ${duel}` : heart ? `${course.name} · TAXI RUSH` : course.name,
     car: `${car.brand.toUpperCase()} ${car.name.toUpperCase()} · ${transmission === 'manual' ? 'MT' : 'AT'}`,
     tip: duel && gameType === 'race' ? 'Você já entra em velocidade. Acompanhe o rival e procure espaço para ultrapassar.'
@@ -843,10 +858,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   state = createGame(selectedCar, transmission, previewSeed, 0, circuitTime(CIRCUIT, course.time), noTraffic, {
     ...run, rules: battleRun ? 'battle' : heartRun ? 'heart' : 'challenge',
   });
-  const stockCar = state.car;
-  const playerTune = storyRun ? storySetup(stockCar, storyRun.campaign.tuning) : undefined;
-  const rivalTune = storyEpisode ? storyRivalTune(storyEpisode, profile.style) : undefined;
-  if (playerTune) state.car = storyRaceCar(stockCar, playerTune);
+  if (battleRun) state.car = duelCar(state.car);
   const grid = content.tracks[CIRCUIT.id]?.grid;
   if (grid) {
     state.distance = state.courseStart = gameType === 'race' ? 0 : grid.distance;
@@ -860,11 +872,8 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
     seed: previewSeed ?? Math.floor(Math.random() * 330),
   }) : null;
   let rival: GameState | null = null;
-  let rivalGrip = 1;
   if (battleRun) {
-    const matched = matchCar(rivalCar(profile), stockCar, battleDifficulty, profile.level);
-    const car = rivalTune ? storyRaceCar(matched.car, rivalTune) : matched.car;
-    rivalGrip = matched.grip * (rivalTune?.grip ?? 1);
+    const car = duelCar(rivalCar(profile));
     rival = createGame(profile.carId, profile.transmission, (state.rngState ^ 0x5bd1e995) >>> 0, 0, circuitTime(CIRCUIT, course.time), noTraffic, { ...run, rules: 'ai', car });
     // R212: both cars stopped side by side at the start line, in two neighbouring lanes of our way.
     placeOnGrid(state, rival, grid ?? gridLanes(LANES, oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined)));
@@ -875,9 +884,8 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   if (duel && rival) {
     duel.reset([state, rival], traffic);
     session = createBattleSession(duel, state, rival, traffic, ROSSO_TRACK, getHandling(profile.carId), {
-      rule: gameType === 'laps' ? 'laps' : gameType === 'race' ? 'race' : 'sp', distance: battleDistance, difficulty: battleDifficulty,
-      rival: profile, rivalGrip, playerGrip: playerTune?.grip, boost: boostShadow ? 'shadow' : battleBoost ? 'battle' : 'off',
-      handicap: playerTune && rivalTune ? tuningHandicap(playerTune, rivalTune) : undefined,
+      rule: gameType === 'laps' ? 'laps' : gameType === 'race' ? 'race' : 'sp', distance: battleDistance,
+      rival: profile, boost: boostShadow ? 'shadow' : battleBoost ? 'battle' : 'off',
       oncoming: oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined), seed: state.rngState,
     });
     battleFinished = false;
@@ -911,6 +919,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   menu?.hide();
   skillChain = createSkillChain();
   draftMeter.reset();
+  curveWarnings.reset();
   hud.reset();
   hud.setCar(state);
   if (session) battleHud.show(session.setup.rule, playerDriver(), rivalDriver(session.setup.rival));
@@ -1087,7 +1096,7 @@ function finishRace(): void {
         maxMultiplier: resultData.maxMultiplier,
         style,
         record: resultData.record,
-        confirmKey: controls.padStyle === 'xbox' ? 'A' : controls.padStyle === 'playstation' ? '✕' : 'ENTER',
+        confirmKey: confirmGlyph(),
       }, () => {
         renderer.setCover(null);
         if (mode === 'result') results.show(resultData);
@@ -1099,7 +1108,14 @@ function finishRace(): void {
 const driverName = () => getSaved(DRIVER_NAME_KEY, 'GUEST') || 'GUEST';
 const playerDriver = (): BattleHudDriver => ({ id: 'player', name: driverName(), nick: driverName(), color: '#ff8a1e' });
 const rivalDriver = (profile: RivalProfile): BattleHudDriver => ({ id: profile.id, name: profile.name, nick: profile.nick, nickJp: profile.nickJp, color: rivalAccent(profile), car: carTitle(rivalCar(profile)).toUpperCase() });
-const confirmGlyph = () => (controls.padStyle === 'xbox' ? 'A' : controls.padStyle === 'playstation' ? '✕' : 'ENTER');
+function pedalGlyph(action: 'throttle' | 'brake'): string {
+  if (controls.wheelName) return action === 'throttle' ? 'GAS' : 'BRAKE';
+  if (controls.padStyle !== 'keyboard') return padButtonLabel(controls.padBindings[action][0], controls.padStyle);
+  const bindings = controls.bindings[action];
+  return keyLabel(bindings.find(key => key !== 'ArrowUp' && key !== 'ArrowDown') ?? bindings[0]);
+}
+
+const confirmGlyph = () => pedalGlyph('throttle');
 /** Leave any duel: the rival's car, engine, HUD, VS screen and result go away. */
 function clearBattle(): void {
   session = null;
@@ -1172,10 +1188,10 @@ function startVersus(): void {
   const rule = session.setup.rule;
   versus.show({
     player: { id: 'player', name: driverName(), nick: driverName(), level: licenseClass(bestScore), car: carTitle(state.car).toUpperCase(), power: power(state.car), color: '#ff8a1e' },
-    rival: { id: profile.id, name: profile.name, nick: profile.nick, nickJp: profile.nickJp, level: profile.level, car: carTitle(car).toUpperCase(), power: power(session.rival.car), color: rivalAccent(profile) },
+    rival: { id: profile.id, name: profile.name, nick: profile.nick, nickJp: profile.nickJp, car: carTitle(car).toUpperCase(), power: power(session.rival.car), color: rivalAccent(profile) },
     circuit: CIRCUIT.name, circuitJp: CIRCUIT.jp, course: rule === 'laps' ? 'CLUB CIRCUIT' : lastCourse.name, courseJp: rule === 'laps' ? '周回' : lastCourse.jp,
     rule: GAME_LABEL[rule], timeJp: { night: '夜', day: '昼', cycle: '昼から夜' }[lightingSetting.get()], ruleJp: rule === 'laps' ? 'レース' : rule === 'race' ? 'ポイント・トゥ・ポイント' : 'アウトラン',
-    distance: session.setup.rule === 'laps' ? '3 LAPS' : DISTANCE_LABEL[session.setup.distance], difficulty: DIFFICULTY_LABEL[session.setup.difficulty], confirmKey: confirmGlyph(),
+    distance: session.setup.rule === 'laps' ? '3 LAPS' : DISTANCE_LABEL[session.setup.distance], confirmKey: confirmGlyph(),
     // Lateral is positive to the driver's right: a rival with a smaller one waits on the left of the frame.
     rivalSide: session.rival.lateral < state.lateral ? 'left' : 'right',
   }, beginStartLights);
@@ -1308,7 +1324,7 @@ function rivalSpeaker() {
 function rivalCardData() {
   const profile = session!.setup.rival;
   return {
-    id: profile.id, name: profile.name, nick: profile.nick, nickJp: profile.nickJp, level: profile.level,
+    id: profile.id, name: profile.name, nick: profile.nick, nickJp: profile.nickJp,
     car: carTitle(rivalCar(profile)).toUpperCase(), power: `${Math.round(session!.rival.car.maxSpeed)} KM/H`, color: rivalAccent(profile),
     circuit: CIRCUIT.name.toUpperCase(), quote: profile.quote, beaten: rivalWins.has(profile.id), confirmKey: confirmGlyph(),
   };
@@ -1337,12 +1353,14 @@ function beginRollingStart(): void {
       arrivalLines.push(`O número #${storyPosition(campaign)} fica no quadro enquanto a gente corre.`);
     }
   } else arrivalLines = rivalTalk ? rollingIntro(rivalTalk) : [];
-  rollingTalkEnd = arrivalLines.length ? introSeconds(arrivalLines) : 0;
+  rollingTalkEnd = Math.max(4.4, introSeconds(arrivalLines));
+  rollingIntroIndex++;
+  rollingFraming = rollingIntroAt(rollingIntroIndex);
   startTime = 0;
   rivalInput = { throttle: .28, brake: 0, steer: 0, handbrake: false };
   setHidden('hud', true);
   setHidden('touch-controls', true);
-  if (arrivalLines.length && session) rivalCard.rolling(rivalSpeaker(), arrivalLines, carTitle(session.rival.car));
+  if (session) rivalCard.rolling(rivalSpeaker(), arrivalLines, carTitle(session.rival.car), rollingIntroSoundsAt(rollingIntroIndex), rollingTalkEnd - ROLLING_START.pass);
 }
 
 function updateRollingStart(duel: BattleSession, dt: number): void {
@@ -1428,7 +1446,9 @@ function processBattleStep(result: BattleStepResult): void {
       if (event.kind !== 'car') moodEvents.push({ type: 'crash', car, kind: event.kind, severity: event.severity ?? 0.5, blame: event.blame });
       // The player's own crash in the duel: the rival may come on screen to mock it (R229); its own: it may text
       // about it (R240).
-      if (car === 0 && event.kind !== 'car' && session.phase.phase === 'duel') talkEvents.push({ type: 'player-crash', severity: event.severity ?? 0.5 });
+      if (car === 0 && event.kind !== 'car' && session.phase.phase === 'duel') {
+        talkEvents.push({ type: 'player-crash', severity: event.severity ?? 0.5, guardRail: event.kind === 'wall' && !event.obstacle });
+      }
       if (car === 1 && event.kind !== 'car' && session.phase.phase === 'duel') talkEvents.push({ type: 'rival-crash', severity: event.severity ?? 0.5 });
       // The calls (R216): the two cars touching (once, from the player's side), the rival hitting something hard.
       if (session.phase.phase === 'duel') {
@@ -1450,7 +1470,11 @@ function processBattleStep(result: BattleStepResult): void {
       moodEvents.push({ type: 'pass', car: event.leader });
       // How the one going by did it (R259): its own phone lines for a pass on speed, in a drift, on two wheels.
       const by = event.leader === 1 ? session.rival : state;
-      talkEvents.push({ type: event.leader === 1 ? 'pass' : 'passed', style: passStyle({ twoWheel: isLeaning(by.twoWheel), drifting: by.drifting }) });
+      const style = passStyle({ twoWheel: isLeaning(by.twoWheel), drifting: by.drifting });
+      talkEvents.push({ type: event.leader === 1 ? 'pass' : 'passed', style });
+      if (event.leader === 1 && !session.battle?.outcome) {
+        battleHud.rivalPass(style, by.lateral < state.lateral ? 'left' : 'right');
+      }
     } else if (event.type === 'sp-low') moodEvents.push({ type: 'sp-low', car: event.car });
     else if (event.type === 'final-stretch') { moodEvents.push({ type: 'final-stretch' }); talkEvents.push({ type: 'final' }); }
     else if (event.type === 'outcome') { moodEvents.push({ type: 'outcome', winner: event.winner }); talkEvents.push({ type: 'outcome' }); }
@@ -1463,7 +1487,7 @@ function processBattleStep(result: BattleStepResult): void {
       if (now - leadCalloutAt > 4000) {
         leadCalloutAt = now;
         battleCaller.push(event.leader === 0 ? 'lead-player' : 'lead-rival');
-        if (event.leader === 0) audio.playBattle('lead');
+        audio.playBattle(event.leader === 0 ? 'lead' : 'overtaken');
       }
     } else if (event.type === 'sp-low') {
       battleCaller.push(event.car === 0 ? 'sp-low-player' : 'sp-low-rival');
@@ -1492,12 +1516,8 @@ function finishBattle(): void {
   const win = outcome.winner === 0;
   let unlock: string | undefined;
   if (win && !storyRun) {
-    const before = new Set(rivalWins);
     rivalWins.add(profile.id);
     saveWins();
-    const opened = unlockedBy(before, rivalWins);
-    if (opened === 'masked') unlock = 'TWO MASKED DRIVERS JOINED RIVAL SELECT · NO NAME · UNKNOWN GIRL';
-    else if (opened === 'boss') unlock = 'O LÍDER DELES APARECEU NO RIVAL SELECT · NAMELESS LEADER';
   }
   // Its say on the sheet (R232): its loser's line when the player won, else mocking or "let's race again".
   let said: string | undefined;
@@ -1512,7 +1532,7 @@ function finishBattle(): void {
       said = win ? active.run.first ? episode.winLine : `Voltamos a ${episode.title}. Desta vez vou guardar também este tempo.`
         : episode.lossLine;
       unlock = [reward.card === 1 ? 'STORY CLEAR · ENDLESS MIDNIGHT' : reward.card ? `BLACK CARD #${reward.card}` : '',
-        `+${reward.tp} TP · +${reward.dp} DP · +${reward.rep} REP · ${(reward.metres / 1000).toFixed(2)} km`,
+        `+${reward.dp} DP · +${reward.rep} REP · ${(reward.metres / 1000).toFixed(2)} km`,
         `Sequência ${saved.stats.streak} · recorde ${saved.stats.bestStreak}`,
         reward.titles.join(' / '), reward.paint.length ? `${reward.paint.length} pinturas liberadas` : ''].filter(Boolean).join(' · ');
     } catch {
@@ -1538,7 +1558,7 @@ function finishBattle(): void {
     rivalLine: said, rivalFace: talkFace(profile.temper, win ? 'lost' : 'won'),
     sp: [spShare(battle, 0), spShare(battle, 1)], maxLead: [battle.maxLead[0], battle.maxLead[1]], contacts: battle.contacts,
     hits: [battle.hits[0], battle.hits[1]], bestDrift: state.bestDrift, driftPoints: state.driftPoints, drifts: state.driftsBanked, elapsed: battle.elapsed,
-    difficulty: DIFFICULTY_LABEL[session.setup.difficulty], distance: session.setup.rule === 'laps' ? '3 LAPS' : DISTANCE_LABEL[session.setup.distance], unlock,
+    distance: session.setup.rule === 'laps' ? '3 LAPS' : DISTANCE_LABEL[session.setup.distance], unlock,
   }, win && !storyRun ? () => battleCover(profile) : undefined);
 }
 
@@ -1617,15 +1637,16 @@ function processEvents(events: GameEvent[]): void {
     if (event.type === 'collision') {
       startCrash(event);
       collisionExpires = performance.now() + 190;
-      if (event.kind === 'wall') impactBeat(event.severity ?? 1, Math.sign(state.lateral) || 1);
-      if ((event.severity ?? 1) >= 0.6) sfx.trigger('crash', event.kind === 'wall' ? Math.sign(state.lateral) || 1 : undefined);
-      getElement('collision-flash').style.opacity = '.65';
+      const side = Math.sign(event.contact?.right ?? state.lateral) || 1;
+      if (event.kind === 'wall') impactBeat(event.severity ?? 1, side);
+      if ((event.severity ?? 1) >= 0.6) sfx.trigger('crash', event.kind === 'wall' ? side : undefined);
+      getElement('collision-flash').style.opacity = event.kind === 'traffic' ? '.65' : '.22';
       if (!skillChain.active) hud.note(event.kind === 'traffic' ? 'TRAFFIC COLLISION' : event.kind === 'car' ? 'RIVAL CONTACT' : event.obstacle ? 'TRAIN CAR HIT' : CIRCUIT.wallNote ?? 'GUARDRAIL HIT', 'bad');
     } else if (event.type === 'challenge-complete') {
       hud.flashChallenge();
       hud.note('MISSION COMPLETE · +4 s', 'good');
     } else if (event.type === 'checkpoint') {
-      // Small, beside the road (under the style rank, where the corner sign is), never over the racing line.
+      // Small, beside the road under the style rank.
       hud.checkpoint(state.checkpointBonus, (heartBranchFor(state.stageIndex)?.name ?? STAGES[state.stageIndex].name).toUpperCase());
     } else if (event.type === 'two-wheel-start') {
       // Two-wheel driving: the maneuver name in the feed (no points), a light rumble of the weight transfer.
@@ -1645,20 +1666,23 @@ function processEvents(events: GameEvent[]): void {
 
 /** Skill chain events: banked credit goes to the score; HUD feed, hype lines, rank and audio cues. */
 function processSkillEvents(events: SkillEvent[]): void {
+  const driftBox = hudPreferences.get('drift');
   for (const event of events) {
-    hud.onSkillEvent(event);
-    // The DRAFTING skill has its own cash-in sound (R292).
-    if (event.type === 'skill') { if (event.id !== 'slipstream') audio.playSkill(Math.min(4, Math.floor(skillChain.multiplier / 2))); }
-    else if (event.type === 'draft-start') audio.playDraft('in');
+    if (event.type === 'chain-banked') state.score += event.credit;
+    if (event.type === 'draft-start') audio.playDraft('in');
     else if (event.type === 'draft-bank') { draftMeter.bank(event.points); audio.playDraft('bank', event.points); speedLines.pulse(0.18); }
     else if (event.type === 'draft-lost') draftMeter.lose();
+    if (!driftBox) continue;
+    hud.onSkillEvent(event);
+    // The draft meter has its own cue.
+    if (event.type === 'skill') { if (event.id !== 'slipstream') audio.playSkill(Math.min(4, Math.floor(skillChain.multiplier / 2))); }
     else if (event.type === 'hype') speedLines.pulse(0.15 + event.level * 0.08);
     else if (event.type === 'rank' && event.rank > event.previous) {
       audio.playStyleRank(event.rank);
       speedLines.pulse(0.2 + event.rank * 0.05);
       if (event.rank >= 2) sfx.trigger('combo', state.driftDirection ? -state.driftDirection : undefined);
     }
-    else if (event.type === 'chain-banked') { state.score += event.credit; audio.playChainBanked(event.total); }
+    else if (event.type === 'chain-banked') audio.playChainBanked(event.total);
     else if (event.type === 'chain-lost') audio.playChainLost();
   }
 }
@@ -1673,7 +1697,8 @@ function updateInput(dt: number): void {
   input = controls.sample(dt, { speedKmh: state.speed, drifting: state.drifting });
   renderer.setDriverInput(input.throttle, input.brake);
   renderer.setStyleRank(mode === 'race' ? skillChain.rank : -1);
-  const edges = controls.poll();
+  const pedalMenu = mode === 'garage' || mode === 'paused' || mode === 'versus' || mode === 'arrival' || mode === 'result';
+  const edges = controls.poll(pedalMenu, mode === 'garage' && menu?.pedalsTakeArrows === true);
   if (loading.active && performance.now() >= nextControlScan) {
     nextControlScan = performance.now() + 250;
     loading.setControls(loadingControls());
@@ -1822,6 +1847,8 @@ function trafficStrip(zones: readonly string[]): string {
 }
 
 function updateHud(dt = 0): void {
+  const driftBox = hudPreferences.get('drift');
+  hud.setDriftBox(driftBox);
   const road = taxiRush ? CIRCUIT.heartRoad : undefined;
   const upcoming = road?.upcoming();
   const options = upcoming && mode === 'race' && state.distance >= upcoming.chooseAt - 280 ? road?.options(upcoming) : undefined;
@@ -1829,13 +1856,18 @@ function updateHud(dt = 0): void {
   const choice = chosenFork && road?.choice(chosenFork);
   const nextArea = mode === 'race' && chosenFork && choice && state.elapsed - heartChosenAt < 1.45
     ? road.area(chosenFork.stage) : undefined;
+  const warning = mode === 'race' && crashLeft <= 0 && !session?.battle?.outcome && hudPreferences.get('corner') ? curveWarnings.step({
+    track: ROSSO_TRACK, length: TOTAL_DISTANCE, finish: session?.battle?.finish ?? TOTAL_DISTANCE,
+    roadHalfWidth: CIRCUIT.profile.roadHalfWidth, distance: state.distance, speed: state.speed,
+    obstacles: ROAD_OBSTACLES, forkAt: upcoming?.chooseAt,
+  }) : null;
   hud.update(state, skillChain, dt, {
-    countdown: mode === 'countdown', heart: taxiRush?.view(state.distance, state.elapsed, !raceLoading && startTime < SMS_AT - PICKUP_SECONDS),
+    countdown: mode === 'countdown', warning, heart: taxiRush?.view(state.distance, state.elapsed, !raceLoading && startTime < SMS_AT - PICKUP_SECONDS),
     heartBranch: road && !nextArea ? heartBranchFor(state.stageIndex)?.name : undefined,
     fork: upcoming && options ? { easy: options.easy.name, hard: options.hard.name, distance: Math.max(0, upcoming.chooseAt - state.distance) } : undefined,
     heartPreview: nextArea ? { next: nextArea, side: choice === 'hard' ? 'right' : 'left' } : options,
   });
-  if (mode === 'race' && crashLeft <= 0) {
+  if (driftBox && mode === 'race' && crashLeft <= 0) {
     const call = driftCaller.step(dt, state.drifting, state.driftTime);
     if (call) driftCallView.show(call, state.driftDirection || 1);
   }
@@ -1890,7 +1922,7 @@ function showTechniques(): void {
     <h3>GEARBOX · ${car.name.toUpperCase()}</h3><p>Shift near <strong>${formatNumber(car.shiftRpm)} RPM</strong> for a perfect-shift boost.</p>
     <table><thead><tr><th>SHIFT</th><th>SPEED</th><th>TARGET RPM</th></tr></thead><tbody>${car.shiftSpeeds.map((speed, index) => `<tr><td>${index + 1} → ${index + 2}</td><td>${speed} km/h</td><td>${formatNumber(car.shiftRpm)} RPM</td></tr>`).join('')}</tbody></table>
     <h3>CONTROLLER LAYOUT</h3><div class="control-grid"><div><kbd>${padKeys('throttle')}</kbd> Throttle</div><div><kbd>${padKeys('brake')}</kbd> Brake (tap to drift)</div><div><kbd>Analog stick / D-pad</kbd> Steer</div><div><kbd>${padKeys('shiftUp')}</kbd> Shift up</div><div><kbd>${padKeys('shiftDown')}</kbd> Shift down</div><div><kbd>${padKeys('camera')}</kbd> Camera</div><div><kbd>${padButtonPair(PAD.START)}</kbd> Pause</div></div>
-    <p class="note">Quick-shift on XInput or DualSense with ${padKeys('shiftDown')} → ${padKeys('shiftUp')} within half a second. Remap inputs in CONTROLS. In menus, A / ✕ confirms, B / ○ goes back, and LB / RB changes manufacturer during car selection.</p>`;
+    <p class="note">Quick-shift on XInput or DualSense with ${padKeys('shiftDown')} → ${padKeys('shiftUp')} within half a second. Remap inputs in CONTROLS. In menus, the accelerator confirms, the brake goes back, and LB / RB changes manufacturer during car selection.</p>`;
   infoDialog.showModal();
 }
 
@@ -2087,7 +2119,7 @@ function animate(timestamp: number): void {
     if (crashLeft > 0) {
       crashLeft = Math.max(0, crashLeft - dt);
       if (crashLeft === 0) endCrash();
-      else renderer.setCrash({ seed: crashSeed, other: crashOther, progress: 1 - crashLeft / CRASH_CAM.seconds });
+      else renderer.setCrash({ seed: crashSeed, other: crashOther, side: crashSide, rival: crashRival, progress: 1 - crashLeft / CRASH_CAM.seconds });
     }
     const slow = crashLeft > 0 ? CRASH_CAM.timeScale : performance.now() < impactSlowUntil ? IMPACT_SLOW.scale : 1;
     const own = debugDrive ?? input;
@@ -2136,7 +2168,7 @@ function animate(timestamp: number): void {
       accumulator -= FIXED_STEP;
     }
     // Guard rail grind: a word on the rail side when a scrape starts.
-    if (state.scraping && !wasScraping) sfx.trigger('scrape', Math.sign(state.lateral) || 1);
+    if (state.scraping && !wasScraping) sfx.trigger('scrape', state.scrapeSide ?? (Math.sign(state.lateral) || 1));
     wasScraping = state.scraping;
     // Render between the last two fixed steps so motion is continuous at any display refresh rate.
     interpolationAlpha = running() ? accumulator / FIXED_STEP : 1;
@@ -2171,7 +2203,7 @@ function animate(timestamp: number): void {
     outrun: gameType === 'sp',
     rival: rivalView, arrival: mode === 'arrival' && arrivalState ? { shot: arrivalShot } : null,
     rollingShot: !raceLoading && session?.setup.rule === 'race' && (mode === 'countdown' || (mode === 'paused' && pausedMode === 'countdown')) && startTime < rollingTalkEnd
-      ? { time: startTime, passIn: rollingTalkEnd - ROLLING_START.pass - startTime } : undefined,
+      ? { ...rollingFraming, time: startTime, passIn: rollingTalkEnd - ROLLING_START.pass - startTime } : undefined,
     pickupLine: pickup ? state.distance : undefined, taxiCones: taxiRush?.cones,
     wildlifeCue: audio.playWildlifeSplash,
     line: mode === 'versus' ? state.distance : undefined, playerBrake: mode === 'versus' ? versusBrake : undefined,
@@ -2210,11 +2242,11 @@ function animate(timestamp: number): void {
   if (session && rivalTalk && mode === 'race') {
     // The rival's words in the duel (R229–R231): the crash cut-in and the phone; held while the crash shot plays.
     const phase = session.phase.phase;
-    const cues = storyRun ? [] : stepTalk(rivalTalk, {
+    const cues = stepTalk(rivalTalk, {
       phase: phase === 'duel' ? 'duel' : phase === 'result' ? 'result' : 'grid',
       gap: session.rival.distance - state.distance, tier: moodView?.tier ?? 'calm', hold: crashLeft > 0,
-      left: session.battle?.remain,
-    }, talkEvents, crashLeft > 0 ? 0 : dt);
+      left: session.battle?.remain, tauntsOnly: !!storyRun,
+    }, storyRun ? talkEvents.filter(event => event.type === 'player-crash' && event.guardRail) : talkEvents, crashLeft > 0 ? 0 : dt);
     talkEvents.length = 0;
     for (const cue of cues) {
       if (cue.type === 'taunt') { battleHud.taunt(cue.line, talkFace(session.setup.rival.temper, 'crash'), cue.seconds); audio.playBattle('taunt'); }
@@ -2355,7 +2387,17 @@ const lightingSetting = {
   },
 };
 pauseMenu = createPauseMenu(getElement('pause-overlay'), {
-  hud: hudPreferences,
+  confirmKey: confirmGlyph,
+  backKey: () => pedalGlyph('brake'),
+  hud: {
+    get: hudPreferences.get,
+    set(part, visible) {
+      hudPreferences.set(part, visible);
+      const driftBox = hudPreferences.get('drift');
+      hud.setDriftBox(driftBox);
+      if (!driftBox) { driftCaller.reset(); driftCallView.clear(); }
+    },
+  },
   lighting: lightingSetting,
   resume: () => setPaused(false),
   info: pauseInfo,
@@ -2418,7 +2460,7 @@ const continueScreen = createContinueScreen(getElement('continue-screen'), {
   count: count => audio.continueCount(count),
   sound: cue => audio.playContinue(cue),
   confirmKey: confirmGlyph,
-  backKey: () => (controls.padStyle === 'xbox' ? 'B' : controls.padStyle === 'playstation' ? '○' : 'ESC'),
+  backKey: () => pedalGlyph('brake'),
 });
 
 /**
@@ -2506,8 +2548,12 @@ menu = createArcadeMenu(garageRoot, {
     else if (cue === 'confirm') audio.playUi('rev');
   },
   playRev: id => audio.playRev(id),
-  thumbnail: id => `assets/ui/vehicles/${encodeURIComponent(content.cars[id]?.base ?? id)}.webp`,
+  thumbnail: (id, paint) => paint === undefined
+    ? `assets/ui/vehicles/${encodeURIComponent(content.cars[id]?.base ?? id)}.webp`
+    : renderer.thumbnail(id, paint),
   padStyle: () => controls.padStyle,
+  confirmKey: confirmGlyph,
+  backKey: () => pedalGlyph('brake'),
   gameType: {
     get: () => gameType,
     set: value => {
@@ -2531,7 +2577,6 @@ menu = createArcadeMenu(garageRoot, {
   },
   battleAvailable: () => physicsReady && simulation.model !== 'legacy',
   rival: { get: () => rivalChoice, set: id => { rivalChoice = rivalById(id).id; setSaved('rosso-rival', rivalChoice); } },
-  battleDifficulty: { get: () => battleDifficulty, set: value => { battleDifficulty = value; setSaved('rosso-battle-difficulty', value); } },
   battleDistance: {
     get: () => battleDistance,
     set: value => {
@@ -2664,13 +2709,12 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
    * resolves once loaded (the loading screen, the rival's arrival and the VS screen still run: skipLoading(),
    * battleSkipArrival(), battleSkipVersus()).
    */
-  async battle(options: { rival?: string; rule?: 'sp' | 'race'; distance?: BattleDistance; difficulty?: Difficulty; car?: string; course?: string } = {}) {
+  async battle(options: { rival?: string; rule?: 'sp' | 'race'; distance?: BattleDistance; car?: string; course?: string } = {}) {
     if (!leaveStoryRace()) return;
     gameType = options.rule === 'race' ? 'race' : 'sp';
     if (options.car) await setCar(options.car);
     if (options.rival) rivalChoice = rivalById(options.rival).id;
     battleDistance = gameType === 'race' ? 'full' : options.distance ?? defaultBattleDistance(gameType);
-    if (options.difficulty) battleDifficulty = options.difficulty;
     if (circuitForMode(CIRCUIT.id, circuitGroup(gameType)) !== CIRCUIT) {
       if (mode !== 'garage') returnToGarage();
       setCircuit(savedCircuit(circuitGroup(gameType)));
@@ -2698,7 +2742,7 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
       battle: session.battle && { rule: session.battle.rule, sp: [...session.battle.sp], spMax: [...session.battle.spMax], remain: session.battle.remain, leader: session.battle.leader, outcome: session.battle.outcome, hits: [...session.battle.hits], contacts: session.battle.contacts },
       rival: { car: rival.car.id, top: rival.car.maxSpeed, distance: rival.distance, lateral: rival.lateral, speed: rival.speed, gear: rival.gear, drifting: rival.drifting, slip: rival.slip, yawOffset: rival.yawOffset, multiplier: rival.multiplier, twoWheel: rival.twoWheel.phase, draft: rival.draft, perf: { ...rival.perf } },
       player: { draft: state.draft, perf: { ...state.perf }, speed: state.speed, top: state.car.maxSpeed },
-      band: { policy: session.setup.boost, ...session.band }, input: { ...rivalInput },
+      band: { policy: session.setup.boost, ...session.band, impactBoost: session.impactBoost, twoWheelBoost: session.twoWheelBoost }, input: { ...rivalInput },
       // R236/R237: the show-off (its lead to start, its act, what plays now) and the driver's counts.
       ai: { show: { ...session.driver.show }, showLead: session.driver.showLead, showAct: session.driver.showAct, debug: { ...session.driver.debug }, stats: { ...session.driver.stats }, hazard: session.driver.hazard },
       mood: moodView && rivalMood ? { ...moodView, time: rivalMood.time, anger: rivalMood.anger } : null,
@@ -2852,7 +2896,9 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   /** Knock the two-wheel lean as a hit of this severity would (balance only; no crash penalty). */
   twoWheelKnock(severity = 0.7) { processEvents(twoWheelImpact(state.twoWheel, severity).map(type => ({ type, value: state.twoWheel.side }))); },
   /** A guard rail hit now (effects only: sparks, debris, flash, light, shake, slow motion; no time penalty). */
-  railHit(severity = 1) { if (mode === 'race') processEvents([{ type: 'collision', kind: 'wall', severity }]); },
+  railHit(severity = 1) {
+    if (mode === 'race') processEvents([{ type: 'collision', kind: 'wall', severity, contact: { right: Math.sign(state.lateral) || 1, forward: 0 } }]);
+  },
   /** Hold the pedal at this share at the start lights (null: the player's throttle again); launch checks. */
   launchPedal(pedal: number | null = null) { debugPedal = pedal; },
   /** The nitro (perfect shift boost) for this long now (s): tail light trail checks. */

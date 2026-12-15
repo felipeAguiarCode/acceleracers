@@ -7,7 +7,7 @@ import { startRace } from '../driver.mjs';
 export default async function battle(game, { circuit = 'shiosai', rival = 'agent-nitro', at = '6720,12220', gap = '20', speed = '110', up = '70', look = '230', tag } = {}) {
   const prefix = tag ?? `${circuit}-battle`;
   await startRace(game, { circuit, course: 'free' });
-  await game.debug('battle', { rival, rule: 'sp', course: 'free', difficulty: 'normal', distance: 'full' });
+  await game.debug('battle', { rival, rule: 'sp', course: 'free', distance: 'full' });
   // NOW LOADING, the rival's arrival and the VS screen, then the start lights and the GO.
   for (let i = 0; i < 400; i++) {
     const state = await game.getState();

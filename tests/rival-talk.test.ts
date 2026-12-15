@@ -185,7 +185,8 @@ test('wiring (R228–R232): the story box with the license card, the cut-in and 
   assert.match(main, /sayLine\(rivalTalk, win \? 'lost' : 'won'\)/);
   assert.match(main, /hold: crashLeft > 0/);
   const css = read('src', 'styles', 'battle.css');
-  assert.match(css, /\.rh\[data-phone\] \.rh-corner/);
+  assert.match(css, /\.rh\[data-phone\] \.rh-style/);
+  assert.doesNotMatch(css, /\.rh\[data-phone\] \.rh-corner/);
   assert.match(css, /@keyframes tc-in/);
   assert.match(css, /\.rp-typing i/);
   assert.match(read('src', 'ui', 'rivalCard.ts'), /createIntroSms\(sound\)/);

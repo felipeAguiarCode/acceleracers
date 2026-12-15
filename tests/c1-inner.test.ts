@@ -5,7 +5,8 @@ import { circuitCourses, circuitGroup, circuitsForMode, selectCircuit } from '..
 import { hasOncoming } from '../src/courses';
 import { C1_INNER, C1_RING, C1_TUNNELS } from '../src/tracks/c1Inner';
 import { createFlatSample, getRoadSample, roadPoint } from '../src/track';
-import { frameRollingIntro } from '../src/render/rollingIntroCamera';
+import { frameRollingIntro, rollingIntroAt, type RollingShot } from '../src/render/rollingIntroCamera';
+import { rollingIntroSoundsAt } from '../src/ui/rivalCard';
 import { createGame } from '../src/game';
 import { createTraffic } from '../src/traffic';
 import { rivalById } from '../src/battle/rivals';
@@ -50,12 +51,12 @@ test('the rolling camera closes on the rival, keeps it in frame and reverses to 
       const camera = new PerspectiveCamera(54, aspect, .1, 2000);
       player.lateral = side * 2;
       rival.lateral = -player.lateral;
-      function frame(time: number, gap: number) {
+      function frame(time: number, gap: number, framing?: Pick<RollingShot, 'variant' | 'pass'>) {
         player.distance = 500 + 50 * time;
         rival.distance = player.distance + gap;
         const road = getRoadSample(rival.distance);
         const subject = roadPoint(road, rival.lateral);
-        frameRollingIntro(camera, { time, passIn: 7 - time }, player, rival,
+        frameRollingIntro(camera, { ...framing, time, passIn: 7 - time }, player, rival,
           roadPoint(getRoadSample(player.distance), player.lateral), subject);
         camera.updateMatrixWorld();
         const screen = subject.clone().project(camera);
@@ -66,8 +67,31 @@ test('the rolling camera closes on the rival, keeps it in frame and reverses to 
       const close = frame(2.5, -1);
       assert.ok(opening.range > close.range * 2.5 && close.heading < -.45);
       assert.ok(frame(8.5, 7).heading > .7);
+      const overhead = frame(2.5, -1, { variant: 'overhead' });
+      const rear = frame(2.5, -1, { variant: 'rear-wheel' });
+      assert.ok(Math.abs(overhead.heading) < .75 && rear.heading > .7);
+      assert.ok(frame(8.5, 7, { variant: 'rear-wheel' }).heading > .7);
+      for (let index = 0; index < 24; index++) {
+        const framing = rollingIntroAt(index);
+        frame(0, -15, framing);
+        frame(1.2, -8, framing);
+        frame(2.5, -1, framing);
+        frame(7.1, 1, framing);
+        frame(8.5, 7, framing);
+      }
     }
   } finally { selectCircuit('coast'); }
+});
+
+test('rolling intros cycle through distinct camera combinations and engine and pass words', () => {
+  const shots = Array.from({ length: 24 }, (_, index) => rollingIntroAt(index));
+  assert.equal(new Set(shots.map(shot => shot.variant)).size, 8);
+  assert.equal(new Set(shots.map(shot => shot.pass)).size, 3);
+  assert.equal(new Set(shots.map(shot => `${shot.variant}/${shot.pass}`)).size, 24);
+  const sounds = Array.from({ length: 143 }, (_, index) => rollingIntroSoundsAt(index));
+  assert.equal(new Set(sounds.map(sound => sound.engine)).size, 11);
+  assert.equal(new Set(sounds.map(sound => sound.pass)).size, 13);
+  assert.equal(new Set(sounds.map(sound => `${sound.engine}/${sound.pass}`)).size, 143);
 });
 
 for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run', 'kasumi-expressway', 'aonami-crossway']) test(`the rival drives every sector of ${id} and wins at its point-to-point finish`, async () => {
@@ -90,9 +114,7 @@ for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run', 'ka
       {
         rule: 'race',
         distance: 'full',
-        difficulty: 'normal',
         rival: profile,
-        rivalGrip: 1,
         oncoming: [],
         seed: 3,
       },

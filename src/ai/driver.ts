@@ -22,7 +22,7 @@ import { DRIFT_MIN_SPEED, topSpeed, type GameInput, type GameState } from '../ga
 import { COMMON, type HandlingConfig } from '../physics/handling';
 import { ROAD_HALF_WIDTH, type Track } from '../track';
 import { LANES, type TrafficCar } from '../traffic';
-import { trafficVelocity } from '../wreck';
+import { trafficHalfWidth, trafficLateralVelocity, trafficVelocity } from '../wreck';
 import { ROAD_OBSTACLES } from '../obstacles';
 import type { RivalLevel, RivalProfile } from '../battle/rivals';
 import { cornerSpeed, planSpeed, racingLine, meanCurvature } from './line';
@@ -54,6 +54,8 @@ export interface AiContext {
   oncoming?: readonly number[];
   /** Metres of duel left (no showing off near the end, R236). */
   remain?: number;
+  /** In an assisted duel's last stretch, prioritize a clear passing line. */
+  finalAttack?: boolean;
 }
 
 export type DriftPlan = 'none' | 'entry' | 'hold' | 'exit';
@@ -99,7 +101,7 @@ export interface AiDriver {
   lastBrake: number;
   /** Speed the road and the mode allow (m/s), from the last step: the pace it judges traffic at. */
   desired: number;
-  drift: { phase: DriftPlan; side: number; timer: number; held: number; bendEnd: number; decided: number; countered: boolean; brakeOut: boolean };
+  drift: { phase: DriftPlan; side: number; timer: number; held: number; bendEnd: number; decided: number; weaving: boolean; weaveUntil: number; countered: boolean; brakeOut: boolean };
   leanState: { on: boolean; side: number; timer: number; cooldown: number };
   noise: number;
   mistake: Mistake | null;
@@ -151,7 +153,7 @@ export function createDriver(profile: RivalProfile, seed = 1): AiDriver {
     profile, level: profile.level, skill: rivalSkill(profile), rng: (seed * 2654435761) >>> 0 || 1, time: 0,
     target: 0, lean: false, follow: Infinity, ttc: Infinity, risk: 0, queue: [], planTimer: 0, history: [],
     braking: false, brakeHold: 0, hardBrake: false, lastBrake: 0, desired: Infinity,
-    drift: { phase: 'none', side: 0, timer: 0, held: 0, bendEnd: 0, decided: -Infinity, countered: false, brakeOut: false },
+    drift: { phase: 'none', side: 0, timer: 0, held: 0, bendEnd: 0, decided: -Infinity, weaving: false, weaveUntil: -Infinity, countered: false, brakeOut: false },
     leanState: { on: false, side: 1, timer: 0, cooldown: 0 },
     noise: 0, mistake: null, lastDistance: NaN, lastLateral: NaN, latVel: 0, tactics: { defendUntil: 0, defendAgain: 0, blockAt: 0, passUntil: 0, passSide: 0 }, emergency: 0, hazard: false,
     showLead: showOffProfile(profile).lead, showAct: showOffProfile(profile).act, show: createShowOff(),
@@ -176,11 +178,14 @@ export function resetDriver(driver: AiDriver, lateral: number): void {
   driver.target = lateral;
   driver.lean = false;
   driver.follow = Infinity;
+  driver.risk = 0;
+  driver.ttc = Infinity;
+  driver.planTimer = 0;
   driver.queue = [];
   driver.history = [];
   driver.braking = driver.hardBrake = false;
   driver.brakeHold = 0;
-  driver.drift = { phase: 'none', side: 0, timer: 0, held: 0, bendEnd: 0, decided: -Infinity, countered: false, brakeOut: false };
+  driver.drift = { phase: 'none', side: 0, timer: 0, held: 0, bendEnd: 0, decided: -Infinity, weaving: false, weaveUntil: -Infinity, countered: false, brakeOut: false };
   driver.leanState = { on: false, side: 1, timer: 0, cooldown: 0.5 };
   driver.mistake = null;
   driver.lastDistance = NaN;
@@ -237,22 +242,23 @@ function perceive(driver: AiDriver, other: GameState | null, reaction: number) {
   return { distance: seen.distance + seen.speed * age, lateral: seen.lateral, speed: seen.speed, lateralSpeed };
 }
 
-function obstaclesFor(ctx: AiContext, seen: { distance: number; lateral: number; speed: number } | null): Obstacle[] {
+function obstaclesFor(ctx: AiContext, seen: { distance: number; lateral: number; speed: number; lateralSpeed: number } | null): Obstacle[] {
   const list: Obstacle[] = [];
   const s = ctx.self.distance;
   for (const car of ctx.traffic) {
     if (Math.abs(car.distance - s) > 400) continue;
     // A wreck (R338) at its own pace, wider while it slides sideways or spins.
-    const wide = car.wreck ? Math.min(car.length / 2, 0.98 + Math.abs(Math.sin(car.wreck.yaw)) * car.length / 2) : 0.98;
-    list.push({ distance: car.distance, lateral: car.lateral, speed: trafficVelocity(car), halfLength: car.length / 2, halfWidth: wide });
+    const half = trafficHalfWidth(car);
+    const wide = car.wreck ? half * Math.abs(Math.cos(car.wreck.yaw)) + Math.abs(Math.sin(car.wreck.yaw)) * car.length / 2 : half;
+    list.push({ distance: car.distance, lateral: car.lateral, lateralSpeed: trafficLateralVelocity(car), speed: trafficVelocity(car), halfLength: car.length / 2, halfWidth: wide });
   }
   if (seen && Math.abs(seen.distance - s) < 400) {
-    list.push({ distance: seen.distance, lateral: seen.lateral, speed: seen.speed, halfLength: 2.2, halfWidth: CAR_HALF * (ctx.otherWidth ?? 1), player: true });
+    list.push({ ...seen, halfLength: (ctx.other?.car.length ?? 4.4) / 2, halfWidth: CAR_HALF * (ctx.otherWidth ?? 1), player: true });
   }
   // R357: the wagons standing on the road, which never move.
   for (const wagon of ROAD_OBSTACLES) {
     if (wagon.end < s - 60 || wagon.start > s + 400) continue;
-    list.push({ distance: (wagon.start + wagon.end) / 2, lateral: wagon.lateral, speed: 0, halfLength: (wagon.end - wagon.start) / 2, halfWidth: wagon.halfWidth });
+    list.push({ distance: (wagon.start + wagon.end) / 2, lateral: wagon.lateral, speed: 0, halfLength: (wagon.end - wagon.start) / 2, halfWidth: wagon.halfWidth, fixed: true });
   }
   return list;
 }
@@ -364,44 +370,49 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   const extraTargets: number[] = [];
   let bias: ((lateral: number) => number) | undefined;
   const tactics = driver.tactics;
-  if (duel && seen && ctx.other && state.collisionCooldown <= 0) {
+  const fixedHazard = obstacles.some(o => o.fixed && o.distance + o.halfLength > state.distance - 6 && o.distance - o.halfLength < state.distance + Math.max(30, v * 2.6));
+  if (duel && seen && ctx.other && !fixedHazard && state.collisionCooldown <= 0) {
     const closing = seen.speed - v;
-    const playerLane = clamp(seen.lateral + seen.lateralSpeed * 0.4, -roadHalf, roadHalf);
-    const defendRange = Math.min(55, 20 + v * 0.55);
-    const attackRange = Math.min(95, 24 + v * 0.8 * Math.min(1.5, skill.draftPull));
-    if (gap > 11 && gap < defendRange && ctx.other.distance < state.distance - 10) {
-      const movingOut = Math.abs(seen.lateral - state.lateral) > 1.25;
-      const timeToOverlap = (gap - 6) / Math.max(0.1, closing);
-      const timeToCover = reaction + 0.3 + Math.sqrt(Math.abs(playerLane - state.lateral) / STEER.lateralAccel) * 1.5;
-      if (driver.time >= tactics.defendAgain && movingOut && closing > -1 && timeToOverlap > timeToCover) {
+    const playerLane = clamp(seen.lateral + seen.lateralSpeed * (reaction + 0.52), -roadHalf, roadHalf);
+    const defendRange = Math.min(82, 24 + v * 0.82);
+    const attackRange = Math.min(115, 28 + v * Math.min(1.15, skill.draftPull)) + (ctx.finalAttack ? 18 : 0);
+    if (gap > 7.5 && gap < defendRange && ctx.other.distance < state.distance - 7.5) {
+      const movingOut = Math.abs(playerLane - state.lateral) > 0.72;
+      const timeToOverlap = (gap - 5.2) / Math.max(0.1, closing);
+      const timeToCover = reaction + 0.14 + Math.sqrt(Math.abs(playerLane - state.lateral) / STEER.lateralAccel) * 1.14;
+      if (driver.time >= tactics.defendAgain && movingOut && (closing > 0.4 || gap < 24 && closing > -1.7) && timeToOverlap > timeToCover) {
         tactics.blockAt = playerLane;
-        tactics.defendUntil = driver.time + 0.9 + 0.75 * driver.profile.aggression;
-        tactics.defendAgain = tactics.defendUntil + 0.8;
+        tactics.defendUntil = driver.time + 0.74 + 0.74 * driver.profile.aggression;
+        tactics.defendAgain = tactics.defendUntil + 0.18 + 0.35 * (1 - driver.profile.aggression);
       }
-      if (driver.time < tactics.defendUntil && timeToOverlap > 0.65) {
+      if (driver.time < tactics.defendUntil && timeToOverlap > 0.53) {
         const target = tactics.blockAt;
         tactic = 'defend';
         extraTargets.push(target);
-        bias = lateral => -(3 + 3 * driver.profile.aggression) * clamp(1 - Math.abs(lateral - target) / 3.2, 0, 1);
+        bias = lateral => -(5.4 + 4.6 * driver.profile.aggression) * clamp(1 - Math.abs(lateral - target) / 3.15, 0, 1);
       }
     } else if (gap <= 5 && gap >= -attackRange) {
       const beside = ctx.other.distance - state.distance < 8;
-      const pullOut = beside || -gap < 16 + Math.max(0, -closing) * 1.7 ||
-        (state.draft > 0.2 && -gap < 35) || (driver.profile.style !== 'slip' && Math.abs(seen.lateral - line) > 3);
+      const closingWindow = 12 + Math.max(0, -closing) * 1.25;
+      const pullOut = beside || -gap < closingWindow ||
+        (state.draft >= 0.44 && closing < -0.25 && -gap < 28) ||
+        (ctx.finalAttack && closing < -2 && -gap < 34);
       if (pullOut || driver.time < tactics.passUntil) {
         tactic = 'pass';
-        const clearanceAtPlayer = 3.4;
-        extraTargets.push(seen.lateral - clearanceAtPlayer, seen.lateral + clearanceAtPlayer);
+        const clearanceAtPlayer = 2.60 - 0.36 * driver.profile.aggression;
+        const rearQuarter = clamp(seen.lateral + seen.lateralSpeed * 0.32, -roadHalf, roadHalf);
+        extraTargets.push(rearQuarter - clearanceAtPlayer, rearQuarter + clearanceAtPlayer, rearQuarter - 3.5, rearQuarter + 3.5);
         const side = tactics.passSide;
         bias = lateral => {
-          const separation = lateral - seen.lateral;
-          const commitment = Math.sign(separation) === side ? 0.9 : 0;
-          return 5.5 * clamp(1 - Math.abs(separation) / clearanceAtPlayer, 0, 1) - commitment;
+          const separation = lateral - rearQuarter;
+          const commitment = Math.sign(separation) === side ? 1.8 : 0;
+          const quarter = clamp(1 - Math.abs(Math.abs(separation) - clearanceAtPlayer) / 2.4, 0, 1);
+          return 8 * clamp(1 - Math.abs(separation) / clearanceAtPlayer, 0, 1) - commitment - 3.8 * quarter;
         };
       } else {
         tactic = 'draft';
         extraTargets.push(seen.lateral);
-        bias = lateral => -1.6 * skill.draftPull * clamp(1 - Math.abs(lateral - seen.lateral) / 3.5, 0, 1);
+        bias = lateral => -3.2 * Math.min(1.45, skill.draftPull) * clamp(1 - Math.abs(lateral - seen.lateral) / 3, 0, 1);
       }
     }
   } else if (ctx.mode !== 'duel') {
@@ -425,12 +436,24 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   // wheels, it would find it no longer needs them and drop back down in the middle of the gap.
   const planHalf = slideHalf(state.yawOffset);
   const canLean = kmh > 66 && !drifting && driver.drift.phase === 'none' && driver.leanState.cooldown <= 0 && ctx.mode !== 'rolling';
+  if (duel) {
+    const approach = Math.max(18, v) * horizon;
+    for (const obstacle of obstacles) {
+      const gapAhead = obstacle.distance - state.distance;
+      if (obstacle.player || obstacle.fixed || gapAhead < -9 || gapAhead > approach || Math.abs(obstacle.lateral - state.lateral) > 6.5) continue;
+      const lateral = obstacle.lateral + clamp((obstacle.lateralSpeed ?? 0) * .55, -1, 1);
+      const room = obstacle.halfWidth + planHalf + Math.min(.38, clearance);
+      extraTargets.push(lateral - room, lateral + room);
+      if (canLean) extraTargets.push(lateral - obstacle.halfWidth - LEAN_HALF - .12, lateral + obstacle.halfWidth + LEAN_HALF + .12);
+    }
+  }
   const planInput = {
     distance: state.distance, lateral: state.lateral, speed: v,
-    desired: Math.min(topSpeed(state) / 3.6, driver.desired, tactic === 'pass' ? v + 5 : Infinity),
-    halfLength: 2.2, line, current: driver.target,
+    desired: Math.min(topSpeed(state) / 3.6, driver.desired),
+    halfLength: state.car.length / 2, line, current: driver.target,
     obstacles, horizon, clearance, roadHalf, half: planHalf, lateralRate: drifting ? 1.5 : undefined, candidates: [...candidates(LANES, line, driver.target), ...extraTargets], canLean: canLean && duel,
-    brakeMargin: skill.brakeMargin, bias, hysteresis: tactic === 'recover' ? 0.12 : undefined,
+    brakeMargin: skill.brakeMargin, bias, defending: tactic === 'defend',
+    hysteresis: tactic === 'recover' || tactic === 'pass' ? 0.25 : undefined,
   };
 
   driver.lastPlan = planInput;
@@ -439,11 +462,11 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   if (driver.planTimer <= 0) {
     driver.planTimer = 0.1;
     const choice = chooseLane(planInput);
-    if (tactic === 'pass' && seen && Math.abs(choice.lateral - seen.lateral) >= 2.3 && choice.risk < 2) {
+    if (tactic === 'pass' && seen && Math.abs(choice.lateral - seen.lateral) >= 1.95 && choice.risk < 3) {
       const side = Math.sign(choice.lateral - seen.lateral);
-      if (side !== tactics.passSide || driver.time >= tactics.passUntil) {
+      if (driver.time >= tactics.passUntil || side !== tactics.passSide && choice.risk < .5) {
         tactics.passSide = side;
-        tactics.passUntil = driver.time + 1.35;
+        tactics.passUntil = driver.time + 1.7;
       }
     } else if (driver.time >= tactics.passUntil) tactics.passSide = 0;
     driver.queue.push({ at: driver.time + reaction, choice });
@@ -466,7 +489,7 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
     if (!reach || reach.t <= 0) continue;
     // Where it is heading across the road too: a car still sliding over carries on into the next lane.
     const predicted = clamp(state.lateral + driver.latVel * Math.min(reach.t, 1), -ROAD_HALF_WIDTH, ROAD_HALF_WIDTH);
-    if (Math.max(overlap(state.lateral, selfHalf, obstacle, 0), overlap(predicted, selfHalf, obstacle, 0)) < 0.5) continue;
+    if (Math.max(overlap(state.lateral, selfHalf, obstacle, 0, reach.t), overlap(predicted, selfHalf, obstacle, 0, reach.t)) < 0.5) continue;
     if (obstacle.distance < state.distance) rearThreat = true;
     else firstHit = Math.min(firstHit, reach.t);
   }
@@ -475,19 +498,19 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
     const rel = state.distance - obstacle.distance;
     if (rel > 0 && rel < 30 && obstacle.speed > v - 3 && overlap(state.lateral, selfHalf, obstacle, 0.2) > 0.3) rearThreat = true;
   }
-  driver.emergency = firstHit < 0.9 ? driver.emergency + dt : 0;
+  driver.emergency = firstHit < .95 && (fixedHazard || driver.ttc < 1.05 || driver.risk > 3) ? driver.emergency + dt : 0;
   driver.hardBrake = false;
   const hazard = driver.emergency >= reaction * 0.5;
   if (hazard) {
     if (driver.emergency - dt < reaction * 0.5) driver.stats.emergencies += 1;
-    const escape = chooseLane({ ...planInput, horizon: 1.6, hysteresis: 0.4, canLean, clearance: clearance * 0.5, bias: undefined });
+    const escape = chooseLane({ ...planInput, horizon: 1.6, hysteresis: 0.4, canLean, clearance: clearance * 0.5, bias: undefined, defending: false });
     driver.target = escape.lateral;
     driver.lean = escape.lean;
     driver.follow = escape.follow;
     driver.ttc = escape.ttc;
     driver.risk = escape.risk;
     driver.queue = [];
-    driver.hardBrake = escape.ttc < 0.9 && !rearThreat;
+    driver.hardBrake = escape.ttc < (rearThreat ? .43 : .83);
   }
   driver.hazard = hazard;
   const drift = driver.drift;
@@ -499,7 +522,7 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   const room = (kind: keyof typeof SHOW.room) => hasRoom(obstacles, state.distance, state.lateral, v, SHOW.room[kind]);
   const wantShow = showOffWanted(show, driver.showLead, {
     gap: lead, remain: ctx.remain ?? Infinity, kmh,
-    ok: duel && !hazard && !driver.mistake && state.collisionCooldown <= 0,
+    ok: duel && !ctx.finalAttack && !hazard && !driver.mistake && state.collisionCooldown <= 0,
   });
   if (wantShow && !show.on) driver.stats.shows += 1;
   if (!wantShow && show.on) {
@@ -526,6 +549,7 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
       show.flips = Math.round(between(driver, SHOW.snake.flips));
       show.timer = between(driver, SHOW.snake.hold);
       drift.phase = 'entry';
+      drift.weaving = false;
       drift.side = random(driver) < 0.5 ? -1 : 1;
       drift.timer = 0.22;
       drift.held = 0;
@@ -596,14 +620,33 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   if (Math.abs(aim - driver.target) > 0.3) speedTarget = Math.min(speedTarget, pathLimit(planInput, aim, selfHalf).follow);
   // Every gap closing at once: ease off until a way opens (a skilled driver lifts into a wall of traffic; it does
   // not brake for it, the traffic behind would not).
-  const caution = rearThreat || v < 30 ? 0 : clamp((driver.risk - 3) / 6, 0, 1);
-  if (rearThreat) speedTarget = Math.max(speedTarget, Math.min(v, driver.desired));
+  const caution = rearThreat || v < 30 || driver.follow >= v ? 0 : clamp((driver.risk - 5) / 10, 0, .8);
+  if (rearThreat && driver.follow > v - 2.5) speedTarget = Math.max(speedTarget, Math.min(v, driver.desired));
   speedTarget = Math.max(0, speedTarget);
 
   // Drift: decide once per bend, by personality, if the slide costs little and the road ahead is clear; showing
   // off (R236) it slides every bend it can, and pays a little more for it.
   if (drift.phase === 'hold' && !drifting) drift.phase = 'none';
   if (state.collisionCooldown > 0 && drift.phase !== 'none') drift.phase = 'none';
+  const weaveOffset = aim - state.lateral;
+  if (drift.phase === 'none' && duel && driver.profile.drift >= .48 && kmh > 115 && kmh < 247 &&
+      !drifting && !leaning && !driver.lean && !hazard && !fixedHazard && !driver.braking && show.act !== 'snake' &&
+      state.collisionCooldown <= 0 && state.distance > drift.weaveUntil &&
+      Math.abs(weaveOffset) >= 1.65 && Math.abs(weaveOffset) <= 4.4 && Math.abs(ctx.track.curvature(state.distance + .7 * v)) < .004) {
+    const trafficOnly = { ...planInput, obstacles: obstacles.filter(obstacle => !obstacle.player && obstacle.speed >= 0) };
+    const ahead = pathLimit(trafficOnly, state.lateral, CAR_HALF);
+    const escape = pathLimit(planInput, aim, slideHalf(.27));
+    if (ahead.ttc > .9 && ahead.ttc < 1.85 && escape.ttc > 1.9 && Math.abs(aim) < roadHalf - 0.65) {
+      drift.phase = 'entry';
+      drift.weaving = true;
+      drift.side = Math.sign(weaveOffset);
+      drift.timer = .21;
+      drift.held = 0;
+      drift.bendEnd = state.distance + v * .87;
+      drift.weaveUntil = state.distance + v * 2.4;
+      driver.stats.drifts += 1;
+    }
+  }
   if (drift.phase === 'none' && duel && recovery < 0.65 && kmh > DRIFT_BEND.minKmh && !leaning && !hazard && state.collisionCooldown <= 0) {
     const bend = findBend(ctx.track, state.distance, 0, v * 1.2 + 30);
     if (bend && bend.end - bend.start >= DRIFT_BEND.length && bend.end !== drift.decided && state.distance >= bend.start - v * 0.45 && state.distance <= bend.start + 25) {
@@ -627,6 +670,7 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
       else if (!clear) driver.stats.busy += 1;
       if (loss <= allowed && clear && (show.on || random(driver) < 0.35 + 0.6 * driver.profile.drift)) {
         drift.phase = 'entry';
+        drift.weaving = false;
         drift.side = bend.side;
         drift.timer = 0.22;
         drift.held = 0;
@@ -686,7 +730,7 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
     const ending = state.distance > drift.bendEnd - v * 0.25;
     const tooSlow = kmh < 85;
     const tooLong = drift.held > (show.on ? SHOW.boldHold : 8);
-    const blocked = (hazard && driver.hardBrake) || firstHit < 1.6;
+    const blocked = (hazard && driver.hardBrake) || (drift.weaving ? pathLimit(planInput, aim, selfHalf).ttc < .82 : firstHit < 1.6);
     const snakeFlip = show.act === 'snake' && drift.held > show.timer && !blocked && !tooSlow;
     if (blocked && !rearThreat) {
       // Something in the way: brake out of the slide at once (the brake ends it, and sheds speed while it does).
@@ -712,8 +756,8 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
         drift.countered = false;
         drift.brakeOut = false;
       }
-    } else if (drift.held > 0.8 && (ending || tooSlow || tooLong || blocked)) {
-      const next = ending && !tooSlow && !blocked ? findBend(ctx.track, state.distance, 0, v * 0.6 + 20) : null;
+    } else if (drift.held > (drift.weaving ? .40 : .8) && (ending || tooSlow || tooLong || blocked)) {
+      const next = !drift.weaving && ending && !tooSlow && !blocked ? findBend(ctx.track, state.distance, 0, v * 0.6 + 20) : null;
       if (next && next.side === -drift.side && next.end - next.start >= 50) {
         // An S: a new tap toward the other side flips the slide (a transfer, the combo carries on).
         drift.phase = 'entry';

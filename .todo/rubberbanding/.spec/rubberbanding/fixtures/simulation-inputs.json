@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "durationS": 60,
+  "dtS": 0.1,
+  "sampleEveryS": 1,
+  "preset": "arcade-wangan",
+  "phaseFactor": 1,
+  "naturalAccelerationMps2": 4.5,
+  "speedResponseTimeS": 2.5,
+  "maxOverspeedDecelMps2": 1.5,
+  "absoluteCapKmh": 350,
+  "scenarios": [
+    {
+      "id": "duel_equal",
+      "cars": [
+        {
+          "id": "A",
+          "progressM": 1000,
+          "speedKmh": 300,
+          "naturalCapKmh": 310
+        },
+        {
+          "id": "B",
+          "progressM": 750,
+          "speedKmh": 300,
+          "naturalCapKmh": 310
+        }
+      ],
+      "impact": null
+    },
+    {
+      "id": "duel_slower_chaser",
+      "cars": [
+        {
+          "id": "A",
+          "progressM": 1000,
+          "speedKmh": 300,
+          "naturalCapKmh": 310
+        },
+        {
+          "id": "B",
+          "progressM": 750,
+          "speedKmh": 285,
+          "naturalCapKmh": 300
+        }
+      ],
+      "impact": null
+    },
+    {
+      "id": "leader_too_fast",
+      "cars": [
+        {
+          "id": "A",
+          "progressM": 1000,
+          "speedKmh": 340,
+          "naturalCapKmh": 350
+        },
+        {
+          "id": "B",
+          "progressM": 750,
+          "speedKmh": 285,
+          "naturalCapKmh": 290
+        }
+      ],
+      "impact": null
+    },
+    {
+      "id": "overtake_momentum",
+      "cars": [
+        {
+          "id": "A",
+          "progressM": 1000,
+          "speedKmh": 295,
+          "naturalCapKmh": 300
+        },
+        {
+          "id": "B",
+          "progressM": 850,
+          "speedKmh": 305,
+          "naturalCapKmh": 320
+        }
+      ],
+      "impact": null
+    },
+    {
+      "id": "duel_collision",
+      "cars": [
+        {
+          "id": "A",
+          "progressM": 1000,
+          "speedKmh": 300,
+          "naturalCapKmh": 310
+        },
+        {
+          "id": "B",
+          "progressM": 750,
+          "speedKmh": 285,
+          "naturalCapKmh": 310
+        }
+      ],
+      "impact": {
+        "timeS": 12,
+        "carId": "B",
+        "speedAfterKmh": 170
+      }
+    },
+    {
+      "id": "chain_four",
+      "cars": [
+        {
+          "id": "A",
+          "progressM": 1000,
+          "speedKmh": 305,
+          "naturalCapKmh": 315
+        },
+        {
+          "id": "B",
+          "progressM": 900,
+          "speedKmh": 300,
+          "naturalCapKmh": 310
+        },
+        {
+          "id": "C",
+          "progressM": 780,
+          "speedKmh": 292,
+          "naturalCapKmh": 305
+        },
+        {
+          "id": "D",
+          "progressM": 640,
+          "speedKmh": 290,
+          "naturalCapKmh": 310
+        }
+      ],
+      "impact": {
+        "timeS": 20,
+        "carId": "C",
+        "speedAfterKmh": 175
+      }
+    }
+  ]
+}

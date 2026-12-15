@@ -38,6 +38,7 @@ export interface LoadingContent extends LoadingControls {
   circuit: string;
   circuitJp: string;
   photo: string;
+  vehiclePhoto: string;
   course: string;
   car: string;
   tip: string;
@@ -163,6 +164,7 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
         <div class="ld-frame">
           <header class="ld-head">
             <img class="ld-race-art" src="${escape(content.photo)}" alt="" fetchpriority="high">
+            <img class="ld-car-art" src="${escape(content.vehiclePhoto)}" alt="">
             <div class="ld-title"><b>NOW LOADING</b><em>ロード中</em></div>
             <div class="ld-race"><b>${escape(content.circuit)}</b><span>${escape(content.circuitJp)} · ${escape(content.course)}</span><small>${escape(content.car)}</small></div>
           </header>
@@ -173,6 +175,8 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
             <span class="ld-percent" data-percent>0%</span>
           </footer>
         </div>`;
+      const carArt = element.querySelector<HTMLImageElement>('.ld-car-art')!;
+      carArt.addEventListener('error', () => carArt.remove(), { once: true });
       this.setControls(content);
       bar = element.querySelector<HTMLElement>('[data-bar]');
       percent = element.querySelector<HTMLElement>('[data-percent]');

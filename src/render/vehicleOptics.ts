@@ -27,6 +27,13 @@ const rearMaterials: Readonly<Record<string, readonly string[] | undefined>> = {
   'porsche-930': ['Material.006'],
   'lamborghini-huracan': ['0021_DarkRed_2'],
   'bmw-m5': ['redg'],
+  'bmw-m3-e46': ['Glass_ext-red', 'Glass_-_Red_-_Bump'],
+  'mitsubishi-lancer-evo-ix': ['rear_lens_red'],
+  'dodge-challenger-rt': ['RearLights'],
+  'koenigsegg-agera-rs': ['Mat_TaillightDetail'],
+  'honda-s800': ['rear_lens_red'],
+  'nissan-240sx': ['RearLight'],
+  'ruf-ctr': ['Material.006'],
 };
 
 export function isRearLens(name: string, model: string): boolean {

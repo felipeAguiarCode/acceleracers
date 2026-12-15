@@ -11,7 +11,6 @@
  * on two wheels and on boosts.
  */
 import * as THREE from 'three';
-import { highSpeedEffect } from './bodyMotion';
 
 export interface SpeedLinesInput {
   speedKmh: number;
@@ -53,10 +52,10 @@ const smoothstep = (edge0: number, edge1: number, value: number) => {
 
 export const SPEED_LINES = {
   /** Speed range over which the lines ramp in. */
-  startKmh: 90,
-  fullKmh: 300,
+  startKmh: 108,
+  fullKmh: 282,
   /** Streaks spawned per second at full level, and the pool size. */
-  spawnRate: { high: 475, low: 210 },
+  spawnRate: { high: 340, low: 150 },
   slots: { high: 240, low: 110 },
   /** Clear middle: the closest a point may come to the focus, as a fraction of the half-diagonal. */
   clearRadius: 0.36,
@@ -65,11 +64,11 @@ export const SPEED_LINES = {
   /** How far in the points reach: at low level they stay near the edges, at full speed they get long. */
   tipNear: 0.4,
   tipFar: 0.82,
-  maxAlpha: 0.62 * (content.effects.lines ?? 1),
+  maxAlpha: 0.92 * (content.effects.lines ?? 1),
   /** Outer (thick) end width in px at 1280 wide. */
-  width: [0.8, 2.7] as const,
+  width: [0.7, 3.8] as const,
   /** Chance a streak comes with a near-parallel sibling (anime bundles). */
-  bundle: 0.46,
+  bundle: 0.76,
   driftBoost: 0.3,
   twoWheelBoost: 0.15,
   /** In a full slipstream: this much more (R254; toned down and no longer tinted in R292, the tunnel does the work). */
@@ -87,7 +86,8 @@ export function streakWeight(angle: number): number {
   const side = Math.abs(Math.cos(angle));
   const up = Math.max(0, -Math.sin(angle));
   const down = Math.max(0, Math.sin(angle));
-  return Math.max(0.04, 0.35 + 0.65 * Math.max(side, up) - 0.55 * down ** 2);
+  const diagonal = Math.abs(Math.sin(angle * 2));
+  return Math.min(1, Math.max(0.05, 0.24 + 0.74 * Math.max(side, up) + 0.16 * diagonal - 0.54 * down ** 2));
 }
 
 /** Minimum radius of a streak's point at this angle: the middle and the car stay clear. */
@@ -166,9 +166,9 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
     const angle = pickAngle();
     spawnAt(angle, level, false);
     if (random() < SPEED_LINES.bundle) {
-      const gap = (0.006 + random() * 0.012) * (random() < 0.5 ? -1 : 1);
+      const gap = (0.008 + random() * 0.016) * (random() < 0.5 ? -1 : 1);
       spawnAt(angle + gap, level, true);
-      if (random() < 0.3) spawnAt(angle - gap * 1.7, level, true);
+      if (random() < 0.61) spawnAt(angle - gap * 1.6, level, true);
     }
   };
   function resize(): void {
@@ -234,7 +234,7 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
 
       // More lines the faster you go (rate grows faster than the level).
       if (step > 0) {
-        const density = 1 + 0.35 * highSpeedEffect(input.speedKmh);
+        const density = 1 + 0.42 * smoothstep(292, 352, input.speedKmh);
         spawnCarry += SPEED_LINES.spawnRate[quality] * Math.min(1, level) ** 1.5 * step * (1 + boost) * density;
         while (spawnCarry >= 1) { spawn(Math.min(1, level)); spawnCarry -= 1; }
       }
@@ -253,8 +253,8 @@ export function createSpeedLines(container: HTMLElement): SpeedLines {
         const envelope = Math.min(1, t * 7) * Math.min(1, (1 - t) * 5);
         const alpha = alphaScale * streak.alpha * envelope;
         if (alpha < 0.03) continue;
-        needle(cx, cy, reach, streak.angle, streak.tip + 0.02, 1.05, streak.width * 2.2 * scale, alpha * 0.14);
-        needle(cx, cy, reach, streak.angle, streak.tip, 1.05, streak.width * 0.5 * scale, alpha);
+        needle(cx, cy, reach, streak.angle, streak.tip + 0.025, 1.05, streak.width * 1.16 * scale, alpha * 0.22);
+        needle(cx, cy, reach, streak.angle, streak.tip, 1.05, streak.width * 0.63 * scale, alpha);
       }
       finish();
     },
