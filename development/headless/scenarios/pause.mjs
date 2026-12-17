@@ -4,8 +4,8 @@
 // (E/Q, a mouse click on a tab), every card with its icon, title, description and value, an open card (the value
 // changed live with the arrows and put back), a key waiting to be rebound (cancelled with ESC), a mouse click on a
 // button and ESC back to the race. Reports text cut by the screen or by its own card.
-// options: --where=pause|options (default both) --circuit=coast
-import { clippedText, startRace, withStorage } from '../driver.mjs';
+// options: --where=pause|options|debug (default pause,options) --circuit=coast
+import { clippedText, startRace, waitForRaceStart, withStorage } from '../driver.mjs';
 import assert from 'node:assert/strict';
 
 const ROWS = {
@@ -192,6 +192,42 @@ async function visitPause(game, report) {
   if (back.view !== 'main' || mode === 'paused') throw new Error('the pause did not go back to the buttons and the race');
 }
 
+async function visitDebug(game, circuit) {
+  await withStorage(game, { 'rosso-driver-name': 'DEBUG', 'rosso-battle-boost': 'true', 'rosso-handicap': '' });
+  await game.waitFor(state => state.assetsReady, 90000);
+  await game.debug('race', { circuit, course: 'free', game: 'sp' });
+  await game.debug('skipLoading');
+  await waitForRaceStart(game);
+  assert.equal((await game.debug('battleState')).band.policy, 'battle');
+  await game.press('Escape', 600);
+  await click(game, '.pz-button[data-index="2"]');
+  await click(game, '.pz-tab[data-tab="developer"]');
+  const initial = await readPause(game);
+  assert.equal(initial.cards[1].value, '100%');
+  await game.shot('pause-debug-mode');
+  await click(game, '.pz-card[data-index="0"]');
+  await click(game, '.pz-choice[data-choice="0"]');
+  assert.equal((await game.debug('battleState')).band.policy, 'off');
+  await click(game, '.pz-choice[data-choice="1"]');
+  assert.equal((await game.debug('battleState')).band.policy, 'battle');
+  await game.press('Escape', 350);
+  await click(game, '.pz-card[data-index="1"]');
+  const range = '#pz-handicap-range';
+  assert.equal(await game.evaluate(`document.querySelector('${range}').valueAsNumber`), 100);
+  await game.press('ArrowRight', 200);
+  assert.equal(await game.evaluate(`document.querySelector('${range}').valueAsNumber`), 105);
+  assert.equal(await game.evaluate(`JSON.parse(localStorage.getItem('rosso-handicap')).playerScale`), 1.05);
+  await click(game, range);
+  const pointerValue = await game.evaluate(`document.querySelector('${range}').valueAsNumber`);
+  assert.ok(pointerValue > 105, 'Clicking the native slider updates the current value');
+  assert.equal(await game.evaluate(`JSON.parse(localStorage.getItem('rosso-handicap')).playerScale`), pointerValue / 100);
+  await game.shot('pause-handicap-slider');
+  await game.press('Escape', 350);
+  await game.press('Escape', 350);
+  await game.press('Escape', 350);
+  await game.waitFor(state => state.mode === 'race');
+}
+
 export default async function pause(game, { where = 'pause,options', circuit = 'coast' } = {}) {
   const report = [];
   const wanted = String(where).split(',');
@@ -223,6 +259,7 @@ export default async function pause(game, { where = 'pause,options', circuit = '
     if (state.mode !== 'paused') throw new Error(`the pause menu did not open (mode ${state.mode})`);
     await visitPause(game, report);
   }
+  if (wanted.includes('debug')) await visitDebug(game, circuit);
   const missing = report.flatMap(page => page.withoutIcon.map(label => `${page.page}: ${label}`));
   const cut = report.flatMap(page => page.cut.map(line => `${page.page}: ${line}`));
   console.log('summary', JSON.stringify({ pages: report.length, rows: report.reduce((n, page) => n + page.rows.length, 0), withoutIcon: missing.length, cut: cut.length }));

@@ -58,6 +58,7 @@ import { createDraftMeter } from './ui/draftMeter';
 import { clampStep, createFrameGovernor, holdGovernor, loadSteps, stepGovernor, type RenderLoad } from './render/frameGovernor';
 import { QUALITY_LABEL, ULTRA, baseQuality, nextQuality, parseQuality, type Quality } from './render/quality';
 import { parseRaceWeather, type RaceWeather } from './render/raceWeather';
+import { DEFAULT_HANDICAP, parseHandicap, setHandicapSlider } from './battle/handicap';
 import { setCanvasDetail } from './world/common';
 import { TRAFFIC_POOL } from './physics/trafficPool';
 import { createHudPreferences } from './ui/hudPreferences';
@@ -222,7 +223,7 @@ const FIXED_STEP = 1 / 120;
 let simulation: Simulation = createLegacySimulation();
 let physicsReady = false;
 const DEBUG = new URLSearchParams(location.search).has('debug');
-/** `?debug&fxTier=5`: preview the drift multiplier wheel effects (sparks ×3, fire ×5) on any drift. */
+/** `?debug&fxTier=5`: preview the smoke and fire at a high multiplier on any drift. */
 const FX_TIER = DEBUG ? Number(new URLSearchParams(location.search).get('fxTier') ?? 0) : 0;
 /** Player values captured before each fixed step; rendering interpolates toward the current state. */
 const previousPose = { distance: 0, lateral: 0, slip: 0, yawOffset: 0, steering: 0, speed: 0 };
@@ -353,6 +354,7 @@ let arcadeBeforeStory: { game: GameType; rival: string; distance: BattleDistance
 let gameType: GameType = parseGameType(getSaved('rosso-game-type', 'challenge'));
 let rivalChoice = rivalById(getSaved('rosso-rival', RIVALS[0].id)).id;
 let battleBoost = getSaved('rosso-battle-boost', 'true') !== 'false';
+const handicap = parseHandicap(getSaved('rosso-handicap', ''));
 const boostShadow = DEBUG && new URLSearchParams(location.search).has('boostShadow');
 const savedDistance = getSaved('rosso-battle-distance', 'medium');
 let outrunDistance: BattleDistance = (BATTLE_DISTANCES as readonly string[]).includes(savedDistance) ? savedDistance as BattleDistance : 'medium';
@@ -893,7 +895,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
     duel.reset([state, rival], traffic);
     session = createBattleSession(duel, state, rival, traffic, ROSSO_TRACK, getHandling(profile.carId), {
       rule: gameType === 'laps' ? 'laps' : gameType === 'race' ? 'race' : 'sp', distance: battleDistance,
-      rival: profile, boost: boostShadow ? 'shadow' : battleBoost ? 'battle' : 'off',
+      rival: profile, boost: boostShadow ? 'shadow' : battleBoost ? 'battle' : 'off', handicap,
       oncoming: oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined), seed: state.rngState,
     });
     battleFinished = false;
@@ -2438,6 +2440,24 @@ pauseMenu = createPauseMenu(getElement('pause-overlay'), {
   camera: { labels: CAMERA_PRESETS.map(preset => preset.label), get: () => cameraMode, set: setCameraMode },
   cinematic: cinematicSetting,
   battleBoost: battleBoostSetting,
+  debugBoost: {
+    get: () => session ? session.boost === 'battle' : battleBoost,
+    set: value => {
+      battleBoostSetting.set(value);
+      session?.setBoostPolicy(value ? 'battle' : 'off');
+    },
+  },
+  handicap: {
+    tuning: handicap,
+    set: (field, value) => {
+      setHandicapSlider(handicap, field, value);
+      setSaved('rosso-handicap', JSON.stringify(handicap));
+    },
+    reset: () => {
+      Object.assign(handicap, DEFAULT_HANDICAP);
+      setSaved('rosso-handicap', JSON.stringify(handicap));
+    },
+  },
   cameraRoll: { labels: [...CORNER_ROLL.labels], get: () => cameraRollLevel, set: setCameraRoll },
   rumble: { labels: [...RUMBLE.labels], get: () => rumbleLevel, set: setRumbleLevel },
   styleRank: styleRankSetting,

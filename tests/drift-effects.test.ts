@@ -119,7 +119,7 @@ test('the exhaust fires briefly from each configured outlet on a shift or high-r
   exhaust.dispose();
 });
 
-test('a long drift heats the tyres up: sparks first, then small flames, then full fire, slowly', () => {
+test('a long drift heats the tyres to full fire without emitting wheel sparks', () => {
   const effects = createDriftEffects(new THREE.Scene());
   const clock: { t: number; sparks?: number; flames?: number } = { t: 0 };
   run(effects, driftFrame(), 3, clock);
@@ -127,10 +127,10 @@ test('a long drift heats the tyres up: sparks first, then small flames, then ful
   assert.ok(effects.levels().heat < EFFECTS.flameHeat[0]);
   run(effects, driftFrame(), 30, clock);
   assert.equal(effects.levels().heat, 1);
-  assert.ok(clock.sparks !== undefined && clock.flames !== undefined);
-  assert.ok(clock.sparks < clock.flames - 2, `sparks at ${clock.sparks.toFixed(1)} s, flames at ${clock.flames.toFixed(1)} s`);
+  assert.equal(clock.sparks, undefined);
+  assert.ok(clock.flames !== undefined);
   assert.ok(clock.flames > 4, `flames already at ${clock.flames.toFixed(1)} s`);
-  assert.ok(effects.stats().flames > 0 && effects.stats().sparks > 0);
+  assert.ok(effects.stats().flames > 0);
   effects.dispose();
 });
 

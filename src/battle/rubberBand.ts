@@ -1,13 +1,9 @@
 import preset from './rubberBandPresets.json';
+import { DEFAULT_HANDICAP, type HandicapTuning } from './handicap';
+
+export { RIVAL_COMEBACK } from './handicap';
 
 export type BoostPolicy = 'off' | 'battle' | 'shadow';
-
-export const RIVAL_COMEBACK = { engageM: 600, releaseM: 340, accelBonus: 0.14, topBonus: 0.075 } as const;
-
-const {
-  minSpeedMps, closingStartMps, closingFullMps, minClosingFactor, startGraceS, startRampS,
-  neutralM, engageM, releaseM, saturationM, riseS, fallS, approachS, lockS, recoveryS, topBonus,
-} = preset;
 
 const unit = (x: number) => Math.max(0, Math.min(1, x));
 const smoothstep = (x: number) => { const t = unit(x); return t * t * (3 - 2 * t); };
@@ -29,7 +25,8 @@ const neutral = (reason: BoostReason = 'inactive') => ({
 type BoostState = ReturnType<typeof neutral>;
 
 export function createRubberBand() {
-  return { elapsed: 0, gapM: 0, pace: 0, finishSeconds: Infinity, finalScale: 1, rivalPursuit: false, player: neutral(), rival: neutral() };
+  return { elapsed: 0, gapM: 0, pace: 0, finishSeconds: Infinity, closestFinishSeconds: Infinity,
+    finalScale: 1, rivalPursuit: false, player: neutral(), rival: neutral() };
 }
 export type RubberBand = ReturnType<typeof createRubberBand>;
 
@@ -51,6 +48,7 @@ export interface BandInput {
   rivalRating: number;
   policy: BoostPolicy;
   active: boolean;
+  tuning?: HandicapTuning;
 }
 
 export function resetRubberBand(band: RubberBand, reason: BoostReason = 'inactive'): void {
@@ -58,6 +56,7 @@ export function resetRubberBand(band: RubberBand, reason: BoostReason = 'inactiv
   band.gapM = 0;
   band.pace = 0;
   band.finishSeconds = Infinity;
+  band.closestFinishSeconds = Infinity;
   band.finalScale = 1;
   band.rivalPursuit = false;
   band.player = neutral(reason);
@@ -72,7 +71,9 @@ export function limitBoostAfterImpact(state: BoostState, severity: number, scrap
   state.recovery = Math.max(state.recovery, 0.28 + (1 - availability) * 0.72);
 }
 
-function updateBoost(car: BoostCompetitor, other: BoostCompetitor, state: BoostState, limit: number, deadline: number, start: number, dt: number, pursuit = 0): BoostState {
+function updateBoost(car: BoostCompetitor, other: BoostCompetitor, state: BoostState, tuning: HandicapTuning, limit: number, deadline: number, start: number, dt: number, pursuit = 0): BoostState {
+  const { minSpeedMps, closingStartMps, closingFullMps, minClosingFactor, neutralM, engageM, releaseM,
+    saturationM, riseS, fallS, recoveryS, topBonus, comebackAccelBonus, comebackTopBonus } = tuning;
   const recovery = car.recovering ? Math.max(state.recovery, 0.35) : Math.max(0, state.recovery - dt);
   const availability = car.recovering ? 0 : recovery > 0 ? state.availability : unit(state.availability + dt / recoveryS);
   const gap = other.distance - car.distance;
@@ -97,8 +98,8 @@ function updateBoost(car: BoostCompetitor, other: BoostCompetitor, state: BoostS
       : deadline < 1 ? 'final-stretch' : extra > preset.epsilon ? 'comeback' : closing > 0 ? 'closing' : 'catch-up';
   return {
     target, intensity, comeback, cap: limit, recovery, availability, engaged, reason,
-    accel: 1 + limit * applied + RIVAL_COMEBACK.accelBonus * extra,
-    top: 1 + topBonus * applied + RIVAL_COMEBACK.topBonus * extra,
+    accel: 1 + limit * applied + comebackAccelBonus * extra,
+    top: 1 + topBonus * applied + comebackTopBonus * extra,
   };
 }
 
@@ -118,16 +119,18 @@ export function stepRubberBand(band: RubberBand, input: BandInput, dt: number): 
   if (leader.distance >= finish) return resetRubberBand(band);
   if (dt === 0) return;
 
+  const tuning = input.tuning ?? DEFAULT_HANDICAP;
+  const { approachS, lockS, startGraceS, startRampS, comebackEngageM: chaseAt, comebackReleaseM: endChaseAt } = tuning;
   band.elapsed += dt;
   band.gapM = gap;
   const speed = Math.max(22, leader.speedMps);
   band.pace = band.pace ? approach(band.pace, speed, dt, 1.2) : speed;
   band.finishSeconds = (finish - leader.distance) / band.pace;
-  band.finalScale = Math.min(band.finalScale, smoothstep((band.finishSeconds - lockS) / (approachS - lockS)));
+  band.closestFinishSeconds = Math.min(band.closestFinishSeconds, band.finishSeconds);
+  band.finalScale = smoothstep((band.closestFinishSeconds - lockS) / (approachS - lockS));
   const start = unit((band.elapsed - startGraceS) / startRampS);
-  const { engageM: chaseAt, releaseM: endChaseAt } = RIVAL_COMEBACK;
   band.rivalPursuit = -gap > (band.rivalPursuit ? endChaseAt : chaseAt) && band.finalScale > 0;
   const pursuit = band.rivalPursuit ? smoothstep((-gap - endChaseAt) / (chaseAt - endChaseAt)) : 0;
-  band.player = updateBoost(player, rival, band.player, accelerationLimit(rivalRating, preset.playerCaps), band.finalScale, start, dt);
-  band.rival = updateBoost(rival, player, band.rival, accelerationLimit(rivalRating, preset.rivalCaps), band.finalScale, start, dt, pursuit);
+  band.player = updateBoost(player, rival, band.player, tuning, tuning.playerScale * accelerationLimit(rivalRating, preset.playerCaps), band.finalScale, start, dt);
+  band.rival = updateBoost(rival, player, band.rival, tuning, tuning.rivalScale * accelerationLimit(rivalRating, preset.rivalCaps), band.finalScale, start, dt, pursuit);
 }

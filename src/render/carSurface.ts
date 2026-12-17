@@ -1,7 +1,7 @@
 import type * as THREE from 'three';
 import type { VehicleReflections } from './vehicleReflections';
 
-type CarSurface = 'paint' | 'glass' | 'carbon';
+type CarSurface = 'paint' | 'glass' | 'carbon' | 'metal';
 
 export const sharedBodyAtlas: Readonly<Record<string, string | undefined>> = {
   'porsche-911': 'Porsche911',
@@ -53,6 +53,8 @@ export function carSurface(name: string, paintName: string, model: string): CarS
   if (model === 'honda-civic-ek9' && name === 'glass') return undefined; // Red taillight, distinct from "Glass".
   if (/window|windscreen|windshield|glass|^Glas_MAT$/i.test(name) && !/light|lamp|projector|red|orange|lens/i.test(name)) return 'glass';
   if (/(?:^|_)body(?:mat|color)?$|carpaint_base|^main_frame$|_ext_rosso_scuderia|_exterior_mm_ext1/i.test(name)) return 'paint';
+  if (/chrome|polished|stainless|aluminium|aluminum|(?:^|[_ .-])rims?(?:$|[_ .-])/i.test(name) &&
+      !/lamp|light|lens|rubber|tyre|tire|plastic|dark/i.test(name)) return 'metal';
   return undefined;
 }
 
@@ -64,7 +66,6 @@ const panelCoordinates = /* glsl */`
     panelMatrix = modelMatrix * instanceMatrix;
   #endif
   vec3 panel = transformed * vec3(length(panelMatrix[0].xyz), length(panelMatrix[1].xyz), length(panelMatrix[2].xyz));
-  vPanelGrain = vec2(dot(panel, vec3(13.0, -22.0, 11.0)), dot(panel, vec3(-11.0, 14.0, 17.0)));
 `;
 
 const paintShade = /* glsl */`
@@ -73,9 +74,9 @@ const paintShade = /* glsl */`
   float exposure = dot(diffuseLight, luma) / max(dot(diffuseColor.rgb, luma), 0.001);
   float shade = 1.0 - smoothstep(0.32, 0.51, exposure);
   float facing = saturate(dot(normal, normalize(vViewPosition)));
-  float crease = 1.0 - smoothstep(0.047, 0.19, facing);
+  float crease = 1.0 - smoothstep(0.018, 0.22, facing);
 
-  outgoingLight -= diffuseLight * (shade * vec3(0.19, 0.15, 0.055) + 0.24 * crease);
+  outgoingLight -= diffuseLight * (shade * vec3(0.15, 0.115, 0.045) + 0.14 * crease);
 `;
 
 const carbonWeave = /* glsl */`
@@ -88,7 +89,7 @@ const carbonWeave = /* glsl */`
   diffuseColor.rgb *= 1.0 + closeUp * (0.28 * tow + 0.18 * (over - 0.5));
 `;
 
-function coatReflection(glass: boolean): string {
+function coatReflection(surface: 'paint' | 'glass' | 'metal'): string {
   return /* glsl */`
     #if NUM_HEMI_LIGHTS > 0
       vec3 eye = normalize(vViewPosition);
@@ -99,25 +100,43 @@ function coatReflection(glass: boolean): string {
       float horizon = mix(mask.r, mask.g, uCoatLight.x);
       vec3 sky = hemisphereLights[0].skyColor;
       vec3 fill = hemisphereLights[0].groundColor;
-      vec3 reflected = uCoatLight.y * (sky * horizon + fill * .09 * (1.0 - horizon));
+      float skyBand = smoothstep(-.09, .06, ray.y) * (1.0 - smoothstep(.06, .41, ray.y));
+      vec3 reflected = uCoatLight.y * (sky * (horizon + .27 * skyBand) + fill * .13 * (1.0 - horizon));
       vec3 glints = vec3(1.0, .72, .43) * (mask.b * uCoatLight.z);
       glints += (.34 * sky + vec3(.68, .76, .84)) * mask.a * (.24 * uCoatLight.y + .45 * uCoatLight.z + uCoatLight.w);
       float grazing = 1.0 - saturate(dot(normal, eye));
-      ${glass ? `
+      float fresnel = grazing * grazing;
+      ${surface === 'glass' ? `
         // The centre stays smoked and lets the cockpit show through. The edges catch the brighter sky.
         outgoingLight *= 1.0 - .34 * uCoatLight.y * (1.0 - horizon);
-        outgoingLight += (reflected + glints) * (.095 + .47 * grazing * grazing);
+        outgoingLight += (reflected + glints) * (.11 + .59 * fresnel);
         // Broad panes share a normal and can catch the whole showroom softbox at once.
         float peak = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b));
         outgoingLight *= mix(vec3(1.0), vec3(.79, .92, 1.0), smoothstep(.18, .85, peak)) / (1.0 + 1.35 * peak);
+      ` : surface === 'metal' ? `
+        outgoingLight *= .79 + .2 * horizon;
+        outgoingLight += (reflected + glints) * (.11 + .44 * fresnel);
       ` : `
-        float rimBand = smoothstep(.69, .75, grazing) * (1.0 - smoothstep(.9, .96, grazing));
-        float coat = .033 + .26 * rimBand;
+        float rimBand = smoothstep(.61, .80, grazing) * (1.0 - smoothstep(.94, 1.0, grazing));
+        float coat = .055 + .21 * rimBand + .12 * fresnel;
         #ifdef USE_MAP
           // Protect lettering, tyres and black trim baked onto the same sheet as the bodywork.
           coat *= .19 + .55 * smoothstep(.018, .19, max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b));
         #endif
         outgoingLight += coat * (reflected * mix(vec3(.51), vec3(.88), diffuseColor.rgb) + glints);
+      `}
+      ${surface === 'metal' ? '' : `
+        if (uCoatWet > 0.0) {
+          vec3 wetPosition = vCoatPanel * 3.25;
+          vec3 weights = abs(cross(dFdx(wetPosition), dFdy(wetPosition)));
+          weights /= max(weights.x + weights.y + weights.z, 1e-8);
+          vec3 beads = vec3(texture2D(uCoatBeads, wetPosition.yz).r,
+                            texture2D(uCoatBeads, wetPosition.zx).r,
+                            texture2D(uCoatBeads, wetPosition.xy).r);
+          float focus = 1.0 - smoothstep(13.0, 35.0, length(vViewPosition));
+          float water = dot(weights, beads) * focus * uCoatWet;
+          outgoingLight += water * (.22 + .35 * fresnel) * (reflected + .10 * sky + glints);
+        }
       `}
     #endif
   `;
@@ -132,20 +151,29 @@ export function addCarSurface(material: THREE.MeshToonMaterial, surface: CarSurf
     compile(shader, renderer);
     if (surface === 'carbon') {
       shader.vertexShader = 'varying vec2 vPanelGrain;\n' + shader.vertexShader.replace(
-        '#include <project_vertex>', panelCoordinates + '\n#include <project_vertex>');
+        '#include <project_vertex>', panelCoordinates + `
+        vPanelGrain = vec2(dot(panel, vec3(13.0, -22.0, 11.0)), dot(panel, vec3(-11.0, 14.0, 17.0)));
+        #include <project_vertex>`);
       shader.fragmentShader = 'varying vec2 vPanelGrain;\n' + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + carbonWeave);
     } else {
       shader.uniforms.uCoatStrip = { value: reflections.texture };
       shader.uniforms.uCoatTravel = reflections.travel;
       shader.uniforms.uCoatLight = reflections.light;
+      if (surface !== 'metal') {
+        shader.uniforms.uCoatWet = reflections.wet;
+        shader.uniforms.uCoatBeads = { value: reflections.beads };
+        shader.vertexShader = 'varying vec3 vCoatPanel;\n' + shader.vertexShader.replace(
+          '#include <project_vertex>', panelCoordinates + '\nvCoatPanel = panel;\n#include <project_vertex>');
+        shader.fragmentShader = 'uniform float uCoatWet; uniform sampler2D uCoatBeads; varying vec3 vCoatPanel;\n' + shader.fragmentShader;
+      }
       shader.vertexShader = 'uniform vec3 uCoatTravel; varying float vCoatTravel;\n' + shader.vertexShader.replace(
         '#include <project_vertex>', `#include <project_vertex>
         vec3 alongRoad = mat3(viewMatrix) * vec3(uCoatTravel.x, 0.0, uCoatTravel.y);
         vCoatTravel = uCoatTravel.z + dot(mvPosition.xyz, alongRoad);`);
       shader.fragmentShader = 'uniform sampler2D uCoatStrip; uniform vec4 uCoatLight; varying float vCoatTravel;\n' + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
-        (surface === 'paint' ? paintShade : '') + coatReflection(surface === 'glass') + '\n#include <opaque_fragment>');
+        (surface === 'paint' ? paintShade : '') + coatReflection(surface) + '\n#include <opaque_fragment>');
     }
   };
 }

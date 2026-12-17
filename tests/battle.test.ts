@@ -3,6 +3,7 @@ import test from 'node:test';
 import { CARS, type GameEvent } from '../src/game.ts';
 import { BATTLE, battleLength, createBattle, hitCost, spDrain, spShare, stepBattle, tugOfWar, type BattleCar, type BattleEvent, type BattleState } from '../src/battle/rules.ts';
 import { createRubberBand, limitBoostAfterImpact, stepRubberBand, type BandInput } from '../src/battle/rubberBand.ts';
+import { DEFAULT_HANDICAP, HANDICAP_SLIDERS, parseHandicap, setHandicapSlider } from '../src/battle/handicap.ts';
 import { duelCar, duelRivalCar } from '../src/battle/match.ts';
 import { ALL_RIVALS, BOSS, LEVEL_BANDS, MASKED, RIVALS, RIVAL_GREEN, RIVAL_LEVELS, RIVAL_STYLES, REMOVED_RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint } from '../src/battle/rivals.ts';
 import { rivalSkill } from '../src/ai/skill.ts';
@@ -163,6 +164,25 @@ function settled(input: BandInput) {
   for (let i = 0; i < 800; i++) stepRubberBand(band, input, 0.1);
   return band;
 }
+
+test('handicap controls affect the current duel, and saved threshold pairs stay valid', () => {
+  const tuning = { ...DEFAULT_HANDICAP };
+  const input = bandInput(-500, { tuning });
+  const band = settled(input);
+  close(band.player.accel, 1.12);
+  const power = HANDICAP_SLIDERS.find(field => field.key === 'playerScale')!;
+  setHandicapSlider(tuning, power, 200);
+  stepRubberBand(band, input, .1);
+  close(band.player.accel, 1.24);
+  close(band.rival.accel, 1);
+
+  const restored = parseHandicap(JSON.stringify({ ...tuning, engageM: 240, releaseM: 210, approachS: 44, lockS: 24 }));
+  assert.deepEqual([restored.playerScale, restored.engageM, restored.releaseM, restored.approachS, restored.lockS], [2, 240, 210, 44, 24]);
+  const release = HANDICAP_SLIDERS.find(field => field.key === 'releaseM')!;
+  setHandicapSlider(restored, release, 275);
+  assert.equal(restored.releaseM, 239);
+  assert.deepEqual(parseHandicap('invalid'), DEFAULT_HANDICAP);
+});
 
 test('catch-up has a neutral zone, a hysteresis latch and fixed caps by rival skill', () => {
   for (const gap of [0, 29, 40, 49]) assert.equal(settled(bandInput(gap)).rival.accel, 1);

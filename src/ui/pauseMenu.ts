@@ -18,6 +18,7 @@ import { GROUP_OPTIONS, OPTION_GROUPS, OPTION_TEXT, PAUSE_TEXT, menuIconHtml, ty
 import { HUD_PARTS, type createHudPreferences } from './hudPreferences';
 import { TIMES_OF_DAY, type TimeOfDay } from '../render/atmosphere';
 import { PERF_CORNERS, PERF_LEVELS } from './perfOverlay';
+import { HANDICAP_SLIDERS, handicapBounds, handicapSliderValue, type HandicapSlider, type HandicapTuning } from '../battle/handicap';
 
 export type MenuEdge = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'prevTab' | 'nextTab';
 export type UiSound = 'cursor' | 'confirm' | 'cancel' | 'change' | 'error';
@@ -43,6 +44,8 @@ export interface PauseMenuHost {
   camera: Setting<number> & { labels: string[] };
   cinematic: Setting<boolean>;
   battleBoost: Setting<boolean>;
+  debugBoost: Setting<boolean>;
+  handicap: { tuning: HandicapTuning; set(field: HandicapSlider, value: number): void; reset(): void };
   /** Camera roll in corners (index into labels: off, light, strong). */
   cameraRoll: Setting<number> & { labels: string[] };
   /** Controller vibration (index into labels: off, weak, medium, strong). */
@@ -70,7 +73,8 @@ export interface PauseMenuHost {
 /** The four buttons, then one tab per OPTIONS group. */
 type PauseTab = OptionGroup | 'hud';
 type Page = 'main' | PauseTab;
-const groups = [...OPTION_GROUPS, { id: 'hud' as const, ...PAUSE_TEXT.hud }];
+const groups = [...OPTION_GROUPS.map(group => group.id === 'developer' ? { ...group, label: 'DEBUG MODE' } : group),
+  { id: 'hud' as const, ...PAUSE_TEXT.hud }];
 const PARENT: Record<Page, Page | null> = { main: null, game: 'main', camera: 'main', controller: 'main', sound: 'main', display: 'main', developer: 'main', hud: 'main' };
 const TABS: PauseTab[] = groups.map(group => group.id);
 const DUEL_HUD = new Set(['duel', 'rival', 'position', 'laps', 'gap', 'marker', 'battle-calls', 'talk', 'phone']);
@@ -81,6 +85,7 @@ interface BaseItem { id: string; label: string; jp: string; hint: string; icon: 
 type Item =
   | BaseItem & { kind: 'action'; run: () => void | Promise<void> }
   | BaseItem & { kind: 'choice'; options: () => string[]; index: () => number; choose: (index: number) => void | Promise<void> }
+  | BaseItem & { kind: 'slider'; field: HandicapSlider }
   | BaseItem & { kind: 'bind'; action: Action }
   | BaseItem & { kind: 'padbind'; action: PadAction }
   | BaseItem & { kind: 'page'; page: Page };
@@ -228,7 +233,15 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       options: () => ['OFF', 'ON'],
       index: () => onOff(host.hud.get(id)), choose: index => host.hud.set(id, index === 1),
     })), choice('style-rank', 'styleRank', () => ['OFF', 'ON'], () => onOff(host.styleRank.get()), index => host.styleRank.set(index === 1))],
-    developer: groupItems('developer'),
+    developer: [
+      { kind: 'choice', id: 'debug-catch-up', label: 'Catch-up', jp: '', icon: 'boost',
+        hint: 'Dá potência extra ao carro que está atrás nos duelos. O ajuste vale ao retomar a corrida e fica salvo para as próximas.',
+        options: () => ['DESLIGADO', 'LIGADO'], index: () => onOff(host.debugBoost.get()), choose: index => host.debugBoost.set(index === 1) },
+      ...HANDICAP_SLIDERS.map((field): Item => ({ kind: 'slider', id: 'handicap-' + field.key, label: field.label, hint: field.hint, jp: '', icon: 'boost', field })),
+      { kind: 'action', id: 'reset-handicap', label: 'Restaurar handicap', jp: '', icon: 'restart',
+        hint: 'Restaura os valores de fábrica dos controles de handicap.', run: () => host.handicap.reset() },
+      ...groupItems('developer'),
+    ],
   };
 
   function presetIndex(): number {
@@ -306,9 +319,14 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
 
   function valueOf(item: Item): string {
     if (item.kind === 'choice') return item.options()[item.index()] ?? '';
+    if (item.kind === 'slider') return sliderLabel(item.field, handicapSliderValue(host.handicap.tuning, item.field));
     if (item.kind === 'bind') return rebinding === item.action ? 'PRESS A KEY…' : host.controls.bindings[item.action].map(keyLabel).join(' / ');
     if (item.kind === 'padbind') return padRebinding === item.action ? 'PRESS A BUTTON…' : host.controls.padBindings[item.action].map(padButtonPair).join(' · ') || '—';
     return '';
+  }
+
+  function sliderLabel(field: HandicapSlider, value: number): string {
+    return value.toLocaleString('pt-BR') + (field.unit === '%' ? '%' : ' ' + field.unit);
   }
 
   /** How many cards per row: four on a 16:9 screen (177u wide), three on a 4:3 one (133u). */
@@ -456,10 +474,9 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   let shownDetail = '';
   function renderDetail(): void {
     const item = detail >= 0 ? pages[page][detail] : null;
-    detailBox.hidden = !item || item.kind !== 'choice';
-    if (!item || item.kind !== 'choice') { shownDetail = ''; return; }
-    const options = item.options();
-    const current = item.index();
+    detailBox.hidden = item?.kind !== 'choice' && item?.kind !== 'slider';
+    if (!item || (item.kind !== 'choice' && item.kind !== 'slider')) { shownDetail = ''; return; }
+    const options = item.kind === 'choice' ? item.options() : [];
     const volume = item.id.startsWith('volume-');
     const key = `${page}:${detail}:${options.join('|')}`;
     if (key !== shownDetail) {
@@ -469,11 +486,32 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       root.querySelector('[data-detail-jp]')!.textContent = item.jp;
       root.querySelector('[data-detail-text]')!.textContent = item.hint;
       choices.classList.toggle('pz-volume', volume);
-      choices.innerHTML = options.map((option, index) => `<li><button type="button" class="pz-choice" data-choice="${index}"${volume ? ` aria-label="${option}"` : ''}>${volume ? '' : `<span>${escapeHtml(option)}</span>`}</button></li>`).join('')
-        + (volume ? '<li class="pz-volume-read" data-volume-read></li>' : '');
+      choices.classList.toggle('pz-slider', item.kind === 'slider');
+      if (item.kind === 'slider') {
+        const { min, max } = handicapBounds(item.field, host.handicap.tuning);
+        choices.innerHTML = `<li>
+          <output data-slider-value for="pz-handicap-range"></output>
+          <input id="pz-handicap-range" type="range" min="${min}" max="${max}" step="${item.field.step}" aria-labelledby="pz-detail-title">
+          <div class="pz-slider-limits"><span>${sliderLabel(item.field, min)}</span><span>${sliderLabel(item.field, max)}</span></div>
+        </li>`;
+        choices.querySelector('input')!.addEventListener('input', event => {
+          host.handicap.set(item.field, (event.currentTarget as HTMLInputElement).valueAsNumber);
+          render(false);
+        });
+      } else {
+        choices.innerHTML = options.map((option, index) => `<li><button type="button" class="pz-choice" data-choice="${index}"${volume ? ` aria-label="${option}"` : ''}>${volume ? '' : `<span>${escapeHtml(option)}</span>`}</button></li>`).join('')
+          + (volume ? '<li class="pz-volume-read" data-volume-read></li>' : '');
+      }
       choices.querySelectorAll<HTMLElement>('[data-choice]').forEach(node => node.addEventListener('click', () => { if (!busy) void pick(detail, Number(node.dataset.choice)); }));
       restartAnimation(root.querySelector('.pz-detail-card'), 'pz-pop');
     }
+    if (item.kind === 'slider') {
+      const value = handicapSliderValue(host.handicap.tuning, item.field);
+      choices.querySelector('input')!.valueAsNumber = value;
+      choices.querySelector('[data-slider-value]')!.textContent = sliderLabel(item.field, value);
+      return;
+    }
+    const current = item.index();
     choices.querySelectorAll<HTMLElement>('[data-choice]').forEach((node, index) => {
       node.classList.toggle('now', index === current);
       node.classList.toggle('lit', volume && index > 0 && index <= current);
@@ -521,6 +559,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   async function activate(): Promise<void> {
     const item = pages[page][cursor];
     if (item.kind === 'page') { sound('confirm'); remembered.main = cursor; page = item.page === 'hud' ? 'hud' : lastTab; cursor = remembered[page]; detail = -1; builtPage = null; render(); return; }
+    if (item.kind === 'slider') { sound('confirm'); detail = cursor; render(); return; }
     if (item.kind === 'choice') {
       if (page === 'hud') { await pick(cursor, 1 - item.index()); return; }
       sound('confirm'); detail = cursor; render(); return;
@@ -597,6 +636,12 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       else if (item?.kind === 'choice') {
         const more = item.id.startsWith('volume-') ? edge === 'up' || edge === 'right' : edge === 'down' || edge === 'right';
         void pick(detail, item.index() + (more ? 1 : -1));
+      } else if (item?.kind === 'slider') {
+        const direction = edge === 'right' || edge === 'up' ? 1 : -1;
+        const value = handicapSliderValue(host.handicap.tuning, item.field);
+        host.handicap.set(item.field, value + direction * item.field.step);
+        sound('change');
+        render(false);
       }
       return;
     }

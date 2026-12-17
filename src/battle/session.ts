@@ -16,6 +16,7 @@ import { rivalPowerUse } from '../ai/skill';
 import { createPhase, enterPhase, stepPhase, type PhaseEvent, type PhaseState } from './phase';
 import { battleLength, createBattle, stepBattle, type BattleEvent, type BattleRule, type BattleState } from './rules';
 import { createRubberBand, limitBoostAfterImpact, resetRubberBand, stepRubberBand, type BoostCompetitor, type BoostPolicy, type RubberBand } from './rubberBand';
+import type { HandicapTuning } from './handicap';
 import { PLAYER_SP, type RivalProfile } from './rivals';
 
 export type BattleDistance = 'short' | 'medium' | 'full';
@@ -53,6 +54,7 @@ export interface BattleSetupOptions {
   distance: BattleDistance;
   rival: RivalProfile;
   boost?: BoostPolicy;
+  handicap?: HandicapTuning;
   /** Laterals of the lanes oncoming traffic drives in. */
   oncoming: readonly number[];
   seed: number;
@@ -93,6 +95,7 @@ export interface BattleSession {
   /** One fixed step; on the grid nothing moves. */
   step(input: GameInput, dt: number): BattleStepResult;
   clearBoost(): void;
+  setBoostPolicy(policy: BoostPolicy): void;
   /** Debug: put the rival `gap` metres ahead of the player (negative: behind) at the player's speed. */
   setGap(gap: number): void;
   /** Debug (R342): drive the rival with these inputs instead of its AI (null gives it back). */
@@ -138,6 +141,7 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
   const phase = createPhase();
   const band = createRubberBand();
   let boost = setup.boost ?? 'off';
+  let duelElapsed = 0;
   let brakeHeld = 0;
   const playerPerf = { top: 1, accel: 1, grip: 1 };
   const rivalPerf = { top: 1, accel: 1, grip: 1 };
@@ -212,8 +216,13 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
       if (phase.phase !== 'grid' || boost !== 'battle') return;
       brakeHeld = input.brake >= 0.7 && input.throttle < 0.1 ? brakeHeld + dt : 0;
       if (brakeHeld < NO_BOOST_BRAKE_TIME) return;
-      boost = 'off';
+      session.setBoostPolicy('off');
+    },
+    setBoostPolicy(policy) {
+      if (boost === policy) return;
+      boost = policy;
       session.clearBoost();
+      if (policy !== 'off') band.elapsed = duelElapsed;
     },
     go() {
       if (phase.phase !== 'grid') return;
@@ -248,12 +257,14 @@ export function createBattleSession(duel: DuelModel, player: GameState, rival: G
         finalAttack: battle !== null && battle.finish - Math.max(player.distance, rival.distance) < Math.max(35, Math.max(player.speed, rival.speed) / 3.6) * 20,
       }, dt);
       const rivalDriving = rivalOverride ?? { ...ai.input, throttle: ai.input.throttle * powerUse.throttle, recoverIfStalled: mode === 'duel' };
-      if (boost !== 'off' && battle && !battle.outcome && phase.phase === 'duel') {
+      const activeBattle = battle && !battle.outcome && phase.phase === 'duel' ? battle : null;
+      if (activeBattle) duelElapsed += dt;
+      if (boost !== 'off' && activeBattle) {
         const playerCompetitor = competitor(player, 0, input);
         const rivalCompetitor = competitor(rival, 1, rivalDriving);
         stepRubberBand(band, {
-          player: playerCompetitor, rival: rivalCompetitor, finish: battle.finish, lapLength: track.lapLength,
-          rivalRating: setup.rival.rating, policy: boost, active: true,
+          player: playerCompetitor, rival: rivalCompetitor, finish: activeBattle.finish, lapLength: track.lapLength,
+          rivalRating: setup.rival.rating, policy: boost, active: true, tuning: setup.handicap,
         }, dt);
         const applyBoost = boost === 'battle';
         impactBoost = Math.max(0, impactBoost - dt * 0.022);

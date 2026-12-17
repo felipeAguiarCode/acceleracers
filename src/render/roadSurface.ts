@@ -58,6 +58,8 @@ export function createRoadSurface(renderer: THREE.WebGLRenderer, scene: THREE.Sc
   const uniforms = {
     roadVariation: { value: variation },
     roadWet: { value: 0 },
+    roadRain: { value: 0 },
+    roadRainClock: { value: 0 },
     roadHalfWidth: { value: 4 },
     roadMirror: { value: null as THREE.Texture | null },
     roadMirrorMatrix: { value: new THREE.Matrix4() },
@@ -73,8 +75,10 @@ export function createRoadSurface(renderer: THREE.WebGLRenderer, scene: THREE.Sc
 
   return {
     uniforms,
-    prepare(wetness: number, width: number) {
+    prepare(wetness: number, width: number, rain: number, dt: number) {
       uniforms.roadWet.value = wetness;
+      uniforms.roadRain.value = rain;
+      uniforms.roadRainClock.value = (uniforms.roadRainClock.value + dt) % 320;
       uniforms.roadHalfWidth.value = width;
       uniforms.roadMirrorStrength.value = 0;
       carLamp = 0;
@@ -178,7 +182,7 @@ export const ROAD_FRAGMENT = /* glsl */ `
   varying vec3 vAsphaltWorld;
   varying float vAsphaltLateral;
   uniform sampler2D roadVariation, roadMirror;
-  uniform float roadWet, roadHalfWidth, roadMirrorStrength;
+  uniform float roadWet, roadHalfWidth, roadMirrorStrength, roadRain, roadRainClock;
   uniform mat4 roadMirrorMatrix;
   uniform vec4 roadMirrorPlane;
   uniform vec4 roadFixturePositions[${FIXTURE_COUNT}], roadCarPositions[${CAR_LAMP_COUNT}];
@@ -204,6 +208,19 @@ export const ROAD_FRAGMENT = /* glsl */ `
     return source.w * shape * lengthMask * vertical * (1.0 - smoothstep(0.6 * reach, reach, length(delta)));
   }
 
+  vec2 asphaltRipple(vec2 world) {
+    vec2 grid = world * 3.1;
+    vec2 id = floor(grid);
+    float seed = fract(sin(dot(id, vec2(93.31, 137.71))) * 4163.16);
+    vec2 centre = .33 + .34 * fract(seed * vec2(7.19, 14.43));
+    vec2 delta = fract(grid) - centre;
+    float radius = length(delta);
+    float age = fract(roadRainClock * 1.7 + 4.32 * seed);
+    float wave = radius - age * .32;
+    float envelope = 1.0 - smoothstep(.018, .057, abs(wave));
+    return delta / max(radius, .01) * sin(wave * 96.0) * envelope * (1.0 - age);
+  }
+
   vec3 wetAsphaltLight(vec3 normal, vec3 viewDirection) {
     if (roadWet == 0.0) return vec3(0.0);
     float grazing = 1.0 - clamp(dot(normal, viewDirection), 0.0, 1.0);
@@ -224,6 +241,11 @@ export const ROAD_FRAGMENT = /* glsl */ `
     float weight = smoothstep(0.0, 0.06, edge) * flatness * (1.0 - smoothstep(42.0, 69.0, length(cameraPosition - vAsphaltWorld)));
     if (weight <= 0.0 || projected.w <= 0.0) return bounce;
     uv += (asphaltVariation.gb - 0.5) * vec2(0.016, 0.028) * (1.1 - 0.7 * asphaltFilm);
+    if (roadRain > 0.0) {
+      vec2 metres = vAsphaltWorld.xz;
+      float nearRipple = 1.0 - smoothstep(6.0, 26.0, length(cameraPosition - vAsphaltWorld));
+      uv += .006 * roadRain * nearRipple * asphaltFilm * (asphaltRipple(metres) + asphaltRipple(metres + vec2(.15, .45)));
+    }
     vec2 stretch = vec2(0.0016, 0.011) * (1.1 - 0.68 * asphaltFilm);
     vec3 reflection = texture2D(roadMirror, uv).rgb * 0.5
       + (texture2D(roadMirror, uv - stretch).rgb + texture2D(roadMirror, uv + stretch).rgb) * 0.25;

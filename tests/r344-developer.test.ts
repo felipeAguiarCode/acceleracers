@@ -27,7 +27,9 @@ test('R344: DEVELOPER is the sixth OPTIONS group, with its Japanese caption, lin
   assert.equal(PERF_CORNERS.length, 4);
   // Both menus build their rows from these keys (the tsc checks the records are complete).
   assert.match(read('src', 'ui', 'pauseMenu.ts'), /perfOverlay: choice\('perf-overlay', 'perfOverlay', \(\) => \[\.\.\.PERF_LEVELS\], \(\) => host\.perf\.level\.get\(\), index => host\.perf\.level\.set\(index\)\),/);
-  assert.match(read('src', 'ui', 'pauseMenu.ts'), /developer: groupItems\('developer'\),/);
+  const pause = read('src', 'ui', 'pauseMenu.ts');
+  assert.match(pause, /label: 'DEBUG MODE'/);
+  assert.match(pause, /\.\.\.groupItems\('developer'\),/);
   assert.match(read('src', 'ui', 'arcadeMenu.ts'), /perfOverlay: \{ key: 'perfOverlay', options: \(\) => \[\.\.\.PERF_LEVELS\], index: \(\) => host\.perf\.level\.get\(\), choose: index => host\.perf\.level\.set\(index\) \},/);
 });
 

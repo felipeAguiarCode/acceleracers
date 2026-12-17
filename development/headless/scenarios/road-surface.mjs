@@ -1,20 +1,21 @@
 // Compare dry and wet asphalt with identical camera positions, with optional 1080p frame timings.
-// --circuit=kurotake --at=2100,6700 --shelteredAt=6700 --time=night,day,cycle --qualities=high,low,ultra --samples=4
+// --circuit=kurotake --at=2100,6700 --shelteredAt=6700 --time=night,day,cycle --qualities=high,low,ultra --samples=4 --car=toyota-ae86
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stats } from './bench.mjs';
 import { waitForRaceStart, withStorage } from '../driver.mjs';
 
-async function enter(game, circuit, mode) {
-  await game.debug('race', { circuit, game: mode, course: 'free' });
+async function enter(game, circuit, mode, car) {
+  await game.debug('race', { circuit, game: mode, course: 'free', car });
   await game.debug('skipLoading');
-  await waitForRaceStart(game);
+  const state = await waitForRaceStart(game);
   assert.equal((await game.debug('circuit')).id, circuit);
+  if (car) assert.equal(state.car, car);
 }
 
 export default async function roadSurface(game, { circuit = 'kurotake', at = '2100', time = 'night', qualities = 'high',
-  samples = '0', mode = 'challenge', view = 'chase', swap, cover = 'true', step = '0', drive = 'false', shelteredAt = '' } = {}) {
+  samples = '0', mode = 'challenge', view = 'chase', car, swap, cover = 'true', step = '0', drive = 'false', shelteredAt = '' } = {}) {
   const report = [];
   const points = String(at).split(',').map(Number);
   const times = String(time).split(',');
@@ -23,7 +24,7 @@ export default async function roadSurface(game, { circuit = 'kurotake', at = '21
   for (const quality of String(qualities).split(',')) {
     await withStorage(game, { 'rosso-driver-name': 'ROAD TEST', 'rosso-quality': quality, 'rosso-track-lighting': 'night', 'rosso-race-weather': 'dry' });
     await game.waitFor(s => s.assetsReady, 90000);
-    await enter(game, circuit, mode);
+    await enter(game, circuit, mode, car);
     await game.debug('load', Number(step), false);
     if (cover === 'true') {
       await game.evaluate(`document.head.append(Object.assign(document.createElement('style'), {
@@ -71,12 +72,14 @@ export default async function roadSurface(game, { circuit = 'kurotake', at = '21
       await game.debug('weather', 'rain');
       await game.debug('teleport', points[0], 125, 3, 0);
       await game.debug('drive', { throttle: 0, brake: 0.85, steer: -0.4, handbrake: false });
-      await game.waitFor(s => s.distance > points[0] + 4 && s.renderer.roadSurface.wet);
+      await game.waitFor(s => s.distance > points[0] + 4 && s.renderer.roadSurface.wet && s.renderer.weather.spray);
       await game.shot(`${circuit}-${quality}-wet-braking`);
       await game.debug('drive', { throttle: 1, brake: 0, steer: -0.65, handbrake: true });
       await game.sleep(500);
       await game.shot(`${circuit}-${quality}-wet-turning`);
       await game.debug('drive', null);
+      await game.debug('weather', 'dry');
+      await game.waitFor(s => !s.renderer.weather.spray && s.renderer.weather.drops === 0);
     }
     if (swap) {
       if (quality === 'high' && Number(step) < 4) {
@@ -93,7 +96,7 @@ export default async function roadSurface(game, { circuit = 'kurotake', at = '21
         await game.sleep(500);
         const state = (await game.getState()).renderer;
         if (swap === 'ghostline') assert.equal(state.roadSurface.wet, false);
-        await enter(game, circuit, mode);
+        await enter(game, circuit, mode, car);
         await game.debug('teleport', points[0], 0, 1, 0);
         await game.debug('weather', 'dry');
         await game.sleep(500);

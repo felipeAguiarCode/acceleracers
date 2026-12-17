@@ -1,6 +1,6 @@
 /**
  * The rival's driver (R209): skilled, never impossible. It drives the car through the same `GameInput` as the
- * player — wheel, throttle, brake, the two-wheel modifier — so its drifts, sparks, fire and leans come from the
+ * player — wheel, throttle, brake, the two-wheel modifier — so its drifts, fire and leans come from the
  * very same rules.
  *
  * - Line and speed (`line.ts`): out-in-out through the bends, the corner speed of its grip (or drift) budget, and
