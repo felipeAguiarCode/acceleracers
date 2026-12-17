@@ -23,6 +23,9 @@ const cabinGlass: Readonly<Record<string, readonly string[] | undefined>> = {
   'mazda-rx7-fc': ['Material.002'],
   'nissan-180sx': ['Material.015'],
   'nissan-300zx': ['Material.003'],
+  'nissan-350z': ['Material'],
+  'bmw-m3-e92': ['Material_806'],
+  'mitsubishi-lancer-evo-x': ['vidro.001'],
   'nissan-fairlady-240z': ['Material'],
   'nissan-sileighty': ['Material.015'],
   'nissan-silvia-s14': ['Material.006'],
@@ -64,22 +67,15 @@ const panelCoordinates = /* glsl */`
   vPanelGrain = vec2(dot(panel, vec3(13.0, -22.0, 11.0)), dot(panel, vec3(-11.0, 14.0, 17.0)));
 `;
 
-const paintInk = /* glsl */`
-  // Fine diagonal pen strokes on the unlit side of a fold. Fade before the strokes go subpixel.
-  float phase = vPanelGrain.x;
-  float pixel = max(fwidth(phase), 0.001);
-  // Taper the ends in groups so a shaded door reads as a panel with pen marks, not a striped decal.
-  float stroke = smoothstep(-0.72, 0.55, sin(0.51 * vPanelGrain.y + 0.70 * sin(0.18 * phase)));
-  float width = 0.10 * stroke;
-  float line = 1.0 - smoothstep(width - 0.5 * pixel, width + 0.5 * pixel, abs(fract(phase + 0.5) - 0.5));
+const paintShade = /* glsl */`
   vec3 diffuseLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
   const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
   float exposure = dot(diffuseLight, luma) / max(dot(diffuseColor.rgb, luma), 0.001);
   float shade = 1.0 - smoothstep(0.32, 0.51, exposure);
-  float hatch = stroke * line * (1.0 - smoothstep(0.25, 0.62, pixel));
   float facing = saturate(dot(normal, normalize(vViewPosition)));
   float crease = 1.0 - smoothstep(0.047, 0.19, facing);
-  outgoingLight -= diffuseLight * (shade * (vec3(0.19, 0.15, 0.055) + 0.10 * hatch) + 0.24 * crease);
+
+  outgoingLight -= diffuseLight * (shade * vec3(0.19, 0.15, 0.055) + 0.24 * crease);
 `;
 
 const carbonWeave = /* glsl */`
@@ -134,12 +130,10 @@ export function addCarSurface(material: THREE.MeshToonMaterial, surface: CarSurf
   material.customProgramCacheKey = () => baseKey + '-car-' + surface;
   material.onBeforeCompile = (shader, renderer) => {
     compile(shader, renderer);
-    if (surface !== 'glass') {
+    if (surface === 'carbon') {
       shader.vertexShader = 'varying vec2 vPanelGrain;\n' + shader.vertexShader.replace(
         '#include <project_vertex>', panelCoordinates + '\n#include <project_vertex>');
       shader.fragmentShader = 'varying vec2 vPanelGrain;\n' + shader.fragmentShader;
-    }
-    if (surface === 'carbon') {
       shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + carbonWeave);
     } else {
       shader.uniforms.uCoatStrip = { value: reflections.texture };
@@ -151,7 +145,7 @@ export function addCarSurface(material: THREE.MeshToonMaterial, surface: CarSurf
         vCoatTravel = uCoatTravel.z + dot(mvPosition.xyz, alongRoad);`);
       shader.fragmentShader = 'uniform sampler2D uCoatStrip; uniform vec4 uCoatLight; varying float vCoatTravel;\n' + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
-        (surface === 'paint' ? paintInk : '') + coatReflection(surface === 'glass') + '\n#include <opaque_fragment>');
+        (surface === 'paint' ? paintShade : '') + coatReflection(surface === 'glass') + '\n#include <opaque_fragment>');
     }
   };
 }

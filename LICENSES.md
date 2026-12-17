@@ -127,7 +127,7 @@ Carroceria e janelas preparadas para cel shading e reflexos. Lanternas traseiras
 | Modelo | Modelo original e autoria | Licença |
 | --- | --- | --- |
 | Dodge Viper GTS (SR II) | [ilvskf](https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Mitsubishi Lancer Evolution VII | [RYO](https://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Mitsubishi Lancer Evolution VII (conversão CT9A) | [Benit Kibabu](https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-ix-ee88ad9414884bdabaf0658943ac339b) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Mazda RX-7 VeilSide Fortune | [VTDAT23](https://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 Cenário de exposição descartado. Pintura editável com faixas separadas, quatro rodas articuladas, pinças fixas e lentes de freio. Atlas PSX original da pintura de filme preservado. Vidros e lanternas separados, quatro rodas articuladas. Pintura VeilSide laranja e preta fixa. Malhas simplificadas, quatro rodas articuladas e lanternas preservadas em todos os níveis de detalhe.
@@ -172,6 +172,7 @@ Emblema Ford em branco adaptado da versão plana da Ford Motor Company. [Wikimed
 
 ## Modelos adicionais em CC BY 4.0
 
+- Ferrari LaFerrari por Lorenzo.Pelis. O GLB original é preservado com a atribuição e a licença registradas pelo Objaverse. [Publicação original](https://sketchfab.com/3d-models/ferrari-laferrari-rigged-f976f75ed1b54269a573cd78cbb9f4fd) · [Nota da fonte](source-assets/models/ferrari-laferrari.license.txt) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - BMW M3 Coupé (E46) por Márcio Meireles / MMC Works. Atribuição e alterações em `dist/assets/vehicle-credits.json`, com o registro original em `source-assets/models/bmw-m3-e46.license.txt`. [Publicação original](https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Mitsubishi Lancer Evolution IX GSR por Benit Kibabu. Atribuição e alterações em `dist/assets/vehicle-credits.json`, com o registro original em `source-assets/models/mitsubishi-lancer-evo-ix.license.txt`. [Publicação original](https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-ix-ee88ad9414884bdabaf0658943ac339b) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Dodge Challenger R/T 426 por Artem P. Atribuição e alterações em `dist/assets/vehicle-credits.json`, com o registro original em `source-assets/models/dodge-challenger-rt.license.txt`. [Publicação original](https://sketchfab.com/3d-models/dodge-challenger-1970-915d29c2e6af4ef8a48a93337835f3c8) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
@@ -184,3 +185,15 @@ Emblema Ford em branco adaptado da versão plana da Ford Motor Company. [Wikimed
 - Nissan 240SX Fastback ’92. Atribuição a InstaSky e notas da adaptação no arquivo source-assets/models/nissan-240sx.license.txt. [Fonte](https://sketchfab.com/3d-models/nissan-240sx-8c653e23d1d74a5991c947e8a57887a3) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - Dodge Viper GTS ACR ’99. Atribuição a ilvskf e notas da adaptação no arquivo source-assets/models/dodge-viper-acr.license.txt. [Fonte](https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - RUF CTR Yellowbird. Atribuição a Lexyc16 e notas da adaptação no arquivo source-assets/models/ruf-ctr.license.txt. [Fonte](https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- RUF BTR Widebody e RUF SCR 3.2. Atribuição a Karol Miklas, Lionsharp Studios, e notas das conversões no arquivo source-assets/models/porsche-930-lionsharp.license.txt. [Fonte](https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+
+### Veículos e faróis retráteis
+
+- Nissan Fairlady Z (Z33) Custom — Nissan 350z tuned, por SDC PERFORMANCE™️ (Lambo_SC04). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/nissan-350z-tuned-cb58159c4e3f430aa34cd2757b577110 Pintura editável e preparação da carroceria customizada de rua. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
+- Nissan Fairlady Z (Z34) Custom — Nissan 370z, por Kajb (KajbDrift). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/nissan-370z-ccacfebd01744d318deb776f48133c24 Carroceria customizada com rodas, pneus e discos novos modelados pelo Rosso Coast. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
+- Mitsubishi Lancer Evolution X Time Attack — Mitsubishi lancer evolution X time attack car, por the 86 guy (the_86_guy). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-x-time-attack-car-8d23e1aabcf740f295c9cfcb3140c5f2 Configuração de time attack com pintura editável e lentes traseiras independentes. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
+- BMW M3 Coupé (E92) Track — E92 Barnfind, por Tushar Singh (Tushar.Singh). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/e92-barnfind-550c4113c2a34b0693e9ee6e7773d840 Configuração de pista E92, pintura editável e emissores traseiros calibrados. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
+- Mercedes-Benz SLS AMG Roadster — 2012 Mercedes Benz SLS AMG Roadster, por the 86 guy (the_86_guy). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/2012-mercedes-benz-sls-amg-roadster-d9dc4af4a6e645b19ebd7d423870e0f7 Versão Roadster, pintura editável e lentes traseiras independentes. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
+
+O projeto abriu as tampas originais dos faróis do NSX, NSX 3.2, MX-5 NA, RX-7 FC, RX-7 FD, RX-7 Street, MR2, F40, Testarossa e 512 TR e modelou os suportes e as lentes expostas. Os Skyline R32 e R33 preservam as lentes nos modelos de tráfego.

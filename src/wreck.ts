@@ -115,6 +115,13 @@ export interface WreckEvent {
   severity: number;
 }
 
+/** Traffic's clearance and following limits during a lane recovery, in road metres and m/s. */
+export interface NudgeRoute {
+  lateral: number;
+  targetSpeed: number;
+  speedLimit: number;
+}
+
 const PI = Math.PI;
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
@@ -220,7 +227,7 @@ export const onWheels = (wreck: Wreck) => Math.abs(wrap(wreck.roll)) < 0.9 && Ma
  * into `out`. `lane`: the lateral it steers back to after a nudge; `railFace`: the inner face of the rails (m). Clears
  * `car.wreck` when a nudge is over.
  */
-export function stepWreck(car: TrafficCar, dt: number, lane: number, railFace: number, out: WreckEvent[]): void {
+export function stepWreck(car: TrafficCar, dt: number, lane: number, railFace: number, out: WreckEvent[], route?: NudgeRoute): void {
   const wreck = car.wreck;
   if (!wreck) return;
   const prev = wreck.prev;
@@ -228,17 +235,23 @@ export function stepWreck(car: TrafficCar, dt: number, lane: number, railFace: n
   wreck.time += dt;
   wreck.immune = Math.max(0, wreck.immune - dt);
   if (wreck.mode === 'nudge') {
-    // The driver catches it: back to the lane, nose straight, back to speed.
-    wreck.vl += (WRECK.nudgeSpring.k * (lane - car.lateral) - WRECK.nudgeSpring.c * wreck.vl) * dt;
+    const natural = car.cruise ?? car.speed;
+    const targetSpeed = route?.targetSpeed ?? natural / 3.6;
+    const lateral = route?.lateral ?? lane;
+    // Let the push play out, then steer back when the route has room.
+    wreck.vl += (WRECK.nudgeSpring.k * (lateral - car.lateral) - WRECK.nudgeSpring.c * wreck.vl) * dt;
     wreck.yawRate += (-WRECK.nudgeYaw.k * wreck.yaw - WRECK.nudgeYaw.c * wreck.yawRate) * dt;
     wreck.yaw += wreck.yawRate * dt;
-    wreck.vs += (cruiseVelocity(car) - wreck.vs) * (1 - Math.exp(-WRECK.nudgeRecover * dt));
+    wreck.vs += (car.direction * targetSpeed - wreck.vs) * (1 - Math.exp(-WRECK.nudgeRecover * dt));
+    if (route) wreck.vs = car.direction * clamp(car.direction * wreck.vs, 0, route.speedLimit);
     car.distance += wreck.vs * dt;
     car.lateral += wreck.vl * dt;
     railClamp(car, wreck, railFace, out);
     if (wreck.time > 0.3 && Math.abs(lane - car.lateral) < 0.05 && Math.abs(wreck.vl) < 0.1 && Math.abs(wreck.yaw) < 0.01
-      && Math.abs(wreck.yawRate) < 0.05 && Math.abs(wreck.vs - cruiseVelocity(car)) < 0.3) {
+      && Math.abs(wreck.yawRate) < 0.05 && Math.abs(wreck.vs - car.direction * targetSpeed) < 0.3) {
       car.lateral = lane;
+      car.speed = Math.min(natural, Math.abs(wreck.vs) * 3.6);
+      car.cruise = car.speed < natural ? natural : undefined;
       car.wreck = null;
     }
     return;

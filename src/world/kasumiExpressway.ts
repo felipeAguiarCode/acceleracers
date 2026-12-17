@@ -89,9 +89,6 @@ function addInfrastructure(chunk: Chunk, m: Materials) {
     wall.name = 'Kasumi concrete parapet';
     chunk.group.add(wall);
     markGuardrails(chunk, wall);
-    for (let s = Math.ceil(chunk.start / 19) * 19; s < chunk.end; s += 19) {
-      part('reflector', s, edge - side * 0.12, 0.82, 0.08, 0.12, 0.26);
-    }
     for (const tunnel of KASUMI_EXPRESSWAY.tunnels) {
       const length = tunnel.start < 5000 ? 290 : 115;
       for (const [a, b, entry] of [[tunnel.start - length, tunnel.start, true], [tunnel.end, tunnel.end + length, false]] as const) {
@@ -214,6 +211,7 @@ export const KASUMI_THEME: WorldTheme = {
   modelGlow: Object.fromEntries([...TOWERS, ...SHOPS].map(model => [model, WINDOWS])),
   kerbs: false,
   guardrails: false,
+  parapetReflector: { offset: -0.164, height: 0.82 },
   reflectors: false,
   shoulderMaterial: 'concrete',
   lamps: { spacing: 42, layout: 'alternate' },

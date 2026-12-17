@@ -1,5 +1,5 @@
 /**
- * PATY SWAN (Patricia Swan): a Hollywood movie star who races for sport and the adrenaline rush, in a white open-top 360 Spider
+ * PATY SWAN (Patricia Swan): a Hollywood movie star who races for sport and the adrenaline rush, in a white 458 Italia
  * in factory colours; shows off on two wheels. Glamorous, dramatic, charming and a little vain, she talks like she is on
  * a film set (ação, corta, tomada, close, roteiro, estreia, paparazzi) and does her own stunts: real danger beats any
  * set. Every line of PATY SWAN (R261): see src/battle/lines.ts and src/battle/lines/persona/index.ts.
@@ -17,7 +17,7 @@ export const LINES: RivalLines = {
     ['Os paparazzi me seguiram até aqui, querido.', 'Sorria. Amanhã você sai na foto... atrás de mim.', 'Ação!'],
     'A seguradora do estúdio me proíbe de correr. Por isso mesmo eu vim. ✨',
     ['Já pulei de helicóptero e já rolei escada abaixo em cena.', 'Nada disso dá o frio na barriga de um duelo de verdade.'],
-    'Capota aberta, cabelo ao vento e um branco de fábrica impecável. Meu melhor ângulo, querido.',
+    'Vidros baixos, cabelo ao vento e um branco de fábrica impecável. Meu melhor ângulo, querido.',
     ['Li o seu roteiro, {player}.', 'Você é o coadjuvante simpático que perde no terceiro ato.'],
     'Sem ensaio, sem roteiro, sem rede de proteção. É por isso que eu amo correr, querido.',
     ['Autógrafo? Só depois da chegada, querido.', 'Se você me alcançar, eu assino até o seu para-choque.'],

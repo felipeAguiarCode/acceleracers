@@ -21,6 +21,7 @@ import path from 'node:path';
 import { CARS } from './cars.config.mjs';
 import { detailUno } from './uno-details.mjs';
 import { fitCelicaAlloys, fitClassicSportAlloys, fitCompactWheels } from './compact-wheels.mjs';
+import { finishLionsharpRuf } from './ruf-classics.mjs';
 import { finishFusca } from './fusca-body.mjs';
 import { fitBarchettaLamps } from './barchetta-lamps.mjs';
 
@@ -51,7 +52,11 @@ function triangles(doc) {
 function prepareMaterials(doc, car, lod) {
   for (const mat of doc.getRoot().listMaterials()) {
     const finish = car.materialFinishes?.[mat.getName()];
-    if (finish) mat.setBaseColorFactor(finish.color).setMetallicFactor(finish.metallic).setRoughnessFactor(finish.roughness);
+    if (finish) {
+      mat.setBaseColorFactor(finish.color).setMetallicFactor(finish.metallic).setRoughnessFactor(finish.roughness);
+      if (finish.untextured) mat.setBaseColorTexture(null).setNormalTexture(null);
+      if (finish.opaque) mat.setAlphaMode('OPAQUE').setExtension('KHR_materials_transmission', null);
+    }
     const transmission = mat.getExtension('KHR_materials_transmission');
     if (transmission && transmission.getTransmissionFactor() > 0.2) {
       mat.setAlphaMode('BLEND');
@@ -106,6 +111,51 @@ function dropHidden(doc, car) {
     for (const prim of mesh.listPrimitives()) {
       if (HIDDEN_IN_LOD.test(prim.getMaterial()?.getName() ?? '')) { mesh.removePrimitive(prim); prim.dispose(); }
     }
+  }
+}
+
+function prepareLaFerrariMaterials(doc) {
+  const windows = doc.createMaterial('cabin_windows').setBaseColorFactor([.025, .044, .058, .62])
+    .setAlphaMode('BLEND').setMetallicFactor(.15).setRoughnessFactor(.18);
+  const covers = doc.createMaterial('headlight_glass').setBaseColorFactor([.56, .63, .70, .20])
+    .setAlphaMode('BLEND').setMetallicFactor(.12).setRoughnessFactor(.14);
+  const projector = doc.createMaterial('Headlamp projector').setBaseColorFactor([.69, .73, .76, 1])
+    .setMetallicFactor(.35).setRoughnessFactor(.22);
+  const carbon = doc.createMaterial('laferrari_carbon').setBaseColorFactor([.022, .026, .031, 1])
+    .setMetallicFactor(.15).setRoughnessFactor(.38);
+  const stop = doc.createMaterial('rear_lens_red').setBaseColorFactor([.35, .018, .012, 1])
+    .setMetallicFactor(.08).setRoughnessFactor(.23);
+  const marker = doc.createMaterial('mirror_indicator').setBaseColorFactor([.64, .23, .035, 1]).setRoughnessFactor(.28);
+  const unlitRed = doc.createMaterial('rear_reflector').setBaseColorFactor([.30, .016, .011, 1]).setRoughnessFactor(.37);
+  const badge = doc.createMaterial('laferrari_badge');
+  for (const { node, mesh, prim } of allPrimitives(doc)) {
+    const name = node.getName();
+    const split = (material, keep) => {
+      const world = node.getWorldMatrix();
+      splitFaces(doc, mesh, prim, material, (x, y, z) => keep(
+        world[0] * x + world[4] * y + world[8] * z + world[12],
+        world[1] * x + world[5] * y + world[9] * z + world[13],
+        world[2] * x + world[6] * y + world[10] * z + world[14],
+      ));
+    };
+    if (name === 'Object_58') {
+      prim.setMaterial(windows);
+      split(covers, (_x, _y, z) => z > 1.40);
+    } else if (name === 'Object_86') prim.setMaterial(projector);
+    else if (name === 'Object_24') prim.setMaterial(carbon);
+    // The donor assigns body paint or polished metal to parts of the rear diffuser.
+    else if (['Object_8', 'Object_22', 'Object_44'].includes(name)) {
+      split(carbon, (x, y, z) => Math.abs(x) < .55 && y < .33 && z < -1.62);
+    } else if (name === 'Object_28') {
+      split(badge, (x, y, z) => Math.abs(x) < .11 && y > .78 && z < -1.93);
+    } else if (name === 'Object_34') {
+      split(badge, (x, y, z) => Math.abs(x) < .058 && y > .60 && y < .70 && z < -2.135);
+    } else if (name === 'Object_62') prim.setMaterial(stop);
+    else if (name === 'Object_106') {
+      prim.setMaterial(unlitRed);
+      split(stop, (x, y) => y > .59 || (Math.abs(x) < .05 && y < .34));
+    } else if (name === 'Object_46') prim.setMaterial(marker);
+    else if (prim.getMaterial()?.getName() === 'glass_red') prim.setMaterial(unlitRed);
   }
 }
 
@@ -354,36 +404,6 @@ function straighten(mesh) {
   return +(axle * 180 / Math.PI).toFixed(1);
 }
 
-// The PSX Lancer has its six panes on the body atlas and its rear clusters on the lamp atlas.
-// Keep their original UVs so the window frames, lens texture and movie graphics survive the split.
-async function finishLancer(doc) {
-  for (const { mesh, prim } of allPrimitives(doc)) {
-    const material = prim.getMaterial();
-    const body = material.getName() === 'rc_paint';
-    if (!body && material.getName() !== 'Lights') continue;
-    const uv = prim.getAttribute('TEXCOORD_0');
-    const indices = indicesOf(prim);
-    const atlas = body ? await sharp(material.getBaseColorTexture().getImage()).ensureAlpha().raw().toBuffer() : null;
-    const selected = [], rest = [];
-    for (let i = 0; i < indices.length; i += 3) {
-      const points = Array.from(indices.slice(i, i + 3), vertex => uv.getElement(vertex, []));
-      const centre = axis => points.reduce((sum, point) => sum + point[axis], 0) / 3 * (body ? 256 : 128);
-      const u = centre(0), v = centre(1);
-      const match = body
-        ? atlas[4 * (256 * Math.floor(v) + Math.floor(u)) + 1] < 78 &&
-          ((u > 83 && u < 199 && v > 179 && v < 202) || (u > 58 && u < 110 && v > 208) || (u > 212 && v > 86 && v < 124))
-        : u > 44 && v > 37 && v < 64;
-      (match ? selected : rest).push(i / 3);
-    }
-    if (!selected.length || !rest.length) throw new Error('Missing Lancer atlas regions on ' + material.getName());
-    const finish = material.clone().setName(body ? 'cabin_windows' : 'rear_lens_red');
-    mesh.addPrimitive(subPrimitive(doc, prim, selected).setMaterial(finish));
-    mesh.addPrimitive(subPrimitive(doc, prim, rest));
-    mesh.removePrimitive(prim);
-    prim.dispose();
-  }
-}
-
 // The Evo IX puts the front and rear lenses in one primitive. Keep the brake emission at the rear.
 function splitEvoIxLenses(doc) {
   for (const { mesh, prim } of allPrimitives(doc)) {
@@ -516,7 +536,7 @@ function sloppyWheels(doc, perWheel, car = {}) {
   }
 }
 
-/** LOD only: cut primitives of the named materials (many small closed parts) with the sloppy simplifier too. */
+/** Simplify expendable detail before sharing the triangle budget with the body and optics. */
 function sloppyMaterials(doc, rules) {
   for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) {
     const name = prim.getMaterial()?.getName() ?? '';
@@ -527,7 +547,7 @@ function sloppyMaterials(doc, rules) {
     const xyz = new Float32Array(pos.getCount() * 3);
     const v = [0, 0, 0];
     for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, v); xyz.set(v, i * 3); }
-    const [out] = MeshoptSimplifier.simplifySloppy(Uint32Array.from(idx), xyz, 3, null, rule[1] * 3, 0.02);
+    const [out] = MeshoptSimplifier.simplifySloppy(Uint32Array.from(idx), xyz, 3, null, rule[1] * 3, rule[2] ?? 0.02);
     if (out.length >= 3) prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(Uint32Array.from(out)));
   }
 }
@@ -556,6 +576,12 @@ async function build(car, lod) {
   for (const ext of doc.getRoot().listExtensionsUsed()) if (DROP_EXTENSIONS.includes(ext.extensionName)) ext.dispose();
   if (car.id === 'toyota-celica-supra') prepareCelicaAtlas(doc);
   if (car.id === 'koenigsegg-agera-rs') await splitAgeraGlass(doc);
+  if (car.id === 'ferrari-laferrari') prepareLaFerrariMaterials(doc);
+  const lionsharpRuf = car.id === 'ruf-btr' || car.id === 'ruf-scr';
+  if (lionsharpRuf) {
+    // Drop the donor's Turbo badge, crest base and the loose mesh above the roof.
+    for (const node of doc.getRoot().listNodes()) if (/^Object_(61|63|76)$/.test(node.getName())) node.setMesh(null);
+  }
   prepareMaterials(doc, car, lod);
   // Bake the closed doors, bonnet and engine cover of the Fusca in their rest pose.
   if (car.id === 'volkswagen-fusca') for (const clip of doc.getRoot().listAnimations()) clip.dispose();
@@ -569,7 +595,7 @@ async function build(car, lod) {
   await doc.transform(flatten());
   bake(doc, car.yaw, car.pitch);
   if (['honda-s800', 'dodge-viper-acr', 'ruf-ctr'].includes(car.id)) finishClassicVariant(doc, car.id);
-  if (car.id === 'mitsubishi-lancer-evo-vii') await finishLancer(doc);
+  if (lionsharpRuf) await finishLionsharpRuf(doc, car.id, allPrimitives, splitFaces, subPrimitive);
   if (car.id === 'mitsubishi-lancer-evo-ix') splitEvoIxLenses(doc);
   if (car.id === 'toyota-trueno-zenki' || car.id === 'chrysler-saratoga') await finishPeriodCar(doc, car.id, subPrimitive);
   if (car.id === 'volkswagen-fusca') await finishFusca(doc, sceneOf(doc), components, subPrimitive);
@@ -631,7 +657,8 @@ async function build(car, lod) {
   await doc.transform(dedup({ keepUniqueNames: true, propertyTypes: ['Accessor', 'Material', 'Texture'] }), join({ keepNamed: false, filter: node => !isWheel(node) }), weld(), prune());
   const wheelBudget = lod ? car.sloppyWheels : car.playerWheelBudget;
   if (wheelBudget) sloppyWheels(doc, wheelBudget, car);
-  if (lod && car.sloppyMats) sloppyMaterials(doc, car.sloppyMats);
+  const materialBudgets = lod ? car.sloppyMats : car.playerSloppyMats;
+  if (materialBudgets) sloppyMaterials(doc, materialBudgets);
   await reduce(doc, lod ? (car.lodTarget ?? LOD_TARGET) : (car.hiTarget ?? HI_TARGET), car.keepDetail);
   if (car.id === 'volkswagen-fusca' || car.id === 'fiat-uno') {
     await fitCompactWheels(doc, car.id === 'volkswagen-fusca', lod);
@@ -639,10 +666,17 @@ async function build(car, lod) {
   }
   if (car.id === 'ferrari-166mm') fitBarchettaLamps(doc);
   if (car.id === 'toyota-celica-supra') { fitCelicaAlloys(doc, lod); await doc.transform(weld(), prune()); }
-  if (car.id === 'dodge-viper-acr' || car.id === 'ruf-ctr') {
-    fitClassicSportAlloys(doc, car.id === 'dodge-viper-acr', lod);
+  if (car.id === 'dodge-viper-acr' || car.id === 'ruf-ctr' || car.id === 'ruf-btr') {
+    const acr = car.id === 'dodge-viper-acr';
+    fitClassicSportAlloys(doc, acr, lod, acr ? 'acr' : car.id === 'ruf-btr' ? 'btr' : 'ctr');
     await doc.transform(weld(), prune());
   }
+  if (car.id === 'nissan-350z' || car.id === 'toyota-mark-ii') {
+    const fairlady = car.id === 'nissan-350z';
+    fitClassicSportAlloys(doc, false, lod, fairlady ? '350z' : 'jzx100', fairlady ? 'Pneu' : 'rezina');
+    await doc.transform(weld(), prune());
+  }
+  if (car.id === 'bmw-m3-e46') { fitClassicSportAlloys(doc, true, lod, 'e46', 'tire-low'); await doc.transform(weld(), prune()); }
   await doc.transform(
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 82, resize: lod ? [car.lodTexSize ?? 128, car.lodTexSize ?? 128] : [car.texSize, car.texSize], slots: /^(?!normalTexture).*$/ }),
     textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 80, resize: [256, 256], slots: /^normalTexture$/ }),

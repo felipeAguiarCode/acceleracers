@@ -801,11 +801,21 @@ export const GHOSTLINE_THEME: WorldTheme = {
     const skyline = materials.skyline as THREE.ShaderMaterial;
     const shedWall = materials.shedWall as THREE.MeshStandardMaterial;
     const gable = materials.gable as THREE.MeshStandardMaterial;
+    let disposed = false;
+    function loadFacade(file: string, material: THREE.ShaderMaterial, loaded?: (texture: THREE.Texture) => void) {
+      return loadBrick(file, texture => {
+        if (disposed) {
+          texture.dispose();
+          return;
+        }
+        material.uniforms.uMap.value = texture;
+        loaded?.(texture);
+      });
+    }
     // The brick maps (CC0) into the building shaders and the shed walls (turned so the courses run along the road).
     const ready = Promise.all([
-      loadBrick('ghost_bricks_a.webp', texture => { (materials.brick as THREE.ShaderMaterial).uniforms.uMap.value = texture; }),
-      loadBrick('ghost_bricks_b.webp', texture => {
-        (materials.warehouse as THREE.ShaderMaterial).uniforms.uMap.value = texture;
+      loadFacade('ghost_bricks_a.webp', bricks[0]),
+      loadFacade('ghost_bricks_b.webp', bricks[1], texture => {
         const wall = texture.clone();
         wall.center.set(0.5, 0.5);
         wall.rotation = Math.PI / 2;
@@ -823,6 +833,14 @@ export const GHOSTLINE_THEME: WorldTheme = {
     const lamp = new THREE.Color('#e6ffe8').multiplyScalar(GHOST_LIGHT.flicker);
     return {
       ready,
+      dispose() {
+        disposed = true;
+        for (const material of bricks) {
+          const map = material.uniforms.uMap;
+          map.value?.dispose();
+          map.value = null;
+        }
+      },
       update(elapsed, distance) {
         trains.update(elapsed, distance);
         // Grade crossings: the two red lamps take turns, once a second.

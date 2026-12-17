@@ -22,14 +22,14 @@ test('R312 (R321, R333): the wheel keeps its lights; the lean it gave the game c
   assert.doesNotMatch(menu, /kickWheel/);
 });
 
-test('R313: every car has a short model name, with no maker, unique within its maker and short enough for its card', () => {
+test('R313: every car has a short model name without a repeated maker label', () => {
   assert.ok(CARS.length >= 49);
   const seen = new Map<string, Set<string>>();
   for (const car of CARS) {
     assert.ok(car.short, `${car.id} has a short name`);
     assert.equal(car.short, car.short.toUpperCase(), `${car.id}: capitals`);
     assert.ok(car.short.length <= 11, `${car.id}: "${car.short}" is short`);
-    assert.ok(!car.short.includes(car.brand.toUpperCase()), `${car.id}: no maker in "${car.short}"`);
+    assert.ok(!` ${car.short} `.includes(` ${car.brand.toUpperCase()} `), `${car.id}: no separate maker label in "${car.short}"`);
     const names = seen.get(car.brand) ?? new Set<string>();
     assert.ok(!names.has(car.short), `${car.id}: "${car.short}" is not repeated in ${car.brand}`);
     names.add(car.short);
@@ -37,6 +37,7 @@ test('R313: every car has a short model name, with no maker, unique within its m
   }
   const short = (id: string) => CARS.find(car => car.id === id)?.short;
   assert.equal(short('f40'), 'F40');
+  assert.equal(short('ferrari-laferrari'), 'LAFERRARI');
   assert.equal(short('mclaren-f1lm'), 'F1 LM');
   assert.equal(short('toyota-ae86'), 'AE86');
 });

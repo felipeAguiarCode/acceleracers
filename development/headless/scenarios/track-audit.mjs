@@ -1,13 +1,31 @@
 // Rendered road and vehicle-clearance audit. Example: track-audit --circuit=kurotake --step=16 --at=6595,6960
+// --circuits=coast,kurotake runs a batch. --at=seams refines stage boundaries and portals. --viewAt=preview uses the circuit preview point.
 // Race: --race=true audits the lap circuit in an active duel.
 // --gameType=sp|race checks a point-to-point duel. --viewAt=<metres> photographs both road and verge while driving.
 // Taxi Rush: --taxi=true --route=LRRL chooses a branch at each fork before sweeping the corresponding route.
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { placeForPhoto } from '../driver.mjs';
+import { placeForPhoto, waitForRaceStart } from '../driver.mjs';
 
-export default async function trackAudit(game, { circuit, step = '16', at = '', viewAt = '', taxi = 'false', race = 'false', gameType, route = '', batch = false } = {}) {
+export default async function trackAudit(game, { circuit, circuits, step = '16', at = '', viewAt = '', taxi = 'false', race = 'false', gameType, route = '', batch = false } = {}) {
+  if (circuits) {
+    const errors = [];
+    for (const id of String(circuits).split(',')) {
+      const outDir = join(game.outDir, id);
+      mkdirSync(outDir, { recursive: true });
+      try {
+        await trackAudit({ ...game, outDir, shot: (name, options) => game.shot(`${id}/${name}`, options) }, {
+          circuit: id, step, at, viewAt, taxi, race, gameType, route,
+        });
+      } catch (error) {
+        errors.push(new Error(id, { cause: error }));
+        console.log(id, error.message);
+      }
+    }
+    if (errors.length) throw new AggregateError(errors, 'Some circuits require review');
+    return;
+  }
   if (!circuit) throw new Error('Specify --circuit=<id>');
   if (route === 'all' && taxi === 'true') {
     for (const path of ['LLLL','LLLR','LLRL','RLLR','LRRL','RRLR','RRRL','RRRR']) {
@@ -19,17 +37,7 @@ export default async function trackAudit(game, { circuit, step = '16', at = '', 
   const mode = gameType ?? (race === 'true' ? 'laps' : taxi === 'true' ? 'taxi' : 'challenge');
   await game.debug('race', { game: mode, circuit, course: 'free' });
   await game.debug('skipLoading');
-  if (['laps', 'sp'].includes(mode)) {
-    await game.waitFor(s => s.mode === 'arrival',90000);
-    await game.debug('battleSkipArrival');
-    await game.waitFor(s => s.mode === 'versus',90000);
-    await game.debug('battleSkipVersus');
-  }
-  const state = await game.waitFor(s => s.mode === 'race' || (s.mode === 'countdown' && !s.loading), 90000);
-  if (state.mode === 'countdown') {
-    await game.debug('auditStart');
-    await game.waitFor(s => s.mode === 'race', 90000);
-  }
+  const state = await waitForRaceStart(game);
   const info = await game.debug('circuit');
   assert.equal(info.id, circuit);
   const forks = state.heartRoute ?? [];
@@ -43,7 +51,9 @@ export default async function trackAudit(game, { circuit, step = '16', at = '', 
   for (let start = 0; start < info.total; start += 480) {
     ranges.push([start, Math.min(info.total, start + 480), Number(step)]);
   }
-  for (const point of String(at).split(',').filter(Boolean).map(Number)) {
+  const extra = at === 'seams' ? [...new Set([...info.stageStarts, ...info.portals])].filter(point => point >= 0 && point <= info.total)
+    : String(at).split(',').filter(Boolean).map(Number);
+  for (const point of extra) {
     assert.ok(Number.isFinite(point) && point >= 0 && point <= info.total, `Invalid inspection point ${point}`);
     ranges.push([Math.max(0, point - 32), Math.min(info.total, point + 32), 3]);
   }
@@ -69,7 +79,7 @@ export default async function trackAudit(game, { circuit, step = '16', at = '', 
   }
   writeFileSync(file, JSON.stringify(report, null, 2));
   if (viewAt !== '') {
-    const distance = Number(viewAt);
+    const distance = viewAt === 'preview' ? Math.round(info.total * info.previewShare[0]) : Number(viewAt);
     await game.debug('panel', false);
     await game.evaluate(`document.head.append(Object.assign(document.createElement('style'), {
       textContent: 'body:has(#garage.hidden) > :not(#viewport) { visibility: hidden !important; }'

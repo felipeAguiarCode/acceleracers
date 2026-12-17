@@ -39,9 +39,10 @@ export default async function rearLamps(game, { cars = 'fiat-uno,volkswagen-fusc
         running = await snapshot();
       } while (Date.now() < lightDeadline && !running.lamps.every(s => time === 'day' ? s.opacity < .35 : s.opacity > .6));
       assert.equal(running.lamps.length, 2, car);
-      if (['fiat-uno', 'volkswagen-fusca', 'toyota-mr2', 'pagani-zonda', 'ferrari-166mm', 'toyota-trueno-zenki', 'chrysler-saratoga',
+      if (['fiat-uno', 'volkswagen-fusca', 'toyota-mr2', 'pagani-zonda', 'ferrari-166mm', 'ferrari-laferrari', 'toyota-trueno-zenki', 'chrysler-saratoga',
         'dodge-viper-gts', 'mitsubishi-lancer-evo-vii', 'mazda-rx7-veilside', 'honda-integra-sj', 'honda-s2000',
-        'nissan-silvia-s15', 'subaru-impreza-gdb', 'ford-gt', 'toyota-2000gt', 'toyota-celica-supra'].includes(car)) assert.ok(running.brakes.length, car + ' emissive lenses');
+        'nissan-silvia-s15', 'subaru-impreza-gdb', 'ford-gt', 'toyota-2000gt', 'toyota-celica-supra',
+        'nissan-350z', 'nissan-370z', 'mitsubishi-lancer-evo-x', 'bmw-m3-e92', 'mercedes-sls-amg'].includes(car)) assert.ok(running.brakes.length, car + ' emissive lenses');
       assert.ok(running.lamps.every(s => s.parent === 'sprung-body' && s.z < -1 && s.opacity > 0.12), JSON.stringify(running));
       assert.ok(running.lamps.every(s => time === 'day' ? s.opacity < .35 : s.opacity > .6), car + ' ambient ' + time);
       assert.ok(running.lamps[0].x * running.lamps[1].x < 0);

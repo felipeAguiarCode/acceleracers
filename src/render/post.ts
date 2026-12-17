@@ -37,6 +37,34 @@ POST.speedBlur.amount *= content.effects.blur ?? 1;
 
 const VERTEX = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 
+const sceneColor = /* glsl */`
+  bool validColor(highp vec4 color) {
+    // Test the IEEE exponent directly, including on drivers that optimize out isnan().
+    highp uvec4 exponent = floatBitsToUint(color) & uvec4(0x7f800000u);
+    return !any(equal(exponent, uvec4(0x7f800000u)));
+  }
+
+  vec4 sampleSceneColor(sampler2D frame, vec2 uv) {
+    vec4 color = texture2D(frame, uv);
+    if (validColor(color)) return color;
+
+    // Keep a bad fragment local before the bloom or speed lens spreads it across the frame.
+    ivec2 size = textureSize(frame, 0);
+    ivec2 pixel = ivec2(clamp(uv, 0.0, 1.0) * vec2(size));
+    vec4 sum = vec4(0.0);
+    float count = 0.0;
+    for (int i = 0; i < 4; i++) {
+      int side = i % 2 == 0 ? -2 : 2;
+      ivec2 offset = i < 2 ? ivec2(side, 0) : ivec2(0, side);
+      vec4 neighbor = texelFetch(frame, clamp(pixel + offset, ivec2(0), size - 1), 0);
+      if (validColor(neighbor)) {
+        sum += neighbor;
+        count += 1.0;
+      }
+    }
+    return count > 0.0 ? sum / count : vec4(0.0, 0.0, 0.0, 1.0);
+  }`;
+
 const InkShader = {
   name: 'InkOutline',
   uniforms: {
@@ -54,6 +82,7 @@ const InkShader = {
   vertexShader: VERTEX,
   fragmentShader: /* glsl */`
     #include <packing>
+    ${sceneColor}
     uniform sampler2D tDiffuse;
     uniform sampler2D tDepth;
     uniform vec2 uTexel;
@@ -67,7 +96,7 @@ const InkShader = {
     varying vec2 vUv;
     float viewDepth(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, cameraNear, cameraFar); }
     void main() {
-      vec4 color = texture2D(tDiffuse, vUv);
+      vec4 color = sampleSceneColor(tDiffuse, vUv);
       float d = viewDepth(vUv);
       float l = viewDepth(vUv - vec2(uTexel.x, 0.0));
       float r = viewDepth(vUv + vec2(uTexel.x, 0.0));
@@ -157,11 +186,12 @@ const GlareShader = {
         vec2 ghost = uSun + axis * k * 1.6;
         float radius = 0.025 + 0.018 * float(i % 3);
         float dist = length((vUv - ghost) * aspect);
-        float ring = smoothstep(radius, radius * 0.6, dist);
+        float ring = 1.0 - smoothstep(radius * 0.6, radius, dist);
         vec3 hue = 0.5 + 0.5 * cos(6.2831 * (float(i) * 0.19 + vec3(0.0, 0.33, 0.67)));
         tint += hue * ring * (0.22 - float(i) * 0.03);
       }
-      float halo = smoothstep(0.32, 0.28, length((vUv - (uSun + axis * 0.9)) * aspect)) * smoothstep(0.26, 0.29, length((vUv - (uSun + axis * 0.9)) * aspect));
+      float haloRadius = length((vUv - (uSun + axis * 0.9)) * aspect);
+      float halo = (1.0 - smoothstep(0.28, 0.32, haloRadius)) * smoothstep(0.26, 0.29, haloRadius);
       float streak = exp(-abs(vUv.y - uSun.y) * 140.0) * (1.0 - smoothstep(0.0, 0.6, abs(vUv.x - uSun.x)));
       float core = exp(-length((vUv - uSun) * aspect) * 18.0);
       color.rgb += uColor * (rays + core * 0.6 * visible);
@@ -192,6 +222,12 @@ const SpeedBlurShader = {
     uniform vec2 uCenter;
     uniform float uAspect;
     varying vec2 vUv;
+    #ifdef DIRECT_LENS_OUTPUT
+      ${sceneColor}
+      #define SPEED_SAMPLE sampleSceneColor
+    #else
+      #define SPEED_SAMPLE texture2D
+    #endif
     void main() {
       // Barrel distortion normalised to the corner: the centre swells, the edges bow, the corners stay put.
       vec2 uv = vUv;
@@ -208,7 +244,7 @@ const SpeedBlurShader = {
       // The slipstream's tunnel (R292) reaches further in than the speed blur, the centre still clear.
       float tunnel = uDraft * smoothstep(${POST.draftBlur.inner.toFixed(3)}, ${POST.draftBlur.outer.toFixed(3)}, radius);
       float amount = uAmount * mask + uLensBlur * smoothstep(0.34, 0.80, radius) + ${POST.draftBlur.amount.toFixed(4)} * tunnel;
-      vec4 color = texture2D(tDiffuse, uv);
+      vec4 color = SPEED_SAMPLE(tDiffuse, uv);
       if (amount >= 0.0005) {
         vec2 trail = dir * amount;
         color *= 2.0;
@@ -217,7 +253,7 @@ const SpeedBlurShader = {
         for (int i = 0; i < 12; i++) {
           float t = (float(i) + phase) / 12.0;
           float weight = 1.0 - t * 0.65;
-          color += texture2D(tDiffuse, uv + trail * t) * weight;
+          color += SPEED_SAMPLE(tDiffuse, uv + trail * t) * weight;
           weights += weight;
         }
         color /= weights;

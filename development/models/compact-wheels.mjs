@@ -92,25 +92,34 @@ function lathe(profile, segments, side) {
 }
 
 /** Machined faces for the Viper ACR's paired spokes and the CTR's five broad spokes. */
-export function fitClassicSportAlloys(doc, paired, lod) {
+export function fitClassicSportAlloys(doc, paired, lod, model = paired ? 'acr' : 'ctr', replaceFromTyre) {
   const root = doc.getRoot();
   const buffer = root.listBuffers()[0];
-  const alloy = doc.createMaterial(paired ? 'acr_machined_alloy' : 'ctr_machined_alloy')
+  const alloy = doc.createMaterial(`${model}_machined_alloy`)
     .setBaseColorFactor([.55, .56, .57, 1]).setMetallicFactor(.76).setRoughnessFactor(.31);
   const recess = doc.createMaterial('classic_alloy_recess').setBaseColorFactor([.056, .057, .059, 1]).setRoughnessFactor(.7);
+  const tyre = replaceFromTyre && doc.createMaterial('sport_road_tyre').setBaseColorFactor([.023, .024, .026, 1]).setRoughnessFactor(.92);
   for (const wheel of root.listNodes().filter(node => /^rc_wheel_[FR][LR]$/.test(node.getName()))) {
     const side = wheel.getName().endsWith('L') ? 1 : -1;
     const mesh = wheel.getMesh();
-    let outer = -Infinity, radius = 0;
+    let inner = Infinity, outer = -Infinity, radius = 0;
     for (const prim of mesh.listPrimitives()) {
+      if (replaceFromTyre && prim.getMaterial()?.getName() !== replaceFromTyre) continue;
       const positions = prim.getAttribute('POSITION');
       for (let i = 0; i < positions.getCount(); i++) {
         const [x, y, z] = positions.getElement(i, []);
+        inner = Math.min(inner, x * side);
         outer = Math.max(outer, x * side);
         radius = Math.max(radius, Math.hypot(y, z));
       }
     }
-    const rim = radius * (paired ? .75 : .69);
+    if (!Number.isFinite(outer) || radius <= 0) throw Error(`Missing tyre at ${wheel.getName()}`);
+    if (replaceFromTyre) for (const prim of mesh.listPrimitives()) {
+      if (prim.getMaterial()?.getName() === replaceFromTyre) continue;
+      mesh.removePrimitive(prim);
+      prim.dispose();
+    }
+    const rim = radius * (paired || model === '350z' ? .75 : .69);
     // Keep the donor tyres. The face stays within the sidewall at the bead.
     const face = side * (outer - radius * .016);
     const segments = lod ? 18 : 36;
@@ -137,6 +146,12 @@ export function fitClassicSportAlloys(doc, paired, lod) {
     };
     add(pieces, alloy);
     add([lathe([[0,-.008],[.92,-.008],[.92,.005]], segments, side)], recess);
+    if (tyre) {
+      const width = (outer - inner) / rim;
+      const bead = radius / rim;
+      add([lathe([[.93,-width],[bead*.88,-width],[bead*.97,-width*.86],[bead,-width*.71],
+        [bead,-width*.30],[bead*.98,-width*.12],[bead*.92,0],[.98,0],[.93,-width]], lod ? 24 : 48, side)], tyre);
+    }
   }
 }
 

@@ -265,6 +265,23 @@ test('road irregularities are sparse, route-specific, continuous at the lap seam
   assert.equal(sample(-0.01, 2), sample(0.01, 2));
 });
 
+test('each car has a restrained amount of suspension movement at its top speed', () => {
+  const peakPitch = (id: string) => {
+    const shell = new THREE.Group();
+    const suspension = new BodySuspension(shell, getHandling(id), id);
+    const car = { car: { maxSpeed: 340 }, distance: 0, speed: 340, lateral: 0, steering: 0, slip: 0, yawOffset: 0 };
+    let peak = 0;
+    for (let i = 0; i < 360; i++) {
+      car.distance += car.speed / 3.6 / 120;
+      suspension.update(1 / 120, car, 0, 0, 0, () => 0);
+      peak = Math.max(peak, Math.abs(shell.rotation.x));
+    }
+    assert.ok(peak > 0.0007 && peak < 0.0034, `${id} peak ${peak} rad`);
+    return peak;
+  };
+  assert.ok(Math.abs(peakPitch('f40') - peakPitch('bmw-m5')) > 0.00005);
+});
+
 test('the same seam gives a lighter car a quicker, larger response, consistent across frame rates', () => {
   const seam = (d: number) => Math.abs(d - 80) < 7 ? 0.055 * (1 - ((d - 80) / 7) ** 2) ** 3 : 0;
   const run = (id: string, hz: number) => {

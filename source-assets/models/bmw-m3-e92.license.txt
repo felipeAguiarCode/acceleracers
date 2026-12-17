@@ -1,0 +1,7 @@
+E92 Barnfind
+Author Tushar Singh (Tushar.Singh) (https://sketchfab.com/Tushar.Singh)
+Source https://sketchfab.com/3d-models/e92-barnfind-550c4113c2a34b0693e9ee6e7773d840
+License CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Archive https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-147/550c4113c2a34b0693e9ee6e7773d840.glb
+SHA-256 861033b31d1c8f3e65398188e05c9f460b347b0b3965dba4304fb75f219f4f55
+Configuracao de pista E92, pintura editavel e emissores traseiros calibrados. Quatro rodas articuladas, farois, lanternas e LODs preparados para corrida.

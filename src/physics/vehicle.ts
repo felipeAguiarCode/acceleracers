@@ -16,7 +16,7 @@
  */
 import type { Collider, EventQueue, RigidBody, World } from '@dimforge/rapier3d-compat';
 import {
-  beginStep, collide, endStep, hasRaceClock, integrateSpeed, smoothSteering, topSpeed,
+  beginStep, collide, endStep, getRpm, hasRaceClock, integrateSpeed, smoothSteering, topSpeed,
   type GameEvent, type GameInput, type GameState, type StepStart,
 } from '../game';
 import { GRADE_SHARE, RAIL_OFFSET, ROSSO_TRACK, createFlatSample, type Track } from '../track';
@@ -29,7 +29,7 @@ import { contactBlame } from './contact';
 import type { Rapier } from './rapier';
 import { TRAFFIC_POOL, createTrafficPool, type TrafficEntity, type TrafficPool, type TrafficPoolStats, type TrafficZone } from './trafficPool';
 import { contactsOn, kickFromImpact, trafficHalfWidth, trafficLateralVelocity, trafficVelocity } from '../wreck';
-import { ROAD_OBSTACLES, insideObstacle, type RoadObstacle } from '../obstacles';
+import { ROAD_OBSTACLES, obstacleBetween, type RoadObstacle } from '../obstacles';
 
 export const PHYSICS_STEP = 1 / 120;
 const BODY_Y = 0.6;
@@ -55,6 +55,8 @@ const RAIL_HALF_THICKNESS = 0.5;
 const SCRAPE_SPEED = 3.5;
 const SCRAPE_ANGLE = Math.sin(2.5 * Math.PI / 180);
 const GHOST_TIME = 1.5;
+const RIVAL_ESCAPE_STEP = 12;
+const RIVAL_ESCAPE_RANGE = 120;
 /** Player collider: half-width of the core box plus its rounded edge (m), and that edge's radius. */
 const PLAYER_HALF_WIDTH = 0.98;
 const PLAYER_ROUND = 0.18;
@@ -120,11 +122,16 @@ export interface DuelStep {
   contacts: CarContact[];
 }
 
+export interface RivalRecovery {
+  limit: number;
+  oncoming: readonly number[];
+}
+
 /** Several driven cars in one world: the OUTRUN's player (index 0) and rival (index 1). */
 export interface DuelModel {
   readonly world: World;
   reset(states: GameState[], traffic: TrafficState, options?: { courseOffset?: number }[]): void;
-  step(states: GameState[], traffic: TrafficState, inputs: GameInput[], dt?: number): DuelStep;
+  step(states: GameState[], traffic: TrafficState, inputs: GameInput[], dt?: number, rivalRecovery?: RivalRecovery): DuelStep;
   /** Move one car to its state's pose (the rival out of view ahead), leaving the others as they are. */
   place(index: number, state: GameState): void;
   debug(index: number): PhysicsDebug;
@@ -147,6 +154,9 @@ interface CarRig {
   touchingRails: Set<number>;
   ghost: number;
   stuckTime: number;
+  stalledTime: number;
+  stallDistance: number;
+  recoveryRetry: number;
   reversedTime: number;
   respawns: number;
   lastCourseOffset: number;
@@ -179,7 +189,7 @@ interface CarRig {
 function createRig(index: number): CarRig {
   return {
     index, body: null, collider: null, handling: getHandling('458'), director: createDirector(), touchingRails: new Set(),
-    ghost: 0, stuckTime: 0, reversedTime: 0, respawns: 0, lastCourseOffset: 0, lastBeta: 0, sideVelocity: 0, heldSteer: 0,
+    ghost: 0, stuckTime: 0, stalledTime: 0, stallDistance: 0, recoveryRetry: 0, reversedTime: 0, respawns: 0, lastCourseOffset: 0, lastBeta: 0, sideVelocity: 0, heldSteer: 0,
     appliedWidth: 1, halfLength: 2.2, leanInput: { throttle: 0, brake: 0, steer: 0, handbrake: false },
     start: null, before: { x: 0, z: 0 }, wasTouching: false, trafficHit: null, carHit: null,
     touchingObstacles: new Set(), obstacleHit: null, wasTouchingObstacle: false,
@@ -549,32 +559,77 @@ function createCarWorld(R: Rapier, track: Track) {
     rig.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
   }
 
-  function respawn(rig: CarRig, state: GameState, traffic: TrafficState, events: GameEvent[], others: GameState[]): void {
+  function recoveryPose(state: GameState, lanes: number[], traffic: TrafficState, others: GameState[], recovery: RivalRecovery) {
+    const minimumSpeed = 90;
+    const horizon = GHOST_TIME + 0.2;
+    const travel = Math.max(state.speed, minimumSpeed) / 3.6 * horizon + 6;
+    const forwardLanes = lanes.filter(lane => !recovery.oncoming.some(oncoming => Math.abs(oncoming - lane) < 0.01));
+    const candidates = forwardLanes.length ? forwardLanes : lanes;
+    const crosses = (from: number, to: number, clearance: number) => Math.min(from, to) <= clearance && Math.max(from, to) >= -clearance;
+    const limit = Math.min(recovery.limit, state.distance + RIVAL_ESCAPE_RANGE);
+    for (let distance = state.distance; distance <= limit; distance += RIVAL_ESCAPE_STEP) {
+      for (const lateral of candidates) {
+        if (obstacleBetween(distance - 8, distance + travel, lateral, PLAYER_HALF_WIDTH, 0.45)) continue;
+        const blocked = traffic.cars.some(car => {
+          const across = car.lateral - lateral;
+          const target = car.change ? LANES[car.lane] - lateral : across + trafficLateralVelocity(car) * horizon;
+          const sideClearance = PLAYER_HALF_WIDTH + trafficHalfWidth(car) + 0.55
+            + (car.wreck ? car.length * 0.5 * Math.abs(Math.sin(car.wreck.yaw)) : 0);
+          if (!crosses(across, target, sideClearance)) return false;
+          const gap = car.distance - distance;
+          return crosses(gap, gap + trafficVelocity(car) * horizon - travel, (state.car.length + car.length) / 2 + 10);
+        }) || others.some(other => {
+          if (Math.abs(other.lateral - lateral) >= 2.7) return false;
+          const gap = other.distance - distance;
+          const along = other.speed / 3.6 * Math.cos(other.slip - other.yawOffset);
+          return crosses(gap, gap + along * horizon - travel, (state.car.length + other.car.length) / 2 + 10);
+        });
+        if (!blocked) return { distance, lateral, minimumSpeed };
+      }
+    }
+    return null;
+  }
+
+  function respawn(rig: CarRig, state: GameState, traffic: TrafficState, events: GameEvent[], others: GameState[], recovery?: RivalRecovery): void {
     // Nearest lane with no traffic (and no other duel car) within ±30 m, and no wagon within 12 m behind … 40 m ahead
     // (R357: never back on the road inside or just short of one).
     const lanes = [...LANES].sort((a, b) => Math.abs(a - state.lateral) - Math.abs(b - state.lateral));
     const blocked = (lane: number) => traffic.cars.some(car => Math.abs(car.distance - state.distance) < 30 && Math.abs(car.lateral - lane) < 2.5)
       || others.some(other => Math.abs(other.distance - state.distance) < 30 && Math.abs(other.lateral - lane) < 2.5)
-      || insideObstacle(state.distance + 14, lane, PLAYER_HALF_WIDTH, 26);
-    const free = lanes.find(lane => !blocked(lane)) ?? lanes[0];
-    const speed = Math.max(state.speed / 3.6, 60 / 3.6);
-    placeCar(rig, state.distance, free, 0, speed);
+      || obstacleBetween(state.distance - 12, state.distance + 40, lane, PLAYER_HALF_WIDTH, 0.25) !== null;
+    const pose = recovery ? recoveryPose(state, lanes, traffic, others, recovery)
+      : { distance: state.distance, lateral: lanes.find(lane => !blocked(lane)) ?? lanes[0], minimumSpeed: 60 };
+    if (!pose) {
+      rig.recoveryRetry = 0.25;
+      return;
+    }
+    const speed = Math.max(state.speed, pose.minimumSpeed);
+    placeCar(rig, pose.distance, pose.lateral, 0, speed / 3.6);
     resetDirector(rig.director);
     rig.ghost = GHOST_TIME;
     rig.collider?.setCollisionGroups(carGroups(rig));
     rig.spin = rig.spinApplied = rig.shoveX = rig.shoveZ = 0;
     rig.touchingRails.clear();
     rig.touchingObstacles.clear();
-    rig.stuckTime = rig.reversedTime = 0;
+    rig.stuckTime = rig.stalledTime = rig.reversedTime = rig.recoveryRetry = 0;
     rig.respawns++;
     // Back on four wheels (and full width) after a respawn.
     resetTwoWheel(state.twoWheel);
     applyWidth(rig, 1);
-    state.speed = speed * 3.6;
-    state.lateral = free;
+    state.speed = speed;
+    state.distance = pose.distance;
+    state.lateral = pose.lateral;
     state.slip = 0;
     state.yawOffset = 0;
     state.steering = 0;
+    state.railContact = false;
+    if (recovery) {
+      state.gear = 1;
+      while (state.gear < state.car.gears && speed >= state.car.shiftSpeeds[state.gear - 1]) state.gear++;
+      state.rpm = getRpm(state);
+      state.scraping = false;
+      state.carScrape = undefined;
+    }
     events.push({ type: 'respawn', message: 'DE VOLTA À PISTA' });
   }
 
@@ -626,12 +681,13 @@ function createCarWorld(R: Rapier, track: Track) {
     createCar(rig, state);
     resetDirector(rig.director);
     rig.touchingRails.clear();
+    state.railContact = false;
     // R357: a new body touches no wagon (a contact left from before the reset would keep the car "scraping").
     rig.touchingObstacles.clear();
     rig.obstacleHit = null;
     rig.wasTouchingObstacle = false;
     rig.ghost = 0;
-    rig.stuckTime = rig.reversedTime = 0;
+    rig.stuckTime = rig.stalledTime = rig.reversedTime = rig.recoveryRetry = 0;
     rig.collider!.setCollisionGroups(carGroups(rig));
     rig.start = null;
     rig.trafficHit = null;
@@ -785,7 +841,7 @@ function createCarWorld(R: Rapier, track: Track) {
   }
 
   /** After the solver: impacts, collision rules, telemetry, the safety net and the rules after motion. */
-  function postStep(rig: CarRig, state: GameState, traffic: TrafficState, others: GameState[]): GameEvent[] {
+  function postStep(rig: CarRig, state: GameState, traffic: TrafficState, others: GameState[], recovery?: RivalRecovery): GameEvent[] {
     const start = rig.start;
     if (!start) return [];
     const { input, events } = start;
@@ -826,11 +882,12 @@ function createCarWorld(R: Rapier, track: Track) {
         }
       }
     }
-    if (state.rules === 'heart' && rig.touchingRails.size) state.taxiRailContact = true;
-    state.scraping = rig.touchingRails.size > 0 || rig.touchingObstacles.size > 0;
+    state.railContact = rig.touchingRails.size > 0;
+    if (state.rules === 'heart' && state.railContact) state.taxiRailContact = true;
+    state.scraping = state.railContact || rig.touchingObstacles.size > 0;
     const obstacle = rig.touchingObstacles.size ? obstacleByHandle.get(rig.touchingObstacles.values().next().value!) : undefined;
     state.scrapeSide = obstacle ? Math.sign(obstacle.lateral - state.lateral) || 1
-      : rig.touchingRails.size ? Math.sign(state.lateral) || 1 : undefined;
+      : state.railContact ? Math.sign(state.lateral) || 1 : undefined;
     if (state.scraping) { rig.sideVelocity = 0; rig.heldSteer = state.steering; }
     const hit = rig.trafficHit;
     if (rig.collider && (rig.index === 0 || !hit && !state.carScrape) && (poolBodies.size || trafficByHandle.size)) {
@@ -938,6 +995,7 @@ function createCarWorld(R: Rapier, track: Track) {
       state.lateral = lateral;
       state.speed = Math.min(speed * 3.6, ceiling);
       if (state.rules === 'heart') state.taxiRailContact = true;
+      state.railContact = true;
       state.scraping = true;
       state.scrapeSide = railSide;
     }
@@ -948,8 +1006,20 @@ function createCarWorld(R: Rapier, track: Track) {
       if (rig.ghost === 0) rig.collider!.setCollisionGroups(carGroups(rig));
     }
     rig.stuckTime = input.throttle > 0.5 && state.speed < 11 ? rig.stuckTime + start.dt : 0;
+    // Oscillating in place can give the body speed and even make it advance on individual ticks.
+    // Count the time since it last made a few metres of net progress along the road.
+    const watchStall = input.recoverIfStalled && rig.ghost <= 0 && (recovery !== undefined || state.speed < 9);
+    const requiredProgress = recovery ? 3 : 3.5;
+    if (!watchStall || rig.stalledTime === 0 || state.distance - rig.stallDistance >= requiredProgress) {
+      rig.stallDistance = state.distance;
+      rig.stalledTime = 0;
+    }
+    if (watchStall) rig.stalledTime += start.dt;
+    const stallLimit = recovery ? 1.4 : state.scraping ? 3.2 : 5;
+    rig.recoveryRetry = Math.max(0, rig.recoveryRetry - start.dt);
     rig.reversedTime = Math.abs(rig.lastCourseOffset) > 110 * Math.PI / 180 && state.speed > 5 || Math.abs(state.yawOffset) > 110 * Math.PI / 180 ? rig.reversedTime + start.dt : 0;
-    if (rig.stuckTime > 2 || rig.reversedTime > 1.2 || (hasRail !== false && Math.abs(state.lateral) > railLimit + 1.5)) respawn(rig, state, traffic, events, others);
+    const trapped = rig.stuckTime > 2 || rig.stalledTime > stallLimit || rig.reversedTime > 1.2 || (hasRail !== false && Math.abs(state.lateral) > railLimit + 1.5);
+    if (trapped && rig.recoveryRetry === 0) respawn(rig, state, traffic, events, others, recovery);
 
     return endStep(state, input, start.dt, distanceStep, events);
   }
@@ -987,7 +1057,7 @@ function createCarWorld(R: Rapier, track: Track) {
   }
 
   /** One fixed step of every car, the traffic and the solver. */
-  function stepAll(states: GameState[], traffic: TrafficState, inputs: GameInput[], dt: number): DuelStep {
+  function stepAll(states: GameState[], traffic: TrafficState, inputs: GameInput[], dt: number, rivalRecovery?: RivalRecovery): DuelStep {
     const count = states.length;
     const events: GameEvent[][] = states.map(() => []);
     const playerBefore = { distance: states[0].distance, lateral: states[0].lateral };
@@ -1014,7 +1084,7 @@ function createCarWorld(R: Rapier, track: Track) {
         const y = BODY_Y + track.elevation(states[i].distance);
         if (Math.abs(p.y - y) > 0.025) body.setTranslation({ x: p.x, y, z: p.z }, true);
       }
-      rigs[i].wasTouching = rigs[i].touchingRails.size > 0 || (states[i].scraping && !rigs[i].touchingObstacles.size);
+      rigs[i].wasTouching = rigs[i].touchingRails.size > 0 || states[i].railContact;
       rigs[i].wasTouchingObstacle = rigs[i].touchingObstacles.size > 0;
     }
 
@@ -1030,7 +1100,7 @@ function createCarWorld(R: Rapier, track: Track) {
     if (rigs[0].start) rigs[0].start.events.push(...trafficEvents);
     for (let i = 0; i < count; i++) {
       const others = states.filter((_, j) => j !== i);
-      events[i] = postStep(rigs[i], states[i], traffic, others);
+      events[i] = postStep(rigs[i], states[i], traffic, others, i === 1 ? rivalRecovery : undefined);
     }
     stepAirScrapes(traffic, states[0], playerBefore, PLAYER_HALF_WIDTH * rigs[0].appliedWidth,
       playerTrafficContacts, events[0], rigs[0].ghost <= 0);
@@ -1101,7 +1171,7 @@ export function createDuelModel(R: Rapier, track: Track = ROSSO_TRACK): DuelMode
   return {
     world: core.world,
     reset: (states, traffic, options) => core.resetAll(states, traffic, options),
-    step: (states, traffic, inputs, dt = PHYSICS_STEP) => core.stepAll(states, traffic, inputs, dt),
+    step: (states, traffic, inputs, dt = PHYSICS_STEP, recovery) => core.stepAll(states, traffic, inputs, dt, recovery),
     place: (index, state) => core.placeOne(index, state),
     debug: index => core.debugOf(index),
     trafficPool: logical => core.trafficPoolReport(logical),

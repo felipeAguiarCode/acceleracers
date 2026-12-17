@@ -6,6 +6,7 @@
 // button and ESC back to the race. Reports text cut by the screen or by its own card.
 // options: --where=pause|options (default both) --circuit=coast
 import { clippedText, startRace, withStorage } from '../driver.mjs';
+import assert from 'node:assert/strict';
 
 const ROWS = {
   options: { root: '#garage', rows: '.cab-options-body .cab-rows > li' },
@@ -29,6 +30,19 @@ async function visit(game, where, path, report, depth = 0) {
   const title = await game.evaluate(`document.querySelector(${JSON.stringify(ROWS[where].root)} + ' h2')?.textContent ?? ''`);
   report.push({ page: name, title, rows: rows.map(row => `${row.icon ? '◆' : '·'} ${row.label}${row.sub ? ' ▶' : ''}`), withoutIcon: rows.filter(row => !row.icon).map(row => row.label), cut });
   console.log(name, JSON.stringify(report.at(-1)));
+  if (path.at(-1) === 'display') {
+    const row = rows.find(item => item.label === 'CLIMA');
+    assert.ok(row, 'The main menu exposes the race weather preference');
+    let current = rows.find(item => item.selected)?.index ?? 0;
+    while (current !== row.index) {
+      await game.press(current < row.index ? 'ArrowDown' : 'ArrowUp', 120);
+      current += current < row.index ? 1 : -1;
+    }
+    await game.press('ArrowRight', 150);
+    assert.equal(await game.evaluate(`localStorage.getItem('rosso-race-weather')`), 'rain');
+    await game.press('ArrowLeft', 150);
+    assert.equal(await game.evaluate(`localStorage.getItem('rosso-race-weather')`), 'dry');
+  }
   if (depth >= 3) return;
   for (const row of rows) {
     if (!row.sub || row.back) continue;
@@ -127,6 +141,14 @@ async function visitPause(game, report) {
     if (i < 4) await game.press('KeyE', 650);
   }
   console.log('tabs seen with E', JSON.stringify(seen));
+  const surface = (await readPause(game)).cards.findIndex(card => card.title === 'CLIMA');
+  assert.ok(surface >= 0, 'The pause menu exposes the race weather preference');
+  await click(game, `.pz-card[data-index="${surface}"]`);
+  await click(game, '.pz-choice[data-choice="1"]');
+  await game.waitFor(state => state.renderer.roadSurface.wet && state.renderer.weather.drops > 0);
+  await click(game, '.pz-choice[data-choice="0"]');
+  await game.waitFor(state => !state.renderer.roadSurface.wet && state.renderer.weather.drops === 0);
+  await game.press('Escape', 250);
   // Q goes back one tab, a click on a tab jumps to it.
   await game.press('KeyQ', 600);
   const afterQ = (await readPause(game)).tab;

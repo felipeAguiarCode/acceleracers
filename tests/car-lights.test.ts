@@ -5,9 +5,17 @@ import { resolve } from 'node:path';
 import { CARS } from '../src/game.ts';
 import { CAR_HEADLAMPS, flameHsl, headLamp, rearLayout } from '../src/carLights.ts';
 import { HEAD_BEAMS, poolBrightness, poolOnRoad } from '../src/render/headBeams.ts';
+import { headlightLevel } from '../src/render/vehicleOptics.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => fs.readFileSync(resolve(root, ...parts), 'utf8');
+
+test('night intros keep the headlights on even with a low road-light setting', () => {
+  assert.equal(headlightLevel(0, 1, false), 1);
+  assert.equal(headlightLevel(0.2, 1, true), 1);
+  assert.equal(headlightLevel(0.6, 0, false), 0.6);
+  assert.equal(headlightLevel(0, 0, true), 0.8);
+});
 
 test('R253: every car has its own measured headlamp point, on the front of its model', () => {
   for (const car of CARS) {

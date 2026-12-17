@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BRAKE_TAP_MAX, createGame, getRpm, shiftGear, stepGame } from '../src/game.ts';
+import { BRAKE_TAP_MAX, CARS, createGame, getRpm, shiftGear, stepGame } from '../src/game.ts';
+import { shiftTiming } from '../src/shiftTiming';
 import type { GameEvent, GameInput, GameState } from '../src/game.ts';
 
 const STEP = 1 / 120;
@@ -20,6 +21,22 @@ function run(state: GameState, seconds: number, input: GameInput): GameEvent[] {
   for (let i = 0; i < Math.round(seconds / STEP); i++) events.push(...stepGame(state, input, STEP, ROAD));
   return events;
 }
+
+test('every car has its own shift time and the engine uses the profile during an upshift and a downshift', () => {
+  const times = CARS.map(shiftTiming);
+  assert.equal(new Set(times.map(({ up, down }) => `${up}/${down}`)).size, CARS.length);
+  const old = createGame('volkswagen-fusca', 'manual', 11);
+  const fast = createGame('458', 'manual', 11);
+  for (const state of [old, fast]) {
+    state.speed = state.car.shiftSpeeds[0];
+    assert.ok(shiftGear(state, 1));
+    assert.equal(state.shiftCut, shiftTiming(state.car).up);
+    while (state.shiftCooldown > 0) stepGame(state, { ...IDLE, throttle: 0.5 }, STEP, ROAD);
+    assert.ok(shiftGear(state, -1));
+    assert.equal(state.shiftCut, shiftTiming(state.car).down);
+  }
+  assert.ok(shiftTiming(fast.car).up < shiftTiming(old.car).up);
+});
 
 test('shift flick: down then straight back up within 0.45 s throws a drift with no speed penalty', () => {
   const state = cruising('manual', 140, 4);

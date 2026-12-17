@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { reflectRoadside } from '../render/roadSurface';
 import { ROAD_HALF_WIDTH, getRoadSample, sceneryPoint } from '../track';
 import { addInstances, canvasTexture, fitSignFont, getRibbon, type Materials } from './common';
 
@@ -252,6 +253,7 @@ export function createRaceGates(materials: Materials, accent: string, markAsphal
     for (const [material, matrices] of parts) {
       const mesh = addInstances(gate, cube, material, matrices, material === housing);
       if (mesh) mesh.name = gate.name;
+      if (!material.transparent) reflectRoadside(mesh);
     }
 
     const key = [config.kind, config.title, config.subtitle].join('/');
@@ -266,6 +268,7 @@ export function createRaceGates(materials: Materials, accent: string, markAsphal
       face.name = gate.name;
       face.position.set(0, panelY, side * 0.476);
       if (side < 0) face.rotation.y = Math.PI;
+      reflectRoadside(face);
       gate.add(face);
     }
 

@@ -1,0 +1,9 @@
+Ferrari LaFerrari Rigged, de Lorenzo.Pelis
+Autor https://sketchfab.com/Lorenzo.Pelis
+Publicação original https://sketchfab.com/3d-models/ferrari-laferrari-rigged-f976f75ed1b54269a573cd78cbb9f4fd
+Licença CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Arquivo original do Objaverse 1.0
+https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-140/f976f75ed1b54269a573cd78cbb9f4fd.glb
+O índice metadata/000-140.json.gz registra o mesmo título, identificador, autor e licença de atribuição. A página original estava indisponível na checagem de 16/12/2026.
+SHA-256 28e7f20b1fc3011c070ef7125b1b7658445e9282f4da4d78e52168d9e833c010
+O jogo remove o piso e emblemas da malha, separa as lentes dianteiras e traseiras, repinta a carroceria e articula as rodas. Os modelos de jogador e rival usam simplificações diferentes e compressão Draco.

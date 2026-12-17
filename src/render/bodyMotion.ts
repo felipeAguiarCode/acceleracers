@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import type { GameState } from '../game';
+import type { CarConfig, GameState } from '../game';
 import type { HandlingConfig } from '../physics/handling';
 import { sequence } from './petals';
 
-/** Shared ramp for the additional lens, lines and suspension motion above 300 km/h. */
+/** Shared ramp for the additional high-speed lens effects. */
 export const highSpeedEffect = (kmh: number) => THREE.MathUtils.smoothstep(kmh, 300, 345);
 
 /** Give the shell a suspension pivot. Wheel mounts keep their authored transforms and steering axes. */
@@ -69,6 +69,8 @@ export class BodySuspension {
   private readonly rollGain: number;
   private readonly pitchGain: number;
   private readonly speedStiffness: number;
+  private readonly aeroPitch: number;
+  private readonly aeroRate: number;
   private previousDistance = NaN;
   private previousGrade = 0;
   private previousCourse = 0;
@@ -91,6 +93,9 @@ export class BodySuspension {
     this.pitchGain = (2.55 / setup.wheelbase) * (1.3 - 0.6 * stiffness + trim() * 0.15);
     this.speedStiffness = 0.07 + stiffness * 0.18;
     this.halfBase = setup.wheelbase * 0.5;
+    const compliance = THREE.MathUtils.clamp(this.response * (2.55 / setup.wheelbase), 0.72, 1.32);
+    this.aeroPitch = 0.0021 * compliance * (1.12 - 0.37 * stiffness) * (0.86 + trim() * 0.28);
+    this.aeroRate = 14 + 5 * stiffness + trim() * 4;
   }
 
   reset(): void {
@@ -107,7 +112,7 @@ export class BodySuspension {
     this.velocity.y += (up ? (perfect ? 0.31 : 0.18) : -0.12) * this.response;
   }
 
-  update(dt: number, car: Pick<GameState, 'distance' | 'speed' | 'lateral' | 'steering' | 'slip' | 'yawOffset'> & Partial<Pick<GameState, 'scraping' | 'scrapeSide'>>,
+  update(dt: number, car: Pick<GameState, 'distance' | 'speed' | 'lateral' | 'steering' | 'slip' | 'yawOffset'> & Partial<Pick<GameState, 'scraping' | 'scrapeSide'>> & { car?: Pick<CarConfig, 'maxSpeed'> },
     heading: number, grade: number, accelKmhS: number, heightAt: RoadHeight): void {
     if (dt <= 0) return;
     if (Math.abs(car.distance - this.previousDistance) > 30) this.reset();
@@ -124,12 +129,17 @@ export class BodySuspension {
     this.previousGrade = grade;
     this.previousCourse = course;
     const moving = THREE.MathUtils.smoothstep(car.speed, 1, 35);
-    const roadGain = moving * this.response * (0.5 + 0.5 * THREE.MathUtils.smoothstep(car.speed, 30, 200) + 0.35 * highSpeedEffect(car.speed));
+    const roadGain = moving * this.response * (0.5 + 0.5 * THREE.MathUtils.smoothstep(car.speed, 30, 200));
     const scrape = car.scraping ? (car.scrapeSide ?? Math.sign(car.lateral)) * moving : 0;
     this.clock += dt;
-    const gust = THREE.MathUtils.smoothstep(car.speed, 254, 318) * (0.58 + 0.42 * Math.sin(this.clock * 3.7 + car.distance * 0.021) ** 2);
+    const top = car.car?.maxSpeed ?? 320;
+    const load = THREE.MathUtils.smoothstep(car.speed, top * 0.81, top * 0.99);
+    const gust = load * this.aeroPitch * (0.81 + 0.19 * Math.sin(this.clock * 2.4 + car.distance * 0.008));
+    const wave = this.clock * this.aeroRate;
+    const aero = gust * (0.82 * Math.sin(wave) + 0.18 * Math.sin(wave * 1.86 + 1.1));
     const rattle = Math.sin(this.clock * 42) * .60 + Math.sin(this.clock * 67 + 1) * .40;
-    this.buffet = gust * rattle * 0.0105 + Math.abs(scrape) * Math.sin(this.clock * 91) * 0.005;
+    const railRattle = Math.abs(scrape) * Math.sin(this.clock * 91) * 0.005;
+    this.buffet = aero * 0.55 + railRattle;
     const lean = -(this.rollGain * this.lateralLoad + 0.008 * car.steering * Math.min(car.speed / 350, 1) + 0.017 * scrape) / this.response;
     const weightTransfer = fresh ? 0 : THREE.MathUtils.clamp(-accelKmhS * 0.00062 * this.pitchGain, -0.034, 0.044) * moving / this.response;
 
@@ -159,7 +169,8 @@ export class BodySuspension {
       this.travel.copy(this.target).addScaledVector(this.offset, cosine + damping).addScaledVector(this.velocity, sine);
       this.velocity.multiplyScalar(cosine - damping).addScaledVector(this.offset, -omega * omega * sine);
     }
-    this.shell.position.y = this.travel.x + this.buffet * 2.8;
-    this.shell.rotation.set(this.travel.y + this.buffet, 0, this.travel.z + gust * Math.sin(this.clock * 54 + 1.7) * 0.007 + scrape * rattle * 0.008);
+    this.shell.position.y = this.travel.x + aero * 2.25 + railRattle * 2.8;
+    this.shell.rotation.set(this.travel.y + aero + railRattle, 0,
+      this.travel.z + gust * Math.sin(wave * 0.79 + 1.7) * 0.54 + scrape * rattle * 0.008);
   }
 }

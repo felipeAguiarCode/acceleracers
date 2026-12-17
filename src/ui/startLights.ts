@@ -30,6 +30,7 @@ export interface StartLights {
   /** The green: the grade of the start, shown for a moment before the panel leaves. */
   result(grade: LaunchGrade): void;
   rollingCue(word: string): void;
+  boostChoice(choice: 'available' | 'off' | null): void;
   hide(): void;
 }
 
@@ -58,6 +59,11 @@ export function createStartLights(parent: HTMLElement, gradientId = 'rh-go-gold'
     </div>
     <div class="rh-start-result" data-s="result"><strong data-s="resultText"></strong><small data-s="resultJp"></small></div>`;
   parent.append(root);
+  const boost = document.createElement('div');
+  boost.className = 'rh-start-boost';
+  boost.hidden = true;
+  boost.setAttribute('role', 'status');
+  parent.append(boost);
   // GO! (R227): its own layer, so it outlives the panel.
   const go = document.createElement('div');
   go.className = 'rh-go';
@@ -76,6 +82,11 @@ export function createStartLights(parent: HTMLElement, gradientId = 'rh-go-gold'
     go.classList.remove('on'); void go.offsetWidth; go.classList.add('on');
     window.clearTimeout(goTimer);
     goTimer = window.setTimeout(() => go.classList.remove('on'), START_LIGHTS.goTime * 1000);
+  }
+  function boostChoice(choice: 'available' | 'off' | null): void {
+    const text = choice === 'available' ? 'HOLD BRAKE TO DISABLE CATCH-UP' : 'CATCH-UP BOOST OFF';
+    boost.hidden = choice === null;
+    if (choice !== null && boost.textContent !== text) boost.textContent = text;
   }
   const part = (key: string) => root.querySelector<HTMLElement>(`[data-s="${key}"]`)!;
   const lamps = Array.from(root.querySelectorAll<HTMLElement>('.rh-lamp'));
@@ -120,6 +131,7 @@ export function createStartLights(parent: HTMLElement, gradientId = 'rh-go-gold'
       }
     },
     result(grade) {
+      boostChoice(null);
       const [text, jp] = RESULT_WORDS[grade];
       part('resultText').textContent = text;
       part('resultJp').textContent = jp;
@@ -132,7 +144,9 @@ export function createStartLights(parent: HTMLElement, gradientId = 'rh-go-gold'
       showGoWord('GO!');
     },
     rollingCue: showGoWord,
+    boostChoice,
     hide() {
+      boostChoice(null);
       window.clearTimeout(hideTimer);
       window.clearTimeout(goTimer);
       root.hidden = true;

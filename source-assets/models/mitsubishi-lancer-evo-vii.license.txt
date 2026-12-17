@@ -1,4 +1,9 @@
-Mitsubishi Lancer Evolution VII — PSX Mitsubishi Lancer EVO VII "2 Fast 2 Furious" por RYO. CC BY 4.0. https://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59 Atlas PSX original da pintura de filme preservado. Vidros e lanternas separados, quatro rodas articuladas. Versões de jogador e de tráfego com compressão Draco.
-https://creativecommons.org/licenses/by/4.0/
-https://api.sketchfab.com/v3/models/21bdc915ac39499fb63f625086034b59/download
-Verificado em 2026-12-12.
+Mitsubishi Lancer Evolution VII (conversão CT9A)
+Original: Mitsubishi Lancer Evolution IX, de Benit Kibabu.
+https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-ix-ee88ad9414884bdabaf0658943ac339b
+Licença: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
+Arquivo de origem: mitsubishi-lancer-evo-ix.glb (Objaverse 1.0)
+SHA-256: 526627d1ec7eff0315274f025600d7c6df18a18f6891c0615ef78987723466e1
+Adaptação local: grade e para-choque do VII, lentes traseiras vermelhas e pintura verde.
+Gerador: development/models/build-evo-vii.mjs
+A malha PSX anterior de RYO fica arquivada em mitsubishi-lancer-evo-vii.glb, sob CC BY 4.0: https://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59

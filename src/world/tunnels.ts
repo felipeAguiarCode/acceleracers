@@ -110,14 +110,15 @@ function tileTexture(): THREE.CanvasTexture {
 
 /** The tunnel materials (merged into the world's materials, so the world disposes them). */
 export function tunnelMaterials(circuit: CircuitConfig): Materials {
+  const mountainLamps = ['touge', 'sakura', 'kurotake'].includes(content.tracks[circuit.id]?.base ?? circuit.id);
   return {
     tunnelTile: new THREE.MeshStandardMaterial({ map: tileTexture(), roughness: 0.55, side: THREE.DoubleSide, emissive: new THREE.Color('#ff8a2a'), emissiveIntensity: 0.07 }),
     tunnelVault: new THREE.MeshStandardMaterial({ color: 0x4a4846, roughness: 0.95, side: THREE.DoubleSide }),
     tunnelBand: new THREE.MeshStandardMaterial({ color: circuit.accent, roughness: 0.6, side: THREE.DoubleSide, emissive: new THREE.Color(circuit.accent), emissiveIntensity: 0.18 }),
-    tunnelLight: new THREE.MeshBasicMaterial({ color: TUNNEL.light, toneMapped: false }),
+    tunnelLight: new THREE.MeshBasicMaterial({ color: TUNNEL.light.clone().multiplyScalar(mountainLamps ? 0.65 : 1), toneMapped: false }),
     tunnelHousing: new THREE.MeshStandardMaterial({ color: 0x24272a, roughness: 0.7, metalness: 0.3 }),
-    tunnelPool: new THREE.MeshBasicMaterial({ map: getPoolTexture(), color: TUNNEL.pool, transparent: true, opacity: TUNNEL.poolOpacity, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
-    tunnelWash: new THREE.MeshBasicMaterial({ map: getPoolTexture(), color: TUNNEL.pool, transparent: true, opacity: TUNNEL.washOpacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 }),
+    tunnelPool: new THREE.MeshBasicMaterial({ map: getPoolTexture(), color: TUNNEL.pool, transparent: true, opacity: TUNNEL.poolOpacity * (mountainLamps ? 0.76 : 1), blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }),
+    tunnelWash: new THREE.MeshBasicMaterial({ map: getPoolTexture(), color: TUNNEL.pool, transparent: true, opacity: TUNNEL.washOpacity * (mountainLamps ? 0.7 : 1), blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 }),
     tunnelCatEye: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffa41e').multiplyScalar(1.8), toneMapped: false }),
     portal: new THREE.MeshStandardMaterial({ color: 0x9b958a, roughness: 0.92 }),
     portalRock: new THREE.MeshStandardMaterial({ color: (content.tracks[circuit.id]?.base ?? circuit.id) === 'touge' ? 0x34402c : 0x5a5a48, roughness: 1, flatShading: true }),

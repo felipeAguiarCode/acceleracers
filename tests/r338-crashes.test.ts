@@ -62,6 +62,33 @@ test('R338 nudge: a light tap knocks the car aside and its driver brings it back
   assert.equal(car.lateral, 2.05, 'back in its lane');
 });
 
+test('nudged traffic waits until the rival has cleared its way back to the lane', () => {
+  const traffic = createTraffic(3, 1);
+  const car = traffic.cars[0];
+  const lane = LANES[2];
+  Object.assign(car, { distance: 200, previousDistance: 200, lateral: lane + 1.2, lane: 2, speed: 80, direction: 1 });
+  const player = createGame('458', 'auto', 1);
+  const rival = createGame('458', 'auto', 2);
+  Object.assign(player, { distance: 0, lateral: LANES[0] });
+  Object.assign(rival, { distance: car.distance, lateral: lane, speed: 80 });
+  assert.equal(kickTraffic(car, 0, 1, 0, 0).mode, 'nudge');
+  for (let i = 0; i < 2 / STEP; i++) {
+    rival.distance += rival.speed / 3.6 * STEP;
+    stepTraffic(traffic, player, STEP, false, undefined, [player, rival]);
+    assert.ok(car.lateral >= lane + 1.2, 'stays out of the occupied lane');
+  }
+  assert.equal(car.wreck?.mode, 'nudge');
+  rival.distance += 80;
+  for (let i = 0; i < 4 / STEP && car.wreck; i++) {
+    const lateral = car.lateral;
+    rival.distance += rival.speed / 3.6 * STEP;
+    stepTraffic(traffic, player, STEP, false, undefined, [player, rival]);
+    assert.ok(Math.abs(car.lateral - lateral) < 0.06, 'steers back gradually');
+  }
+  assert.equal(car.wreck, null);
+  assert.equal(car.lateral, lane);
+});
+
 test('R338 wreck: a hard rear-end launches it; it lands, bounces, slides and rests inside the rails, on its wheels or its roof', () => {
   const car = lone();
   const wreck = kickTraffic(car, 24, 3, -2.2, 0.4);

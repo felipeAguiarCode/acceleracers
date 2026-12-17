@@ -161,7 +161,9 @@ BMW M5 F90 - RES1N (CC BY 4.0) https://skfb.ly/pANNF
 McLaren Artura - Ddiaz Design (CC BY 4.0) https://skfb.ly/pqQZX
 McLaren GT - Ddiaz Design (CC BY 4.0) https://skfb.ly/psILo
 Ferrari F50 - vecarz (CC BY 4.0) https://sketchfab.com/3d-models/ferrari-f50-1995-wwwvecarzcom-c75ea2ace6bb4b4fad40ef607d0044c7
-Ferrari 360 Spider - original game model, with a lightweight LOD and independent wheel hubs.
+Ferrari LaFerrari — “Ferrari LaFerrari Rigged”, de Lorenzo.Pelis, CC BY 4.0. https://sketchfab.com/3d-models/ferrari-laferrari-rigged-f976f75ed1b54269a573cd78cbb9f4fd
+  Arquivo do Objaverse 1.0. https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-140/f976f75ed1b54269a573cd78cbb9f4fd.glb
+  Piso e emblemas removidos. Pintura editável, rodas articuladas, lentes separadas e versões de jogador e rival comprimidas em Draco.
 
 
 Nissan Skyline GT-R (R33) ? "Nissan Skyline R33 GT-R" by GReddy295.
@@ -245,7 +247,7 @@ Chrysler Saratoga Hardtop — Low Poly Car - Chrysler Saratoga 1960 por ROH3D (t
 
 Dodge Viper GTS (SR II) — 1996 Dodge Viper GTS (SR2) por ilvskf. CC BY 4.0. https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a Cenário de exposição descartado. Pintura editável com faixas separadas, quatro rodas articuladas, pinças fixas e lentes de freio. Versões de jogador e de tráfego com compressão Draco.
 
-Mitsubishi Lancer Evolution VII — PSX Mitsubishi Lancer EVO VII "2 Fast 2 Furious" por RYO. CC BY 4.0. https://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59 Atlas PSX original da pintura de filme preservado. Vidros e lanternas separados, quatro rodas articuladas. Versões de jogador e de tráfego com compressão Draco.
+Mitsubishi Lancer Evolution VII — conversão da carroceria CT9A de Benit Kibabu (Evolution IX). CC BY 4.0. https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-ix-ee88ad9414884bdabaf0658943ac339b Grade, para-choque e lentes traseiras adaptados, pintura verde e quatro rodas articuladas.
 
 Mazda RX-7 VeilSide Fortune — 1997 VeilSide Fortune Mazda RX-7 FD Tokyo Drift por VTDAT23. CC BY 4.0. https://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087 Pintura VeilSide laranja e preta fixa. Malhas simplificadas, quatro rodas articuladas e lanternas preservadas em todos os níveis de detalhe. Versões de jogador e de tráfego com compressão Draco.
 
@@ -287,3 +289,14 @@ Honda S800 Roadster ’67 — Honda s800, por Alexios Apokaukos (Yakpower). CC B
 Nissan 240SX Fastback ’92 — Nissan 240SX, por InstaSky. CC BY 4.0. https://sketchfab.com/3d-models/nissan-240sx-8c653e23d1d74a5991c947e8a57887a3 Carroceria fastback S13 orientada para a pista, piso do expositor removido, pintura e quatro rodas articuladas. Motor e câmbio configurados conforme a ficha de 1992. Geometria Draco e texturas preparadas para os três níveis de detalhe.
 Dodge Viper GTS ACR ’99 — 1996 Dodge Viper GTS (SR2), por ilvskf. CC BY 4.0. https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a Conversão da carroceria GTS SR II para a configuração ACR de 1999. Rodas de raios duplos modeladas no projeto e alojamentos dos faróis de neblina escurecidos. Geometria Draco e texturas preparadas para os três níveis de detalhe.
 RUF CTR Yellowbird — Porsche 911 (930) Turbo 1975, por Lexyc16. CC BY 4.0. https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136 Conversão a partir da carroceria 930, com para-choques na cor da carroceria, traseira estreitada e rodas de cinco raios modeladas no projeto. Geometria Draco e texturas preparadas para os três níveis de detalhe.
+RUF BTR Widebody e RUF SCR 3.2 — FREE 1975 Porsche 911 (930) Turbo, por Karol Miklas (Lionsharp Studios). CC BY 4.0. https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e Conversões com acabamentos de época, pintura editável, rodas animadas e lentes de freio separadas.
+
+
+Vehicles and pop-up headlights
+
+Nissan Fairlady Z (Z33) Custom — Nissan 350z tuned, por SDC PERFORMANCE™️ (Lambo_SC04). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/nissan-350z-tuned-cb58159c4e3f430aa34cd2757b577110 Pintura editável e preparação da carroceria customizada de rua. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
+Nissan Fairlady Z (Z34) Custom — Nissan 370z, por Kajb (KajbDrift). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/nissan-370z-ccacfebd01744d318deb776f48133c24 Carroceria customizada com rodas, pneus e discos novos modelados pelo Rosso Coast. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
+Mitsubishi Lancer Evolution X Time Attack — Mitsubishi lancer evolution X time attack car, por the 86 guy (the_86_guy). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-x-time-attack-car-8d23e1aabcf740f295c9cfcb3140c5f2 Configuração de time attack com pintura editável e lentes traseiras independentes. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
+BMW M3 Coupé (E92) Track — E92 Barnfind, por Tushar Singh (Tushar.Singh). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/e92-barnfind-550c4113c2a34b0693e9ee6e7773d840 Configuração de pista E92, pintura editável e emissores traseiros calibrados. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
+Mercedes-Benz SLS AMG Roadster — 2012 Mercedes Benz SLS AMG Roadster, por the 86 guy (the_86_guy). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/2012-mercedes-benz-sls-amg-roadster-d9dc4af4a6e645b19ebd7d423870e0f7 Versão Roadster, pintura editável e lentes traseiras independentes. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
+O projeto abriu as tampas originais dos faróis do NSX, NSX 3.2, MX-5 NA, RX-7 FC, RX-7 FD, RX-7 Street, MR2, F40, Testarossa e 512 TR e modelou os suportes e as lentes expostas. Os Skyline R32 e R33 preservam as lentes nos modelos de tráfego.

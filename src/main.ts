@@ -57,6 +57,7 @@ import { createSpeedLines } from './render/speedLines';
 import { createDraftMeter } from './ui/draftMeter';
 import { clampStep, createFrameGovernor, holdGovernor, loadSteps, stepGovernor, type RenderLoad } from './render/frameGovernor';
 import { QUALITY_LABEL, ULTRA, baseQuality, nextQuality, parseQuality, type Quality } from './render/quality';
+import { parseRaceWeather, type RaceWeather } from './render/raceWeather';
 import { setCanvasDetail } from './world/common';
 import { TRAFFIC_POOL } from './physics/trafficPool';
 import { createHudPreferences } from './ui/hudPreferences';
@@ -96,7 +97,7 @@ const PERSONALITIES: Record<string, { year: string; line: string; handling: stri
   'toyota-trueno-zenki': { year: '1983', line: 'ZENKI · 4A-GE', handling: 'A short wheelbase and light nose make it quick to rotate.' },
   'chrysler-saratoga': { year: '1960', line: 'SARATOGA · GOLDEN LION', handling: 'The long chassis takes a set before the rear wheels break loose.' },
   'dodge-viper-gts': { year: '1996', line: 'SR II · VIPER GTS', handling: 'The long V10 pulls from low revs. Feed the throttle in as the rear tyres load up.' },
-  'mitsubishi-lancer-evo-vii': { year: '2001', line: 'CT9A · 2 FAST 2 FURIOUS', handling: 'All-wheel drive pulls the nose towards the exit once the turbo comes on.' },
+  'mitsubishi-lancer-evo-vii': { year: '2001', line: 'CT9A · 4G63 TURBO AWD', handling: 'All-wheel drive pulls the nose towards the exit once the turbo comes on.' },
   'mazda-rx7-veilside': { year: '1997', line: 'FD3S · VEILSIDE FORTUNE', handling: 'The rotary likes revs. A short wheelbase lets the rear change direction quickly.' },
   'fiat-uno': { year: '2001', line: 'FIRE 1.0 · ROOF LADDER', handling: 'Progressive turn-in and a steady exit.' },
   'volkswagen-fusca': { year: '1971', line: 'BOXER 1.3 · AIR COOLED', handling: 'Quick to rotate. Catch the slide early.' },
@@ -143,12 +144,16 @@ const PERSONALITIES: Record<string, { year: string; line: string; handling: stri
   'nissan-180sx': { year: '1989', line: 'POP-UP HEADLIGHTS · DRIFT ICON', handling: 'Light at the rear and easy to link through corners.' },
   'nissan-sileighty': { year: '1998', line: 'SILVIA FRONT · 180SX BODY', handling: 'Agile and loose, with quick drift transitions.' },
   'nissan-300zx': { year: '1989', line: 'TWIN-TURBO V6 · THE 1990S Z', handling: 'Heavy and fast, with wide drifts in open corners.' },
+  'nissan-350z': { year: '2003', line: 'Z33 · VQ35 V6', handling: 'Progressive rear-wheel drive with strong mid-range power.' },
+  'nissan-370z': { year: '2009', line: 'Z34 · VQ37 VVEL', handling: 'Short wheelbase and quick transitions between corners.' },
   'honda-nsx': { year: '1990', line: 'MID-MOUNTED VTEC · ALUMINUM CHASSIS', handling: 'Precise and balanced. Takes practice to get sideways.' },
   'porsche-930': { year: '1975', line: '1970S TURBO · WHALE TAIL', handling: 'Rear-engine balance and sudden boost call for careful mid-corner throttle.' },
   'honda-s800': { year: '1967', line: 'HIGH-REVVING DOHC · ROADSTER', handling: 'Light and nimble, with a short wheelbase and close control of the rear.' },
   'nissan-240sx': { year: '1992', line: 'KA24DE · NORTH AMERICAN FASTBACK', handling: 'A naturally aspirated S13 with smooth transitions between grip and drift.' },
   'dodge-viper-acr': { year: '1999', line: 'AMERICAN CLUB RACER · 8.0 V10', handling: 'Firm suspension and strong acceleration. A little patience keeps the rear planted on corner exit.' },
   'ruf-ctr': { year: '1987', line: 'YELLOWBIRD · TWIN TURBO FLAT SIX', handling: 'A light rear-engine car with strong boost and quick rotation when braking into a corner.' },
+  'ruf-btr': { year: '1986', line: 'WIDEBODY · SINGLE TURBO', handling: 'A long pull from the single turbo rewards a settled exit before you get back on the throttle.' },
+  'ruf-scr': { year: '1978', line: 'SCR · AIR-COOLED 3.2', handling: 'A light rear-engine car with sharp turn-in and an even pull out of corners.' },
   'toyota-supra': { year: '1994', line: 'TWIN-TURBO STRAIGHT-SIX', handling: 'Stable and powerful in long, open corners.' },
   'nissan-skyline-r34': { year: '1999', line: 'GODZILLA · ATTESA ALL-WHEEL DRIVE', handling: 'Strong grip takes a deliberate input to get sideways.' },
   'nissan-skyline-r33': { year: '1995', line: 'RB26DETT · ATTESA ALL-WHEEL DRIVE', handling: 'A long wheelbase keeps the slide steady.' },
@@ -160,13 +165,16 @@ const PERSONALITIES: Record<string, { year: string; line: string; handling: stri
   'porsche-911': { year: '1973', line: 'FLAT-SIX · RACE LIVERY', handling: 'The rear-engine layout rotates quickly. Correct early once it slides.' },
   'miami-cab': { year: '2001', line: 'LATE-NIGHT CAB · PASSENGER IN A HURRY', handling: 'Heavy and soft, with long, easy slides.' },
   'taxi-v12-express': { year: '1995', line: 'V12 EXPRESS SERVICE', handling: 'A light, sharp hypercar conversion for the fastest fares.' },
-  'ferrari-360-spider': { year: '2000', line: 'OPEN-TOP V8', handling: 'Mid-engine balance and a smooth, progressive slide.' },
+  'ferrari-laferrari': { year: '2013', line: 'HY-KERS V12 · 7-SPEED DCT', handling: 'Fast shifts and strong pull out of corners. Feed in the power as the wheel straightens.' },
   'ferrari-f50': { year: '1995', line: 'NATURALLY ASPIRATED V12', handling: 'Quick turn-in and a direct response from the V12.' },
   'mclaren-artura': { year: '2023', line: 'HYBRID TWIN-TURBO V6', handling: 'Strong response on exit, with a stable drift entry.' },
   'mclaren-gt': { year: '2020', line: 'TWIN-TURBO V8 GRAND TOURER', handling: 'A long, stable chassis with broad power through fast corners.' },
   'bmw-m2': { year: '2023', line: 'TWIN-TURBO STRAIGHT-SIX COUPE', handling: 'A compact wheelbase helps it change direction quickly.' },
   'bmw-m3-e46': { year: '2003', line: 'S54 3.2 · SIX-SPEED', handling: 'Progressive rear axle and strong response near the redline.' },
+  'bmw-m3-e92': { year: '2008', line: 'S65 V8 · E92 TRACK', handling: 'Stable at speed and responsive near the V8 redline.' },
+  'mercedes-sls-amg': { year: '2012', line: 'SLS AMG ROADSTER · M159 V8', handling: 'Long wheelbase with strong drive out of corners.' },
   'mitsubishi-lancer-evo-ix': { year: '2005', line: 'CT9A · MIVEC TURBO', handling: 'All-wheel drive holds a tight line on corner exits.' },
+  'mitsubishi-lancer-evo-x': { year: '2008', line: 'CZ4A · TIME ATTACK', handling: 'All-wheel traction and a direct turn-in through quick bends.' },
   'dodge-challenger-rt': { year: '1970', line: '426 HEMI · FOUR-SPEED', handling: 'Long gears and a heavy chassis. Set the car early before a fast bend.' },
   'pagani-zonda-revolucion': { year: '2013', line: 'CARBON CHASSIS · AMG V12', handling: 'Lightweight with enough grip to carry speed through a long bend.' },
   'koenigsegg-agera-rs': { year: '2015', line: 'TWIN-TURBO V8 · SEVEN-SPEED', handling: 'Strong pull in the upper gears and quick changes of direction.' },
@@ -958,6 +966,7 @@ function setPaused(paused: boolean): void {
   if (paused && (mode === 'race' || mode === 'countdown')) {
     pausedMode = mode;
     session?.clearBoost();
+    startLights.boostChoice(null);
     if (taxiRush && mode === 'countdown') audio.stopTaxiCall();
     mode = 'paused';
     resetInputs();
@@ -1363,6 +1372,12 @@ function beginRollingStart(): void {
   if (session) rivalCard.rolling(rivalSpeaker(), arrivalLines, carTitle(session.rival.car), rollingIntroSoundsAt(rollingIntroIndex), rollingTalkEnd - ROLLING_START.pass);
 }
 
+function updateStartBoost(duel: BattleSession, dt: number): void {
+  if (duel.setup.boost !== 'battle') return;
+  duel.holdBrakeForNoBoost(debugDrive ?? input, dt);
+  startLights.boostChoice(duel.boost === 'battle' ? 'available' : 'off');
+}
+
 function updateRollingStart(duel: BattleSession, dt: number): void {
   const green = rollingTalkEnd + ROLLING_START.countdown;
   startTime = Math.min(green, startTime + dt);
@@ -1386,7 +1401,11 @@ function updateRollingStart(duel: BattleSession, dt: number): void {
     startLights.rollingCue(digit ? String(digit) : 'GO!');
     audio.playEvent({ type: 'shift', message: digit ? String(digit) : 'VAI!', value: digit ? 2 : 5 });
   }
-  if (left > 0) return;
+  if (left > 0) {
+    updateStartBoost(duel, dt);
+    return;
+  }
+  startLights.boostChoice(null);
   if (storyRun) {
     const story = storyRun;
     try {
@@ -2078,6 +2097,7 @@ function animate(timestamp: number): void {
     const phase = lightPhase(startTime);
     revInPlace(state, debugPedal ?? input.throttle, dt);
     if (session) {
+      if (phase < 3) updateStartBoost(session, dt);
       const pedal = rivalLaunchPedal(startTime, START_LIGHTS.yellow, rivalShare, session.rival.car.redline);
       revInPlace(session.rival, pedal, dt);
       rivalInput = { throttle: pedal, brake: 0, steer: 0, handbrake: false };
@@ -2140,6 +2160,7 @@ function animate(timestamp: number): void {
         processEvents(result.player);
         processSkillEvents(stepSkills(skillChain, state, traffic, result.player, FIXED_STEP));
         if (result.rival.length) {
+          if (result.rival.some(event => event.type === 'respawn')) captureRivalPose();
           renderer.handleRivalEvents(result.rival);
           // The rival's crashes nearby are heard (contacts already sound through the player's own event).
           if (Math.abs(session.rival.distance - state.distance) < 60) for (const event of result.rival) if (event.type === 'collision' && event.kind !== 'car') audio.playEvent(event);
@@ -2387,6 +2408,16 @@ const lightingSetting = {
     setSaved('rosso-track-lighting', value);
   },
 };
+let raceWeather = parseRaceWeather(getSaved('rosso-race-weather', '') || null, getSaved('rosso-road-surface', 'dry'));
+renderer.setWeather(raceWeather);
+const weatherSetting = {
+  get: () => raceWeather,
+  set(value: RaceWeather) {
+    raceWeather = value;
+    renderer.setWeather(value);
+    setSaved('rosso-race-weather', value);
+  },
+};
 pauseMenu = createPauseMenu(getElement('pause-overlay'), {
   confirmKey: confirmGlyph,
   backKey: () => pedalGlyph('brake'),
@@ -2415,6 +2446,7 @@ pauseMenu = createPauseMenu(getElement('pause-overlay'), {
   music: { get: () => audio.musicEnabled, set: setMusic },
   volumes: { get: () => audio.volumes, set: setVolumes },
   quality: { get: () => quality, set: setQuality },
+  weather: weatherSetting,
   fullscreen: { get: () => !!document.fullscreenElement, toggle: toggleFullscreen },
   perf: perfSetting,
   controls,
@@ -2481,6 +2513,7 @@ credits.onChange(() => continueScreen.refreshCredits());
 
 menu = createArcadeMenu(garageRoot, {
   lighting: lightingSetting,
+  weather: weatherSetting,
   getCar: () => selectedCar,
   setCar: id => void setCar(id),
   getTransmission: () => transmission,
@@ -2743,7 +2776,7 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
       battle: session.battle && { rule: session.battle.rule, sp: [...session.battle.sp], spMax: [...session.battle.spMax], remain: session.battle.remain, leader: session.battle.leader, outcome: session.battle.outcome, hits: [...session.battle.hits], contacts: session.battle.contacts },
       rival: { car: rival.car.id, top: rival.car.maxSpeed, distance: rival.distance, lateral: rival.lateral, speed: rival.speed, gear: rival.gear, drifting: rival.drifting, slip: rival.slip, yawOffset: rival.yawOffset, multiplier: rival.multiplier, twoWheel: rival.twoWheel.phase, draft: rival.draft, perf: { ...rival.perf } },
       player: { draft: state.draft, perf: { ...state.perf }, speed: state.speed, top: state.car.maxSpeed },
-      band: { policy: session.setup.boost, ...session.band, impactBoost: session.impactBoost, twoWheelBoost: session.twoWheelBoost }, input: { ...rivalInput },
+      band: { policy: session.boost, ...session.band, impactBoost: session.impactBoost, railScrapeBoost: session.railScrapeBoost, twoWheelBoost: session.twoWheelBoost }, input: { ...rivalInput },
       // R236/R237: the show-off (its lead to start, its act, what plays now) and the driver's counts.
       ai: { show: { ...session.driver.show }, showLead: session.driver.showLead, showAct: session.driver.showAct, debug: { ...session.driver.debug }, stats: { ...session.driver.stats }, hazard: session.driver.hazard },
       mood: moodView && rivalMood ? { ...moodView, time: rivalMood.time, anger: rivalMood.anger } : null,
@@ -3027,8 +3060,10 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   sky() { return renderer.debugSky(); },
   /** Set the race lighting for in-game stills without reloading the circuit. */
   lighting(time: LightingChoice) { renderer.setLightingOverride(time); },
+  weather(value: RaceWeather) { weatherSetting.set(value); },
   /** The circuit on now: id, race length (m) and the course cards' preview shares (R310: the circuit card prints). */
-  circuit() { return { id: CIRCUIT.id, total: TOTAL_DISTANCE, previewShare: [...CIRCUIT.previewShare] }; },
+  circuit() { return { id: CIRCUIT.id, total: TOTAL_DISTANCE, previewShare: [...CIRCUIT.previewShare],
+    stageStarts: CIRCUIT.stages.map(stage => stage.start), portals: CIRCUIT.tunnels.flatMap(tunnel => [tunnel.start, tunnel.end]) }; },
   roadAudit(from: number, to: number, step = 20) {
     if (mode !== 'race' || ![from, to, step].every(Number.isFinite) || step < 2 || from < 0 ||
         to <= from || to > TOTAL_DISTANCE || to - from > 700) throw new RangeError('Use race mode and an on-course window up to 700 m');

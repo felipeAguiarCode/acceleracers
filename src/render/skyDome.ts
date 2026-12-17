@@ -23,7 +23,7 @@ export interface SkyDome {
   readonly moonDirection: THREE.Vector3;
   readonly eclipse: number;
   /** Sets every uniform for the circuit, course distance, time of day and clock. */
-  apply(circuit: CircuitId, distance: number, atmosphere: Atmosphere, time: number, inTunnel: number, weather?: HeartWeather, heading?: number, editedSky?: EnvironmentEdit): void;
+  apply(circuit: CircuitId, distance: number, atmosphere: Atmosphere, time: number, inTunnel: number, weather?: HeartWeather, heading?: number, editedSky?: EnvironmentEdit, rain?: number): void;
   setQuality(quality: 'high' | 'low'): void;
   /** Tests only: the values the dome shows now. */
   state(): SkyState;
@@ -271,11 +271,12 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
     material,
     moonDirection: moon,
     get eclipse() { return uniforms.uEclipse.value; },
-    apply(circuit, distance, atmo, time, inTunnel, weather, heading = 0, editedSky) {
+    apply(circuit, distance, atmo, time, inTunnel, weather, heading = 0, editedSky, rain = 0) {
       place(circuit);
       skyLookAt(circuit, distance, look);
       // The circuit's look is a night look: the time of day blends it in (moonDisk is 1 at night, 0 by day).
       const night = THREE.MathUtils.clamp(atmo.moonDisk, 0, 1);
+      const skyNight = night * (1 - 0.68 * rain);
       event = weather?.event ?? 'clear';
       eventIntensity = (weather?.intensity ?? 0) * (1 - inTunnel);
       uniforms.uEclipse.value = (weather?.eclipse ?? 0) * (1 - inTunnel) * night;
@@ -290,30 +291,30 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
         const period = 2.15 + i * 0.29;
         const cycle = Math.floor(clock / period);
         const life = (clock - cycle * period) / (0.88 + i * 0.12);
-        const brightness = life < 1 ? Math.sin(Math.PI * life) * eventIntensity * night : 0;
+        const brightness = life < 1 ? Math.sin(Math.PI * life) * eventIntensity * night * (1 - rain) : 0;
         meteor.set(-0.46 + 0.51 * Math.sin(cycle * 1.7 + i * 2.5) + life * 0.52,
           0.37 + 0.15 * Math.cos(cycle * 2.1 + i) - life * 0.26, brightness);
       }
-      uniforms.uTop.value.copy(atmo.skyTop).lerp(look.top, night);
-      uniforms.uMid.value.copy(atmo.skyHorizon).lerp(atmo.skyTop, 0.5).lerp(look.mid, night);
-      uniforms.uHorizon.value.copy(atmo.skyHorizon).lerp(look.horizon, night);
+      uniforms.uTop.value.copy(atmo.skyTop).lerp(look.top, skyNight);
+      uniforms.uMid.value.copy(atmo.skyHorizon).lerp(atmo.skyTop, 0.5).lerp(look.mid, skyNight);
+      uniforms.uHorizon.value.copy(atmo.skyHorizon).lerp(look.horizon, skyNight);
       if (editedSky?.skyTop) uniforms.uTop.value.copy(atmo.skyTop);
       if (editedSky?.skyHorizon) uniforms.uHorizon.value.copy(atmo.skyHorizon);
       if (editedSky?.skyTop || editedSky?.skyHorizon) uniforms.uMid.value.copy(atmo.skyTop).lerp(atmo.skyHorizon, 0.5);
       uniforms.uGlowColor.value.copy(atmo.skyGlow).lerp(look.glow, night);
-      uniforms.uGlow.value = lerp(atmo.glow, look.glowStrength, night);
+      uniforms.uGlow.value = lerp(atmo.glow, look.glowStrength, skyNight);
       uniforms.uGlowHeight.value = lerp(11, look.glowHeight, night);
       uniforms.uCity.value.copy(look.city);
       uniforms.uCityGlow.value = look.cityGlow * night;
       uniforms.uSun.value = atmo.sunDisk;
-      uniforms.uMoon.value = atmo.moonDisk;
+      uniforms.uMoon.value = atmo.moonDisk * (1 - 0.9 * rain);
       uniforms.uMoonColor.value.copy(WHITE).lerp(look.moonColor, night);
       uniforms.uMoonHalo.value = lerp(1, look.moonHalo, night);
       uniforms.uMoonCorona.value = look.moonCorona * night;
       uniforms.uMoonHaze.value = look.moonHaze * night;
       uniforms.uStars.value = atmo.stars * look.stars;
       uniforms.uStarDensity.value = look.starDensity;
-      uniforms.uMilky.value = look.milkyWay * night;
+      uniforms.uMilky.value = look.milkyWay * night * (1 - rain);
       uniforms.uMilkyTint.value.copy(look.milkyTint);
       uniforms.uMilkyCut.value = look.milkyCut;
       uniforms.uCloudCover.value = lerp(0.35, look.cloudCover, night);

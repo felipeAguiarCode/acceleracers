@@ -1,8 +1,12 @@
-/** Build the game's original low-poly 360 Spider in two detail levels. */
+/** Build the game's original 360 Spider body and independent running gear in two detail levels. */
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { NodeIO } from '@gltf-transform/core';
+import { KHRDracoMeshCompression } from '@gltf-transform/extensions';
+import { draco, weld } from '@gltf-transform/functions';
+import draco3d from 'draco3dgltf';
+import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const output = resolve(process.argv[2] ?? 'dist/assets/models');
@@ -21,7 +25,10 @@ const leather = matte('interior_leather', '#5d3b2a', .82);
 const metal = matte('machined_alloy', '#b7bcc2', .32, .64);
 const discs = matte('brake_disc', '#61636a', .62, .66);
 const red = matte('Red_Lights', '#a60e19', .26, .18);
-const headlamp = matte('headlight_housing', '#37414c', .36, .32);
+const lampTrim = matte('headlight_housing', '#32383b', .34, .32);
+const lampGlass = matte('headlight_lens', '#bbc4c3', .21, .37);
+const reflector = matte('Headlamp projector', '#cacfd0', .22, .7);
+const trim = matte('weatherstrip', '#292127', .81);
 const glass = new THREE.MeshStandardMaterial({
   name: 'window_glass', color: '#7fa1ae', opacity: .53, transparent: true, depthWrite: false,
   side: THREE.DoubleSide, roughness: .2, metalness: .12,
@@ -59,8 +66,8 @@ const sections = [
   [-2.24,.68,.24,.54],[-2.15,.86,.21,.66],[-1.98,.945,.19,.77],[-1.66,.966,.17,.80],
   [-1.38,.965,.19,.78],[-1.03,.939,.20,.75],[-.70,.916,.19,.75],[-.37,.916,.175,.73],
   [ .02,.925,.175,.73],[ .42,.929,.175,.73],[ .74,.961,.18,.741],[1.13,.970,.19,.744],
-  [1.37,.963,.205,.742],[1.69,.946,.19,.677],[1.97,.894,.167,.58],[2.16,.77,.173,.474],
-  [2.24,.66,.198,.404],
+  [1.37,.963,.205,.738],[1.69,.944,.19,.676],[1.97,.912,.167,.589],[2.16,.846,.173,.509],
+  [2.24,.767,.194,.442],
 ];
 const wheelZs = [-1.30, 1.30];
 const wheelY = .328;
@@ -92,10 +99,54 @@ function batchStaticParts(group) {
       if (name !== 'position' && name !== 'normal') geometry.deleteAttribute(name);
     }
     if (!batches.has(child.material)) batches.set(child.material, []);
-    batches.get(child.material).push(geometry);
+    batches.get(child.material).push(geometry.index ? geometry.toNonIndexed() : geometry);
     group.remove(child);
   }
   for (const [material, geometries] of batches) mesh(group, mergeGeometries(geometries), material);
+}
+function panelHeight(x, z) {
+  const [, half,, hood] = sectionAt(z);
+  return hood + .069 * Math.max(0, 1 - (x / (half - .125)) ** 2);
+}
+
+function headlamp(parent, side, detail) {
+  const outline = [[.62,2.015],[.73,1.975],[.801,1.84],[.807,1.66],[.752,1.449],[.676,1.43],[.636,1.64],[.602,1.88]];
+  const center = [.706, 1.726];
+  const ring = (factor, lift) => [...outline, outline[0]].map(([x,z]) => {
+    x = side * (center[0] + (x - center[0]) * factor);
+    z = center[1] + (z - center[1]) * factor;
+    return [x, panelHeight(x,z) + lift, z];
+  });
+  surface(parent, [ring(1,.009),ring(.92,.014)], lampTrim);
+  surface(parent, [ring(.92,.014),ring(.42,.027),ring(.025,.029)], lampGlass);
+  for (const [x,z,r] of [[.713,1.62,.058],[.686,1.79,.045],[.655,1.914,.028]]) {
+    const y = panelHeight(x,z) + .028;
+    const cup = oval(parent, lampTrim, side*x,y,z,r,.013,r,detail);
+    const lens = oval(parent, reflector, side*x,y+.011,z,r*.73,.012,r*.74,detail);
+    cup.rotation.x = lens.rotation.x = .28;
+  }
+}
+
+function noseIntake(parent, side, detail) {
+  const shape = new THREE.Shape();
+  shape.moveTo(.228,.277);
+  shape.quadraticCurveTo(.221,.373,.281,.393);
+  shape.quadraticCurveTo(.475,.426,.678,.425);
+  shape.quadraticCurveTo(.773,.424,.746,.345);
+  shape.quadraticCurveTo(.704,.273,.602,.264);
+  shape.lineTo(.292,.253);
+  shape.quadraticCurveTo(.236,.25,.228,.277);
+  const geometry = new THREE.ShapeGeometry(shape, detail);
+  const positions = geometry.attributes.position;
+  for(let i=0;i<positions.count;i++) {
+    const x=positions.getX(i);
+    positions.setXYZ(i,side*x,positions.getY(i),2.247 - Math.max(0,x-.67)*.43);
+  }
+  geometry.computeVertexNormals();
+  mesh(parent,geometry,black);
+  for (const y of [.287,.314,.342,.368]) {
+    mesh(parent,new THREE.BoxGeometry(.405,.0045,.005),trim,[side*.464,y,2.250]);
+  }
 }
 function axle(parent, side, front, detail) {
   const z = wheelZs[front ? 1 : 0];
@@ -115,11 +166,16 @@ function axle(parent, side, front, detail) {
   mesh(group, rim, metal, [side * .132, 0, 0]);
   mesh(group, new THREE.CylinderGeometry(.064, .077, .038, detail).rotateZ(Math.PI / 2), metal, [side * .118, 0, 0]);
   for (let i = 0; i < 5; i++) {
-    const spoke = mesh(group, new THREE.BoxGeometry(.032, .181, .039), metal, [side * .113, 0, 0]);
+    const outline = new THREE.Shape();
+    outline.moveTo(-.031,.049); outline.lineTo(.032,.049);
+    outline.lineTo(.018,.223); outline.quadraticCurveTo(0,.237,-.018,.223);
+    outline.closePath();
+    const spoke = mesh(group, new THREE.ExtrudeGeometry(outline, { depth: .023, bevelEnabled: detail > 12, bevelSize: .006, bevelThickness: .004, bevelSegments: 1 }), metal, [side*.105,0,0]);
     const a = i * Math.PI * .4;
-    spoke.rotation.x = a;
-    spoke.position.y = Math.cos(a) * .143;
-    spoke.position.z = Math.sin(a) * .143;
+    spoke.quaternion.setFromAxisAngle(new THREE.Vector3(1,0,0),a)
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),side*Math.PI*.5));
+    mesh(group,new THREE.CylinderGeometry(.011,.013,.006,6).rotateZ(Math.PI*.5),discs,
+      [side*.141,Math.cos(a)*.037,Math.sin(a)*.037]);
   }
 }
 
@@ -142,24 +198,20 @@ function makeCar(detail) {
     }), paint);
     const inset = oval(car, black, side*.909, .524, -.78, .021,.093,.261, detail);
     inset.rotation.x = -.18;
-    oval(car, paint, side*.622,.784,-1.041,.203,.123,.522,detail);
+    oval(car, paint, side*.622,.771,-1.041,.174,.098,.485,detail);
     oval(car, metal, side*.680,.665,.034,.10,.016,.025,detail);
     oval(car, paint, side*.972,.936,.560,.118,.048,.106,detail);
     oval(car, black, side*.850,.868,.566,.109,.023,.056,detail);
     const seat = oval(car, leather, side*.381,.624,-.20,.232,.132,.330,detail);
     seat.rotation.x = -.22;
     oval(car, leather, side*.385,.837,-.503,.221,.278,.125,detail).rotation.x = -.20;
-    oval(car, leather, side*.388,1.06,-.543,.107,.109,.080,detail);
+    oval(car, leather, side*.388,1.042,-.543,.091,.084,.070,detail);
     mesh(car, new THREE.TorusGeometry(.126,.022,6,detail), black, [side*.392,1.025,-.643]);
-    oval(car, black, side*.526,.326,2.108,.253,.097,.070,detail).rotation.y = side*.25;
-    const head = oval(car, headlamp, side*.674,.688,1.74,.136,.029,.279,detail);
-    head.rotation.y = -side*.18;
-    head.rotation.x = .19;
-    for(const [z,y,x,s] of [[1.68,.721,.691,.057],[1.83,.696,.652,.036]]) {
-      oval(car, metal, side*x,y,z,s,.019,s,detail);
-    }
+    noseIntake(car,side,detail);
+    headlamp(car,side,detail);
     for (const [x,z] of [[.651,-2.142],[.775,-2.111]]) {
-      oval(car, red, side*x,.630,z,.055,.060,.026,detail);
+      oval(car, trim, side*x,.630,z,.064,.064,.028,detail);
+      oval(car, red, side*x,.630,z-.018,.052,.054,.017,detail);
     }
     for (const x of [.58,.68]) {
       mesh(car,new THREE.TorusGeometry(.043,.011,6,detail),metal,[side*x,.256,-2.117]);
@@ -195,14 +247,19 @@ function makeCar(detail) {
   engine.rotation.x=.012;
   for(let i=0;i<6;i++) mesh(car,new THREE.BoxGeometry(.69,.016,.031),black,[0,.788,-1.13-i*.081]);
   mesh(car,new THREE.BoxGeometry(.91,.111,.018),black,[0,.603,-2.193]);
-  mesh(car,new THREE.BoxGeometry(.54,.032,.028),black,[0,.300,2.240]);
+  mesh(car,new THREE.BoxGeometry(.33,.022,.012),black,[0,.246,2.241]);
   for(let i=0;i<5;i++) mesh(car,new THREE.BoxGeometry(.029,.082,.015),black,[(i-2)*.074,.298,-2.239]);
   batchStaticParts(car);
   return scene;
 }
 
 await mkdir(output,{recursive:true});
-for (const [suffix,detail] of [['',24],['-lod',10]]) {
+const io = new NodeIO().registerExtensions([KHRDracoMeshCompression]).registerDependencies({
+  'draco3d.encoder': await draco3d.createEncoderModule(),
+});
+for (const [suffix,detail] of [['',26],['-lod',12]]) {
   const buffer = await new GLTFExporter().parseAsync(makeCar(detail),{ binary:true });
-  await writeFile(resolve(output,'ferrari-360-spider'+suffix+'.glb'),new Uint8Array(buffer));
+  const doc = await io.readBinary(new Uint8Array(buffer));
+  await doc.transform(weld(), draco({ quantizePosition: 14, quantizeNormal: 10 }));
+  await io.write(resolve(output,'ferrari-360-spider'+suffix+'.glb'), doc);
 }

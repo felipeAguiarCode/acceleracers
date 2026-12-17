@@ -16,6 +16,7 @@ const rearMaterials: Readonly<Record<string, readonly string[] | undefined>> = {
   'mazda-rx7-veilside': ['tailight'],
   'toyota-trueno-zenki': ['rear_lens_red'],
   'ferrari-166mm': ['RC_Stop_Lens'],
+  'ferrari-laferrari': ['rear_lens_red'],
   'volkswagen-fusca': ['fusca_stop_lens'],
   'fiat-uno': ['uno_stop_lens'],
   'toyota-mr2': ['Material.007'],
@@ -33,7 +34,17 @@ const rearMaterials: Readonly<Record<string, readonly string[] | undefined>> = {
   'koenigsegg-agera-rs': ['Mat_TaillightDetail'],
   'honda-s800': ['rear_lens_red'],
   'nissan-240sx': ['RearLight'],
+  'nissan-350z': ['phare_ar_3.001'],
+  'nissan-370z': ['rear_light0'],
+  'mitsubishi-lancer-evo-x': ['tail_light'],
+  'bmw-m3-e92': ['rear_LED'],
+  'mercedes-sls-amg': ['Tail_lights', 'Brake_lights'],
+  'nissan-skyline-r32': ['dark_red_glass'],
+  'honda-nsx': ['Material.009'],
+  'honda-nsx-na2': ['Material.009'],
   'ruf-ctr': ['Material.006'],
+  'ruf-btr': ['rear_lens_red'],
+  'ruf-scr': ['rear_lens_red'],
 };
 
 export function isRearLens(name: string, model: string): boolean {
@@ -64,6 +75,11 @@ export function rearSurface(
 export function headTint(cool: boolean) {
   return cool ? '#e4efff' : '#fff1dc';
 }
+
+export function headlightLevel(roadLight: number, introNight: number, versus: boolean) {
+  return Math.max(roadLight, introNight, versus ? 0.8 : 0);
+}
+
 export const tailTint = '#ff1d32';
 export function styleLenses(
   heads: THREE.Sprite[],

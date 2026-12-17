@@ -52,6 +52,7 @@ export const MENU_ICONS = {
   effects: 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8',
   // DISPLAY.
   quality: 'M12 3 2 8.5l10 5.5 10-5.5zM2 14l10 5.5 10-5.5',
+  weather: 'M7 14H6a4 4 0 1 1 1-8 5 5 0 0 1 9 2h2a3 3 0 1 1 0 6H7m2 3-2 3m7-3-2 3m7-3-2 3',
   fullscreen: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   // DEVELOPER (R344).
   perfOverlay: 'M3 20h18M3 13h3l2.5-6 4 11 2.5-7 1.5 2H21',
@@ -74,7 +75,7 @@ export const OPTION_GROUPS: (MenuText & { id: OptionGroup })[] = [
   { id: 'camera', label: 'CAMERA', jp: 'カメラ設定', icon: 'camera', hint: 'Car camera, drift camera, and camera roll in corners.' },
   { id: 'controller', label: 'CONTROLLER', jp: '操作設定', icon: 'controller', hint: 'Keyboard, controller shift buttons, and vibration.' },
   { id: 'sound', label: 'SOUND', jp: 'サウンド設定', icon: 'sound', hint: 'Control sound, the eurobeat radio, and the volume of music, cars, and effects.' },
-  { id: 'display', label: 'DISPLAY', jp: '画面設定', icon: 'display', hint: 'Graphics quality and fullscreen.' },
+  { id: 'display', label: 'DISPLAY', jp: '画面設定', icon: 'display', hint: 'Graphics quality, weather, and fullscreen.' },
   { id: 'developer', label: 'DEVELOPER', jp: '開発者設定', icon: 'developer', hint: 'Frame rate and performance overlay.' },
 ];
 
@@ -106,6 +107,7 @@ export const OPTION_TEXT = {
   cars: { label: 'CAR AUDIO', jp: '車の音', icon: 'cars', hint: 'Set the volume of engines, turbos, tires, wind, slipstream, and impacts.' },
   effects: { label: 'EFFECTS', jp: '効果音', icon: 'effects', hint: 'Set the volume of calls, phone alerts, fanfares, voices, and menus.' },
   quality: { label: 'GRAPHICS', jp: 'グラフィック', icon: 'quality', hint: 'LOW suits integrated graphics. ULTRA keeps full detail throughout the race.' },
+  weather: { label: 'CLIMA', jp: '天候', icon: 'weather', hint: 'Escolha pista seca ou chuva. O efeito é visual.' },
   fullscreen: { label: 'FULLSCREEN', jp: '全画面', icon: 'fullscreen', hint: 'Fill the entire screen.' },
   perfOverlay: { label: 'PERFORMANCE OVERLAY', jp: 'パフォーマンス', icon: 'perfOverlay', hint: 'Show frame rate, add frame timings, or open the full performance overlay with CPU, GPU, memory, resolution, and quality.' },
   perfCorner: { label: 'OVERLAY POSITION', jp: '表示位置', icon: 'perfCorner', hint: 'Choose where the overlay appears on the screen.' },
@@ -119,6 +121,6 @@ export const GROUP_OPTIONS: Record<OptionGroup, OptionKey[]> = {
   camera: ['carCamera', 'cinematic', 'cameraRoll'],
   controller: ['padShiftUp', 'padShiftDown', 'rumble'],
   sound: ['sound', 'radio', 'music', 'cars', 'effects'],
-  display: ['quality', 'fullscreen'],
+  display: ['quality', 'fullscreen', 'weather'],
   developer: ['perfOverlay', 'perfCorner'],
 };

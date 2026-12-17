@@ -380,6 +380,7 @@ export const C1_THEME: WorldTheme = {
   models: [...MODELS, ...PARK_TREES],
   kerbs: false,
   guardrails: false,
+  parapetReflector: { offset: 0.053, height: 0.92 },
   reflectors: false,
   shoulderMaterial: 'c1Shoulder',
   lamps: { spacing: 38, layout: 'alternate', lateralExtra: 0.38 },

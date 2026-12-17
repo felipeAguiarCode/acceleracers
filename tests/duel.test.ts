@@ -10,6 +10,7 @@ import { getHandling } from '../src/physics/handling.ts';
 import { widthScale } from '../src/twoWheel.ts';
 import { rivalById, rivalCar } from '../src/battle/rivals.ts';
 import { aiStep, createDriver, type AiDriver } from '../src/ai/driver.ts';
+import { ROAD_OBSTACLES, setRoadObstacles, wagonCut } from '../src/obstacles';
 
 const R = await initPhysics();
 const STEP = 1 / 120;
@@ -84,6 +85,144 @@ test('the rival goes around a slow car', () => {
     assert.ok(furthestPastTraffic > 15, `${id}: overtook the traffic car by ${furthestPastTraffic.toFixed(1)} m`);
     assert.ok(state.speed > Math.min(200, state.car.maxSpeed * 0.85), `${id}: keeps pace after the pass`);
   }
+});
+
+test('a distant rival gets out of a dead stop after hitting a wagon and resumes shifting', async () => {
+  const { createBattleSession } = await import('../src/battle/session.ts');
+  const previousObstacles = ROAD_OBSTACLES;
+  setRoadObstacles([wagonCut(510, 6.15, 'boxcar')]);
+  const model = createDuelModel(R, STRAIGHT);
+  try {
+    const player = createGame('458', 'manual', 4, 0, undefined, true, { rules: 'battle' });
+    const profile = rivalById('rose-rivalz');
+    const rival = rivalState(profile.id, 42, { distance: 501, lateral: 6.15, speed: 110 });
+    const traffic = createTraffic(13, 0);
+    const session = createBattleSession(model, player, rival, traffic, STRAIGHT, getHandling(rival.car.id), {
+      rule: 'race', distance: 'full', rival: profile, oncoming: [], seed: 10, boost: 'battle',
+    });
+    session.go();
+    Object.assign(player, { distance: 1101, lateral: 2.05, speed: 50, gear: 1 });
+    Object.assign(rival, { distance: 501, lateral: 6.15, speed: 110, gear: 3 });
+    model.reset([player, rival], traffic);
+    let struck = false;
+    let stopped = false;
+    let recoveredAt = 0;
+    let largestGap = player.distance - rival.distance;
+    for (let i = 0; i < 9 / STEP; i++) {
+      const result = session.step({ ...BRAKE, brake: 0, throttle: 1 }, STEP);
+      struck ||= result.rival.some(event => event.type === 'collision' && event.obstacle);
+      stopped ||= struck && rival.speed < 6;
+      if (result.rival.some(event => event.type === 'respawn')) recoveredAt = rival.distance;
+      largestGap = Math.max(largestGap, player.distance - rival.distance);
+    }
+    assert.ok(struck && stopped, 'the collision actually stopped the damaged rival');
+    assert.ok(recoveredAt >= 501 && recoveredAt < 509, `recovered beside the wagon at ${recoveredAt} m`);
+    assert.ok(rival.distance > 615 && rival.speed > 115 && rival.gear > 1, `resumed the race at ${rival.distance} m and ${rival.speed} km/h`);
+    assert.ok(largestGap - (player.distance - rival.distance) > 6, 'closes the gap while the player holds first gear');
+  } finally {
+    model.dispose();
+    setRoadObstacles(previousObstacles);
+  }
+});
+
+test('local rival recovery waits for a free position and leaves the blocked lane clear of traffic', () => {
+  const previousObstacles = ROAD_OBSTACLES;
+  setRoadObstacles(LANES.map(lateral => wagonCut(510, lateral, 'boxcar')));
+  const model = createDuelModel(R, STRAIGHT);
+  try {
+    const player = createGame('458', 'manual', 4, 0, undefined, true, { rules: 'battle' });
+    const rival = rivalState('rose-rivalz', 12, { distance: 501, lateral: 2.05, speed: 0 });
+    const traffic = placed([{ distance: 543, lateral: 2.05, speed: 0 }]);
+    player.distance = 900;
+    player.lateral = 6.15;
+    model.reset([player, rival], traffic);
+    const inputs = [BRAKE, { ...BRAKE, recoverIfStalled: true }];
+    const oncoming = [-6.15, -2.05];
+    for (let i = 0; i < 240; i++) model.step([player, rival], traffic, inputs, STEP, { limit: 520, oncoming });
+    assert.equal(model.debug(1).respawns, 0);
+    assert.ok(Math.abs(rival.distance - 501) < 1);
+
+    for (let i = 0; i < 240 && model.debug(1).respawns === 0; i++) {
+      model.step([player, rival], traffic, inputs, STEP, { limit: 560, oncoming });
+    }
+    assert.equal(model.debug(1).respawns, 1);
+    assert.ok(rival.distance > 523 && rival.distance <= 560, `local recovery at ${rival.distance} m`);
+    assert.equal(rival.lateral, 6.15);
+    assert.ok(rival.speed >= 90 && rival.gear > 1);
+  } finally {
+    model.dispose();
+    setRoadObstacles(previousObstacles);
+  }
+});
+
+test('a blocked rival 300 m behind restarts on a clear part of the same stretch with catch-up off', async () => {
+  const { createBattleSession } = await import('../src/battle/session.ts');
+  const previousObstacles = ROAD_OBSTACLES;
+  setRoadObstacles(LANES.map(lateral => wagonCut(510, lateral, 'boxcar')));
+  const model = createDuelModel(R, STRAIGHT);
+  try {
+    const player = createGame('458', 'manual', 4, 0, undefined, true, { rules: 'battle' });
+    const profile = rivalById('rose-rivalz');
+    const rival = rivalState(profile.id, 42, { distance: 501, lateral: 2.05, speed: 0 });
+    const traffic = placed([{ distance: 543, lateral: 2.05, speed: 0 }]);
+    const session = createBattleSession(model, player, rival, traffic, STRAIGHT, getHandling(rival.car.id), {
+      rule: 'race', distance: 'full', rival: profile, oncoming: [-6.15, -2.05], seed: 10, boost: 'battle',
+    });
+    for (let i = 0; i < 100; i++) session.holdBrakeForNoBoost(BRAKE, STEP);
+    assert.equal(session.boost, 'off');
+    session.go();
+    Object.assign(player, { distance: 801, lateral: 2.05, speed: 0, gear: 1 });
+    Object.assign(rival, { distance: 501, lateral: 2.05, speed: 0, gear: 1 });
+    model.reset([player, rival], traffic);
+
+    let restart: { distance: number; lateral: number; gear: number } | undefined;
+    for (let i = 0; i < 4 / STEP; i++) {
+      const result = session.step(BRAKE, STEP);
+      if (result.rival.some(event => event.type === 'respawn')) {
+        assert.equal(restart, undefined, 'the rival should not respawn repeatedly at the jam');
+        restart = { distance: rival.distance, lateral: rival.lateral, gear: rival.gear };
+      }
+    }
+
+    assert.ok(restart, `still at ${rival.distance.toFixed(1)} m after four seconds`);
+    assert.ok(restart.distance > 523 && restart.distance < 580, JSON.stringify(restart));
+    assert.equal(restart.lateral, 6.15, 'the lane with stopped traffic must stay clear');
+    assert.ok(restart.gear > 1 && rival.distance > restart.distance + 30);
+    assert.equal(session.band.rivalPursuit, false, 'the extended catch-up boost should not engage');
+  } finally {
+    model.dispose();
+    setRoadObstacles(previousObstacles);
+  }
+});
+
+test('a running rival over 600 m behind closes more ground at full throttle without a relocation', async () => {
+  const { createBattleSession } = await import('../src/battle/session.ts');
+  const pedal = { throttle: 1, brake: 0, steer: 0, handbrake: false };
+  const profile = rivalById('blue-chip');
+  const run = (boost: 'battle' | 'off') => {
+    const player = createGame('458', 'auto', 4, 0, undefined, true, { rules: 'battle' });
+    const rival = createGame('458', 'auto', 5, 0, undefined, true, { rules: 'ai' });
+    const traffic = createTraffic(13, 0);
+    const model = modelFor(STRAIGHT);
+    const session = createBattleSession(model, player, rival, traffic, STRAIGHT, getHandling(rival.car.id), {
+      rule: 'race', distance: 'full', rival: profile, oncoming: [], seed: 10, boost,
+    });
+    session.go();
+    Object.assign(player, { distance: 1500, lateral: -2.05, speed: player.car.maxSpeed, gear: player.car.gears });
+    Object.assign(rival, { distance: 680, lateral: 2.05, speed: rival.car.maxSpeed, gear: rival.car.gears });
+    model.reset([player, rival], traffic);
+    session.driveRival(pedal);
+    let peak = rival.speed;
+    for (let i = 0; i < 33 / STEP; i++) {
+      session.step(pedal, STEP);
+      peak = Math.max(peak, rival.speed);
+    }
+    assert.equal(model.debug(1).respawns, 0);
+    return { gap: player.distance - rival.distance, peak };
+  };
+  const off = run('off');
+  const on = run('battle');
+  assert.ok(on.peak > off.peak + 18 && on.gap < off.gap - 125, JSON.stringify({ off, on }));
 });
 
 test('a drift specialist can slide into a clear lane while passing slow traffic', () => {
@@ -206,6 +345,63 @@ test('a high-speed rail impact loses meaningful speed in the rigid body, and a s
   t.diagnostic(`290 km/h entry: sharp contact lost ${crash.toFixed(1)} km/h, scrape lost ${scrape.toFixed(1)} km/h`);
   assert.ok(crash > 48, `sharp contact should take at least 48 km/h, lost ${crash}`);
   assert.ok(scrape >= 4 && scrape < crash * 0.4, `shallow contact should take a smaller share, lost ${scrape}`);
+});
+
+test('shallow guardrail contacts accumulate extra acceleration alongside impact and distance boosts', async () => {
+  const { createBattleSession } = await import('../src/battle/session.ts');
+  const model = modelFor(STRAIGHT);
+  const traffic = createTraffic(1, 0);
+  const player = createGame('458', 'auto', 11, 0, undefined, true, { rules: 'battle' });
+  const rival = createGame('458', 'auto', 12, 0, undefined, true, { rules: 'ai' });
+  const pedal = { throttle: 1, brake: 0, steer: 0, handbrake: false };
+  Object.assign(player, { distance: 650, lateral: -2.05, speed: 290, gear: 5 });
+  Object.assign(rival, { distance: 440, lateral: 2.05, speed: 150, gear: 4 });
+  model.reset([player, rival], traffic);
+  const session = createBattleSession(model, player, rival, traffic, STRAIGHT, getHandling(rival.car.id), {
+    rule: 'sp', distance: 'short', rival: rivalById('blue-chip'), oncoming: [], seed: 5, boost: 'battle',
+  });
+  session.driveRival(pedal);
+  session.go();
+
+  function drive(seconds: number) {
+    for (let tick = 0; tick < Math.round(seconds / STEP); tick++) session.step(pedal, STEP);
+  }
+
+  function contact(angle: number) {
+    Object.assign(player, { lateral: RAIL_FACE - 1.42, speed: 290, gear: 5, yawOffset: angle });
+    model.reset([player, rival], traffic, [{ courseOffset: angle }, {}]);
+    for (let tick = 0; tick < 100; tick++) {
+      const frame = session.step(pedal, STEP);
+      if (player.railContact) return frame.player.some(event => event.type === 'collision' && event.kind === 'wall');
+    }
+    assert.fail('the player should reach the guardrail');
+  }
+
+  function clearRail() {
+    Object.assign(player, { lateral: -2.05, yawOffset: 0 });
+    model.reset([player, rival], traffic);
+    drive(0.24);
+  }
+
+  drive(6);
+  assert.equal(contact(0.018), false, 'the first graze has no collision event');
+  const firstScrape = session.railScrapeBoost;
+  assert.ok(firstScrape > 0 && firstScrape < 0.01);
+  assert.equal(session.impactBoost, 0);
+  clearRail();
+  assert.ok(session.railScrapeBoost < firstScrape && session.railScrapeBoost > 0);
+  assert.equal(contact(0.018), false, 'a second light touch stacks with the first');
+  assert.ok(session.railScrapeBoost > firstScrape);
+
+  clearRail();
+  const beforeImpact = session.railScrapeBoost;
+  assert.equal(contact(0.17), true, 'a sharper contact remains a collision');
+  const impact = session.impactBoost;
+  assert.ok(impact > firstScrape);
+  assert.ok(session.railScrapeBoost <= beforeImpact, 'the impact does not also count as a fresh graze');
+  session.step(pedal, STEP);
+  assert.ok(session.band.rival.accel > 1, 'the existing distance boost is active');
+  assert.ok(rival.perf!.accel > session.band.rival.accel + impact, 'all three contributions reach the rival engine');
 });
 
 /** Two rivals racing each other on the coast in rush-hour traffic. */
@@ -430,6 +626,39 @@ test('player impacts and full two-wheel maneuvers stack rival boosts that decay 
   assert.ok(on.stackedLean > on.singleLean && on.stackedLean < .024, 'another lean stacks with the first');
   assert.ok(on.combined > .043 && on.combined < .049, 'the guardrail bonus stacks with both leans');
   assert.deepEqual(run('off'), { rail: 0, stacked: 0, capped: 0, extraAccel: 0, base: 1, singleLean: 0, heldLean: 0, stackedLean: 0, combined: 0 });
+});
+
+test('holding only the brake on the grid disables catch-up for this duel', async () => {
+  const { createBattleSession } = await import('../src/battle/session.ts');
+  const profile = rivalById('trouble-double');
+  const setup = { rule: 'sp', distance: 'short', rival: profile, oncoming: [], seed: 5, boost: 'battle' } as const;
+  const create = () => {
+    const player = createGame('458', 'auto', 1);
+    const rival = rivalState(profile.id, 2, { distance: player.distance, lateral: LANES[3], speed: 0 });
+    const traffic = createTraffic(3, 0);
+    const model = modelFor(STRAIGHT);
+    model.reset([player, rival], traffic);
+    return createBattleSession(model, player, rival, traffic, STRAIGHT, getHandling(rival.car.id), setup);
+  };
+  const session = create();
+  const hold = (input: GameInput, ticks: number) => {
+    for (let i = 0; i < ticks; i++) session.holdBrakeForNoBoost(input, STEP);
+  };
+  hold(BRAKE, 50);
+  hold({ ...BRAKE, throttle: 1 }, 100);
+  hold(BRAKE, 50);
+  assert.equal(session.boost, 'battle', 'a tap and holding both pedals do not disable boost');
+  hold(BRAKE, 45);
+  session.go();
+  session.step({ ...BRAKE, brake: 0, throttle: 1 }, STEP);
+  assert.equal(session.boost, 'off');
+  assert.equal(session.band.rival.accel, 1);
+  assert.equal(session.setup.boost, 'battle');
+
+  const next = create();
+  next.go();
+  for (let i = 0; i < 100; i++) next.holdBrakeForNoBoost(BRAKE, STEP);
+  assert.equal(next.boost, 'battle', 'braking during the race cannot change its rules');
 });
 
 test('a whole session (R212): side by side on the grid, nothing moves until the green, then the duel from the line', async () => {

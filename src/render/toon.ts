@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { addCarSurface } from './carSurface';
 import type { VehicleReflections } from './vehicleReflections';
+import { ROAD_ALBEDO, ROAD_FRAGMENT, ROAD_VERTEX, type RoadSurfaceRenderer } from './roadSurface';
 
 let ramp: THREE.DataTexture | null = null;
 const tones = [92, 168, 236, 255] as const;
@@ -51,6 +52,12 @@ export const HIGHLIGHTS: Record<'paint' | 'livery' | 'glass' | 'chrome', Highlig
   chrome: { specular: 0.38, threshold: 0.87, rim: 0.18, rimColor: '#ffffff' },
 };
 
+const halfVectorDot = /* glsl */`
+  float halfVectorDot(vec3 normal, vec3 light, vec3 view) {
+    vec3 halfDirection = light + view;
+    return saturate(dot(normal, halfDirection) * inversesqrt(max(dot(halfDirection, halfDirection), 1e-8)));
+  }`;
+
 function addHighlight(material: THREE.MeshToonMaterial, highlight: Highlight, coated: boolean): void {
   const rimColor = new THREE.Color(highlight.rimColor);
   if (coated) material.gradientMap = null;
@@ -62,12 +69,13 @@ function addHighlight(material: THREE.MeshToonMaterial, highlight: Highlight, co
     shader.uniforms.uRimColor = { value: rimColor };
     shader.fragmentShader = shader.fragmentShader.replace('#include <lights_toon_pars_fragment>', `
       #include <lights_toon_pars_fragment>
+      ${halfVectorDot}
       uniform float uSpec, uSpecThreshold, uRim;
       uniform vec3 uRimColor;
       void vehicleLight(IncidentLight light, vec3 position, vec3 n, vec3 view, vec3 coat, ToonMaterial surface, inout ReflectedLight result) {
         RE_Direct_Toon(light, position, n, view, coat, surface, result);
         float nl = saturate(dot(n, light.direction));
-        float nh = saturate(dot(n, normalize(light.direction + view)));
+        float nh = halfVectorDot(n, light.direction, view);
         float edge = 1.0 - saturate(dot(n, view));
         edge = edge * edge * edge;
         float band = smoothstep(uSpecThreshold - 0.06, uSpecThreshold + 0.01, nh);
@@ -149,33 +157,51 @@ export interface ToonOptions {
   /** Which highlight, if any, a material gets (by its name). */
   highlight?: (material: THREE.Material) => Highlight | null;
   vehicleReflections?: VehicleReflections;
+  roadSurface?: RoadSurfaceRenderer;
 }
 
 /** Keep the stepped diffuse shading. Each real light contributes a reflection with its own colour,
  * shadow and falloff, including the sun, headlamps and roadside fixtures. */
-function addSurfaceReflection(material: THREE.MeshToonMaterial, finish: 'asphalt' | 'metal'): void {
+function addSurfaceReflection(material: THREE.MeshToonMaterial, finish: 'asphalt' | 'metal', road?: RoadSurfaceRenderer): void {
   const compile = material.onBeforeCompile.bind(material);
   const baseKey = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => baseKey + '-' + finish;
+  material.customProgramCacheKey = () => baseKey + '-' + finish + (road ? '-road-finish' : '');
   material.onBeforeCompile = (shader, renderer) => {
     compile(shader, renderer);
+    if (road) {
+      Object.assign(shader.uniforms, road.uniforms);
+      shader.vertexShader = ROAD_VERTEX + shader.vertexShader.replace('#include <begin_vertex>', `
+        #include <begin_vertex>
+        vAsphaltWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vAsphaltLateral = uv.x * 7.0;
+      `);
+      shader.fragmentShader = ROAD_FRAGMENT + shader.fragmentShader.replace('#include <alphamap_fragment>', `
+        #include <alphamap_fragment>
+        ${ROAD_ALBEDO}
+      `);
+    }
     shader.fragmentShader = shader.fragmentShader.replace('#include <lights_toon_pars_fragment>', `
       #include <lights_toon_pars_fragment>
+      ${halfVectorDot}
       void surfaceLight(IncidentLight light, vec3 position, vec3 n, vec3 view, vec3 coat, ToonMaterial surface, inout ReflectedLight result) {
         RE_Direct_Toon(light, position, n, view, coat, surface, result);
-        vec3 halfVector = normalize(light.direction + view);
-        float ndh = saturate(dot(n, halfVector));
+        float ndh = halfVectorDot(n, light.direction, view);
         float grazing = 1.0 - saturate(dot(n, view));
         float facing = saturate(dot(n, light.direction));
-        // The dry aggregate gives a broad, faint sheen. Polished rails catch a narrower bright streak.
         float sheen = ${finish === 'metal'
           ? 'pow(ndh, 58.0) * (0.28 + 0.55 * grazing)'
-          : 'pow(ndh, 20.0) * (0.025 + 0.17 * grazing * grazing) * (0.55 + 2.0 * min(surface.diffuseColor.g, 0.35))'};
+          : road
+            ? 'pow(ndh, mix(17.0, 54.0, asphaltFilm)) * (0.035 + (0.2 + 0.36 * asphaltFilm) * grazing * grazing) * (0.55 + 0.65 * asphaltGrain)'
+            : 'pow(ndh, 20.0) * (0.025 + 0.17 * grazing * grazing) * (0.55 + 2.0 * min(surface.diffuseColor.g, 0.35))'};
         result.directSpecular += light.color * facing * sheen;
       }
       #undef RE_Direct
       #define RE_Direct surfaceLight
-    `).replace('#include <opaque_fragment>', 'outgoingLight += reflectedLight.directSpecular;\n#include <opaque_fragment>');
+    `).replace('#include <opaque_fragment>', `
+      outgoingLight += reflectedLight.directSpecular;
+      ${road ? 'outgoingLight += wetAsphaltLight(normal, normalize(vViewPosition));' : ''}
+      #include <opaque_fragment>
+    `);
   };
 }
 
@@ -227,7 +253,7 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
       `);
     };
   }
-  if (finish) addSurfaceReflection(toon, finish);
+  if (finish) addSurfaceReflection(toon, finish, finish === 'asphalt' ? options.roadSurface : undefined);
   // The GT atlas uses red for the repaintable panels. Keep the printed white stripes
   // and the grille at their original colour, reusing the map sample of the toon material.
   if (source.userData.redPaintAtlas && source.map) {

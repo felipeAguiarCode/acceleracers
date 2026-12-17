@@ -294,6 +294,7 @@ export const AONAMI_THEME: WorldTheme = {
   modelGlow: Object.fromEntries(OFFICE.map(file => [file, WINDOWS])),
   kerbs: false,
   guardrails: false,
+  parapetReflector: { offset: -0.145, height: 0.70 },
   reflectors: false,
   shoulderMaterial: 'pier',
   lamps: { spacing: 53, layout: 'alternate' },

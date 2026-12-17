@@ -15,7 +15,7 @@ const CELL = 40;
 type Grid = Map<string, Fixture[]>;
 export interface FixtureIndex { cells: Grid; count: number }
 
-export function indexSceneryLights(root: THREE.Group, materials: Materials): FixtureIndex {
+export function indexSceneryLights(root: THREE.Group, materials: Materials, mountainLamps = false): FixtureIndex {
   const cells: Grid = new Map();
   const settings = new Map<THREE.Material, { power: number; radius: number; day: number; color?: string; flickers: boolean }>();
   for (const [name, mat] of Object.entries(materials)) {
@@ -24,9 +24,9 @@ export function indexSceneryLights(root: THREE.Group, materials: Materials): Fix
     const neon = /^(neon|neonCyan|underGlow|casinoPink|casinoCyan|landmarkLight|uplight)$/.test(name);
     if (tube || lamp || neon) settings.set(mat, {
       // The continuous bridge LEDs sit almost against the reflective guardrail.
-      power: lamp ? 154 : tube ? (name === 'canopyLight' ? 60 : 36) : name === 'neonCyan' ? 9 : name === 'uplight' ? 12 : 62,
+      power: lamp ? (mountainLamps ? 137 : 154) : tube ? (name === 'canopyLight' ? 60 : 36) : name === 'neonCyan' ? 9 : name === 'uplight' ? 12 : 62,
       radius: lamp ? 38 : tube ? 25 : 20,
-      day: tube ? 0.85 : 0, color: name === 'lampHead' ? '#ffd7a1' : undefined, flickers: name.startsWith('flicker'),
+      day: tube ? 0.85 : 0, color: name === 'lampHead' ? (mountainLamps ? '#ffc992' : '#ffd7a1') : undefined, flickers: name.startsWith('flicker'),
     });
   }
   let count = 0;
@@ -99,6 +99,7 @@ export function createSceneryLighting(scene: THREE.Scene) {
     selected.push(...candidates);
   }
   return {
+    roadLamps: lamps as readonly THREE.PointLight[],
     update(index: FixtureIndex, player: THREE.Vector3, rival: THREE.Vector3 | null, traffic: THREE.Vector3 | null, night: number, enabled: boolean) {
       selected.length = 0;
       if (enabled) {

@@ -9,6 +9,9 @@ varying float vAge;
 #ifdef EXHAUST_JET
   varying float vJetDepth;
 #endif
+#ifdef TYRE_FLAME
+  varying float vTyreDepth;
+#endif
 
 float pulse(float value) {
   return 1.0 - abs(fract(value) * 2.0 - 1.0);
@@ -36,6 +39,9 @@ void main() {
     // Fade each fragment so the middle of a jet cannot fill the lens as a flame plane crosses it.
     alpha *= smoothstep(2.05, 4.25, vJetDepth);
   #endif
+  #ifdef TYRE_FLAME
+    alpha *= smoothstep(1.35, 3.8, vTyreDepth);
+  #endif
   if (alpha < 0.007) discard;
 
   vec3 violet = vec3(0.25, 0.022, 1.0);
@@ -46,6 +52,11 @@ void main() {
   float core = (1.0 - smoothstep(coreWidth * 0.54, coreWidth, centre)) * (1.0 - smoothstep(0.34, 0.80, along));
   vec3 color = mix(edge, middle, band * body);
   color = mix(color, vec3(1.65, 1.82, 2.15), core);
+  #ifdef TYRE_FLAME
+    vec3 ember = mix(vec3(0.85, 0.105, 0.024), vec3(1.38, 0.53, 0.095), band);
+    ember = mix(ember, vec3(1.8, 1.35, 0.67), core);
+    color = mix(ember, color, 0.21 * (1.0 - core));
+  #endif
   #ifdef EXHAUST_JET
     vec3 hotTip = mix(vec3(1.18, 0.21, 0.046), vec3(1.48, 0.96, 0.53), core);
     float root = 1.0 - smoothstep(0.06, 0.36, along);

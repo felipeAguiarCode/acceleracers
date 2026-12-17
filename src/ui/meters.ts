@@ -142,7 +142,7 @@ const CAR_STYLE: Record<string, MeterStyleId> = {
   f40: 'italia-classic', 'ferrari-testarossa': 'italia-classic', 'ferrari-512tr': 'italia-classic', 'ferrari-288gto': 'italia-classic',
   'ferrari-dino': 'italia-classic', 'ferrari-dino-gts': 'italia-classic', 'ferrari-166mm': 'italia-classic',
   '458': 'italia-yellow', 'ferrari-f430': 'italia-yellow', 'ferrari-488': 'italia-yellow', 'ferrari-812': 'italia-yellow',
-  'ferrari-sf90': 'italia-yellow', 'ferrari-12cilindri': 'italia-yellow', 'ferrari-roma': 'italia-yellow',
+  'ferrari-sf90': 'italia-yellow', 'ferrari-12cilindri': 'italia-yellow', 'ferrari-roma': 'italia-yellow', 'ferrari-laferrari': 'italia-yellow',
   'lamborghini-countach': 'toro-classic', 'lamborghini-countach-qv': 'toro-classic', 'lamborghini-diablo': 'toro-classic',
   aventador: 'toro-digital', 'lamborghini-huracan': 'toro-digital', 'lamborghini-revuelto': 'toro-digital', 'lamborghini-temerario': 'toro-digital',
   'mclaren-f1lm': 'mclaren-classic', 'mclaren-570s': 'mclaren-modern', 'mclaren-elva': 'mclaren-modern',
@@ -152,8 +152,11 @@ const CAR_STYLE: Record<string, MeterStyleId> = {
   'toyota-ae86': 'jdm-classic', 'nissan-fairlady-240z': 'jdm-classic', 'mazda-rx7-fc': 'jdm-classic', 'mazda-mx5-na': 'jdm-white',
   'porsche-911': 'porsche-classic', 'porsche-930': 'porsche-classic',
   'bmw-m3-e46': 'porsche-classic', 'mitsubishi-lancer-evo-ix': 'jdm-white',
+  'bmw-m3-e92': 'porsche-classic', 'mitsubishi-lancer-evo-x': 'jdm-white',
+  'nissan-350z': 'jdm-white', 'nissan-370z': 'jdm-white', 'mercedes-sls-amg': 'porsche-classic',
   'dodge-challenger-rt': 'usa-police', 'pagani-zonda-revolucion': 'italia-yellow', 'koenigsegg-agera-rs': 'mclaren-modern',
   'honda-s800': 'jdm-white', 'nissan-240sx': 'jdm-white', 'dodge-viper-acr': 'usa-police', 'ruf-ctr': 'porsche-classic',
+  'ruf-btr': 'porsche-classic', 'ruf-scr': 'porsche-classic',
 };
 const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
   Chrysler: 'usa-police',
@@ -163,6 +166,7 @@ const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
   Subaru: 'jdm-90s',
   Fiat: 'jdm-90s', Volkswagen: 'porsche-classic', Pagani: 'italia-yellow',
   BMW: 'toro-digital',
+  'Mercedes-Benz': 'porsche-classic',
   Koenigsegg: 'mclaren-modern',
   RUF: 'porsche-classic',
   Ferrari: 'italia-yellow', Lamborghini: 'toro-digital', McLaren: 'mclaren-modern', Toyota: 'jdm-90s', Mazda: 'jdm-90s',

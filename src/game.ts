@@ -3,6 +3,7 @@ import { content, installCars } from './content/catalog';
 import { createTwoWheel, TWO_WHEEL, type TwoWheelEvent, type TwoWheelState } from './twoWheel';
 import { REFERENCE_DISTANCE, STAGES, TOTAL_DISTANCE } from './stages';
 import { DEFAULT_COURSE, type CourseTime } from './courses';
+import { shiftTiming } from './shiftTiming';
 
 export { STAGES, TOTAL_DISTANCE };
 export type Transmission = 'manual' | 'auto';
@@ -15,7 +16,7 @@ export interface CarConfig {
   name: string;
   /** R313: the model's short name only, no maker (F40, F1 LM, AE86): shown over its card in the car select's strip. */
   short: string;
-  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW' | 'Fiat' | 'Volkswagen' | 'Pagani' | 'Chrysler' | 'Dodge' | 'Mitsubishi' | 'Subaru' | 'Ford' | 'Koenigsegg' | 'RUF';
+  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW' | 'Fiat' | 'Volkswagen' | 'Pagani' | 'Chrysler' | 'Dodge' | 'Mitsubishi' | 'Subaru' | 'Ford' | 'Koenigsegg' | 'RUF' | 'Mercedes-Benz';
   subtitle: string;
   color: string;
   /** Catalog power in metric horsepower. Fictional builds use a game specification. */
@@ -235,7 +236,7 @@ export const CARS: CarConfig[] = [
     modelPath: 'assets/models/dodge-viper-gts.glb', engineSound: 'v10',
   },
   {
-    id: 'mitsubishi-lancer-evo-vii', name: 'Lancer Evolution VII', short: 'EVO VII', brand: 'Mitsubishi', subtitle: '2 FAST 2 FURIOUS · 4G63 TURBO AWD',
+    id: 'mitsubishi-lancer-evo-vii', name: 'Lancer Evolution VII', short: 'EVO VII', brand: 'Mitsubishi', subtitle: 'CT9A · 4G63 TURBO AWD',
     powerPs: 280, color: '#a1ba32', gears: 5, maxSpeed: 303, redline: 7600, shiftRpm: 7200,
     shiftSpeeds: [74, 121, 172, 231], acceleration: 45, handling: 1.13, driftControl: 0.98, length: 4.455,
     modelPath: 'assets/models/mitsubishi-lancer-evo-vii.glb', engineSound: 'i4t', fixedPaint: true,
@@ -533,13 +534,6 @@ export const CARS: CarConfig[] = [
     modelPath: 'assets/models/police-saba.glb', engineSound: 'aventador', fixedPaint: true,
   },
   {
-    id: 'ferrari-360-spider', name: '360 Spider', short: '360 SPIDER', brand: 'Ferrari', subtitle: 'OPEN-TOP V8',
-    powerPs: 400,
-    color: '#e0222d', gears: 6, maxSpeed: 302, redline: 8750, shiftRpm: 8400,
-    shiftSpeeds: [75, 119, 162, 205, 258], acceleration: 41, handling: 1.07, driftControl: 1.08, length: 4.477,
-    modelPath: 'assets/models/ferrari-360-spider.glb', engineSound: '458',
-  },
-  {
     id: 'ferrari-f50', name: 'F50', short: 'F50', brand: 'Ferrari', subtitle: 'NATURALLY ASPIRATED V12',
     powerPs: 520,
     color: '#e1352a', gears: 6, maxSpeed: 325, redline: 8700, shiftRpm: 8450,
@@ -559,6 +553,13 @@ export const CARS: CarConfig[] = [
     color: '#d83026', gears: 6, maxSpeed: 350, redline: 8200, shiftRpm: 7900,
     shiftSpeeds: [84, 128, 178, 230, 286], acceleration: 49, handling: 1.03, driftControl: 0.96, length: 4.702,
     modelPath: 'assets/models/ferrari-enzo.glb', engineSound: 'aventador',
+  },
+  {
+    id: 'ferrari-laferrari', name: 'LaFerrari', short: 'LAFERRARI', brand: 'Ferrari', subtitle: '6.3 V12 HY-KERS · 963 PS',
+    powerPs: 963,
+    color: '#df251e', gears: 7, maxSpeed: 355, redline: 9250, shiftRpm: 9000,
+    shiftSpeeds: [81, 120, 161, 205, 252, 305], acceleration: 54, handling: 1.04, driftControl: .96, length: 4.702,
+    modelPath: 'assets/models/ferrari-laferrari.glb', engineSound: 'aventador',
   },
   {
     id: 'mclaren-artura', name: 'Artura', short: 'ARTURA', brand: 'McLaren', subtitle: 'HYBRID TWIN-TURBO V6',
@@ -649,6 +650,48 @@ export const CARS: CarConfig[] = [
     shiftSpeeds: [95, 149, 212, 270], acceleration: 49, handling: 1.00, driftControl: 1.11, length: 4.29,
     modelPath: 'assets/models/ruf-ctr.glb', engineSound: 'flat6',
   },
+  {
+    id: 'ruf-btr', name: 'BTR Widebody', short: 'BTR', brand: 'RUF', subtitle: '1986 · 3.4 SINGLE-TURBO FLAT SIX',
+    powerPs: 380, color: '#174362', gears: 5, maxSpeed: 303, redline: 6800, shiftRpm: 6300,
+    shiftSpeeds: [80, 128, 182, 235], acceleration: 44, handling: 0.98, driftControl: 1.07, length: 4.29,
+    modelPath: 'assets/models/ruf-btr.glb', engineSound: 'flat6',
+  },
+  {
+    id: 'ruf-scr', name: 'SCR 3.2', short: 'SCR', brand: 'RUF', subtitle: '1978 · 3.2 NATURALLY ASPIRATED FLAT SIX',
+    powerPs: 217, color: '#aa2b23', gears: 5, maxSpeed: 255, redline: 6800, shiftRpm: 6200,
+    shiftSpeeds: [67, 108, 151, 200], acceleration: 35, handling: 1.06, driftControl: 1.11, length: 4.29,
+    modelPath: 'assets/models/ruf-scr.glb', engineSound: 'flat6',
+  },
+  {
+    id: 'nissan-350z', name: 'Fairlady Z (Z33) Custom', short: '350Z', brand: 'Nissan', subtitle: 'VQ35 · SIX-SPEED MANUAL',
+    powerPs: 280, color: '#d76825', gears: 6, maxSpeed: 297, redline: 6800, shiftRpm: 6500,
+    shiftSpeeds: [67, 111, 159, 209, 257], acceleration: 42, handling: 1.03, driftControl: 1.12, length: 4.315,
+    modelPath: 'assets/models/nissan-350z.glb', engineSound: 'v6',
+  },
+  {
+    id: 'nissan-370z', name: 'Fairlady Z (Z34) Custom', short: '370Z', brand: 'Nissan', subtitle: 'VQ37 VVEL · SIX-SPEED MANUAL',
+    powerPs: 336, color: '#b7bcc9', gears: 6, maxSpeed: 303, redline: 7500, shiftRpm: 7200,
+    shiftSpeeds: [71, 118, 168, 216, 263], acceleration: 43, handling: 1.07, driftControl: 1.11, length: 4.25,
+    modelPath: 'assets/models/nissan-370z.glb', engineSound: 'v6',
+  },
+  {
+    id: 'mitsubishi-lancer-evo-x', name: 'Lancer Evolution X Time Attack', short: 'EVO X', brand: 'Mitsubishi', subtitle: 'CZ4A · 4B11T · AWD',
+    powerPs: 300, color: '#d24335', gears: 5, maxSpeed: 302, redline: 7500, shiftRpm: 7000,
+    shiftSpeeds: [69, 113, 163, 221], acceleration: 45, handling: 1.11, driftControl: 1.02, length: 4.495,
+    modelPath: 'assets/models/mitsubishi-lancer-evo-x.glb', engineSound: 'i4t',
+  },
+  {
+    id: 'bmw-m3-e92', name: 'M3 Coupé (E92) Track', short: 'M3 E92', brand: 'BMW', subtitle: 'S65 4.0 V8 · SIX-SPEED MANUAL',
+    powerPs: 420, color: '#adccdf', gears: 6, maxSpeed: 309, redline: 8400, shiftRpm: 8000,
+    shiftSpeeds: [73, 120, 170, 220, 265], acceleration: 45, handling: 1.08, driftControl: 1.1, length: 4.615,
+    modelPath: 'assets/models/bmw-m3-e92.glb', engineSound: 'v8us',
+  },
+  {
+    id: 'mercedes-sls-amg', name: 'SLS AMG Roadster', short: 'SLS AMG', brand: 'Mercedes-Benz', subtitle: 'M159 6.2 V8 · SEVEN-SPEED DCT',
+    powerPs: 571, color: '#9f9fa9', gears: 7, maxSpeed: 319, redline: 7500, shiftRpm: 7100,
+    shiftSpeeds: [74, 111, 151, 194, 235, 276], acceleration: 46, handling: 1.03, driftControl: 1.03, length: 4.638,
+    modelPath: 'assets/models/mercedes-sls-amg.glb', engineSound: 'v8us',
+  },
 ];
 
 const TAXI_CONVERSIONS: readonly (Pick<CarConfig, 'id' | 'name' | 'short' | 'subtitle' | 'color'> &
@@ -704,6 +747,8 @@ export interface GameInput {
   /** Two-wheel driving: modifier held, and the deliberate direction now (−1, 0, +1; 0 for none or both). */
   lean?: boolean;
   leanDirection?: number;
+  /** Allow the physics recovery routine when an AI driver cannot make forward progress. */
+  recoverIfStalled?: boolean;
 }
 
 export interface RoadState { curvature: number; halfWidth: number }
@@ -846,8 +891,10 @@ export interface GameState {
   driftPhase: DriftPhase;
   /** Outside the asphalt (shoulder drag applies). */
   offRoad: boolean;
-  /** Body touching a guard rail this step (sparks, scrape sound). */
+  /** Body touching a rail or a fixed obstacle this step (sparks, scrape sound). */
   scraping: boolean;
+  /** Body touching a guard rail this step. */
+  railContact: boolean;
   /** Side of the surface against the body, right-positive. */
   scrapeSide?: number;
   /** Active body-to-body contact in the car's frame, for sustained friction effects. */
@@ -1054,7 +1101,7 @@ export function createGame(carId: string, transmission: Transmission, seed = Dat
     totalAngleTime: 0, driftNearMisses: 0, bestDriftTime: 0, lastNearMissTime: -10,
     rngState: (seed >>> 0) || 0x6d2b79f5, challengeNumber: 0, maxMultiplier: 1,
     brakeHeldTime: 0, entryWindowKind: 'brake', flickWindow: 0, flickFromGear: 0, flickEntryWindow: 0,
-    driftDirection: 0, driftEntryKind: '', yawOffset: 0, driftPhase: 'grip', offRoad: false, scraping: false,
+    driftDirection: 0, driftEntryKind: '', yawOffset: 0, driftPhase: 'grip', offRoad: false, scraping: false, railContact: false,
     driftsBanked: 0, driftPoints: 0, driftTransfers: 0, carsPassed: 0, perfectShifts: 0, lastCollisionDistance: -1,
     courseStart: 0, checkpointBonus: time.bonus,
     twoWheel: createTwoWheel(),
@@ -1103,7 +1150,7 @@ function applyDownshiftCut(state: GameState): void {
   state.speed = Math.max(limit, state.speed * 0.87);
   state.shiftFeedback = 'REDUÇÃO ALTA';
   state.shiftFeedbackTime = 1.15;
-  state.shiftCut = 0.26;
+  state.shiftCut = shiftTiming(state.car).down + 0.14;
   state.rpm = getRpm(state);
 }
 
@@ -1117,8 +1164,10 @@ export function shiftGear(state: GameState, direction: 1 | -1): GameEvent | null
   if (state.shiftCooldown > 0 && !flick) return null;
   const rpm = getRpm(state);
   const ratio = rpm / state.car.shiftRpm;
-  state.shiftCooldown = flick ? 0.08 : 0.18;
-  state.shiftCut = 0.12;
+  const timing = shiftTiming(state.car);
+  const cut = direction > 0 ? timing.up : timing.down;
+  state.shiftCooldown = flick ? 0.08 : cut + 0.06;
+  state.shiftCut = cut;
   state.shiftFeedbackTime = 1.15;
   if (flick) {
     state.shiftFeedback = 'TROCA RÁPIDA';
@@ -1134,12 +1183,12 @@ export function shiftGear(state: GameState, direction: 1 | -1): GameEvent | null
       if (state.transmission === 'manual') state.score += 75;
     } else if (ratio > 1.035) {
       state.shiftFeedback = 'NO LIMITADOR';
-      state.shiftCut = 0.25;
+      state.shiftCut = cut + 0.13;
     } else if (ratio >= 0.87) {
       state.shiftFeedback = 'BOA TROCA';
     } else {
       state.shiftFeedback = 'TROCA ANTECIPADA';
-      state.shiftCut = 0.35;
+      state.shiftCut = cut + 0.23;
     }
   } else {
     state.shiftFeedback = 'FREIO MOTOR';
@@ -1570,6 +1619,7 @@ export function sanitizeInput(rawInput: GameInput): GameInput {
     throttle: clamp(finite(rawInput.throttle), 0, 1), brake: clamp(finite(rawInput.brake), 0, 1),
     steer: clamp(finite(rawInput.steer), -1, 1), handbrake: Boolean(rawInput.handbrake),
     lean: Boolean(rawInput.lean), leanDirection: Math.sign(finite(rawInput.leanDirection ?? 0)),
+    recoverIfStalled: rawInput.recoverIfStalled === true,
   };
 }
 

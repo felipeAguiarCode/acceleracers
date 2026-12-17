@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { RAIL_OFFSET, getRoadSample, sceneryPoint } from '../track';
 import type { Atmosphere } from '../render/atmosphere';
+import { reflectRoadside } from '../render/roadSurface';
 import type { RoadClearance } from './clearance';
 import type { CircuitConfig } from '../circuits';
 import { geometryForInstances } from '../render/instanceGeometry';
@@ -51,6 +52,7 @@ export const CANOPY_STRIDE = 6;
 export function markGuardrails(chunk: Chunk, ...meshes: (THREE.Object3D | null)[]): void {
   chunk.guardrails ??= [];
   for (const mesh of meshes) if (mesh) chunk.guardrails.push(mesh);
+  reflectRoadside(...meshes);
 }
 
 export type Materials = Record<string, THREE.Material>;
@@ -104,6 +106,8 @@ export interface WorldTheme {
   petalCarpet?: (s: number) => number;
   /** Guardrail posts and rails on both edges (false: the theme draws the wall the cars scrape itself, R305). */
   guardrails?: boolean;
+  /** Position of retroreflectors on a custom concrete parapet, relative to RAIL_OFFSET. */
+  parapetReflector?: { offset: number; height: number };
   /** Share of the draw distance (R305: an enclosed tube hides whatever is beyond its haze). */
   reach?: number;
   /** Draws the circuit's tunnels itself, outside the clear zones, instead of world/tunnels.ts (R305). */

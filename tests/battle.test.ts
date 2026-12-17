@@ -200,6 +200,46 @@ test('catch-up starts neutral and smooths independently of the simulation tick',
   }
 });
 
+test('catch-up power fades while the trailing driver brakes and builds again under throttle', () => {
+  for (const trailing of ['player', 'rival'] as const) {
+    const input = bandInput(trailing === 'player' ? -750 : 750);
+    const band = settled(input);
+    const max = band[trailing].accel;
+    const braking = { ...input, [trailing]: { ...input[trailing], requestingPower: false } };
+    for (let i = 0; i < 80; i++) stepRubberBand(band, braking, 0.1);
+    assert.equal(band[trailing].target, 0);
+    assert.equal(band[trailing].accel, 1);
+    assert.equal(band[trailing].top, 1);
+    stepRubberBand(band, input, 0.1);
+    assert.ok(band[trailing].accel > 1 && band[trailing].accel < 1 + (max - 1) / 4);
+    for (let i = 0; i < 240; i++) stepRubberBand(band, input, 0.1);
+    assert.ok(band[trailing].accel > max - 0.001);
+  }
+});
+
+test('a lead over 600 m recruits extra rival acceleration and top speed that taper as the gap closes', () => {
+  const normal = settled(bandInput(600));
+  const long = settled(bandInput(750));
+  assert.ok(long.rival.accel > normal.rival.accel + 0.13);
+  assert.ok(long.rival.top > normal.rival.top + 0.07);
+  assert.equal(settled(bandInput(-750)).player.top, normal.rival.top);
+
+  for (let i = 0; i < 90; i++) stepRubberBand(long, bandInput(460), 0.1);
+  assert.ok(long.rivalPursuit && long.rival.comeback > 0 && long.rival.comeback < 0.6);
+  stepRubberBand(long, bandInput(340), 0.1);
+  assert.equal(long.rivalPursuit, false);
+  assert.equal(long.rival.comeback, 0);
+
+  const damaged = settled(bandInput(750));
+  limitBoostAfterImpact(damaged.rival, 1.2, false);
+  stepRubberBand(damaged, bandInput(750), STEP);
+  assert.equal(damaged.rival.top, 1);
+  assert.equal(damaged.rival.accel, 1);
+  stepRubberBand(damaged, bandInput(750, { finish: 1250 }), STEP);
+  assert.equal(damaged.rival.comeback, 0);
+  assert.equal(damaged.rivalPursuit, false);
+});
+
 test('closing speed softens catch-up, then the approach fades assistance and locks both cars', () => {
   const input = bandInput(250);
   const approaching = { ...input, rival: { ...input.rival, speedMps: 56 } };

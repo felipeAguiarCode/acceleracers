@@ -1,0 +1,7 @@
+2012 Mercedes Benz SLS AMG Roadster
+Author the 86 guy (the_86_guy) (https://sketchfab.com/the_86_guy)
+Source https://sketchfab.com/3d-models/2012-mercedes-benz-sls-amg-roadster-d9dc4af4a6e645b19ebd7d423870e0f7
+License CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Archive https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-033/d9dc4af4a6e645b19ebd7d423870e0f7.glb
+SHA-256 5f5533cfcd2512d03760210a86756d9bf89a2b8c1733ab2c4899f7d4e1793c77
+Versao Roadster, pintura editavel e lentes traseiras independentes. Quatro rodas articuladas, farois, lanternas e LODs preparados para corrida.

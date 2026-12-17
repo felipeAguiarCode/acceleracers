@@ -22,9 +22,9 @@
         {
           "url": "/assets/models/ferrari-f40.glb",
           "role": "player",
-          "bytes": 296684,
-          "sha256": "dd96bfb948af029ae42b0f3711d9c602b85035f566d9495fba8de6504275fce5",
-          "triangles": 50871,
+          "bytes": 301564,
+          "sha256": "7daf3c5e2d78d79b55f0d3dd9b5ee86df4b9721a41a054641408fd086fe00827",
+          "triangles": 50923,
           "bounds": {
             "min": [
               -1.0547109842300415,
@@ -42,9 +42,9 @@
         {
           "url": "/assets/models/ferrari-f40-lod.glb",
           "role": "traffic",
-          "bytes": 72676,
-          "sha256": "c61d8ac0f845544c03a778b67dc262fdd3102c87425e209a754090b26304945b",
-          "triangles": 5783,
+          "bytes": 78740,
+          "sha256": "3b765c2a749adbe15837567141e279c67449a0e69b75128ec91a209a5ea16779",
+          "triangles": 5835,
           "bounds": {
             "min": [
               -1.0320181846618652,
@@ -60,7 +60,7 @@
           "embeddedTextures": 0
         }
       ],
-      "modifications": "Game-ready mesh simplification, Draco recompression, and a separately simplified traffic LOD. Traffic LOD uses reduced materials; Aventador traffic LOD omits textures. Scene code may normalize scale, adjust orientation and recolor paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z.",
+      "modifications": "Game-ready mesh simplification, Draco recompression, and a separately simplified traffic LOD. Traffic LOD uses reduced materials; Aventador traffic LOD omits textures. Scene code may normalize scale, adjust orientation and recolor paint. The four wheels were later cut out onto their own nodes (rc_wheel_FL/FR/RL/RR, origin at the hub) so they spin and steer in the game; the model was baked to face +Z. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models. Calibrated the open pop-up lamp height for this body and aligned the emitters with the exposed lenses. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "original": {
         "bytes": 975468,
         "sha256": "10bfdf3d1bb99ca0c58e0f42d798eaacc204b83538fbb8caa4875b1ad5aa34e0",
@@ -81,7 +81,7 @@
       "paintMaterial": "material (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 302,
-      "modifications": "Turned 180°; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "Turned 180°; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models. Calibrated the open pop-up lamp height for this body and aligned the emitters with the exposed lenses. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/ferrari-testarossa-f7b89f61ad934fa68f29e834bf355e44",
       "name": "ferrari-testarossa",
       "license": "CC BY 4.0",
@@ -96,9 +96,9 @@
         {
           "url": "/assets/models/ferrari-testarossa.glb",
           "role": "player",
-          "bytes": 430904,
-          "sha256": "63bae16ceeb6031a2e02046b8febcc74804bbd56f356bb8925fa6294ea6eef64",
-          "triangles": 70137,
+          "bytes": 434040,
+          "sha256": "5fced68291e26dc2a7c183cce682c15f2c569daa701817e6a920e2761d9f2bef",
+          "triangles": 69760,
           "bounds": {
             "min": [
               0.6556811332702637,
@@ -116,9 +116,9 @@
         {
           "url": "/assets/models/ferrari-testarossa-lod.glb",
           "role": "lod",
-          "bytes": 109780,
-          "sha256": "e0d98079069cc5297af84c30c561a11ed972dda5e914d3422d9d900a05e8084f",
-          "triangles": 18481,
+          "bytes": 113728,
+          "sha256": "7b588f1c47a79f55a016c50d3069abf47ce481d4f5a697a6146f58cf81fdd57e",
+          "triangles": 18246,
           "bounds": {
             "min": [
               0.6673919558525085,
@@ -136,9 +136,9 @@
         {
           "url": "/assets/models/ferrari-testarossa-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 136312,
-          "sha256": "f1facc14a8813dc477ead98fa25dcd3fb60009e8e40cbe0137a607a216c701be",
-          "triangles": 18481,
+          "bytes": 140268,
+          "sha256": "d0955a264d0472c78539d73b9feccb674d3835fbc32f4405d6531edbd4ec33b6",
+          "triangles": 18246,
           "bounds": {
             "min": [
               0.6673919558525085,
@@ -169,7 +169,7 @@
       "paintMaterial": "fFerrari_512TR_1991Paint_Material1 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 308,
-      "modifications": "Skinned parts baked to static meshes; simplified from 227k triangles; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "Skinned parts baked to static meshes; simplified from 227k triangles; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models. Calibrated the open pop-up lamp height for this body and aligned the emitters with the exposed lenses. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/1991-ferrari-512-tr-c8214cd7ee4f493aa2d2ab7345849db5",
       "name": "ferrari-512tr",
       "license": "CC BY 4.0",
@@ -184,9 +184,9 @@
         {
           "url": "/assets/models/ferrari-512tr.glb",
           "role": "player",
-          "bytes": 1259532,
-          "sha256": "3deccd9c0a2b8f17fb170df485ffd303c0e0c21774c9d8defb2894e7af0a03e0",
-          "triangles": 70702,
+          "bytes": 1411960,
+          "sha256": "9965d9e4db127123f66e74efc9c64932804018f8a39ecdece86091dbcc6a1a0d",
+          "triangles": 71007,
           "bounds": {
             "min": [
               -0.01047320943325758,
@@ -204,9 +204,9 @@
         {
           "url": "/assets/models/ferrari-512tr-lod.glb",
           "role": "lod",
-          "bytes": 204264,
-          "sha256": "e4bc4811e422fec2f0b0a04356e7b36e7e6e24a61f1bb53d7193a97bbeb3d57c",
-          "triangles": 15363,
+          "bytes": 212560,
+          "sha256": "7b5aa806d4783b85e8529998b5dba0af12ac3c240d4f426005e3ba0ac24170dc",
+          "triangles": 15683,
           "bounds": {
             "min": [
               -0.009849251247942448,
@@ -224,9 +224,9 @@
         {
           "url": "/assets/models/ferrari-512tr-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 295628,
-          "sha256": "499382b6cd30781d2c986d9c662b7510eac5a8f740e904239774f261ba3873af",
-          "triangles": 15363,
+          "bytes": 303932,
+          "sha256": "214d5862279123f057ef099fffd1d0246b857bac06dff8c75a00a064ab60bb37",
+          "triangles": 15683,
           "bounds": {
             "min": [
               -0.009849251247942448,
@@ -257,7 +257,7 @@
       "paintMaterial": "Gto84headlightframer0031Mtl (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 306,
-      "modifications": "Turned 180°; emissive glow removed outside the lights; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "Turned 180°; emissive glow removed outside the lights; body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/ferrari-288-gto-e83da098149746b5a3ba6f1661645b09",
       "name": "ferrari-288gto",
       "license": "CC BY 4.0",
@@ -272,9 +272,9 @@
         {
           "url": "/assets/models/ferrari-288gto.glb",
           "role": "player",
-          "bytes": 572648,
-          "sha256": "7b687ff6710cf434941686cabcc4e4515027c05b4fb174895b49e12ac725d4e3",
-          "triangles": 74030,
+          "bytes": 578668,
+          "sha256": "5f392c41303554f474f2d9a379dba34a36ae90d10be8a61af44722fd2a3c4fb2",
+          "triangles": 74076,
           "bounds": {
             "min": [
               -22.916200637817383,
@@ -292,9 +292,9 @@
         {
           "url": "/assets/models/ferrari-288gto-lod.glb",
           "role": "lod",
-          "bytes": 330568,
-          "sha256": "070c57c86b524753b9d8409c28fb3137a2f37719fe954ffea8f62d7903cb3d05",
-          "triangles": 26157,
+          "bytes": 337824,
+          "sha256": "891e29932aed3460b062b845da87c2379085d237c8b26d46058335c3df032951",
+          "triangles": 26209,
           "bounds": {
             "min": [
               -22.9143009185791,
@@ -312,9 +312,9 @@
         {
           "url": "/assets/models/ferrari-288gto-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 344604,
-          "sha256": "838c8d5510cca0d0e22a993e7f8d412862d75573d47b44343335b3b01b25a1f4",
-          "triangles": 26157,
+          "bytes": 351856,
+          "sha256": "e0dbe6b1986f6e8e6abc0810c858099f66172957f007e48204ac3af2ae429fd7",
+          "triangles": 26209,
           "bounds": {
             "min": [
               -22.9143009185791,
@@ -1246,7 +1246,7 @@
       "paintMaterial": "BodyMetal (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 304,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/1989-lamborghini-countach-525b7214f99247758f6532e4e8f79605",
       "name": "lamborghini-countach",
       "license": "CC BY 4.0",
@@ -1261,9 +1261,9 @@
         {
           "url": "/assets/models/lamborghini-countach.glb",
           "role": "player",
-          "bytes": 388280,
-          "sha256": "b611ad201fdb582a1887e8b2090f19e2b2795418e03ed084764eb65e75e5e7f9",
-          "triangles": 48643,
+          "bytes": 395304,
+          "sha256": "e11c298146dc9598f985f7c95becc96a8fd781865ea1eb594446c5f62052c8bd",
+          "triangles": 48963,
           "bounds": {
             "min": [
               -1.3319472074508667,
@@ -1281,9 +1281,9 @@
         {
           "url": "/assets/models/lamborghini-countach-lod.glb",
           "role": "lod",
-          "bytes": 76584,
-          "sha256": "cebef7e676377c09ce57bd3e17b4fa760c2276942452dac239db582efdacffc3",
-          "triangles": 9883,
+          "bytes": 84228,
+          "sha256": "061becfda7a18e29da0905d27da90ca10e240a76b74d1effe2efdfb2184fbb72",
+          "triangles": 10203,
           "bounds": {
             "min": [
               -1.3283133506774902,
@@ -1301,9 +1301,9 @@
         {
           "url": "/assets/models/lamborghini-countach-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 85124,
-          "sha256": "b8ffb6e5aa74096d6c721991339472b8aa03adac05e66b0acbdd44852c7fc319",
-          "triangles": 9883,
+          "bytes": 92772,
+          "sha256": "c43dbbe3ad8694b6fb8e5dd709547ad10f0f74654d976f9193b02517c957010f",
+          "triangles": 10203,
           "bounds": {
             "min": [
               -1.3283133506774902,
@@ -1334,7 +1334,7 @@
       "paintMaterial": "CAR_Paint (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 300,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/1988-lamborghini-countach-5000-qv-884741220ecc44a886f9232f7888a7f1",
       "name": "lamborghini-countach-qv",
       "license": "CC BY 4.0",
@@ -1349,9 +1349,9 @@
         {
           "url": "/assets/models/lamborghini-countach-qv.glb",
           "role": "player",
-          "bytes": 719640,
-          "sha256": "2c271f3a815e481d2395c8039272f1ae0e2012e64e712daedb201b8a4b49d3e2",
-          "triangles": 31169,
+          "bytes": 727928,
+          "sha256": "a0b6c1761f19788c2ec899596b114c6b209723bcab29f8d71b53d617816b56bc",
+          "triangles": 31489,
           "bounds": {
             "min": [
               -0.010635090060532093,
@@ -1369,9 +1369,9 @@
         {
           "url": "/assets/models/lamborghini-countach-qv-lod.glb",
           "role": "lod",
-          "bytes": 209136,
-          "sha256": "c6113701b77793e7c3efdf3b90a40754f99d784ccb2d4988540575fa67f369d8",
-          "triangles": 9717,
+          "bytes": 216912,
+          "sha256": "c73bf21dc6298f6ee706ef518875f3ba9f539b2cbdeeb82d095d9b6ea5e2650a",
+          "triangles": 10037,
           "bounds": {
             "min": [
               -0.010608229786157608,
@@ -1389,9 +1389,9 @@
         {
           "url": "/assets/models/lamborghini-countach-qv-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 280724,
-          "sha256": "31e2b731beb8a433c2779dcab21eec1ce1abb686c9a9b346595f2d60f50d02cc",
-          "triangles": 9717,
+          "bytes": 288504,
+          "sha256": "3d10933e023bd02efb6232d5af02a338ee3c5edffa7383eab11e90e12a639e13",
+          "triangles": 10037,
           "bounds": {
             "min": [
               -0.010608229786157608,
@@ -1423,7 +1423,7 @@
       "paintMaterial": "none (yellow and SV graphics in the texture atlas; fixed paint)",
       "gears": 5,
       "gameTopSpeed": 318,
-      "modifications": "The original wheel groups were centred on their hubs and rigged for steering and rotation. The yellow SV livery is baked into the body textures. The player and LOD meshes were simplified and Draco-compressed, and the textures converted to WebP.",
+      "modifications": "The original wheel groups were centred on their hubs and rigged for steering and rotation. The yellow SV livery is baked into the body textures. The player and LOD meshes were simplified and Draco-compressed, and the textures converted to WebP. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://zenodo.org/records/10315968",
       "name": "lamborghini-diablo",
       "license": "CC BY 4.0",
@@ -1438,9 +1438,9 @@
         {
           "url": "/assets/models/lamborghini-diablo.glb",
           "role": "player",
-          "bytes": 939628,
-          "sha256": "4b8622488351e3b9dcb0a68762a8fb905631ecff278754faa77f7fe91fed39b4",
-          "triangles": 69993,
+          "bytes": 938060,
+          "sha256": "fc62a87464e0341e36e43fdb43e2d5faa24651debc729ac74543f6a72be3cf56",
+          "triangles": 70279,
           "bounds": {
             "min": [
               -1.0878273248672485,
@@ -1458,9 +1458,9 @@
         {
           "url": "/assets/models/lamborghini-diablo-lod.glb",
           "role": "lod",
-          "bytes": 179556,
-          "sha256": "4a55b535d2ceae4fb63d47eca494cd18bcf9b34284eed76e81ecaf5be4445cbd",
-          "triangles": 20646,
+          "bytes": 181048,
+          "sha256": "e5e9412cc45a8fef17488b25205b0b6466ea547cbf92527140c14be0a9b2ab81",
+          "triangles": 20936,
           "bounds": {
             "min": [
               -1.0815597772598267,
@@ -1478,9 +1478,9 @@
         {
           "url": "/assets/models/lamborghini-diablo-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 230964,
-          "sha256": "fb71e7b78278cd6296a2abbd34c20f0472ffbbd8aeea5ce02ad2bcb689c759c6",
-          "triangles": 20646,
+          "bytes": 232460,
+          "sha256": "793c6c6d56193e2b889381f48fa795476c66f5e8f9d261ea1f768ae7a496c9c3",
+          "triangles": 20936,
           "bounds": {
             "min": [
               -1.0815597772598267,
@@ -2034,7 +2034,7 @@
       "paintMaterial": "Material.001 (white upper body; the black lower body and hood stay as modelled) (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 292,
-      "modifications": "The door decal of a fictional shop (material tofu_shop.002) was removed and the number plates were blanked (texture removed, plain off-white), so the car is a plain two-tone Trueno; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin (taken whole from the model's own four wheel groups: rim, tyre and sidewall spin together); textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "The door decal of a fictional shop (material tofu_shop.002) was removed and the number plates were blanked (texture removed, plain off-white), so the car is a plain two-tone Trueno; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin (taken whole from the model's own four wheel groups: rim, tyre and sidewall spin together); textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/toyota-corolla-ae86-trueno-fe02fba6302e450ea8424591493341ea",
       "name": "toyota-ae86",
       "license": "CC BY 4.0",
@@ -2049,9 +2049,9 @@
         {
           "url": "/assets/models/toyota-ae86.glb",
           "role": "player",
-          "bytes": 163040,
-          "sha256": "2616c052ad1b9a063f98e63004b2b891bdec10b26e5296014e6a17bff48fb8ae",
-          "triangles": 25984,
+          "bytes": 167472,
+          "sha256": "21bc466c5eac0b07bdf072514924f8389560d5186bd587d1efe361a2ce384ba1",
+          "triangles": 26004,
           "bounds": {
             "min": [
               -2.0838027000427246,
@@ -2059,9 +2059,9 @@
               -5.192097187042236
             ],
             "max": [
-              2.1540870666503906,
-              1.9479315280914307,
-              4.463662147521973
+              2.1538162231445312,
+              1.9478741884231567,
+              4.463662624359131
             ]
           },
           "embeddedTextures": 1
@@ -2069,9 +2069,9 @@
         {
           "url": "/assets/models/toyota-ae86-lod.glb",
           "role": "lod",
-          "bytes": 72608,
-          "sha256": "595b1683a6c7819ac31cb282da12b4ebe43fa963100394c5b27774b5db3f900d",
-          "triangles": 9945,
+          "bytes": 76504,
+          "sha256": "4d1a7a3bb67c73322a068a22087637ff8330c0c8e5881d7aa0d8f3b271192bac",
+          "triangles": 9969,
           "bounds": {
             "min": [
               -2.07883620262146,
@@ -2079,9 +2079,9 @@
               -5.145193099975586
             ],
             "max": [
-              2.1540870666503906,
-              1.9057422876358032,
-              4.455434322357178
+              2.154337167739868,
+              1.9059869050979614,
+              4.455434799194336
             ]
           },
           "embeddedTextures": 1
@@ -2089,9 +2089,9 @@
         {
           "url": "/assets/models/toyota-ae86-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 82268,
-          "sha256": "26b18a1a23ac92ef1b610a6eed2781d4f0d73057b3bdd083ca98ba3d405327a3",
-          "triangles": 9945,
+          "bytes": 86164,
+          "sha256": "3148977c0e7399f10dbca106d34088722fdf0aff648d1894a8c1493f8d925207",
+          "triangles": 9969,
           "bounds": {
             "min": [
               -2.07883620262146,
@@ -2099,9 +2099,9 @@
               -5.145193099975586
             ],
             "max": [
-              2.1540870666503906,
-              1.9057422876358032,
-              4.455434322357178
+              2.154337167739868,
+              1.9059869050979614,
+              4.455434799194336
             ]
           },
           "embeddedTextures": 1
@@ -2212,7 +2212,7 @@
       "paintMaterial": "Material (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 296,
-      "modifications": "The flat fake-shadow plane under the car (Material.010) was removed (the game draws its own shadow); Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "The flat fake-shadow plane under the car (Material.010) was removed (the game draws its own shadow); Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models. Calibrated the open pop-up lamp height for this body and aligned the emitters with the exposed lenses. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/mazda-rx-7-fc-8ac0df459f514950ab83ac37109a06ab",
       "name": "mazda-rx7-fc",
       "license": "CC BY 4.0",
@@ -2227,9 +2227,9 @@
         {
           "url": "/assets/models/mazda-rx7-fc.glb",
           "role": "player",
-          "bytes": 430696,
-          "sha256": "f7ee0f1429b6f0c880ad799d0634316a164b176f2f21b787ef30f5a19f63a572",
-          "triangles": 40926,
+          "bytes": 434676,
+          "sha256": "de19126aacdeb27507fe1c5223ebb647b7d7771639d4d96ff00389e60ea7dcff",
+          "triangles": 40974,
           "bounds": {
             "min": [
               -0.9633525609970093,
@@ -2247,9 +2247,9 @@
         {
           "url": "/assets/models/mazda-rx7-fc-lod.glb",
           "role": "lod",
-          "bytes": 114584,
-          "sha256": "e325a8a991aa318d6a56d793c6931b63e32882596c2ebea0fa7e57c0468f7a5b",
-          "triangles": 9128,
+          "bytes": 119340,
+          "sha256": "51a4fdcc3c8b65db9fe34d52ec3b927ad0055ad6c4250bab0ff2ecd587d9418a",
+          "triangles": 9180,
           "bounds": {
             "min": [
               -0.9633525609970093,
@@ -2267,9 +2267,9 @@
         {
           "url": "/assets/models/mazda-rx7-fc-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 173868,
-          "sha256": "6137e314325e975b3baade6a37f933399cd6d792a375dbce4c6addbd20dca92e",
-          "triangles": 9128,
+          "bytes": 178632,
+          "sha256": "c6b45ef332df23b723392749e933f3f4be703dbf8b3d7b4f4c6525e66affdedd",
+          "triangles": 9180,
           "bounds": {
             "min": [
               -0.9633525609970093,
@@ -2301,7 +2301,7 @@
       "paintMaterial": "Material.007 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 306,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models. Calibrated the open pop-up lamp height for this body and aligned the emitters with the exposed lenses. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/mazda-rx-7-fd-d35ff630df614771b82e7b2f59035b1e",
       "name": "mazda-rx7-fd",
       "license": "CC BY 4.0",
@@ -2316,9 +2316,9 @@
         {
           "url": "/assets/models/mazda-rx7-fd.glb",
           "role": "player",
-          "bytes": 831492,
-          "sha256": "20b103034c7a70bf6ae7de725015ed1d358fc3b578a9ca39128c60005be025da",
-          "triangles": 37112,
+          "bytes": 836676,
+          "sha256": "ed6aaf2341c8779535d360dff971f3820c2a15aa66bf7f0269c2b317a31706d4",
+          "triangles": 37156,
           "bounds": {
             "min": [
               0.9991273283958435,
@@ -2336,9 +2336,9 @@
         {
           "url": "/assets/models/mazda-rx7-fd-lod.glb",
           "role": "lod",
-          "bytes": 138408,
-          "sha256": "a7a26d82d3be170335d64a32ed692045b4f3b3ae8a091d6fe41a250498309ed8",
-          "triangles": 9057,
+          "bytes": 144068,
+          "sha256": "5db2bffcc84e61ed9d4c2b7c92bff8fa974393e2beec917bc3112e1ba52070bd",
+          "triangles": 9109,
           "bounds": {
             "min": [
               0.9991273283958435,
@@ -2356,9 +2356,9 @@
         {
           "url": "/assets/models/mazda-rx7-fd-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 229884,
-          "sha256": "3afb292268c48c77438b933fc15165b8d0bd363043f70d1483155a20f9f0a853",
-          "triangles": 9057,
+          "bytes": 235552,
+          "sha256": "a79a7fb4ff460f40ca56063a8c3af58b7d157762ab6bba8752293fa687d189d1",
+          "triangles": 9109,
           "bounds": {
             "min": [
               0.9991273283958435,
@@ -2474,7 +2474,7 @@
       "paintMaterial": "Car_body (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 310,
-      "modifications": "The tyre-maker lettering on the sidewalls and a small decal text in the wheel texture were painted over (third-party brand marks) and flattened in its normal map; the glass was darkened (no cabin behind the windows); the steered front wheels (about 30 degrees) were straightened; simplified from 361k triangles; body material renamed rc_paint (repaintable); 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~80k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "The tyre-maker lettering on the sidewalls and a small decal text in the wheel texture were painted over (third-party brand marks) and flattened in its normal map; the glass was darkened (no cabin behind the windows); the steered front wheels (about 30 degrees) were straightened; simplified from 361k triangles; body material renamed rc_paint (repaintable); 1024 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~80k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models. Calibrated the open pop-up lamp height for this body and aligned the emitters with the exposed lenses. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/mazda-rx-7-45cb02e634ed477a9a04bb19813443f2",
       "name": "mazda-rx7-street",
       "license": "CC BY 4.0",
@@ -2489,9 +2489,9 @@
         {
           "url": "/assets/models/mazda-rx7-street.glb",
           "role": "player",
-          "bytes": 707340,
-          "sha256": "94aa4646acd8389e62a5d9075860a2b71921a25ca05cbf3fd800992cfa6e074b",
-          "triangles": 77723,
+          "bytes": 707696,
+          "sha256": "666d47985421807919cddb596fccf1fe3a2a62d9d88c6296245464165f8dc71d",
+          "triangles": 77775,
           "bounds": {
             "min": [
               -2.604301691055298,
@@ -2509,9 +2509,9 @@
         {
           "url": "/assets/models/mazda-rx7-street-lod.glb",
           "role": "lod",
-          "bytes": 78576,
-          "sha256": "b4d18f74ce44ac2a5ac8f52f9a40506ff746ad9ace8c61f4deaca0f0bc6f0cc3",
-          "triangles": 11029,
+          "bytes": 84268,
+          "sha256": "2429285955518d686ce55d630c56d2a3be6ea0b4d314360d861c52daa8a3bf8d",
+          "triangles": 11081,
           "bounds": {
             "min": [
               -2.5838422775268555,
@@ -2529,9 +2529,9 @@
         {
           "url": "/assets/models/mazda-rx7-street-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 85900,
-          "sha256": "c77c99533f08b763c3073fba2d348627a676342e6a999287380f6e898927d289",
-          "triangles": 11029,
+          "bytes": 91600,
+          "sha256": "ca596f80f6ea948311f516465d11db10eb04bb39279aab5eda46f972c92b6dcf",
+          "triangles": 11081,
           "bounds": {
             "min": [
               -2.5838422775268555,
@@ -2563,7 +2563,7 @@
       "paintMaterial": "Material.002 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 282,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~80k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~80k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models. Calibrated the open pop-up lamp height for this body and aligned the emitters with the exposed lenses. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/mazda-miata-mx-5-na-d51fcd44b74f4daf8012c41e0400c041",
       "name": "mazda-mx5-na",
       "license": "CC BY 4.0",
@@ -2578,9 +2578,9 @@
         {
           "url": "/assets/models/mazda-mx5-na.glb",
           "role": "player",
-          "bytes": 214520,
-          "sha256": "82f18eff24ac30c684cf32de27c8f92b82a2db705c9752a4106b9371c31e255a",
-          "triangles": 51316,
+          "bytes": 219072,
+          "sha256": "71b4670559c3b2cd20557032664cc5dab61683d0f5f5c91722d8f0e82ec9ee50",
+          "triangles": 51492,
           "bounds": {
             "min": [
               98.66162109375,
@@ -2598,9 +2598,9 @@
         {
           "url": "/assets/models/mazda-mx5-na-lod.glb",
           "role": "lod",
-          "bytes": 71420,
-          "sha256": "92cc2e59c848978bfcca893489e664dd8a76c28fca29c30afcb703afea3759ee",
-          "triangles": 9087,
+          "bytes": 78164,
+          "sha256": "335267f7a9f63ed307bbe89d2d550b00e3742675dd95bd49d0f9fd86460074ac",
+          "triangles": 9263,
           "bounds": {
             "min": [
               99.55856323242188,
@@ -2618,9 +2618,9 @@
         {
           "url": "/assets/models/mazda-mx5-na-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 79104,
-          "sha256": "2bee2ac89b86354efe10313ed188a1c4d6096c77f2be6ae5c723487637bf5748",
-          "triangles": 9087,
+          "bytes": 85844,
+          "sha256": "a140f1d744a6383cd0b1ede690ae4530de89489c9136947b610e4f7cd60f8725",
+          "triangles": 9263,
           "bounds": {
             "min": [
               99.55856323242188,
@@ -2741,7 +2741,7 @@
       "paintMaterial": "car_paint (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 308,
-      "modifications": "Simplified from 98k triangles; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "Simplified from 98k triangles; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Preserved the front and rear lenses in both traffic levels of detail.",
       "attributionSource": "https://sketchfab.com/3d-models/nissan-skyline-r32-gt-r-8810e677eca543a6b840cf67dd064aa4",
       "name": "nissan-skyline-r32",
       "license": "CC BY 4.0",
@@ -2776,19 +2776,19 @@
         {
           "url": "/assets/models/nissan-skyline-r32-lod.glb",
           "role": "lod",
-          "bytes": 159548,
-          "sha256": "f27dab726e5fb32767abda30d6665123be0ff58a6d591fcbb4590a50db11218d",
-          "triangles": 15006,
+          "bytes": 145544,
+          "sha256": "8de53075e05930bf5644c426bc5dc54aae839fb47a44ab2aeed7f245b373ecd5",
+          "triangles": 15756,
           "bounds": {
             "min": [
-              -2.1741909980773926,
-              -0.022969985380768776,
-              -5.058594226837158
+              -2.174,
+              -0.023,
+              -5.059
             ],
             "max": [
-              2.174044132232666,
-              2.837676525115967,
-              5.321288585662842
+              2.174,
+              2.863,
+              5.321
             ]
           },
           "embeddedTextures": 2
@@ -2796,19 +2796,19 @@
         {
           "url": "/assets/models/nissan-skyline-r32-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 176044,
-          "sha256": "cb123edbb90e343ef7866a4b9662617af700fdbd3862e7d0e9af297b8570e088",
-          "triangles": 15006,
+          "bytes": 181292,
+          "sha256": "9c2cc7a20b7983b96f9e6e26270f42ad78a7ab3287876346cd7a6817102e9155",
+          "triangles": 15756,
           "bounds": {
             "min": [
-              -2.1741909980773926,
-              -0.022969985380768776,
-              -5.058594226837158
+              -2.174,
+              -0.023,
+              -5.059
             ],
             "max": [
-              2.174044132232666,
-              2.837676525115967,
-              5.321288585662842
+              2.174,
+              2.863,
+              5.321
             ]
           },
           "embeddedTextures": 2
@@ -3095,7 +3095,7 @@
       "paintMaterial": "Material.001 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 296,
-      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/nissan-180sx-562b13e0e8ff40ecb39202b57811b5ef",
       "name": "nissan-180sx",
       "license": "CC BY 4.0",
@@ -3110,9 +3110,9 @@
         {
           "url": "/assets/models/nissan-180sx.glb",
           "role": "player",
-          "bytes": 311744,
-          "sha256": "bcced4515caa30dab71ddbf04daee730f2cd3c253fa80e48746c5186e3f5a76c",
-          "triangles": 11870,
+          "bytes": 316312,
+          "sha256": "107847fa15a41c5ae96f8324bf6882e0142ded0bdd66a93dbea23b31183e2475",
+          "triangles": 11894,
           "bounds": {
             "min": [
               2.029728412628174,
@@ -3130,9 +3130,9 @@
         {
           "url": "/assets/models/nissan-180sx-lod.glb",
           "role": "lod",
-          "bytes": 98472,
-          "sha256": "a0fa6e1003f766224948177172ee1b92bdaba4b93212672893314e97a1b8f7db",
-          "triangles": 9825,
+          "bytes": 102872,
+          "sha256": "ea2066accad3ab35a5cd26e3f44ba8c4192edccdb774fc832f248613dc297470",
+          "triangles": 9849,
           "bounds": {
             "min": [
               2.029728412628174,
@@ -3150,9 +3150,9 @@
         {
           "url": "/assets/models/nissan-180sx-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 169856,
-          "sha256": "6c99efdf691073c7a827e46f7e8217035e1d10edc70a2c3de7ee84733c7a77c3",
-          "triangles": 9825,
+          "bytes": 174264,
+          "sha256": "8b9c7d9a0f519754cb23373ee6f371fd778c56ac661530a3ed50f137b2e0a4cc",
+          "triangles": 9849,
           "bounds": {
             "min": [
               2.029728412628174,
@@ -3362,7 +3362,7 @@
       "paintMaterial": "Material.003 (renamed rc_paint)",
       "gears": 5,
       "gameTopSpeed": 310,
-      "modifications": "Simplified from 100k triangles; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95.",
+      "modifications": "Simplified from 100k triangles; Body material renamed rc_paint (repaintable); 512 px textures. PBR metal/roughness and occlusion maps removed; meshes joined, welded and simplified (player model up to ~70k triangles, LOD for traffic and previews); the four wheels found geometrically and split into rc_wheel_FL/FR/RL/RR nodes on their hubs so they spin; textures resized and re-encoded as WebP; Draco compression. Scene code normalizes scale and orientation. Textures rebuilt from the source images (2026): maps raised up to 1024 px (traffic LOD 256 px) where the source is larger, all re-encoded as WebP at quality 95. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models. Calibrated the open pop-up lamp height for this body and aligned the emitters with the exposed lenses. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "attributionSource": "https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d",
       "name": "honda-nsx",
       "license": "CC BY 4.0",
@@ -3377,9 +3377,9 @@
         {
           "url": "/assets/models/honda-nsx.glb",
           "role": "player",
-          "bytes": 1212772,
-          "sha256": "d2fb21e42a1b7898d5db8d764816504b84eb01be4200d36d33cd9cddb681ca5b",
-          "triangles": 75627,
+          "bytes": 1218532,
+          "sha256": "5e3057d4ceceb458b94f7ff193daa6dba8700a356a1012dfef70c518f47e7316",
+          "triangles": 75654,
           "bounds": {
             "min": [
               -0.6617805361747742,
@@ -3397,9 +3397,9 @@
         {
           "url": "/assets/models/honda-nsx-lod.glb",
           "role": "lod",
-          "bytes": 124728,
-          "sha256": "79301d549d72a50de61d683f0df1d520226e5cc9f3b0dd1b14e5ab979494c73e",
-          "triangles": 9881,
+          "bytes": 130516,
+          "sha256": "cd1e6db7261dcd6e3ef1d46310a1e6cf3578c78f7a6eea25c460ac83229b1781",
+          "triangles": 9913,
           "bounds": {
             "min": [
               -0.6608924269676208,
@@ -3417,9 +3417,9 @@
         {
           "url": "/assets/models/honda-nsx-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 228252,
-          "sha256": "7fa65a264ccf64ed22a56b268d57571c6775b616b13edee96b64753aebd54d28",
-          "triangles": 9881,
+          "bytes": 234044,
+          "sha256": "39182ace37637e4291f13d7411195f5668ddb3bf66f5fb525042e74856beaede",
+          "triangles": 9913,
           "bounds": {
             "min": [
               -0.6608924269676208,
@@ -4341,7 +4341,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "attributionSource": "https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d",
       "basedOn": "honda-nsx",
-      "modifications": "In-game taxi conversion with a custom roof sign and a door marking. Golden yellow livery.",
+      "modifications": "In-game taxi conversion with a custom roof sign and a door marking. Golden yellow livery. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models.",
       "files": []
     },
     {
@@ -4383,7 +4383,7 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "attributionSource": "https://github.com/supercar3d/supercar_3D_asssets/blob/main/basic/ferrari/f40/license.txt",
       "basedOn": "f40",
-      "modifications": "In-game taxi conversion with yellow paint, a custom roof sign and door markings.",
+      "modifications": "In-game taxi conversion with yellow paint, a custom roof sign and door markings. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models.",
       "files": []
     },
     {
@@ -4603,39 +4603,48 @@
       "modifications": "Adapted for the game: mesh and texture optimization, paint material, wheel pivots and a simplified LOD."
     },
     {
-      "id": "ferrari-360-spider",
-      "title": "Ferrari 360 Spider",
-      "name": "ferrari-360-spider",
-      "artist": "Midnight Miami Drift",
-      "sourceUrl": "./assets/VEHICLE_CREDITS.txt",
-      "attributionSource": null,
+      "id": "ferrari-laferrari",
+      "title": "Ferrari LaFerrari",
+      "name": "LaFerrari",
+      "originalTitle": "Ferrari LaFerrari Rigged",
+      "artist": "Lorenzo.Pelis",
+      "authorUrl": "https://sketchfab.com/Lorenzo.Pelis",
+      "sourceUrl": "https://sketchfab.com/3d-models/ferrari-laferrari-rigged-f976f75ed1b54269a573cd78cbb9f4fd",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-140/f976f75ed1b54269a573cd78cbb9f4fd.glb",
+      "attributionSource": "source-assets/models/ferrari-laferrari.license.txt",
       "forward": "+Z",
       "alignToPositiveZYaw": 0,
-      "realLengthMeters": 4.477,
+      "realLengthMeters": 4.702,
       "paintMaterial": "rc_paint",
-      "gears": 6,
-      "gameTopSpeed": 302,
-      "license": "Original game asset",
-      "licenseUrl": "./assets/VEHICLE_CREDITS.txt",
+      "gears": 7,
+      "gameTopSpeed": 355,
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "original": {
+        "path": "source-assets/models/ferrari-laferrari.glb",
+        "bytes": 17629200,
+        "sha256": "28e7f20b1fc3011c070ef7125b1b7658445e9282f4da4d78e52168d9e833c010",
+        "license": "source-assets/models/ferrari-laferrari.license.txt"
+      },
       "files": [
         {
-          "url": "/assets/models/ferrari-360-spider.glb",
+          "url": "/assets/models/ferrari-laferrari.glb",
           "role": "player",
-          "bytes": 639604,
-          "sha256": "a2f7c429119cc3b9d21f09d9a6e97bef25dee643bd81c59eb44a7a2d510b5edc",
-          "triangles": 28092,
+          "bytes": 422544,
+          "sha256": "edad170cdacdc999832281d6f1de15313c4b632672c51c20091caab9e84ebcf7",
+          "triangles": 83412,
           "embeddedTextures": 0
         },
         {
-          "url": "/assets/models/ferrari-360-spider-lod.glb",
+          "url": "/assets/models/ferrari-laferrari-lod.glb",
           "role": "lod",
-          "bytes": 226412,
-          "sha256": "420aced232b6f1b46c001e4f048fd2f7c98d25a4a7d687e6740f80a73fdf101a",
-          "triangles": 8180,
+          "bytes": 122800,
+          "sha256": "9212b9d9643cebb97fd8c4c31ba186d4b0477cf83b2cafc29663284af235facd",
+          "triangles": 21465,
           "embeddedTextures": 0
         }
       ],
-      "modifications": "Original in-game model with separate wheels and a simplified LOD."
+      "modifications": "Piso e emblemas removidos. Pintura editável, rodas articuladas, lentes separadas e versões de jogador e rival comprimidas em Draco."
     },
     {
       "id": "nissan-skyline-r33",
@@ -4658,19 +4667,19 @@
         {
           "url": "/assets/models/nissan-skyline-r33.glb",
           "role": "player",
-          "bytes": 309164,
-          "sha256": "ad9a2948e5e8bc42d9dd129204bbc10e1f6f4d9ef8607d019930d0ff7d6e00cb",
-          "triangles": 68454,
+          "bytes": 261792,
+          "sha256": "7562efc6ff8c2214771ac42562e9c9b990fce86fd5fe1af345ae6bbf8e279b6f",
+          "triangles": 60508,
           "bounds": {
             "min": [
-              0.3113199770450592,
-              0.16252602636814117,
-              -5.7637200355529785
+              0.311,
+              0.163,
+              -5.764
             ],
             "max": [
-              5.267810344696045,
-              3.6015539169311523,
-              5.903259754180908
+              5.268,
+              3.602,
+              5.903
             ]
           },
           "embeddedTextures": 0
@@ -4678,25 +4687,25 @@
         {
           "url": "/assets/models/nissan-skyline-r33-lod.glb",
           "role": "lod",
-          "bytes": 101364,
-          "sha256": "c64f6fd92a297faecbee5f4e02886a812717bb5943a2e0ff42eba703c9144f6e",
-          "triangles": 16215,
+          "bytes": 140156,
+          "sha256": "f2d77ec3941f7306547c1d3746b0e9c94ae5b0abcb8f2d09ec716c54f674f712",
+          "triangles": 23315,
           "bounds": {
             "min": [
-              0.49122992157936096,
-              0.282908633351326,
-              -5.724279880523682
+              0.325,
+              0.163,
+              -5.764
             ],
             "max": [
-              5.0884623527526855,
-              3.418637752532959,
-              5.748799800872803
+              5.268,
+              3.602,
+              5.903
             ]
           },
           "embeddedTextures": 0
         }
       ],
-      "modifications": "Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Window and rim finish refined. Removed duplicate badges."
+      "modifications": "Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Window and rim finish refined. Removed duplicate badges. Preserved the front and rear lenses in both traffic levels of detail. Rebuilt the front optical inserts and separated the moving tyres and alloys from stationary suspension components."
     },
     {
       "id": "honda-civic-ek9",
@@ -4800,9 +4809,9 @@
         {
           "url": "/assets/models/honda-nsx-na2.glb",
           "role": "player",
-          "bytes": 1212404,
-          "sha256": "2cc8f4becdcf6146bf876aa2ae7b9b857bbb379ac80a46eb376c60ab9b736bc0",
-          "triangles": 75602,
+          "bytes": 1216888,
+          "sha256": "4b1fe206304b64afa3a55273e61206e9821187425d7d6d920f905d5c717eefb6",
+          "triangles": 75654,
           "bounds": {
             "min": [
               -0.6617805361747742,
@@ -4820,9 +4829,9 @@
         {
           "url": "/assets/models/honda-nsx-na2-lod.glb",
           "role": "lod",
-          "bytes": 124360,
-          "sha256": "84cb69343375849a8c6629140e951cd150baefb248eefdb5cd7fe75cd2f8cc0c",
-          "triangles": 9861,
+          "bytes": 130436,
+          "sha256": "69617e091c140b6d9178a0b10b004efb7b37cb3d47ffdff23e57704fe66ac328",
+          "triangles": 9913,
           "bounds": {
             "min": [
               -0.6608924269676208,
@@ -4840,9 +4849,9 @@
         {
           "url": "/assets/models/honda-nsx-na2-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 227932,
-          "sha256": "80ba66b4ecf322bb3b09e8fffb10d500144072b009e4efbae917ded69ea5c004",
-          "triangles": 9861,
+          "bytes": 233968,
+          "sha256": "9242574d81cecfac63f47c5749cb432a587e7acf2088d6b75f880acdc516a2ba",
+          "triangles": 9913,
           "bounds": {
             "min": [
               -0.6608924269676208,
@@ -4858,7 +4867,7 @@
           "embeddedTextures": 3
         }
       ],
-      "modifications": "Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. 1997 NA2 conversion of the 1990 NA1 with a revised front skirt and wheel finish."
+      "modifications": "Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. 1997 NA2 conversion of the 1990 NA1 with a revised front skirt and wheel finish. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models. Calibrated the open pop-up lamp height for this body and aligned the emitters with the exposed lenses. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level."
     },
     {
       "id": "ferrari-250gto",
@@ -5576,43 +5585,43 @@
         {
           "url": "/assets/models/toyota-2000gt.glb",
           "role": "player",
-          "bytes": 342772,
-          "sha256": "f04957ede745ecc098924e0502047e503917c30121a885605b4c22bf559fbefd",
-          "triangles": 70486,
+          "bytes": 347188,
+          "sha256": "a8a5c911b4cee02120d1722eb931cee4754d22c6090b9ae5d5a1bac01ee10c9e",
+          "triangles": 70424,
           "bounds": {
             "min": [
-              -83.368,
-              0,
-              -212.215
+              -83.36799621582031,
+              -2.1316282072803006e-14,
+              -212.21499633789062
             ],
             "max": [
-              83.279,
-              117.655,
-              211.957
+              83.27915954589844,
+              117.65512084960938,
+              211.95700073242188
             ]
           }
         },
         {
           "url": "/assets/models/toyota-2000gt-lod.glb",
           "role": "lod",
-          "bytes": 74132,
-          "sha256": "377782fe28b56814aeecb7e520a550cc973fcdfb58926bd05f8c1931d3b26196",
-          "triangles": 9632,
+          "bytes": 80860,
+          "sha256": "2c49d11142c27aa6a6dfc114f08e65a9d8ae4bb3a3f17d8466cbbce002984dee",
+          "triangles": 9808,
           "bounds": {
             "min": [
-              -83.149,
-              0.035,
-              -210.856
+              -83.14900207519531,
+              0.035000122094061226,
+              -210.8560028076172
             ],
             "max": [
-              83.27,
-              115.16,
-              211.88
+              83.270263671875,
+              115.16033935546875,
+              211.8800048828125
             ]
           }
         }
       ],
-      "modifications": "O modelo foi rotacionado do eixo vertical Z para Y. Carroceria, vidros, cromados e lentes independentes. Rodas articuladas e dois níveis de detalhe.",
+      "modifications": "O modelo foi rotacionado do eixo vertical Z para Y. Carroceria, vidros, cromados e lentes independentes. Rodas articuladas e dois níveis de detalhe. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "original": {
         "path": "source-assets/models/toyota-2000gt.glb",
         "bytes": 40360372,
@@ -5641,62 +5650,62 @@
         {
           "url": "/assets/models/toyota-celica-supra.glb",
           "role": "player",
-          "bytes": 317988,
-          "sha256": "4b40cd1ef18083335e083681aedec68374fbe1bb1f7a4f6dd5250d8910eb10fa",
-          "triangles": 25190,
+          "bytes": 321648,
+          "sha256": "30ab8f72bafe15b9b88b18dd519429af55d39fb0dd88bce9bad05c377801fafc",
+          "triangles": 25122,
           "bounds": {
             "min": [
-              -0.866,
-              -0.853,
-              -2.246
+              -0.8661099672317505,
+              -0.8525688797235489,
+              -2.246422052383423
             ],
             "max": [
-              0.867,
-              0.477,
-              2.363
+              0.8668991327285767,
+              0.47679388523101807,
+              2.3626773357391357
             ]
           }
         },
         {
           "url": "/assets/models/toyota-celica-supra-lod.glb",
           "role": "lod",
-          "bytes": 82280,
-          "sha256": "1f1ef013a83932901522d3c0c976f0e88c8994151176d79f512efa5133cb08dd",
-          "triangles": 8961,
+          "bytes": 86972,
+          "sha256": "3b0d0e19ca392ad1c3e6045e6c4a2109cb376c5643ecbc944c6ed8f18136b2fe",
+          "triangles": 8979,
           "bounds": {
             "min": [
-              -0.861,
-              -0.853,
-              -2.241
+              -0.8607897758483887,
+              -0.8525688797235489,
+              -2.2407562732696533
             ],
             "max": [
-              0.865,
-              0.449,
-              2.363
+              0.8647547960281372,
+              0.4485201835632324,
+              2.3626773357391357
             ]
           }
         },
         {
           "url": "/assets/models/toyota-celica-supra-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 108540,
-          "sha256": "4ad7394d649cc5142ccb29a9ead7e5ee3333d3d725ad3bf53e7245aea0242178",
-          "triangles": 8961,
+          "bytes": 113228,
+          "sha256": "671ba49fb104a054d510095ce434a94f06694d0629951512d73ff083983e53fe",
+          "triangles": 8979,
           "bounds": {
             "min": [
-              -0.861,
-              -0.853,
-              -2.241
+              -0.8607897758483887,
+              -0.8525688797235489,
+              -2.2407562732696533
             ],
             "max": [
-              0.865,
-              0.449,
-              2.363
+              0.8647547960281372,
+              0.4485201835632324,
+              2.3626773357391357
             ]
           }
         }
       ],
-      "modifications": "As peças do atlas foram separadas em painéis repintáveis, vidros, lentes e pneus. O Rosso Coast modelou os aros de quatro raios sobre os cubos da fonte. Rodas articuladas, compressão Draco e mapas por nível de detalhe.",
+      "modifications": "As peças do atlas foram separadas em painéis repintáveis, vidros, lentes e pneus. O Rosso Coast modelou os aros de quatro raios sobre os cubos da fonte. Rodas articuladas, compressão Draco e mapas por nível de detalhe. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "original": {
         "path": "source-assets/models/toyota-celica-supra.glb",
         "bytes": 23150424,
@@ -5725,62 +5734,65 @@
         {
           "url": "/assets/models/toyota-mr2.glb",
           "role": "player",
-          "bytes": 236912,
-          "sha256": "425e2c732c62d141af04e80016211180ce2ff9884b3a4491ee8fced97d2d297b",
-          "triangles": 25266,
+          "bytes": 242808,
+          "sha256": "50f710d9d5af371e83ed97f65c938344d4a4dc3e20c2da6030434c70d8c8c165",
+          "triangles": 25294,
           "bounds": {
             "min": [
-              -0.64,
-              0,
-              -1.39
+              -0.6426679491996765,
+              0.00013399719318840653,
+              -1.392003059387207
             ],
             "max": [
-              0.645,
-              0.821,
-              1.411
+              0.6427064538002014,
+              0.8206413388252258,
+              1.409419059753418
             ]
-          }
+          },
+          "embeddedTextures": 3
         },
         {
           "url": "/assets/models/toyota-mr2-lod.glb",
           "role": "lod",
-          "bytes": 96960,
-          "sha256": "7117566e2de6174d31e52dff559d0514553c9a6b75726912dea4bdd1fde7455a",
-          "triangles": 9224,
+          "bytes": 102484,
+          "sha256": "c2bec49135af90ee7bb143fc4644ca01808e908bf66778f0f5033f5b442442bf",
+          "triangles": 9276,
           "bounds": {
             "min": [
-              -0.64,
-              0,
-              -1.39
+              -0.6410632729530334,
+              0.00013399719318840653,
+              -1.3909556865692139
             ],
             "max": [
-              0.637,
-              0.816,
-              1.403
+              0.63570237159729,
+              0.8163944482803345,
+              1.401747465133667
             ]
-          }
+          },
+          "embeddedTextures": 2
         },
         {
           "url": "/assets/models/toyota-mr2-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 115636,
-          "sha256": "8f66549cefc294518a594997c3b4ffc25cef9fd0877f3e63ab98ab1bd6c48d47",
-          "triangles": 9224,
+          "bytes": 121156,
+          "sha256": "cda24a7a5f662654242aacce9443dd740bfdf8d72012db42ff96185ab7a3220b",
+          "triangles": 9276,
           "bounds": {
             "min": [
-              -0.64,
-              0,
-              -1.39
+              -0.6410632729530334,
+              0.00013399719318840653,
+              -1.3909556865692139
             ],
             "max": [
-              0.637,
-              0.816,
-              1.403
+              0.63570237159729,
+              0.8163944482803345,
+              1.401747465133667
             ]
-          }
+          },
+          "embeddedTextures": 2
         }
       ],
-      "modifications": "Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.",
+      "modifications": "Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco. Raised the original pop-up headlight covers and modeled the exposed housings and lenses for the playable and traffic models. Calibrated the open pop-up lamp height for this body and aligned the emitters with the exposed lenses. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "original": {
         "path": "source-assets/models/toyota-mr2.glb",
         "bytes": 1633876,
@@ -5893,43 +5905,45 @@
         {
           "url": "/assets/models/toyota-mark-ii.glb",
           "role": "player",
-          "bytes": 98520,
-          "sha256": "5a1ee95be0d4153484abc5857bccc2ac087558869e3ac548f95cb5db25358121",
-          "triangles": 17965,
+          "bytes": 101880,
+          "sha256": "8e705e61b01eb104909a8d448debcd437c162de2a2f40b6ea2c4d3ab0bfe98a0",
+          "triangles": 19917,
           "bounds": {
             "min": [
-              -5.67,
-              -3.67,
+              -5.673,
+              -3.676,
               -14.11
             ],
             "max": [
-              5.676,
-              4.239,
+              5.673,
+              4.241,
               12.904
             ]
-          }
+          },
+          "embeddedTextures": 0
         },
         {
           "url": "/assets/models/toyota-mark-ii-lod.glb",
           "role": "lod",
-          "bytes": 75280,
-          "sha256": "fb8d25f9d2f98eed7a2bc5208e2ecc3cbb0088c1d4c971d7b5ba86b083c035fb",
-          "triangles": 9451,
+          "bytes": 82768,
+          "sha256": "ce202e9cb6f03751d844d95bafa6d5930d77d60eb402a8e55a3112590c530cdd",
+          "triangles": 14002,
           "bounds": {
             "min": [
-              -5.65,
-              -3.67,
+              -5.673,
+              -3.676,
               -14.11
             ],
             "max": [
-              5.672,
-              4.239,
+              5.673,
+              4.241,
               12.904
             ]
-          }
+          },
+          "embeddedTextures": 0
         }
       ],
-      "modifications": "Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.",
+      "modifications": "Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco. Refined the cabin glass, removed the plate graphic and built new alloy faces and tyres around the original axle positions.",
       "original": {
         "path": "source-assets/models/toyota-mark-ii.glb",
         "bytes": 599008,
@@ -6042,62 +6056,62 @@
         {
           "url": "/assets/models/toyota-trueno-zenki.glb",
           "role": "player",
-          "bytes": 1060528,
-          "sha256": "5c6e38d60d458de901c442a231f1f51252088ff4e97e1baaedcd6aca81c862fb",
-          "triangles": 70639,
+          "bytes": 1030312,
+          "sha256": "e902df8a20765badf492a8d72a5d4ca40c033dcfc6725c4412441765c9837a8d",
+          "triangles": 70605,
           "bounds": {
             "min": [
-              -95.983,
-              0.588,
-              -212.345
+              -95.98324584960938,
+              0.5880332589149475,
+              -212.3445281982422
             ],
             "max": [
-              96.066,
-              128.03,
-              208.121
+              96.06626892089844,
+              128.03025817871094,
+              208.12147521972656
             ]
           }
         },
         {
           "url": "/assets/models/toyota-trueno-zenki-lod.glb",
           "role": "lod",
-          "bytes": 116328,
-          "sha256": "81693b78b9a4d1525692e021b1150ec6878233e2871d71c60dfdc5ad24ac1c91",
-          "triangles": 11330,
+          "bytes": 120296,
+          "sha256": "81cb7f283ed6203a4452c17664b68e58341e111853948ea552ea77ecbe7cb4ed",
+          "triangles": 11354,
           "bounds": {
             "min": [
-              -95.522,
-              0.578,
-              -208.715
+              -95.52184295654297,
+              0.5775609612464905,
+              -208.71453857421875
             ],
             "max": [
-              95.522,
-              125.343,
-              206.553
+              95.5222396850586,
+              125.3426513671875,
+              206.55349731445312
             ]
           }
         },
         {
           "url": "/assets/models/toyota-trueno-zenki-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 166612,
-          "sha256": "9812b336d648d2be25f51df893027ec5346276bda4fdbe84dc8dba36397619af",
-          "triangles": 11330,
+          "bytes": 170572,
+          "sha256": "91c1a1144943d21adc9df7f152382ead0b1940a0ded6f85d7612abef63f68b0d",
+          "triangles": 11354,
           "bounds": {
             "min": [
-              -95.522,
-              0.578,
-              -208.715
+              -95.52184295654297,
+              0.5775609612464905,
+              -208.71453857421875
             ],
             "max": [
-              95.522,
-              125.343,
-              206.553
+              95.5222396850586,
+              125.3426513671875,
+              206.55349731445312
             ]
           }
         }
       ],
-      "modifications": "Carroceria e janelas preparadas para cel shading e reflexos. Lanternas traseiras separadas do atlas. Os quatro pivôs giram pneus e aros com as pinças fixas. Versões de jogador e de tráfego com compressão Draco.",
+      "modifications": "Carroceria e janelas preparadas para cel shading e reflexos. Lanternas traseiras separadas do atlas. Os quatro pivôs giram pneus e aros com as pinças fixas. Versões de jogador e de tráfego com compressão Draco. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "original": {
         "path": "source-assets/models/toyota-trueno-zenki.glb",
         "bytes": 42895664,
@@ -6277,12 +6291,12 @@
       "id": "mitsubishi-lancer-evo-vii",
       "title": "Mitsubishi Lancer Evolution VII",
       "name": "Lancer Evolution VII",
-      "originalTitle": "PSX Mitsubishi Lancer EVO VII \"2 Fast 2 Furious\"",
-      "artist": "RYO",
-      "authorUrl": "https://sketchfab.com/ryosukeredsun",
-      "sourceUrl": "https://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59",
-      "downloadUrl": "https://api.sketchfab.com/v3/models/21bdc915ac39499fb63f625086034b59/download",
-      "attributionSource": "https://sketchfab.com/3d-models/psx-mitsubishi-lancer-evo-vii-2-fast-2-furious-21bdc915ac39499fb63f625086034b59",
+      "originalTitle": "Mitsubishi Lancer Evolution IX",
+      "artist": "Benit Kibabu",
+      "authorUrl": "https://sketchfab.com/benitkibabu",
+      "sourceUrl": "https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-ix-ee88ad9414884bdabaf0658943ac339b",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-014/ee88ad9414884bdabaf0658943ac339b.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-ix-ee88ad9414884bdabaf0658943ac339b",
       "forward": "+Z",
       "alignToPositiveZYaw": 0,
       "realLengthMeters": 4.455,
@@ -6295,66 +6309,69 @@
         {
           "url": "/assets/models/mitsubishi-lancer-evo-vii.glb",
           "role": "player",
-          "bytes": 46644,
-          "sha256": "66c861c789ee08802d6cda8c61b429585ad8996ff1419f6992ccb9bb174012ec",
-          "triangles": 930,
+          "bytes": 343728,
+          "sha256": "87c2fb34ea24b11636dd997c911b737516b464000251ff1ad21b45eb2fda594c",
+          "triangles": 90614,
           "bounds": {
             "min": [
-              -1.941,
-              -1.446,
-              -4.46
+              -0.962,
+              -0.005,
+              -2.18
             ],
             "max": [
-              1.941,
-              1.426,
-              4.538
+              0.962,
+              1.468,
+              2.179
             ]
-          }
+          },
+          "embeddedTextures": 0
         },
         {
           "url": "/assets/models/mitsubishi-lancer-evo-vii-lod.glb",
           "role": "lod",
-          "bytes": 46644,
-          "sha256": "66c861c789ee08802d6cda8c61b429585ad8996ff1419f6992ccb9bb174012ec",
-          "triangles": 930,
+          "bytes": 117728,
+          "sha256": "1861ce6c079a0b9ad86118b6e155051591cfa55a4534c9b6aa04809100545183",
+          "triangles": 24003,
           "bounds": {
             "min": [
-              -1.941,
-              -1.446,
-              -4.46
+              -0.956,
+              -0.005,
+              -2.18
             ],
             "max": [
-              1.941,
-              1.426,
-              4.538
+              0.956,
+              1.468,
+              2.177
             ]
-          }
+          },
+          "embeddedTextures": 0
         },
         {
           "url": "/assets/models/mitsubishi-lancer-evo-vii-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 46644,
-          "sha256": "66c861c789ee08802d6cda8c61b429585ad8996ff1419f6992ccb9bb174012ec",
-          "triangles": 930,
+          "bytes": 117728,
+          "sha256": "1861ce6c079a0b9ad86118b6e155051591cfa55a4534c9b6aa04809100545183",
+          "triangles": 24003,
           "bounds": {
             "min": [
-              -1.941,
-              -1.446,
-              -4.46
+              -0.956,
+              -0.005,
+              -2.18
             ],
             "max": [
-              1.941,
-              1.426,
-              4.538
+              0.956,
+              1.468,
+              2.177
             ]
-          }
+          },
+          "embeddedTextures": 0
         }
       ],
-      "modifications": "Atlas PSX original da pintura de filme preservado. Vidros e lanternas separados, quatro rodas articuladas. Versões de jogador e de tráfego com compressão Draco.",
+      "modifications": "Adapted from Benit Kibabu’s Evolution IX CT9A shell. Evolution VII grille and bumper trim, red rear lenses, fixed lime finish, articulated wheels and Draco LODs.",
       "original": {
-        "path": "source-assets/models/mitsubishi-lancer-evo-vii.glb",
-        "bytes": 94524,
-        "sha256": "4da46e2d95eb9fa4c6c52304bc7bc592a445a4c26d52cbaf5ff5d888c9b4da0a"
+        "path": "source-assets/models/mitsubishi-lancer-evo-ix.glb",
+        "bytes": 10899688,
+        "sha256": "526627d1ec7eff0315274f025600d7c6df18a18f6891c0615ef78987723466e1"
       }
     },
     {
@@ -6761,43 +6778,45 @@
         {
           "url": "/assets/models/bmw-m3-e46.glb",
           "role": "player",
-          "bytes": 401112,
-          "sha256": "fdad35f7e9886c160d81ced93adf5aed340f857d35903ffbe8908608bd3b252d",
-          "triangles": 104063,
+          "bytes": 406240,
+          "sha256": "8a10e3364dd565cd816e641bc25f3f9efb5620a6b7e31b037da68cfe7fb6d105",
+          "triangles": 142559,
           "bounds": {
             "min": [
-              -1.054,
+              -1.055,
               -0.768,
               -2.5
             ],
             "max": [
-              1.055,
-              0.748,
+              1.056,
+              0.754,
               2.494
             ]
-          }
+          },
+          "embeddedTextures": 1
         },
         {
           "url": "/assets/models/bmw-m3-e46-lod.glb",
           "role": "lod",
-          "bytes": 127092,
-          "sha256": "c0ee17b6dc5cb54a7ad91227ba941d227696a0dec78c4907f9c9fc46edb9c6c0",
-          "triangles": 17021,
+          "bytes": 153816,
+          "sha256": "ec667c2bb89538095d877c87831bbf53c052e6e6a9a435223e7f7a4fefdffe67",
+          "triangles": 24242,
           "bounds": {
             "min": [
-              -1.051,
-              -0.765,
-              -2.477
+              -1.056,
+              -0.768,
+              -2.497
             ],
             "max": [
-              1.025,
-              0.745,
+              1.047,
+              0.754,
               2.493
             ]
-          }
+          },
+          "embeddedTextures": 0
         }
       ],
-      "modifications": "Pintura editável, rodas articuladas e texturas dos materiais restauradas a partir da fonte. Geometria otimizada para corrida e tráfego, compressão Draco.",
+      "modifications": "Pintura editável, rodas articuladas e texturas dos materiais restauradas a partir da fonte. Geometria otimizada para corrida e tráfego, compressão Draco. Restored the body and window borders. New split-spoke wheels, modeled tyres and original hub positions.",
       "original": {
         "path": "source-assets/models/bmw-m3-e46.glb",
         "bytes": 31047936,
@@ -6826,9 +6845,9 @@
         {
           "url": "/assets/models/mitsubishi-lancer-evo-ix.glb",
           "role": "player",
-          "bytes": 327104,
-          "sha256": "af6216de1e2698a1752da5771ba208c94d34fa2865bceaaa196214253a795680",
-          "triangles": 80429,
+          "bytes": 340608,
+          "sha256": "ba86b26629883b31f2bfa886298895619dd35d99513cb75a82dc953337bc9f3d",
+          "triangles": 90668,
           "bounds": {
             "min": [
               -0.962,
@@ -6838,31 +6857,33 @@
             "max": [
               0.962,
               1.468,
-              2.18
+              2.179
             ]
-          }
+          },
+          "embeddedTextures": 0
         },
         {
           "url": "/assets/models/mitsubishi-lancer-evo-ix-lod.glb",
           "role": "lod",
-          "bytes": 92152,
-          "sha256": "53853818a42311375d86b9b6f087e9af9e500f98ab74f988e1e98597f88f2c6f",
-          "triangles": 16467,
+          "bytes": 113596,
+          "sha256": "b9d98ef391fd52ad13d0b9a8605214c78fde99fca2867f59387fdc20bb4c095e",
+          "triangles": 24012,
           "bounds": {
             "min": [
               -0.956,
               -0.005,
-              -2.175
+              -2.18
             ],
             "max": [
-              0.949,
-              1.458,
-              2.18
+              0.956,
+              1.468,
+              2.177
             ]
-          }
+          },
+          "embeddedTextures": 0
         }
       ],
-      "modifications": "Pintura editável, rodas articuladas e lentes traseiras separadas da dianteira. Geometria otimizada para corrida e tráfego, compressão Draco.",
+      "modifications": "Pintura editável, rodas articuladas e lentes traseiras separadas da dianteira. Geometria otimizada para corrida e tráfego, compressão Draco. Preserved more body detail and installed smoked cabin glass without losing the modelled cockpit.",
       "original": {
         "path": "source-assets/models/mitsubishi-lancer-evo-ix.glb",
         "bytes": 10899688,
@@ -6891,43 +6912,45 @@
         {
           "url": "/assets/models/dodge-challenger-rt.glb",
           "role": "player",
-          "bytes": 284160,
-          "sha256": "6c342dac3ca365700f4103d8c90b9e70972d3b42018f0c651d93a6a11fa04175",
-          "triangles": 107748,
+          "bytes": 402760,
+          "sha256": "54097f6673c3d5133e8574e982bd37b5c34bea53488532948a48c15dbe80f3f6",
+          "triangles": 100966,
           "bounds": {
             "min": [
-              -2.741,
+              -2.74,
               0,
-              -5.756
+              -5.813
             ],
             "max": [
-              2.741,
-              3.251,
-              7.736
+              2.74,
+              3.496,
+              7.855
             ]
-          }
+          },
+          "embeddedTextures": 1
         },
         {
           "url": "/assets/models/dodge-challenger-rt-lod.glb",
           "role": "lod",
-          "bytes": 105488,
-          "sha256": "218438243a1359476a360af79802d7b90d3a7276e243f620ef5959671546a685",
-          "triangles": 15606,
+          "bytes": 130708,
+          "sha256": "f5da35a648a3787a8937063b36ed1c08a368dd6635a4b34222ad5549787604be",
+          "triangles": 23301,
           "bounds": {
             "min": [
-              -2.728,
+              -2.736,
               0,
-              -5.816
+              -5.814
             ],
             "max": [
-              2.728,
-              3.488,
-              7.833
+              2.737,
+              3.496,
+              7.839
             ]
-          }
+          },
+          "embeddedTextures": 0
         }
       ],
-      "modifications": "Pintura editável, rodas articuladas e placa original removida. Geometria otimizada para corrida e tráfego, compressão Draco.",
+      "modifications": "Pintura editável, rodas articuladas e placa original removida. Geometria otimizada para corrida e tráfego, compressão Draco. Restored the full vinyl roof and window geometry, kept the chrome bumper and light housings, and changed the detail budget for the body and wheels.",
       "original": {
         "path": "source-assets/models/dodge-challenger-rt.glb",
         "bytes": 30697440,
@@ -7208,62 +7231,62 @@
         {
           "url": "/assets/models/nissan-240sx.glb",
           "role": "player",
-          "bytes": 1710680,
-          "sha256": "2af0d6c92fa29c7d52fe3039a43119ec450f0c1bf846863074cf35ccb53aea71",
-          "triangles": 85082,
+          "bytes": 1707784,
+          "sha256": "abc5f91692b86887c7da15149a844b08d71580d9f9d5673377a292810c41566a",
+          "triangles": 85106,
           "bounds": {
             "min": [
-              -0.324,
-              -0.208,
-              -0.72
+              -0.3237990140914917,
+              -0.2078360018786043,
+              -0.7197129726409912
             ],
             "max": [
-              0.324,
-              0.208,
-              0.733
+              0.32387399673461914,
+              0.20783858001232147,
+              0.7330189943313599
             ]
           }
         },
         {
           "url": "/assets/models/nissan-240sx-lod.glb",
           "role": "lod",
-          "bytes": 281972,
-          "sha256": "e012b5a83ca41c2c08c009030f2a0d6cb67f0058074c110c322ea7916820c326",
-          "triangles": 14341,
+          "bytes": 285976,
+          "sha256": "6bec1f5c8989cbbac002654f0504eb611b46ebf7ac4a1477255b90477d195a9d",
+          "triangles": 14365,
           "bounds": {
             "min": [
-              -0.324,
-              -0.208,
-              -0.72
+              -0.3237139880657196,
+              -0.2078659979160875,
+              -0.7196660041809082
             ],
             "max": [
-              0.324,
-              0.208,
-              0.732
+              0.3237890303134918,
+              0.20764361321926117,
+              0.7322980165481567
             ]
           }
         },
         {
           "url": "/assets/models/nissan-240sx-lod-ultra.glb",
           "role": "lod-ultra",
-          "bytes": 604156,
-          "sha256": "d6f0015910bcc4b352e5747de45a77c2ead7c2b060ea10dd39b63a7148ca284b",
-          "triangles": 14341,
+          "bytes": 608160,
+          "sha256": "bf19fe7b6f5554ffb1af71da7412954d0b2d4eec71cd347efe0451d5c549d71c",
+          "triangles": 14365,
           "bounds": {
             "min": [
-              -0.324,
-              -0.208,
-              -0.72
+              -0.3237139880657196,
+              -0.2078659979160875,
+              -0.7196660041809082
             ],
             "max": [
-              0.324,
-              0.208,
-              0.732
+              0.3237890303134918,
+              0.20764361321926117,
+              0.7322980165481567
             ]
           }
         }
       ],
-      "modifications": "Carroceria fastback S13 orientada para a pista, piso do expositor removido, pintura e quatro rodas articuladas. Motor e câmbio configurados conforme a ficha de 1992. Geometria Draco e texturas preparadas para os três níveis de detalhe.",
+      "modifications": "Carroceria fastback S13 orientada para a pista, piso do expositor removido, pintura e quatro rodas articuladas. Motor e câmbio configurados conforme a ficha de 1992. Geometria Draco e texturas preparadas para os três níveis de detalhe. Open retractable headlamp housings or lenses fitted to this model, with their optics matched at each detail level.",
       "original": {
         "path": "source-assets/models/nissan-240sx.glb",
         "bytes": 22038008,
@@ -7437,6 +7460,613 @@
         "sha256": "7a7e68e20d29b21d0b5da5d72e7d7766df34fcb5e55f027bcee82508390d7dc4",
         "path": "source-assets/models/porsche-930.glb",
         "license": "source-assets/models/porsche-930.license.txt"
+      }
+    },
+    {
+      "id": "ruf-btr",
+      "title": "RUF BTR Widebody",
+      "name": "BTR Widebody",
+      "originalTitle": "FREE 1975 Porsche 911 (930) Turbo",
+      "artist": "Karol Miklas (Lionsharp Studios)",
+      "authorUrl": "https://sketchfab.com/lionsharp",
+      "sourceUrl": "https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-042/8568d9d14a994b9cae59499f0dbed21e.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.29,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 303,
+      "files": [
+        {
+          "url": "/assets/models/ruf-btr.glb",
+          "role": "player",
+          "bytes": 876472,
+          "sha256": "74fc64b49c4e003be7990e8af567c7fcf1f6cf892b27a0ed81f010eaae1e2c3c",
+          "triangles": 77231,
+          "bounds": {
+            "min": [
+              -1.078,
+              0.095,
+              -2.235
+            ],
+            "max": [
+              1.078,
+              1.962,
+              2.647
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/ruf-btr-lod.glb",
+          "role": "lod",
+          "bytes": 168316,
+          "sha256": "1db667904b9ab182bd11f80cca2c31944ee790e136d24fbe21dffe72657a028a",
+          "triangles": 20320,
+          "bounds": {
+            "min": [
+              -1.077,
+              0.095,
+              -2.234
+            ],
+            "max": [
+              1.077,
+              1.53,
+              2.644
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/ruf-btr-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 387248,
+          "sha256": "4d8f1a60c2e461ed0130a8b2c7ca4d0731d3629519034fec99a2085e779d5c49",
+          "triangles": 20320,
+          "bounds": {
+            "min": [
+              -1.077,
+              0.095,
+              -2.234
+            ],
+            "max": [
+              1.077,
+              1.53,
+              2.644
+            ]
+          }
+        }
+      ],
+      "modifications": "Conversão do Porsche 930. Extremidades dos para-choques na cor da carroceria e rodas de cinco raios modeladas pelo Rosso Coast. Pintura editável, lentes de freio separadas, rodas animadas e geometria Draco para três níveis de detalhe.",
+      "original": {
+        "bytes": 21969080,
+        "sha256": "ad7cb84e3bcf65eee57fdf99316f8fe0985906d876faa7581b2b169c2298885e",
+        "path": "source-assets/models/porsche-930-lionsharp.glb",
+        "license": "source-assets/models/porsche-930-lionsharp.license.txt"
+      }
+    },
+    {
+      "id": "ruf-scr",
+      "title": "RUF SCR 3.2",
+      "name": "SCR 3.2",
+      "originalTitle": "FREE 1975 Porsche 911 (930) Turbo",
+      "artist": "Karol Miklas (Lionsharp Studios)",
+      "authorUrl": "https://sketchfab.com/lionsharp",
+      "sourceUrl": "https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-042/8568d9d14a994b9cae59499f0dbed21e.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.29,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 255,
+      "files": [
+        {
+          "url": "/assets/models/ruf-scr.glb",
+          "role": "player",
+          "bytes": 959200,
+          "sha256": "e2b6689ea2855fe1c0dcab9735f63e3277a658dbf622f42b6ab0ad0c451b5047",
+          "triangles": 70536,
+          "bounds": {
+            "min": [
+              -1.077,
+              0.095,
+              -2.235
+            ],
+            "max": [
+              1.078,
+              1.962,
+              2.647
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/ruf-scr-lod.glb",
+          "role": "lod",
+          "bytes": 167416,
+          "sha256": "84c16d52da46040ad085dde734e5a4f938e0e92980fe74e7e5ac523429ff9b38",
+          "triangles": 17180,
+          "bounds": {
+            "min": [
+              -1.075,
+              0.095,
+              -2.231
+            ],
+            "max": [
+              1.075,
+              1.53,
+              2.646
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/ruf-scr-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 409956,
+          "sha256": "fcdef0d03d18ba134640fe6b89dbaaee31a7b9520a0e60c1573eeea04b17f9e4",
+          "triangles": 17180,
+          "bounds": {
+            "min": [
+              -1.075,
+              0.095,
+              -2.231
+            ],
+            "max": [
+              1.075,
+              1.53,
+              2.646
+            ]
+          }
+        }
+      ],
+      "modifications": "Conversão do Porsche 930. Para-choques de época e rodas douradas. Pintura editável, lentes de freio separadas, rodas animadas e geometria Draco para três níveis de detalhe.",
+      "original": {
+        "bytes": 21969080,
+        "sha256": "ad7cb84e3bcf65eee57fdf99316f8fe0985906d876faa7581b2b169c2298885e",
+        "path": "source-assets/models/porsche-930-lionsharp.glb",
+        "license": "source-assets/models/porsche-930-lionsharp.license.txt"
+      }
+    },
+    {
+      "id": "nissan-350z",
+      "title": "Nissan Fairlady Z (Z33) Custom",
+      "name": "Fairlady Z (Z33) Custom",
+      "originalTitle": "Nissan 350z tuned",
+      "artist": "SDC PERFORMANCE™️ (Lambo_SC04)",
+      "authorUrl": "https://sketchfab.com/Lambo_SC04",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-350z-tuned-cb58159c4e3f430aa34cd2757b577110",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-136/cb58159c4e3f430aa34cd2757b577110.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-350z-tuned-cb58159c4e3f430aa34cd2757b577110",
+      "license": "CC BY 4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 90,
+      "realLengthMeters": 4.315,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 297,
+      "files": [
+        {
+          "url": "/assets/models/nissan-350z.glb",
+          "role": "player",
+          "bytes": 405972,
+          "sha256": "c3dc3049e7177e6978d3840c82f12ed6f83a4db6efa45cc6121fea908ebb787c",
+          "triangles": 78800,
+          "bounds": {
+            "min": [
+              -4.418,
+              -2.99,
+              -9.988
+            ],
+            "max": [
+              4.737,
+              3.44,
+              9.814
+            ]
+          },
+          "embeddedTextures": 1
+        },
+        {
+          "url": "/assets/models/nissan-350z-lod.glb",
+          "role": "lod",
+          "bytes": 199336,
+          "sha256": "c3f9bc2b3e11ba22ccb0339c09fc42927701504c2ffb2a8a83c2419d0a96ea10",
+          "triangles": 47195,
+          "bounds": {
+            "min": [
+              -4.418,
+              -2.798,
+              -9.988
+            ],
+            "max": [
+              4.675,
+              3.44,
+              9.806
+            ]
+          },
+          "embeddedTextures": 1
+        },
+        {
+          "url": "/assets/models/nissan-350z-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 249220,
+          "sha256": "43ff8e72a1add1f4c13cb6e8abe1e08d811bc735a154fc3101ea7840ca5f888c",
+          "triangles": 47195,
+          "bounds": {
+            "min": [
+              -4.418,
+              -2.798,
+              -9.988
+            ],
+            "max": [
+              4.675,
+              3.44,
+              9.806
+            ]
+          },
+          "embeddedTextures": 1
+        }
+      ],
+      "modifications": "Pintura editavel e preparacao da carroceria customizada de rua. Quatro rodas articuladas, farois, lanternas e LODs preparados para corrida. Rebuilt the alloy wheels and tyres, retained the body kit and fitted modelled projectors inside the front optical housings.",
+      "original": {
+        "bytes": 33368316,
+        "sha256": "ab40d72fa94139f601310c03918dd3dd6783642535dd9cd1b8c13d4fc01f6971",
+        "path": "source-assets/models/nissan-350z.glb",
+        "license": "source-assets/models/nissan-350z.license.txt"
+      }
+    },
+    {
+      "id": "nissan-370z",
+      "title": "Nissan Fairlady Z (Z34) Custom",
+      "name": "Fairlady Z (Z34) Custom",
+      "originalTitle": "Nissan 370z",
+      "artist": "Kajb (KajbDrift)",
+      "authorUrl": "https://sketchfab.com/KajbDrift",
+      "sourceUrl": "https://sketchfab.com/3d-models/nissan-370z-ccacfebd01744d318deb776f48133c24",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/ccacfebd01744d318deb776f48133c24.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/nissan-370z-ccacfebd01744d318deb776f48133c24",
+      "license": "CC BY 4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.25,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 303,
+      "files": [
+        {
+          "url": "/assets/models/nissan-370z.glb",
+          "role": "player",
+          "bytes": 180504,
+          "sha256": "cd7042179ad7bd5c978c63eb5d489f73df1ecb92cfc3550ff26b5691143d7f83",
+          "triangles": 37449,
+          "bounds": {
+            "min": [
+              0.042,
+              0.7,
+              -49.733
+            ],
+            "max": [
+              23.903,
+              15.412,
+              0.735
+            ]
+          },
+          "embeddedTextures": 0
+        },
+        {
+          "url": "/assets/models/nissan-370z-lod.glb",
+          "role": "lod",
+          "bytes": 132636,
+          "sha256": "9ecb2e9244f9325acaa3d4fb7d9dd09dbdbcbf44928679b3840faabc773bc558",
+          "triangles": 23750,
+          "bounds": {
+            "min": [
+              0.042,
+              0.7,
+              -49.733
+            ],
+            "max": [
+              23.903,
+              15.412,
+              0.736
+            ]
+          },
+          "embeddedTextures": 0
+        },
+        {
+          "url": "/assets/models/nissan-370z-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 132636,
+          "sha256": "9ecb2e9244f9325acaa3d4fb7d9dd09dbdbcbf44928679b3840faabc773bc558",
+          "triangles": 23750,
+          "bounds": {
+            "min": [
+              0.042,
+              0.7,
+              -49.733
+            ],
+            "max": [
+              23.903,
+              15.412,
+              0.736
+            ]
+          },
+          "embeddedTextures": 0
+        }
+      ],
+      "modifications": "Carroceria customizada com rodas, pneus e discos novos modelados pelo Rosso Coast. Quatro rodas articuladas, farois, lanternas e LODs preparados para corrida. Preserved the body kit, tuned window and light finishes, and fitted modelled projectors into both front lamps.",
+      "original": {
+        "bytes": 7001256,
+        "sha256": "fc15af35bdbc4d9aa521402ea57841946fdaa5ea33529896ccb6cfbbcbfc3ec2",
+        "path": "source-assets/models/nissan-370z.glb",
+        "license": "source-assets/models/nissan-370z.license.txt"
+      }
+    },
+    {
+      "id": "mitsubishi-lancer-evo-x",
+      "title": "Mitsubishi Lancer Evolution X Time Attack",
+      "name": "Lancer Evolution X Time Attack",
+      "originalTitle": "Mitsubishi lancer evolution X time attack car",
+      "artist": "the 86 guy (the_86_guy)",
+      "authorUrl": "https://sketchfab.com/the_86_guy",
+      "sourceUrl": "https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-x-time-attack-car-8d23e1aabcf740f295c9cfcb3140c5f2",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-110/8d23e1aabcf740f295c9cfcb3140c5f2.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-x-time-attack-car-8d23e1aabcf740f295c9cfcb3140c5f2",
+      "license": "CC BY 4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.495,
+      "paintMaterial": "rc_paint",
+      "gears": 5,
+      "gameTopSpeed": 302,
+      "files": [
+        {
+          "url": "/assets/models/mitsubishi-lancer-evo-x.glb",
+          "role": "player",
+          "bytes": 549044,
+          "sha256": "997004c2ae353a785811d4be2590829e460346647abf6bf1cfa30af399aebd50",
+          "triangles": 75605,
+          "bounds": {
+            "min": [
+              -0.837,
+              -0.017,
+              -71.51
+            ],
+            "max": [
+              0.837,
+              1.166,
+              -67.601
+            ]
+          },
+          "embeddedTextures": 7
+        },
+        {
+          "url": "/assets/models/mitsubishi-lancer-evo-x-lod.glb",
+          "role": "lod",
+          "bytes": 207456,
+          "sha256": "97b2936a9a8c554ecea046243e9ba334579c94b4ce366303a9f811f28cc7c481",
+          "triangles": 26793,
+          "bounds": {
+            "min": [
+              -0.837,
+              -0.015,
+              -71.51
+            ],
+            "max": [
+              0.837,
+              1.166,
+              -67.609
+            ]
+          },
+          "embeddedTextures": 3
+        },
+        {
+          "url": "/assets/models/mitsubishi-lancer-evo-x-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 286604,
+          "sha256": "55d769a08d3125bf438fdb5c4425088432ddfae0c472d2a18dca1912ecac13ad",
+          "triangles": 26793,
+          "bounds": {
+            "min": [
+              -0.837,
+              -0.015,
+              -71.51
+            ],
+            "max": [
+              0.837,
+              1.166,
+              -67.609
+            ]
+          },
+          "embeddedTextures": 3
+        }
+      ],
+      "modifications": "Configuracao de time attack com pintura editavel e lentes traseiras independentes. Quatro rodas articuladas, farois, lanternas e LODs preparados para corrida. Rebuilt the door surfaces, corrected cabin glass and kept body and lamp triangles out of the rotating wheel assemblies.",
+      "original": {
+        "bytes": 18358132,
+        "sha256": "4e5425e6d3d9dd188b1a1ca99a4464aba365509515455c96b3d5299a1cc6699f",
+        "path": "source-assets/models/mitsubishi-lancer-evo-x.glb",
+        "license": "source-assets/models/mitsubishi-lancer-evo-x.license.txt"
+      }
+    },
+    {
+      "id": "bmw-m3-e92",
+      "title": "BMW M3 Coupé (E92) Track",
+      "name": "M3 Coupé (E92) Track",
+      "originalTitle": "E92 Barnfind",
+      "artist": "Tushar Singh (Tushar.Singh)",
+      "authorUrl": "https://sketchfab.com/Tushar.Singh",
+      "sourceUrl": "https://sketchfab.com/3d-models/e92-barnfind-550c4113c2a34b0693e9ee6e7773d840",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-147/550c4113c2a34b0693e9ee6e7773d840.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/e92-barnfind-550c4113c2a34b0693e9ee6e7773d840",
+      "license": "CC BY 4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.615,
+      "paintMaterial": "rc_paint",
+      "gears": 6,
+      "gameTopSpeed": 309,
+      "files": [
+        {
+          "url": "/assets/models/bmw-m3-e92.glb",
+          "role": "player",
+          "bytes": 2338592,
+          "sha256": "2d27008620d7e5a20ec8bdc9b849a65308c7bae519a9a2e3ef50fe6191354c9e",
+          "triangles": 73135,
+          "bounds": {
+            "min": [
+              -1.052,
+              -0.015,
+              -3.682
+            ],
+            "max": [
+              1.002,
+              1.259,
+              1.007
+            ]
+          },
+          "embeddedTextures": 30
+        },
+        {
+          "url": "/assets/models/bmw-m3-e92-lod.glb",
+          "role": "lod",
+          "bytes": 568508,
+          "sha256": "540101f36b3437dca4abcc5e6c9b8b692ad44d04a56d16bfc122752052131773",
+          "triangles": 26182,
+          "bounds": {
+            "min": [
+              -1.04,
+              -0.014,
+              -3.665
+            ],
+            "max": [
+              1,
+              1.259,
+              1.007
+            ]
+          },
+          "embeddedTextures": 24
+        },
+        {
+          "url": "/assets/models/bmw-m3-e92-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 1119236,
+          "sha256": "b21dbfdb01451b253d12fc0a3e13a1559f667ab58d0f72a2d50806e55c171355",
+          "triangles": 26182,
+          "bounds": {
+            "min": [
+              -1.04,
+              -0.014,
+              -3.665
+            ],
+            "max": [
+              1,
+              1.259,
+              1.007
+            ]
+          },
+          "embeddedTextures": 24
+        }
+      ],
+      "modifications": "Configuracao de pista E92, pintura editavel e emissores traseiros calibrados. Quatro rodas articuladas, farois, lanternas e LODs preparados para corrida. Rebuilt the exterior detail budget and replaced overlapping window surfaces with one smoked pane.",
+      "original": {
+        "bytes": 51423460,
+        "sha256": "861033b31d1c8f3e65398188e05c9f460b347b0b3965dba4304fb75f219f4f55",
+        "path": "source-assets/models/bmw-m3-e92.glb",
+        "license": "source-assets/models/bmw-m3-e92.license.txt"
+      }
+    },
+    {
+      "id": "mercedes-sls-amg",
+      "title": "Mercedes-Benz SLS AMG Roadster",
+      "name": "SLS AMG Roadster",
+      "originalTitle": "2012 Mercedes Benz SLS AMG Roadster",
+      "artist": "the 86 guy (the_86_guy)",
+      "authorUrl": "https://sketchfab.com/the_86_guy",
+      "sourceUrl": "https://sketchfab.com/3d-models/2012-mercedes-benz-sls-amg-roadster-d9dc4af4a6e645b19ebd7d423870e0f7",
+      "downloadUrl": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-033/d9dc4af4a6e645b19ebd7d423870e0f7.glb",
+      "attributionSource": "https://sketchfab.com/3d-models/2012-mercedes-benz-sls-amg-roadster-d9dc4af4a6e645b19ebd7d423870e0f7",
+      "license": "CC BY 4.0",
+      "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+      "forward": "+Z",
+      "alignToPositiveZYaw": 0,
+      "realLengthMeters": 4.638,
+      "paintMaterial": "rc_paint",
+      "gears": 7,
+      "gameTopSpeed": 319,
+      "files": [
+        {
+          "url": "/assets/models/mercedes-sls-amg.glb",
+          "role": "player",
+          "bytes": 397360,
+          "sha256": "82a7f83749e4b282ce3a98b0bf089e19f00e29b26e6c7be247741ea4b646b774",
+          "triangles": 78283,
+          "bounds": {
+            "min": [
+              -0.656,
+              0.003,
+              -1.56
+            ],
+            "max": [
+              0.656,
+              0.86,
+              1.565
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/mercedes-sls-amg-lod.glb",
+          "role": "lod",
+          "bytes": 126060,
+          "sha256": "cbe04703948761b001a11a0d8a1c741e748e7322f3ad698213118476d23457ad",
+          "triangles": 18448,
+          "bounds": {
+            "min": [
+              -0.656,
+              0.003,
+              -1.56
+            ],
+            "max": [
+              0.656,
+              0.857,
+              1.565
+            ]
+          }
+        },
+        {
+          "url": "/assets/models/mercedes-sls-amg-lod-ultra.glb",
+          "role": "lod-ultra",
+          "bytes": 160656,
+          "sha256": "8357bdf91bc3fe0d594e5a8f529fe5526be2f3c3dc384887d2535aa99beba262",
+          "triangles": 18448,
+          "bounds": {
+            "min": [
+              -0.656,
+              0.003,
+              -1.56
+            ],
+            "max": [
+              0.656,
+              0.857,
+              1.565
+            ]
+          }
+        }
+      ],
+      "modifications": "Versao Roadster, pintura editavel e lentes traseiras independentes. Quatro rodas articuladas, farois, lanternas e LODs preparados para corrida.",
+      "original": {
+        "bytes": 10648016,
+        "sha256": "5f5533cfcd2512d03760210a86756d9bf89a2b8c1733ab2c4899f7d4e1793c77",
+        "path": "source-assets/models/mercedes-sls-amg.glb",
+        "license": "source-assets/models/mercedes-sls-amg.license.txt"
       }
     }
   ],

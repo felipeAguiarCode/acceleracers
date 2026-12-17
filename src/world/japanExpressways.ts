@@ -52,6 +52,7 @@ export function expresswayTheme(id: ExpresswayId): WorldTheme {
     models: [],
     kerbs: false,
     guardrails: false,
+    parapetReflector: { offset: -0.122, height: 0.80 },
     shoulderMaterial: 'pier',
     lamps: { spacing: bay ? 68 : 48, layout: 'alternate' },
     tunnels: (chunk, route, materials) => addTunnels(chunk, route, materials, -2 * RAIL_OFFSET - 0.45),

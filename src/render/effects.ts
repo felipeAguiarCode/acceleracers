@@ -125,6 +125,7 @@ varying vec2 vUv;
 varying float vOpacity;
 varying float vPhase;
 varying float vAge;
+varying float vTyreDepth;
 void main() {
   vUv = vec2(position.x * 2.0, position.y + 0.5);
   vec4 root = viewMatrix * vec4(iPos, 1.0);
@@ -134,7 +135,8 @@ void main() {
   side = span > 0.0001 ? side / span : vec2(1.0, 0.0);
   vec4 mv = root + vec4(axis * vUv.y, 0.0);
   mv.xy += side * position.x * iData.x;
-  vOpacity = iData.y * smoothstep(1.0, 3.5, -mv.z);
+  vTyreDepth = -mv.z;
+  vOpacity = iData.y;
   vPhase = iData.z;
   vAge = iData.w;
   gl_Position = projectionMatrix * mv;
@@ -372,6 +374,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
     },
   });
   const flameMaterial = new THREE.ShaderMaterial({
+    defines: { TYRE_FLAME: 1 },
     uniforms: { uFlame: { value: new THREE.Color('#ff7624') }, uJet: { value: 0 } },
     vertexShader: FLAME_VERTEX, fragmentShader: ARCADE_FLAME_FRAGMENT, transparent: true, depthWrite: false, toneMapped: false,
   });
@@ -416,6 +419,8 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   let flicker = 0;
   let smokeBuild = 0;
   let heat = 0;
+  let tyreFlare = 0;
+  let flareWait = 0;
   /** R293: share of the billows emitted, and how much more opaque each one is to make up for the rest. */
   let density = 1;
   let densityAlpha = 1;
@@ -520,11 +525,11 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
   /** One flame; `level` 0..1 grows it from a small lick to a full tongue of fire. */
   function emitFlame(frame: EffectsFrame, wheel: THREE.Vector3, level = 1): void {
     const p = take(flames, flamePool, 'flames');
-    const length = rand(0.9, 1.4) * (0.39 + 0.61 * level) * (0.92 + 1.28 * smooth(50, 245, frame.speedKmh));
+    const length = rand(0.85, 1.5) * (0.39 + 0.61 * level) * (0.92 + 1.25 * smooth(50, 245, frame.speedKmh));
     const spread = rand(-0.18, 0.18) * length;
     p.alive = true;
     p.x = wheel.x - flameFlow.x * 0.12 + rand(-0.12, 0.12);
-    p.y = wheel.y + rand(0.13, 0.27);
+    p.y = wheel.y + rand(0.04, 0.16);
     p.z = wheel.z - flameFlow.z * 0.12 + rand(-0.12, 0.12);
     p.trail.set(-flameFlow.x * length + flameFlow.z * spread, rand(0.24, 0.58) + length * 0.14,
       -flameFlow.z * length - flameFlow.x * spread);
@@ -532,8 +537,8 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
     p.vy = rand(0.9, 2.2) * (0.45 + 0.55 * level);
     p.vz = frame.velocity.z * 0.77 + rand(-0.4, 0.4);
     p.age = 0;
-    p.life = rand(0.16, 0.27) * (0.62 + 0.38 * level);
-    p.size = rand(0.51, 0.91) * (0.43 + 0.57 * level);
+    p.life = rand(0.14, 0.24) * (0.62 + 0.38 * level);
+    p.size = rand(0.42, 0.83) * (0.43 + 0.57 * level);
     p.alpha = 0.75 + 0.25 * level;
     p.seed = Math.random();
   }
@@ -715,8 +720,26 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
           smokeMaterial.uniforms.uShadow.value.lerp(DUST, 0.5);
         }
         // Heat stages, cross-fading: sparks fade in first, then small flames that grow into the full fire.
+        tyreFlare *= Math.exp(-8 * dt);
+        flareWait = Math.max(0, flareWait - dt);
+        const traction = smooth(0.17, 0.46, slip) * smooth(85, 185, frame.speedKmh);
+        if (frame.heat && sliding && !dust && heat > 0.15 && traction > 0.2 && flareWait === 0) {
+          const side = lifted(driftSide) ? -driftSide : driftSide;
+          const wheel = side < 0 ? rl : rr;
+          tyreFlare = traction * (0.39 + 0.61 * heat);
+          flareWait = rand(0.55, 1.25) / (0.7 + 0.45 * heat);
+          const count = Math.ceil((quality === 'high' ? 18 : 9) * (0.55 + tyreFlare));
+          for (let i = 0; i < count; i++) {
+            const trail = rand(5, 17), fan = side * rand(1.2, 8);
+            emitSpark(wheel.x, wheel.y + 0.06, wheel.z,
+              frame.velocity.x * 0.47 - frame.forward.x * trail + frame.right.x * fan, rand(0.9, 4.4),
+              frame.velocity.z * 0.47 - frame.forward.z * trail + frame.right.z * fan,
+              wheel.y, rand(0.19, 0.43), rand(0.025, 0.07), 1);
+          }
+        }
         const sparkLevel = smooth(EFFECTS.sparkHeat[0], EFFECTS.sparkHeat[1], heat);
-        const flameLevel = smooth(EFFECTS.flameHeat[0], EFFECTS.flameHeat[1], heat);
+        const flameHeat = smooth(EFFECTS.flameHeat[0], EFFECTS.flameHeat[1], heat);
+        const flameLevel = Math.min(1, flameHeat * (0.73 + tyreFlare * 0.77));
         if (sparkLevel > 0.01 && sliding) {
           const rate = EFFECTS.sparkRate[quality] * sparkLevel * (1 + 0.6 * flameLevel) * (0.6 + 0.4 * pace);
           [rl, rr].forEach((wheel, index) => {
@@ -997,6 +1020,7 @@ export function createDriftEffects(scene: THREE.Scene): DriftEffects {
       light.intensity = 0;
       smokeBuild = 0;
       heat = 0;
+      tyreFlare = flareWait = 0;
       lastWheelsValid = false;
     },
     stats: () => ({ ...counts, build: Math.round(smokeBuild * 100) / 100, heat: Math.round(heat * 100) / 100 }),

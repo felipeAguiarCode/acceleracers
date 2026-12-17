@@ -173,6 +173,24 @@ export async function withStorage(game, entries) {
   await game.navigate();
 }
 
+/** Skip any duel presentation that this mode still has before the countdown. */
+export async function waitForRaceStart(game) {
+  let state = await game.waitFor(s => !s.loading && ['arrival', 'versus', 'countdown', 'race'].includes(s.mode), 90000);
+  if (state.mode === 'arrival') {
+    await game.debug('battleSkipArrival');
+    state = await game.waitFor(s => ['versus', 'countdown', 'race'].includes(s.mode), 90000);
+  }
+  if (state.mode === 'versus') {
+    await game.debug('battleSkipVersus');
+    state = await game.waitFor(s => ['countdown', 'race'].includes(s.mode), 90000);
+  }
+  if (state.mode === 'countdown') {
+    await game.debug('auditStart');
+    state = await game.waitFor(s => s.mode === 'race', 90000);
+  }
+  return state;
+}
+
 /**
  * From the title to a race on `circuit` (free run by default): insert a coin, confirm through the menus to the setup,
  * START, skip the loading screen (tests only), wait for the race. Returns the state at the green light.

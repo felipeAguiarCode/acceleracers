@@ -1,0 +1,7 @@
+Mitsubishi lancer evolution X time attack car
+Author the 86 guy (the_86_guy) (https://sketchfab.com/the_86_guy)
+Source https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-x-time-attack-car-8d23e1aabcf740f295c9cfcb3140c5f2
+License CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
+Archive https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-110/8d23e1aabcf740f295c9cfcb3140c5f2.glb
+SHA-256 4e5425e6d3d9dd188b1a1ca99a4464aba365509515455c96b3d5299a1cc6699f
+Configuracao de time attack com pintura editavel e lentes traseiras independentes. Quatro rodas articuladas, farois, lanternas e LODs preparados para corrida.

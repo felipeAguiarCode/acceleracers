@@ -1,7 +1,7 @@
 // Verify both lighting choices in gameplay and photograph the same stretch under each sky.
 // --circuits=coast,monaco limits the run to those circuits.
 import assert from 'node:assert/strict';
-import { placeForPhoto } from '../driver.mjs';
+import { placeForPhoto, waitForRaceStart } from '../driver.mjs';
 
 const locations = {
   coast: 320, touge: 1900, sakura: 2900, kurotake: 6940, shiosai: 8800,
@@ -23,6 +23,7 @@ export default async function timeOfDay(game, { circuits = Object.keys(locations
   }
   // Even someone who last raced by day starts the next circuit selection with Night highlighted.
   await game.evaluate("localStorage.setItem('rosso-track-lighting','day')");
+  await game.evaluate("localStorage.setItem('rosso-race-weather','dry')");
   await game.navigate();
   await game.waitFor(s => s.assetsReady, 90000);
   await game.debug('menus', 'track');
@@ -55,10 +56,33 @@ export default async function timeOfDay(game, { circuits = Object.keys(locations
   await game.sleep(500);
   assert.equal(await selected(), 'night', 'a parked mouse does not change the default');
   await game.press('Enter');
+  await waitScreen('weather');
+  const selectedWeather = () => game.evaluate("document.querySelector('[data-weather][aria-pressed=true]').dataset.weather");
+  assert.equal(await selectedWeather(), 'dry');
+  await game.press('ArrowRight');
+  assert.equal(await selectedWeather(), 'rain');
+  await game.shot('clima-chovendo');
+  await game.press('Escape');
+  await waitScreen('time');
+  assert.equal(await selected(), 'night');
+  await game.press('Enter');
+  await waitScreen('weather');
+  await game.evaluate(`document.querySelector('[data-weather="rain"]').click()`);
   await waitScreen('course');
   assert.equal(await game.evaluate("localStorage.getItem('rosso-track-lighting')"), 'night');
+  assert.equal(await game.evaluate("localStorage.getItem('rosso-race-weather')"), 'rain');
   assert.equal((await game.debug('circuit')).id, chosenCircuit);
-  assert.ok((await game.debug('sky')).stars > 0);
+  await game.debug('coin');
+  await game.press('Enter');
+  await waitScreen('setup');
+  await game.press('ArrowUp');
+  await game.press('Enter');
+  await game.waitFor(s => s.loading || s.mode === 'countdown' || s.mode === 'race', 90000);
+  await game.debug('skipLoading');
+  await game.waitFor(s => s.mode === 'race', 90000);
+  await game.waitFor(s => s.renderer.weather.choice === 'rain' && s.renderer.weather.drops > 0 && s.renderer.roadSurface.wet);
+  assert.equal((await game.debug('sky')).stars, 0);
+  await game.shot('corrida-na-chuva');
   await game.evaluate(`(() => {
     const style = document.createElement('style');
     style.textContent = 'body:has(#garage.hidden) > :not(#viewport) { visibility: hidden !important; }';
@@ -69,19 +93,13 @@ export default async function timeOfDay(game, { circuits = Object.keys(locations
     for (const time of ['night', 'day']) {
       await game.debug('menus', 'time');
       await game.evaluate(`document.querySelector('[data-lighting="${time}"]').click()`);
+      await waitScreen('weather');
+      await game.evaluate(`document.querySelector('[data-weather="dry"]').click()`);
       await waitScreen('course', 'duel-settings');
       assert.equal(await game.evaluate("localStorage.getItem('rosso-track-lighting')"), time);
       await game.debug('race', { circuit: id, course: 'free', game: laps.has(id) ? 'laps' : pointToPoint.has(id) ? 'race' : taxi.has(id) ? 'taxi' : 'challenge' });
       await game.debug('skipLoading');
-      if (laps.has(id) || pointToPoint.has(id)) {
-        await game.waitFor(s => s.mode === 'arrival', 90000);
-        await game.debug('battleSkipArrival');
-        await game.waitFor(s => s.mode === 'versus', 90000);
-        await game.debug('battleSkipVersus');
-      }
-      const ready = await game.waitFor(s => !s.loading && (s.mode === 'race' || s.mode === 'countdown'), 90000);
-      if (ready.mode === 'countdown') await game.debug('auditStart');
-      await game.waitFor(s => s.mode === 'race', 90000);
+      await waitForRaceStart(game);
       assert.equal((await game.debug('circuit')).id, id);
       await placeForPhoto(game, locations[id], 35, 2);
       await game.debug('panel', false);

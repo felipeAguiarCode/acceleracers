@@ -184,7 +184,8 @@ export function resetDriver(driver: AiDriver, lateral: number): void {
   driver.queue = [];
   driver.history = [];
   driver.braking = driver.hardBrake = false;
-  driver.brakeHold = 0;
+  driver.brakeHold = driver.lastBrake = 0;
+  driver.desired = Infinity;
   driver.drift = { phase: 'none', side: 0, timer: 0, held: 0, bendEnd: 0, decided: -Infinity, weaving: false, weaveUntil: -Infinity, countered: false, brakeOut: false };
   driver.leanState = { on: false, side: 1, timer: 0, cooldown: 0.5 };
   driver.mistake = null;
@@ -623,6 +624,11 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   const caution = rearThreat || v < 30 || driver.follow >= v ? 0 : clamp((driver.risk - 5) / 10, 0, .8);
   if (rearThreat && driver.follow > v - 2.5) speedTarget = Math.max(speedTarget, Math.min(v, driver.desired));
   speedTarget = Math.max(0, speedTarget);
+  if (duel && fixedHazard && speedTarget < 4 && v < 6 && Math.abs(aim - state.lateral) > 1.25 && !driver.hardBrake) {
+    // Check the lane change at walking pace. At race pace the same opening looks too short to move into.
+    const crawl = pathLimit({ ...planInput, desired: 4 }, aim, selfHalf).follow;
+    speedTarget = Math.max(speedTarget, Math.min(4, crawl));
+  }
 
   // Drift: decide once per bend, by personality, if the slide costs little and the road ahead is clear; showing
   // off (R236) it slides every bend it can, and pays a little more for it.

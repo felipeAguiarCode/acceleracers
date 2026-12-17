@@ -10,6 +10,7 @@
  * glass, red for what is chosen, chrome, yellow and teal touches): src/styles/wangan.css, `.pz-`.
  */
 import { QUALITIES, QUALITY_LABEL, type Quality } from '../render/quality';
+import { RACE_WEATHER, WEATHER_LABELS, type RaceWeather } from '../render/raceWeather';
 import { ACTIONS, KEYBOARD_PRESETS, DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, keyLabel, mergeBindings, padButtonPair, type Action, type Bindings, type InputController, type PadAction, type PadBindings } from '../input';
 import { METER_TYPES, METER_TYPE_LABELS, type MeterType } from './meters';
 import { groupLevel, groupVolumes, type SoundGroup, type Volumes } from '../audio/mixer';
@@ -56,6 +57,7 @@ export interface PauseMenuHost {
   music: Setting<boolean>;
   volumes: { get(): Volumes; set(volumes: Partial<Volumes>): void };
   quality: Setting<Quality>;
+  weather: Setting<RaceWeather>;
   fullscreen: { get(): boolean; toggle(): Promise<void> };
   /** R344: OPTIONS › DEVELOPER: the performance overlay's level (index into PERF_LEVELS) and corner (PERF_CORNERS). */
   perf: { level: Setting<number>; corner: Setting<number> };
@@ -162,6 +164,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     effects: volumeItem('effects', OPTION_TEXT.effects),
     // R335: three qualities, lightest first (LEVE, ALTA, ULTRA).
     quality: choice('quality', 'quality', () => QUALITIES.map(each => QUALITY_LABEL[each]), () => QUALITIES.indexOf(host.quality.get()), index => host.quality.set(QUALITIES[index] ?? 'high')),
+    weather: choice('weather', 'weather', () => RACE_WEATHER.map(value => WEATHER_LABELS[value]), () => RACE_WEATHER.indexOf(host.weather.get()), index => host.weather.set(RACE_WEATHER[index] ?? 'dry')),
     fullscreen: choice('fullscreen', 'fullscreen', () => ['NO', 'YES'], () => onOff(host.fullscreen.get()), () => host.fullscreen.toggle()),
     // R344: the performance overlay (off, FPS, FPS + MS, COMPLETO) and its corner.
     perfOverlay: choice('perf-overlay', 'perfOverlay', () => [...PERF_LEVELS], () => host.perf.level.get(), index => host.perf.level.set(index)),

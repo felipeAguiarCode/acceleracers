@@ -453,10 +453,10 @@
 }
 
 /* The selected circuit fills the space above the hour choices as its lighting changes. */
-.cab-root[data-screen='time'] :is(.cab-player, .cab-prompt, .cab-bg-window, .cab-bg-band, .cab-bg-scan) { display: none; }
-.cab-root[data-screen='time'] { background: #111820; }
+.cab-root:is([data-screen='time'], [data-screen='weather']) :is(.cab-player, .cab-prompt, .cab-bg-window, .cab-bg-band, .cab-bg-scan) { display: none; }
+.cab-root:is([data-screen='time'], [data-screen='weather']) { background: #111820; }
 .cab-time-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.cab-root[data-screen='time'] .cab-body::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, #080d14 1%, #080d14d6 17%, transparent 49%); pointer-events: none; }
+.cab-root:is([data-screen='time'], [data-screen='weather']) .cab-body::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, #080d14 1%, #080d14d6 17%, transparent 49%); pointer-events: none; }
 .cab-time-panel { position: absolute; z-index: 1; bottom: calc(var(--u) * 9); inset-inline: var(--cab-gutter); max-width: calc(var(--u) * 100); margin-inline: auto; }
 .cab-time-panel h3 { margin: 0 0 calc(var(--u) * 1.4); font: italic 900 calc(var(--u) * 4) / 1 var(--cab-display); color: #fff; text-transform: uppercase; text-shadow: 0 2px 7px #080b12; }
 .cab-time-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 1.4); }
@@ -466,6 +466,15 @@
 .cab-time-choices button[aria-pressed='true'] { border-color: #fff; box-shadow: 0 0 0 2px var(--wm-red); }
 .cab-time-choices button[aria-pressed='true'] span { background: var(--wm-red-gel); }
 .cab-time-choices button:focus-visible { outline: 2px solid var(--wm-yellow); outline-offset: 2px; }
+.cab-weather-preview, .cab-weather-scene { position: absolute; inset: 0; }
+.cab-weather-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:is(.cab-weather-scene.rain, .cab-weather-choices [data-weather='rain']) img { filter: saturate(.62) brightness(.77); }
+:is(.cab-weather-scene.rain, .cab-weather-choices [data-weather='rain'])::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: var(--rain-streaks) 0 0 / 480px 300px repeat, linear-gradient(#70859c3d, transparent 75%);
+}
+.cab-weather-choices [data-weather='rain']::after { background-size: 280px auto, auto; }
+.cab-weather-choices span { z-index: 1; }
 /* Course: the lanes and the facts at left, the stages strip at right on the plate. */
 .cab-root .cab-course .cab-cc-art { grid-template-rows: 1fr auto; padding-bottom: calc(var(--u) * .6); }
 .cab-root .cab-course-letter { font-size: calc(var(--u) * 6.4); background: var(--setup-chrome); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: calc(var(--u) * .18) #000; filter: drop-shadow(0 calc(var(--u) * .3) 0 #000) drop-shadow(0 0 calc(var(--u) * .9) rgba(255, 50, 80, .5)); }

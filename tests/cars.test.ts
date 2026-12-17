@@ -14,18 +14,19 @@ import { STYLE_RANKS, createSkillChain, stepSkills } from '../src/skills';
 
 const DIST = path.resolve(import.meta.dirname, '..', 'dist');
 
-test('the garage has 97 cars from twenty-one makers, with unique ids and Ferrari first', () => {
-  assert.equal(CARS.length, 97);
+test('the garage has 104 cars from twenty-two makers, with unique ids and Ferrari first', () => {
+  assert.equal(CARS.length, 104);
   assert.equal(new Set(CARS.map(car => car.id)).size, CARS.length);
   assert.equal(CARS[0].id, 'f40');
-  assert.deepEqual([...new Set(CARS.map(car => car.brand))], ['Ferrari', 'Lamborghini', 'McLaren', 'Toyota', 'Chrysler', 'Ford', 'Dodge', 'Mitsubishi', 'Subaru', 'Fiat', 'Volkswagen', 'Pagani', 'Mazda', 'Nissan', 'Honda', 'Porsche', 'Miami Cab', 'Police', 'BMW', 'Koenigsegg', 'RUF']);
+  assert.deepEqual([...new Set(CARS.map(car => car.brand))], ['Ferrari', 'Lamborghini', 'McLaren', 'Toyota', 'Chrysler', 'Ford', 'Dodge', 'Mitsubishi', 'Subaru', 'Fiat', 'Volkswagen', 'Pagani', 'Mazda', 'Nissan', 'Honda', 'Porsche', 'Miami Cab', 'Police', 'BMW', 'Koenigsegg', 'RUF', 'Mercedes-Benz']);
   assert.equal(CARS.filter(car => car.brand === 'Ferrari').length, 18);
-  assert.equal(CARS.filter(car => car.brand === 'Nissan').length, 11);
+  assert.equal(CARS.filter(car => car.brand === 'Nissan').length, 13);
   assert.equal(CARS.filter(car => car.brand === 'Mazda').length, 5);
   assert.equal(CARS.filter(car => car.brand === 'Lamborghini').length, 7);
   assert.equal(CARS.filter(car => car.brand === 'Police').length, 7);
-  assert.deepEqual(CARS.filter(car => car.brand === 'BMW').map(car => car.id), ['bmw-m2', 'bmw-m4', 'bmw-m5', 'bmw-m3-e46']);
-  for (const id of ['ferrari-360-spider', 'ferrari-f50', 'mclaren-artura', 'mclaren-gt']) assert.ok(CARS.some(car => car.id === id), id);
+  assert.deepEqual(CARS.filter(car => car.brand === 'BMW').map(car => car.id), ['bmw-m2', 'bmw-m4', 'bmw-m5', 'bmw-m3-e46', 'bmw-m3-e92']);
+  assert.deepEqual(CARS.filter(car => car.brand === 'RUF').map(car => car.id), ['ruf-ctr', 'ruf-btr', 'ruf-scr']);
+  for (const id of ['ferrari-laferrari', 'ferrari-f50', 'mclaren-artura', 'mclaren-gt']) assert.ok(CARS.some(car => car.id === id), id);
   for (const id of ['nissan-skyline-r33', 'honda-civic-ek9', 'honda-nsx-na2', 'ferrari-250gto', 'ferrari-enzo']) assert.ok(CARS.some(car => car.id === id), id);
   for (const id of ['ferrari-testarossa', 'ferrari-512tr', 'ferrari-288gto', 'ferrari-dino', 'ferrari-dino-gts', 'ferrari-166mm', 'lamborghini-countach', 'lamborghini-countach-qv', 'lamborghini-diablo', 'nissan-silvia-s13', 'nissan-180sx', 'mazda-rx7-fd', 'honda-nsx', 'porsche-930']) assert.ok(CARS.some(car => car.id === id), id);
   assert.ok(CARS.some(car => car.id === 'toyota-ae86' && car.name === 'Sprinter Trueno GT-APEX'));
@@ -57,14 +58,53 @@ function glbMetadata(file: string) {
     scene?: number;
     scenes: { extras?: { trafficRefined?: boolean } }[];
     materials: { name?: string; alphaMode?: string }[];
-    meshes: { primitives: { material?: number; attributes: { POSITION: number } }[] }[];
-    accessors: { min: number[]; max: number[] }[];
+    meshes: { primitives: { material?: number; attributes: { POSITION: number; NORMAL?: number } }[] }[];
+    accessors: { count: number; min: number[]; max: number[] }[];
   };
 }
 
 function glbNodeNames(file: string): string[] {
   return (glbMetadata(file).nodes ?? []).map(node => node.name ?? '');
 }
+
+test('generated pop-up headlamps preserve their lens profile and normals at each detail level', () => {
+  const ids = ['mazda-rx7-fc', 'mazda-rx7-fd', 'mazda-rx7-street', 'mazda-mx5-na', 'honda-nsx', 'honda-nsx-na2',
+    'toyota-mr2', 'f40', 'ferrari-testarossa', 'ferrari-512tr', 'ferrari-288gto', 'toyota-2000gt', 'toyota-celica-supra',
+    'lamborghini-countach', 'lamborghini-countach-qv', 'lamborghini-diablo', 'nissan-180sx', 'nissan-240sx', 'toyota-ae86', 'toyota-trueno-zenki'];
+  const lowProfile: Record<string, number> = { 'honda-nsx': 0.23, 'honda-nsx-na2': 0.23, 'toyota-mr2': 0.24 };
+  const twin = new Set(['ferrari-512tr', 'lamborghini-countach', 'lamborghini-countach-qv', 'lamborghini-diablo']);
+  const round = new Set(['mazda-mx5-na', 'toyota-2000gt']);
+  for (const car of CARS.filter(entry => ids.includes(entry.id))) {
+    for (const suffix of ['', '-lod', '-lod-ultra']) {
+      const file = path.join(DIST, car.modelPath.replace(/\.glb$/, `${suffix}.glb`));
+      if (suffix === '-lod-ultra' && !fs.existsSync(file)) continue;
+      const model = glbMetadata(file);
+      const pods = model.nodes.filter(node => node.name?.endsWith('pop-up headlamp') && node.mesh !== undefined);
+      assert.equal(pods.length, 2, file);
+      for (const node of pods) {
+        const primitives = model.meshes[node.mesh!].primitives;
+        const expected = twin.has(car.id) ? 'Headlamp projector' : 'Pop-up headlamp lens';
+        const lens = primitives.find(part => part.material !== undefined && model.materials[part.material].name === expected);
+        assert.ok(lens, `${file}: ${node.name} has no ${expected}`);
+        const { min, max } = model.accessors[lens.attributes.POSITION];
+        const heightToWidth = (max[1] - min[1]) / (max[0] - min[0]);
+        if (lowProfile[car.id]) {
+          assert.ok(heightToWidth >= 0.14 && heightToWidth <= lowProfile[car.id], `${file}: lens aspect ${heightToWidth}`);
+        }
+        if (round.has(car.id)) assert.ok(Math.abs(heightToWidth - 1) < .05, `${file}: round lens aspect ${heightToWidth}`);
+        for (const { attributes } of primitives) {
+          assert.notEqual(attributes.NORMAL, undefined, `${file}: ${node.name}`);
+          assert.equal(model.accessors[attributes.NORMAL!].count, model.accessors[attributes.POSITION].count, file);
+        }
+      }
+    }
+  }
+  for (const id of ['mazda-rx7-veilside', 'nissan-sileighty', 'nissan-300zx', 'dodge-viper-gts', 'dodge-viper-acr']) {
+    const car = CARS.find(entry => entry.id === id)!;
+    const nodes = glbNodeNames(path.join(DIST, car.modelPath));
+    assert.ok(nodes.every(name => !name.endsWith('pop-up headlamp')), `${id} uses fixed lights`);
+  }
+});
 
 test('the linked Sketchfab cars match the original publications and ship their driving rigs', () => {
   const credits = JSON.parse(fs.readFileSync(path.join(DIST, 'assets/vehicle-credits.json'), 'utf8')) as {
@@ -81,7 +121,7 @@ test('the linked Sketchfab cars match the original publications and ship their d
     ['honda-s2000', 'bbcc1cbb7f774b8ab9e94639a058e188'],
     ['nissan-silvia-s15', '2c3481e502c24d818d23a5eb2be8dac9'],
     ['subaru-impreza-gdb', 'd2a7a11fec074476a797fec81ac4b0e8'],
-    ['mitsubishi-lancer-evo-vii', '21bdc915ac39499fb63f625086034b59'],
+    ['mitsubishi-lancer-evo-vii', 'ee88ad9414884bdabaf0658943ac339b'],
     ['mazda-rx7-veilside', '25c8f83edab0404db891436c537d7087'],
     ['police-phoenix', 'fbd5b96599944932a71fc8c81291253c'],
   ]) {
@@ -119,6 +159,9 @@ test('recent imports and conversions credit the original artists and match the d
     ['nissan-240sx', '8c653e23d1d74a5991c947e8a57887a3'],
     ['dodge-viper-acr', '2a125eb8b25e4a249aab9db8e465274a'],
     ['ruf-ctr', 'de1ffd344c41481892511f7fd332c136'],
+    ['ruf-btr', '8568d9d14a994b9cae59499f0dbed21e'],
+    ['ruf-scr', '8568d9d14a994b9cae59499f0dbed21e'],
+    ['ferrari-laferrari', 'f976f75ed1b54269a573cd78cbb9f4fd'],
   ]) {
     const record = vehicles.find(vehicle => vehicle.id === id)!;
     assert.equal(record.license, 'CC BY 4.0', id);
@@ -133,6 +176,7 @@ test('recent imports and conversions credit the original artists and match the d
       const model = glbMetadata(path.join(DIST, url));
       assert.ok(model.materials.some(mat => carSurface(mat.name ?? '', paintMaterialOf(car), id) === 'glass'), url);
       if (id !== 'pagani-zonda-revolucion') assert.ok(model.materials.some(mat => isRearLens(mat.name ?? '', id)), url);
+      if (id === 'ferrari-laferrari') assert.ok(model.materials.some(mat => mat.name === 'Headlamp projector'), url);
       assert.equal(model.nodes.filter(node => /^rc_wheel_[FR][LR]$/.test(node.name ?? '') && node.mesh !== undefined).length, 4, url);
     }
   }

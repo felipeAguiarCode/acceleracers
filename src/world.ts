@@ -37,6 +37,8 @@ import { sceneryLoader } from './world/sceneryLoader';
 import { createTaxiWildlife, makeFlock, overTaxiWater } from './world/taxiWildlife';
 import { addLagunaResorts, addLagunaViaduct, CASSINO_LAGUNA_THEME } from './world/cassinoLaguna';
 import { addStreetLampBeams, streetLampBeamMaterial } from './world/streetLamps';
+import { reflectRoadside } from './render/roadSurface';
+import { createGalvanizedRail, createRailRetroreflection } from './world/galvanizedRail';
 import { content } from './content/catalog';
 import { placedProps } from './content/scene';
 import { geometryForInstances } from './render/instanceGeometry';
@@ -72,6 +74,8 @@ const REFLECTOR = { spacing: 10, amberDay: new THREE.Color(0.8, 0.45, 0.1), ambe
 export interface RaceWorld {
   readonly circuit: CircuitId;
   readonly fixtures: FixtureIndex;
+  readonly asphalt: boolean;
+  setRoadBeams?(player: THREE.SpotLight, rival: THREE.SpotLight): void;
   /** The theme's city light at night (R198), applied by the renderer on top of the atmosphere; null for none. */
   readonly cityLight: CityLight | null;
   /** Cherry petals fall through the air on this circuit (R268). */
@@ -142,11 +146,12 @@ function addRouteGate(group: THREE.Group, distance: number, title: string, subti
   sign.position.set(0, boardY, -0.29);
   sign.rotation.y = Math.PI;
   gate.add(sign);
+  gate.traverse(object => { if (object instanceof THREE.Mesh) reflectRoadside(object); });
   group.add(gate);
 }
 
 /** Shared road furniture of one chunk: rails, lamps, kerbs, lane lines and bend chevrons. */
-function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials, circuit: CircuitConfig, surface?: HeartSurface, clearance?: RoadClearance | null): void {
+function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials, circuit: CircuitConfig, surface?: HeartSurface, clearance?: RoadClearance | null, railProfile?: THREE.BufferGeometry): void {
   const cubes = new THREE.BoxGeometry(1, 1, 1);
   const posts: THREE.Matrix4[] = [];
   const rails: THREE.Matrix4[] = [];
@@ -199,7 +204,8 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
         lampHeads.push(getMatrix(s, base - side * (LAMP_STYLE.reach - 0.1), LAMP_STYLE.height - 0.14, new THREE.Vector3(0.95, 0.16, 0.42)));
         const pool = getMatrix(s, base - side * (LAMP_STYLE.reach + 2.4), 0.055, new THREE.Vector3(1, 1, 1));
         pool.multiply(new THREE.Matrix4().makeRotationX(-Math.atan(ROSSO_TRACK.grade(s))));
-        pool.scale(new THREE.Vector3(LAMP_STYLE.poolSize, 1, LAMP_STYLE.poolSize * 1.15));
+        const poolSize = theme.solidCentre ? 12 : LAMP_STYLE.poolSize;
+        pool.scale(new THREE.Vector3(poolSize, 1, poolSize * (theme.solidCentre ? 1.42 : 1.15)));
         lampPools.push(pool);
         if (item && (changed || lampGroup)) {
           const factor = item.scale / LAMP_STYLE.height;
@@ -226,6 +232,14 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
       if (theme.reflectors !== false && Math.round(s / 5) % (REFLECTOR.spacing / 5) === 0) {
         reflectors[side > 0 ? 0 : 1].push(getMatrix(s, offset - side * 0.09, 1.0, new THREE.Vector3(0.05, 0.11, 0.14)));
       }
+    }
+  }
+  if (theme.parapetReflector) {
+    const { offset, height } = theme.parapetReflector;
+    const interval = 18;
+    const size = new THREE.Vector3(0.052, 0.105, 0.25);
+    for (let s = Math.ceil(chunk.start / interval) * interval; s < chunk.end; s += interval) {
+      for (const side of [-1, 1]) reflectors[side > 0 ? 0 : 1].push(getMatrix(s, side * (RAIL_OFFSET + offset), height, size));
     }
   }
   // Speed cues (OutRun-style): continuous short red/white kerbs on both edges and dense lane dashes, so the
@@ -266,13 +280,14 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
   markGuardrails(chunk, addInstances(chunk.group, cubes, materials.metal, posts));
   const poles = addInstances(chunk.group, cubes, materials.lampPost, lampPosts);
   const heads = addInstances(chunk.group, cubes, materials.lampHead, lampHeads);
+  reflectRoadside(poles, heads);
   if (inspect && poles) poles.userData.mdkPlacements = lampSources.flatMap(p => [p,p]);
   if (inspect && heads) heads.userData.mdkPlacements = lampSources;
   addStreetLampBeams(chunk.group, materials.lampBeam, lampHeads, lampPools);
   const pools = addInstances(chunk.group, POOL_GEOMETRY, materials.lampPool, lampPools);
   if (pools) { pools.renderOrder = 2; pools.name = 'lamp-pools'; }
   markGuardrails(chunk,
-    addInstances(chunk.group, cubes, materials.rail, rails),
+    addInstances(chunk.group, railProfile ?? cubes, materials.rail, rails),
     addInstances(chunk.group, cubes, materials.postReflector, reflectors[0]),
     addInstances(chunk.group, cubes, materials.postReflectorWhite, reflectors[1]));
   addInstances(chunk.group, cubes, materials.white, dashes);
@@ -286,7 +301,7 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
   });
   addInstances(chunk.group, cubes, materials.white, curbs[0]);
   addInstances(chunk.group, cubes, materials.red, curbs[1]);
-  addInstances(chunk.group, new THREE.PlaneGeometry(1.7, 1.25), materials.chevron, chevrons);
+  reflectRoadside(addInstances(chunk.group, new THREE.PlaneGeometry(1.7, 1.25), materials.chevron, chevrons));
   if (surface?.apron) {
     const stripes: THREE.Matrix4[] = [];
     for (let s = chunk.end - 58; s < chunk.end - 4; s += 6) {
@@ -455,6 +470,7 @@ async function loadScenery(circuit: CircuitConfig, clearance: RoadClearance | nu
           if (sources.get(variant)?.length) mesh.userData.mdkPlacements = sources.get(variant);
           transforms.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
           const forestBelt = WOODLAND_TREES.has(model) && model.endsWith('-lod');
+          if (!forestBelt && !material.transparent && !roadAllowed) reflectRoadside(mesh);
           mesh.castShadow = (WOODLAND_TREES.has(model) && !forestBelt) || file.startsWith('tree') || file.startsWith('building');
           mesh.receiveShadow = true;
           mesh.computeBoundingSphere();
@@ -497,6 +513,9 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   let reach = 1;
   let guardrailsVisible = true;
   const themeId = edit?.base ?? circuit.id;
+  const mountainLamps = !!theme.solidCentre;
+  const galvanized = theme.guardrails === false ? null : createGalvanizedRail(mountainLamps ? 'galvanized' : theme.cityLight ? 'coated' : 'painted');
+  const retroreflection = createRailRetroreflection();
   const materials: Materials = {
     road: new THREE.MeshStandardMaterial({ roughness: 0.94, metalness: 0.02 }),
     terrain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }),
@@ -505,7 +524,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     yellowLine: new THREE.MeshStandardMaterial({ color: 0xf2c230, roughness: 0.8 }),
     red: new THREE.MeshStandardMaterial({ color: 0xe86447, roughness: 0.8 }),
     metal: new THREE.MeshStandardMaterial({ color: 0x556d72, roughness: 0.5, metalness: 0.38 }),
-    rail: new THREE.MeshStandardMaterial({ color: 0xc1c9bb, roughness: 0.5, metalness: 0.38 }),
+    rail: galvanized?.material ?? new THREE.MeshStandardMaterial({ color: 0xc1c9bb, roughness: 0.5, metalness: 0.38 }),
     concrete: new THREE.MeshStandardMaterial({ color: 0xd7c3a2, roughness: 0.9 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x123039, roughness: 0.8 }),
     chevron: new THREE.MeshBasicMaterial({ map: ['touge', 'sakura', 'kurotake', 'shiosai'].includes(themeId) ? getChevronTexture('#111111', '#ffd400') : getChevronTexture(), side: THREE.DoubleSide }),
@@ -519,6 +538,12 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     ...tunnelMaterials(circuit),
     ...theme.materials(),
   };
+  const amber = [materials.postReflector, ...(mountainLamps ? [materials.reflector] : [])];
+  const white = [materials.postReflectorWhite, ...(mountainLamps ? [materials.reflectorWhite] : [])];
+  for (const marker of [...amber, ...white, materials.tunnelCatEye]) {
+    if (marker instanceof THREE.MeshBasicMaterial) retroreflection.apply(marker);
+  }
+  (materials.tunnelCatEye as THREE.MeshBasicMaterial).color.multiplyScalar(0.47);
   if (theme.roadPaint !== false) materials.road.userData.surfaceFinish = 'asphalt';
   for (const material of Object.values(materials)) {
     if (material instanceof THREE.MeshStandardMaterial && material.metalness >= 0.35 && material.roughness <= 0.55)
@@ -608,7 +633,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     for (const side of theme.roadPaint === false ? [] : [-1, 1] as const) {
       group.add(new THREE.Mesh(getRibbon(start, end, edge(side * EDGE_LINE_OFFSET - 0.065), edge(side * EDGE_LINE_OFFSET + 0.065), 0.022, surfaceStep), materials.whiteMeshes));
     }
-    addRoadFurniture(chunk, theme, materials, circuit, surface, clearance);
+    addRoadFurniture(chunk, theme, materials, circuit, surface, clearance, galvanized?.geometry);
     roads.push(chunk);
   }
   const worldEnd = ringLength ?? TOTAL_LENGTH + 600;
@@ -702,7 +727,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   }
   // Meshes with lit windows (R281): their (toon-converted) material's glow follows the street lamps.
   placedProps(chunks, edit, typeof location !== 'undefined' && location.pathname.startsWith('/preview/'));
-  const fixtures = indexSceneryLights(root, materials);
+  const fixtures = indexSceneryLights(root, materials, mountainLamps);
   const surfaces = applyCourseSurfaces(root, materials, circuit, themeId, theme.models);
   const glowing: THREE.Mesh[] = [];
   const ready = Promise.all([
@@ -715,6 +740,8 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   return {
     circuit: circuit.id,
     fixtures,
+    asphalt: materials.road.userData.surfaceFinish === 'asphalt',
+    setRoadBeams: retroreflection.update,
     cityLight: theme.cityLight ?? null,
     petals: !!theme.petals,
     tunnelAir: theme.tunnelAir ?? null,
@@ -782,14 +809,15 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
       const lamps = atmosphere.lamps;
       (materials.lampHead as THREE.MeshBasicMaterial).color.copy(LAMP_STYLE.off).lerp(LAMP_STYLE.on, THREE.MathUtils.smoothstep(lamps, 0.15, 0.6));
       const pool = materials.lampPool as THREE.MeshBasicMaterial;
-      pool.opacity = (theme.cityLight?.pool ?? 0.42) * THREE.MathUtils.smoothstep(lamps, 0.2, 0.8);
+      pool.opacity = (theme.cityLight?.pool ?? (mountainLamps ? 0.35 : 0.42)) * THREE.MathUtils.smoothstep(lamps, 0.2, 0.8);
       pool.visible = pool.opacity > 0.005;
       const shaft = materials.lampBeam as THREE.ShaderMaterial;
-      shaft.uniforms.strength.value = 0.16 * THREE.MathUtils.smoothstep(lamps, 0.23, 0.86);
+      shaft.uniforms.strength.value = (mountainLamps ? 0.1 : 0.16) * THREE.MathUtils.smoothstep(lamps, 0.23, 0.86);
       shaft.visible = shaft.uniforms.strength.value > 0.002;
       const night = THREE.MathUtils.smoothstep(lamps, 0.1, 0.7);
-      (materials.postReflector as THREE.MeshBasicMaterial).color.copy(REFLECTOR.amberDay).lerp(REFLECTOR.amberNight, night);
-      (materials.postReflectorWhite as THREE.MeshBasicMaterial).color.copy(REFLECTOR.whiteDay).lerp(REFLECTOR.whiteNight, night);
+      const returnGain = THREE.MathUtils.lerp(0.62, 0.16, night);
+      for (const marker of amber) if (marker instanceof THREE.MeshBasicMaterial) marker.color.copy(REFLECTOR.amberDay).lerp(REFLECTOR.amberNight, night).multiplyScalar(returnGain);
+      for (const marker of white) if (marker instanceof THREE.MeshBasicMaterial) marker.color.copy(REFLECTOR.whiteDay).lerp(REFLECTOR.whiteNight, night).multiplyScalar(returnGain);
       for (const mesh of glowing) {
         const material = mesh.material as THREE.MeshStandardMaterial;
         if (material.userData.glow !== undefined) material.emissiveIntensity = material.userData.glow * night;
