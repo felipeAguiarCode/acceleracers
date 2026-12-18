@@ -6,9 +6,10 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { placeForPhoto, waitForRaceStart } from '../driver.mjs';
+import { placeForPhoto, waitForRaceStart, withStorage } from '../driver.mjs';
 
-export default async function trackAudit(game, { circuit, circuits, step = '16', at = '', viewAt = '', taxi = 'false', race = 'false', gameType, route = '', batch = false } = {}) {
+export default async function trackAudit(game, { circuit, circuits, step = '16', at = '', viewAt = '', taxi = 'false', race = 'false', gameType, route = '', batch = false, quality } = {}) {
+  if (quality) await withStorage(game, { 'rosso-quality': quality, 'rosso-driver-name': 'VISTORIA' });
   if (circuits) {
     const errors = [];
     for (const id of String(circuits).split(',')) {
@@ -33,7 +34,8 @@ export default async function trackAudit(game, { circuit, circuits, step = '16',
     }
     return;
   }
-  await game.waitFor(state => state.assetsReady, 90000);
+  const ready = await game.waitFor(state => state.assetsReady, 90000);
+  if (ready.mobileWarning) await game.press('Enter');
   const mode = gameType ?? (race === 'true' ? 'laps' : taxi === 'true' ? 'taxi' : 'challenge');
   await game.debug('race', { game: mode, circuit, course: 'free' });
   await game.debug('skipLoading');
@@ -51,7 +53,7 @@ export default async function trackAudit(game, { circuit, circuits, step = '16',
   for (let start = 0; start < info.total; start += 480) {
     ranges.push([start, Math.min(info.total, start + 480), Number(step)]);
   }
-  const extra = at === 'seams' ? [...new Set([...info.stageStarts, ...info.portals])].filter(point => point >= 0 && point <= info.total)
+  const extra = at === 'seams' ? [...new Set([...info.stageStarts, ...info.portals, ...info.dividers])].filter(point => point >= 0 && point <= info.total)
     : String(at).split(',').filter(Boolean).map(Number);
   for (const point of extra) {
     assert.ok(Number.isFinite(point) && point >= 0 && point <= info.total, `Invalid inspection point ${point}`);
@@ -79,7 +81,8 @@ export default async function trackAudit(game, { circuit, circuits, step = '16',
   }
   writeFileSync(file, JSON.stringify(report, null, 2));
   if (viewAt !== '') {
-    const distance = viewAt === 'preview' ? Math.round(info.total * info.previewShare[0]) : Number(viewAt);
+    const distance = viewAt === 'divider' && info.dividers.length ? info.dividers[0] - 42
+      : ['preview', 'divider'].includes(viewAt) ? Math.round(info.total * info.previewShare[0]) : Number(viewAt);
     await game.debug('panel', false);
     await game.evaluate(`document.head.append(Object.assign(document.createElement('style'), {
       textContent: 'body:has(#garage.hidden) > :not(#viewport) { visibility: hidden !important; }'

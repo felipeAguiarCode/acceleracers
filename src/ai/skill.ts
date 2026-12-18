@@ -32,16 +32,16 @@ export interface DriverSkill {
 /** How much throttle and how late a driver shifts on a clear lap. The car's profile stays fixed. */
 export function rivalPowerUse(rating: number): { throttle: number; shiftPoint: number } {
   const skill = Math.max(0, Math.min(1, rating / 100));
-  return { throttle: .94 + .06 * skill, shiftPoint: .925 + .075 * skill };
+  return { throttle: .977 + .023 * skill, shiftPoint: .96 + .04 * skill };
 }
 
 export const SKILLS: Record<RivalLevel, DriverSkill> = {
-  D: { reaction: 0.38, lineNoise: 1.1, cornerMargin: 0.82, brakeMargin: 0.63, trafficHorizon: 1.7, clearance: 1.05, mistakesPerKm: 0.5, draftPull: 1 },
-  C: { reaction: 0.30, lineNoise: 0.8, cornerMargin: 0.86, brakeMargin: 0.70, trafficHorizon: 2.0, clearance: 0.9, mistakesPerKm: 0.30, draftPull: 1 },
-  B: { reaction: 0.24, lineNoise: 0.55, cornerMargin: 0.90, brakeMargin: 0.78, trafficHorizon: 2.3, clearance: 0.75, mistakesPerKm: 0.18, draftPull: 1 },
-  A: { reaction: 0.18, lineNoise: 0.35, cornerMargin: 0.94, brakeMargin: 0.85, trafficHorizon: 2.7, clearance: 0.65, mistakesPerKm: 0.10, draftPull: 1 },
-  S: { reaction: 0.13, lineNoise: 0.18, cornerMargin: 0.97, brakeMargin: 0.91, trafficHorizon: 3.0, clearance: 0.55, mistakesPerKm: 0.05, draftPull: 1 },
-  X: { reaction: 0.11, lineNoise: 0.10, cornerMargin: 0.985, brakeMargin: 0.93, trafficHorizon: 3.2, clearance: 0.5, mistakesPerKm: 0.03, draftPull: 1 },
+  D: { reaction: 0.30, lineNoise: 0.86, cornerMargin: 0.87, brakeMargin: 0.71, trafficHorizon: 1.7, clearance: 1.05, mistakesPerKm: 0.38, draftPull: 1 },
+  C: { reaction: 0.25, lineNoise: 0.68, cornerMargin: 0.90, brakeMargin: 0.77, trafficHorizon: 2.0, clearance: 0.9, mistakesPerKm: 0.24, draftPull: 1 },
+  B: { reaction: 0.21, lineNoise: 0.47, cornerMargin: 0.93, brakeMargin: 0.83, trafficHorizon: 2.3, clearance: 0.75, mistakesPerKm: 0.15, draftPull: 1 },
+  A: { reaction: 0.16, lineNoise: 0.29, cornerMargin: 0.96, brakeMargin: 0.88, trafficHorizon: 2.7, clearance: 0.65, mistakesPerKm: 0.085, draftPull: 1 },
+  S: { reaction: 0.12, lineNoise: 0.15, cornerMargin: 0.98, brakeMargin: 0.93, trafficHorizon: 3.0, clearance: 0.55, mistakesPerKm: 0.042, draftPull: 1 },
+  X: { reaction: 0.10, lineNoise: 0.08, cornerMargin: 0.99, brakeMargin: 0.95, trafficHorizon: 3.2, clearance: 0.5, mistakesPerKm: 0.025, draftPull: 1 },
 };
 
 /** What each kind of driving does to the skill (scales and offsets on top of the rating's skill). */
@@ -69,6 +69,6 @@ export function rivalSkill(profile: Pick<RivalProfile, 'rating' | 'style'>): Dri
     trafficHorizon: at('trafficHorizon'),
     clearance: at('clearance') * (style.clearance ?? 1),
     mistakesPerKm: at('mistakesPerKm') * (style.mistakes ?? 1),
-    draftPull: style.draftPull ?? 1,
+    draftPull: at('draftPull') * (style.draftPull ?? 1),
   };
 }

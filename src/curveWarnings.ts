@@ -2,7 +2,7 @@ import type { RoadObstacle } from './obstacles';
 import type { Track } from './track';
 
 export type WarningTone = 'blue' | 'yellow' | 'red' | 'route' | 'hazard';
-export type WarningShape = 'gentle' | 'bend' | 'sharp' | 'hairpin' | 'chicane' | 'fork' | 'hazard';
+export type WarningShape = 'gentle' | 'bend' | 'sharp' | 'hairpin' | 'chicane' | 'fork' | 'hazard' | 'divider';
 export interface CurveWarning {
   at: number;
   tone: WarningTone;
@@ -129,7 +129,9 @@ export function createCurveWarnings(onWarning: (tone: WarningTone) => void) {
         hazards = [];
         let lastEnd = -Infinity;
         for (const obstacle of frame.obstacles ?? []) {
-          if (obstacle.start > lastEnd + 45) hazards.push({ at: obstacle.start, shape: 'hazard', tone: 'hazard' });
+          if (obstacle.start > lastEnd + 45) hazards.push({
+            at: obstacle.start, shape: obstacle.kind === 'divider' ? 'divider' : 'hazard', tone: 'hazard',
+          });
           lastEnd = Math.max(lastEnd, obstacle.end);
         }
         active = null;

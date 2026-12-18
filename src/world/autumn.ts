@@ -40,11 +40,6 @@ function paddock(chunk: Chunk, materials: Materials) {
 
 export const AUTUMN_THEME: WorldTheme = {
   models: [...trees, 'gp_marquee', 'gp_flag', 'gp_bleachers'], kerbs: true, lamps: { layout: 'alternate', spacing: 60 },
-  modelAnchors: Object.fromEntries(trees.map(name => [name, 'trunk' as const])),
-  modelTints: {
-    sakura_maple_a: { MapleTree_Leaves: 0xdf5327 }, sakura_maple_b: { MapleTree_Leaves: 0xc73021 },
-    touge_birch: { Green: 0xe7b844, DarkGreen: 0xb07c31 },
-  },
   materials: () => ({
     ochre: new THREE.MeshStandardMaterial({ color: 0xf1a14d }),
     claret: new THREE.MeshStandardMaterial({ color: 0xb34232 }),

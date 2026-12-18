@@ -6,7 +6,7 @@
  *
  * It cannot be skipped (R196): it stays until everything is preloaded (circuit, car, shader compilation, engine
  * sounds) and for at least `LOADING.minimum` seconds, so the controls can be read, then it goes on by itself. The
- * steps drive the progress bar only: there is no list of them on screen (R203).
+ * The current preload stage and the progress bar sit beneath the guide.
  */
 import { keyLabel, type Bindings, type Device, type PadBindings, type PadStyle } from '../input';
 import type { RacingWheelProfile } from '../racingWheel';
@@ -22,6 +22,9 @@ export const LOADING = {
 /** What the loading screen waits for, in order (they move the progress bar; not listed on screen, R203). */
 export const LOADING_STEPS = ['circuit', 'car', 'shaders', 'sound'] as const;
 export type LoadingStep = typeof LOADING_STEPS[number];
+const STEP_LABEL: Record<LoadingStep, string> = {
+  circuit: 'Pista e cenário', car: 'Carros', shaders: 'Iluminação e gráficos', sound: 'Áudio',
+};
 
 export interface LoadingControls {
   device: Device;
@@ -83,6 +86,8 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
   let mode: GuideMode = 'none';
   let bar: HTMLElement | null = null;
   let percent: HTMLElement | null = null;
+  let status: HTMLElement | null = null;
+  let cleanup = 0;
   let shownControls: LoadingControls | undefined;
   const stepsDone = new Set<LoadingStep>();
 
@@ -95,8 +100,16 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
     element.classList.add('leaving');
     const done = onDone;
     onDone = null;
-    window.setTimeout(() => { if (!active) { element.hidden = true; element.classList.remove('leaving'); } }, LOADING.fade * 1000);
+    cleanup = window.setTimeout(clearPanel, LOADING.fade * 1000);
     done?.();
+  }
+
+  function clearPanel(): void {
+    element.hidden = true;
+    element.classList.remove('leaving', 'loaded');
+    element.replaceChildren();
+    bar = percent = status = null;
+    shownControls = undefined;
   }
 
   function tick(): void {
@@ -158,20 +171,21 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
     },
     show(content, done) {
       cancelAnimationFrame(frame);
+      window.clearTimeout(cleanup);
       shownControls = undefined;
       mode = 'none';
       element.innerHTML = `
         <div class="ld-frame">
           <header class="ld-head">
-            <img class="ld-race-art" src="${escape(content.photo)}" alt="" fetchpriority="high">
-            <img class="ld-car-art" src="${escape(content.vehiclePhoto)}" alt="">
+            <img class="ld-race-art" src="${escape(content.photo)}" alt="" fetchpriority="high" decoding="async">
+            <img class="ld-car-art" src="${escape(content.vehiclePhoto)}" alt="" decoding="async">
             <div class="ld-title"><b>NOW LOADING</b><em>ロード中</em></div>
             <div class="ld-race"><b>${escape(content.circuit)}</b><span>${escape(content.circuitJp)} · ${escape(content.course)}</span><small>${escape(content.car)}</small></div>
           </header>
           <section class="ld-controls"></section>
           <p class="ld-tip"><b>TIP</b>${escape(content.tip)}</p>
           <footer class="ld-foot">
-            <div class="ld-bar"><span data-bar></span></div>
+            <div class="ld-progress"><div class="ld-bar"><span data-bar></span></div><span class="ld-status" data-status></span></div>
             <span class="ld-percent" data-percent>0%</span>
           </footer>
         </div>`;
@@ -180,6 +194,8 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
       this.setControls(content);
       bar = element.querySelector<HTMLElement>('[data-bar]');
       percent = element.querySelector<HTMLElement>('[data-percent]');
+      status = element.querySelector<HTMLElement>('[data-status]');
+      status!.textContent = STEP_LABEL.circuit;
       element.hidden = false;
       element.classList.remove('leaving', 'loaded');
       active = true;
@@ -193,6 +209,8 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
     stepDone(step) {
       if (!active) return;
       stepsDone.add(step);
+      const next = LOADING_STEPS.find(item => !stepsDone.has(item));
+      if (status) status.textContent = next ? STEP_LABEL[next] : 'Pronto';
     },
     markReady() {
       if (!active) return;
@@ -208,8 +226,8 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
       active = false;
       onDone = null;
       cancelAnimationFrame(frame);
-      element.hidden = true;
-      element.classList.remove('leaving', 'loaded');
+      window.clearTimeout(cleanup);
+      clearPanel();
     },
   };
 }

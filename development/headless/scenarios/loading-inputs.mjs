@@ -33,6 +33,15 @@ export default async function loadingInputs(game) {
   await game.shot('loading-volante');
   await check(null, 'keyboard');
   assert.match(await panel(), /REAR VIEW/);
+  const art = await game.evaluate(`document.querySelector('.ld-race-art').decode().then(() => ({
+    width: document.querySelector('.ld-race-art').naturalWidth,
+    layer: Number(getComputedStyle(document.querySelector('.ld-race-art')).zIndex),
+  }))`);
+  assert.ok(art.width > 0 && art.layer >= 0, 'The loading scene artwork is decoded and above its background');
+  assert.ok(await game.evaluate(`
+    document.querySelector('.ld-legend').getBoundingClientRect().bottom <=
+      document.querySelector('.ld-controls').getBoundingClientRect().bottom + 1
+  `), 'The keyboard legend fits inside the control panel');
   await game.shot('loading-teclado');
   await game.waitFor(s => !s.loading && s.mode === 'countdown', 90000);
 }

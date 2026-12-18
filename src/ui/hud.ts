@@ -781,6 +781,7 @@ const WARNING_ICONS: Record<WarningShape, { path: string; label: string }> = {
   chicane: { path: 'M13 45l16-10q6-4 2-10l-9-9 8-9M19 8l11-1 1 11', label: 'Chicane, primeira curva' },
   fork: { path: 'M28 46V33L12 15m0 11V15h11m5 18 16-18m-11 0h11v11', label: 'Bifurcação à frente' },
   hazard: { path: 'M28 12v20m0 11h.1', label: 'Obstáculo à frente' },
+  divider: { path: 'M17 44V17m-6 7 6-7 6 7m16 20V17m-6 7 6-7 6 7M28 44V28', label: 'Divisória à frente' },
 };
 
 /** The HUD's light accent (hud.css --accent): player arrow and checkpoint rings on the radar. */

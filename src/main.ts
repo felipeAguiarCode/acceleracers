@@ -57,7 +57,7 @@ import { createSpeedLines } from './render/speedLines';
 import { createDraftMeter } from './ui/draftMeter';
 import { clampStep, createFrameGovernor, holdGovernor, loadSteps, stepGovernor, type RenderLoad } from './render/frameGovernor';
 import { QUALITY_LABEL, ULTRA, baseQuality, nextQuality, parseQuality, type Quality } from './render/quality';
-import { parseRaceWeather, type RaceWeather } from './render/raceWeather';
+import { parseRaceWeather, type RaceWeather } from './procedural/raceWeather';
 import { DEFAULT_HANDICAP, parseHandicap, setHandicapSlider } from './battle/handicap';
 import { setCanvasDetail } from './world/common';
 import { TRAFFIC_POOL } from './physics/trafficPool';
@@ -846,8 +846,10 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   const facesReady = battleRun ? preloadFaces(profile.id) : heartRun ? hud.prepareHeartPhone() : Promise.resolve();
   try {
     simulation.setTrack(ROSSO_TRACK);
-    await renderer.setCircuit();
-    await renderer.setCar(selectedCar, true, storyRun ? storyCarColor(storyRun.campaign) : undefined);
+    await Promise.all([
+      renderer.setCircuit(),
+      renderer.setCar(selectedCar, true, storyRun ? storyCarColor(storyRun.campaign) : undefined),
+    ]);
   } catch (error) {
     raceLoading = false;
     loading.hide();
@@ -953,7 +955,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
       session ? audio.prepareRival(profile.carId) : Promise.resolve(),
     ]).then(() => loading.stepDone('sound'));
     const prepared = await Promise.allSettled([
-      modelsReady.then(() => renderer.prepareRace(!noTraffic)).then(() => loading.stepDone('shaders')),
+      modelsReady.then(() => renderer.prepareRace(!noTraffic, state.distance)).then(() => loading.stepDone('shaders')),
       soundReady,
       facesReady,
     ]);
@@ -3083,7 +3085,8 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   weather(value: RaceWeather) { weatherSetting.set(value); },
   /** The circuit on now: id, race length (m) and the course cards' preview shares (R310: the circuit card prints). */
   circuit() { return { id: CIRCUIT.id, total: TOTAL_DISTANCE, previewShare: [...CIRCUIT.previewShare],
-    stageStarts: CIRCUIT.stages.map(stage => stage.start), portals: CIRCUIT.tunnels.flatMap(tunnel => [tunnel.start, tunnel.end]) }; },
+    stageStarts: CIRCUIT.stages.map(stage => stage.start), portals: CIRCUIT.tunnels.flatMap(tunnel => [tunnel.start, tunnel.end]),
+    dividers: ROAD_OBSTACLES.filter(obstacle => obstacle.kind === 'divider').flatMap(obstacle => [obstacle.start, obstacle.end]) }; },
   roadAudit(from: number, to: number, step = 20) {
     if (mode !== 'race' || ![from, to, step].every(Number.isFinite) || step < 2 || from < 0 ||
         to <= from || to > TOTAL_DISTANCE || to - from > 700) throw new RangeError('Use race mode and an on-course window up to 700 m');

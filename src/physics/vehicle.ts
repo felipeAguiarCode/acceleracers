@@ -870,7 +870,10 @@ function createCarWorld(R: Rapier, track: Track) {
         const end = short || past;
         const contact = end ? { right: clamp(-offset / 1.2, -1, 1), forward: short ? 1 : -1 } : { right: -side, forward: 0 };
         const clock = hasRaceClock(state.rules);
-        for (const event of collide(state, 'wall', clamp(approach / 7, 0.35, 1.6))) events.push({ ...event, message: clock ? 'VAGÃO · −1s' : 'VAGÃO', obstacle: true, contact });
+        const label = wagon.kind === 'divider' ? 'DIVISÓRIA' : 'VAGÃO';
+        for (const event of collide(state, 'wall', clamp(approach / 7, 0.35, 1.6))) {
+          events.push({ ...event, message: clock ? `${label} · −1s` : label, obstacle: true, contact });
+        }
         // A corner of the wagon's end glances the car off to its side and turns it (R338 reaction, right-positive).
         if (end) {
           const { spin: spinLaw, shove: shoveLaw } = HIT_REACTION;

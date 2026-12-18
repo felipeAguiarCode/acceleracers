@@ -109,6 +109,7 @@ export function addTaxiWater(group: THREE.Group, road: HeartRoad, area: HeartAre
       const bankDistance = Math.min(Math.abs(lateral) - BEACH, waterWidth(zone, s) - Math.abs(lateral));
       return { y: y - zone.drop, color: bank.setScalar(1 - THREE.MathUtils.smoothstep(bankDistance, 0, 9)) };
     }, 14);
+    delete geometry.userData.vegetationGround;
     group.add(new THREE.Mesh(geometry, material));
   }
 }

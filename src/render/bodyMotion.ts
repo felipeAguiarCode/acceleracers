@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CarConfig, GameState } from '../game';
 import type { HandlingConfig } from '../physics/handling';
-import { sequence } from './petals';
+import { sequence } from '../procedural/petals';
 
 /** Shared ramp for the additional high-speed lens effects. */
 export const highSpeedEffect = (kmh: number) => THREE.MathUtils.smoothstep(kmh, 300, 345);

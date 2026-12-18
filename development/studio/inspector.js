@@ -50,7 +50,7 @@ function vehicle(n, x) {
     choices: [
       ...new Map([
         ...x.base.cars.map((c) => [c.modelPath, c.name]),
-        ...x.objects.filter((o) => o.file.startsWith('assets/mdk/')).map((o) => [o.file, o.name]),
+        ...x.objects.filter((o) => o.file?.startsWith('assets/mdk/')).map((o) => [o.file, o.name]),
       ]).entries(),
     ],
   });
@@ -228,7 +228,7 @@ function vehicleLights(n, x) {
 function objects(n, x) {
   const o = x.objects.find((o) => o.id === x.objectId),
     p = section(n, 'Modelo 3D');
-  hint(p, o.file);
+  hint(p, o.procedural ? 'Geometria procedural' : o.file);
   hint(p, [o.author, o.license, o.source].filter(Boolean).join(' · ') || 'Acervo do jogo');
   if (o.lods?.length) hint(p, 'LOD · ' + o.lods.join(', '));
   if (o.usage?.length) hint(p, 'Usado em ' + o.usage.join(', '));

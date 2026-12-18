@@ -12,14 +12,16 @@
  * No petals and no cherry trees: those belong to the Hanafubuki alone (R281).
  */
 import * as THREE from 'three';
+import { rockGeometry } from '../procedural/sceneryRecipes';
 import { CIRCUIT, type Tunnel } from '../circuits';
 import { RAIL_OFFSET, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint } from '../track';
 import {
-  KENNEY_HOUSE_WINDOWS, UP, addInstances, canvasTexture, createWater, ease, getMatrix, getPoolTexture, getRoadClearance, getSignTexture, hash,
+  KENNEY_HOUSE_WINDOWS, UP, addInstances, canvasTexture, createWater, ease, getMatrix, getPoolTexture, getRoadClearance, hash,
   markGuardrails, raceCentre, setWaterAtmosphere, type Chunk, type Materials, type WorldTheme,
 } from './common';
-import { PINES, treeAt } from './trees';
-import { speedLimitTexture } from './tougeArt';
+import { crossingSign, destinationsSign } from '../procedural/roadSigns';
+import { PINES, treeAt } from '../procedural/trees';
+import { speedLimitTexture } from '../procedural/tougeArt';
 import { TUNNEL, sweep } from './tunnels';
 
 /** Sea level (world y): the deck runs about 30 m over it (`shiosaiElevation` in circuits.ts). */
@@ -403,8 +405,14 @@ function addIslets(root: THREE.Group, materials: Materials): void {
     rocks.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x, SEA_LEVEL - height * 0.25, p.z), quaternion, new THREE.Vector3(radius, height, radius * (0.6 + hash(i * 2.2) * 0.6))));
     colors.push(ROCK.clone().lerp(PINE_GREEN, hash(i * 5.5) * 0.7).multiplyScalar(0.7 + hash(i * 4.7) * 0.4));
   }
-  const mesh = addInstances(root, new THREE.IcosahedronGeometry(1, 1), materials.islet, rocks);
-  colors.forEach((color, index) => mesh?.setColorAt(index, color));
+  for (let variant = 0; variant < 3; variant++) {
+    const mesh = addInstances(root, rockGeometry(2, 2, 48 + variant * 37, false, '#ffffff'), materials.islet,
+      rocks.filter((_, index) => index % 3 === variant));
+    if (mesh) {
+      mesh.name = 'Shiosai rocky islets';
+      colors.filter((_, index) => index % 3 === variant).forEach((color, index) => mesh.setColorAt(index, color));
+    }
+  }
 }
 
 /** World x of the mainland shore at world z (east of the whole course). */
@@ -539,29 +547,6 @@ function addLighthouse(root: THREE.Group, materials: Materials): THREE.Group {
 
 // ------------------------------------------------------------------ signs
 
-/** Japanese expressway guide sign: green, a destination per line (kanji, romaji) and its distance. */
-function guideBoard(lines: readonly (readonly [string, string, string])[]): THREE.CanvasTexture {
-  return canvasTexture(1024, 300, ctx => {
-    ctx.fillStyle = '#0d6b3a';
-    ctx.fillRect(0, 0, 1024, 300);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(12, 12, 1000, 276);
-    ctx.fillStyle = '#ffffff';
-    lines.forEach(([jp, en, km], i) => {
-      const y = 112 + i * 128;
-      ctx.textAlign = 'left';
-      ctx.font = '700 78px "Yu Gothic", "Noto Sans JP", sans-serif';
-      ctx.fillText(jp, 48, y);
-      ctx.font = '700 38px Arial, sans-serif';
-      ctx.fillText(en, 48, y + 42);
-      ctx.textAlign = 'right';
-      ctx.font = '700 84px Arial, sans-serif';
-      ctx.fillText(km, 976, y + 20);
-    });
-  });
-}
-
 /** Loop warning: a yellow diamond with a circling arrow over a white plate (ループ · R 60 m). */
 function loopSign(): THREE.CanvasTexture {
   return canvasTexture(256, 340, ctx => {
@@ -629,8 +614,8 @@ export const SHIOSAI_THEME: WorldTheme = {
     gantry: new THREE.MeshStandardMaterial({ color: 0x8c949a, roughness: 0.5, metalness: 0.4 }),
     signLoop: new THREE.MeshBasicMaterial({ map: loopSign(), transparent: true, alphaTest: 0.5 }),
     signLimit: new THREE.MeshBasicMaterial({ map: speedLimitTexture(40), transparent: true, alphaTest: 0.5 }),
-    ...Object.fromEntries(SHIOSAI_SPANS.map((span, index) => [`plate-${index}`, new THREE.MeshBasicMaterial({ map: getSignTexture(span.name, `${span.jp} · L=${span.to - span.from}m`, '#4ff0d2', 1024, '#14181c') })])),
-    ...Object.fromEntries(GUIDES.map(([s, lines]) => [`guide-${s}`, new THREE.MeshBasicMaterial({ map: guideBoard(lines) })])),
+    ...Object.fromEntries(SHIOSAI_SPANS.map((span, index) => [`plate-${index}`, new THREE.MeshBasicMaterial({ map: crossingSign(span.name, span.jp, span.to - span.from, 'bridge') })])),
+    ...Object.fromEntries(GUIDES.map(([s, lines]) => [`guide-${s}`, new THREE.MeshBasicMaterial({ map: destinationsSign(lines) })])),
   }),
   background(root, materials) {
     roadPoints = [];
@@ -657,8 +642,8 @@ export const SHIOSAI_THEME: WorldTheme = {
         beams.rotation.y = elapsed * 0.7;
         lightBeam.opacity = 0.09 * night;
       },
-      setAtmosphere(atmosphere, glitter) {
-        setWaterAtmosphere(sea, atmosphere, glitter);
+      setAtmosphere(atmosphere, glitter, rain) {
+        setWaterAtmosphere(sea, atmosphere, glitter, rain);
         night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.1, 0.8);
         coast.opacity = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.2, 0.9);
         far.opacity = coast.opacity;

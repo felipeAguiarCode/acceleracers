@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BIRCHES } from '../src/world/trees';
+import { BIRCHES } from '../src/procedural/trees';
 import * as THREE from 'three';
 import { CIRCUITS, circuitCourses, circuitTime, selectCircuit } from '../src/circuits';
 import { COURSES } from '../src/courses';
@@ -9,7 +9,8 @@ import { getRoadSample, roadPoint, ROAD_HALF_WIDTH, SHOULDER_HALF_WIDTH, TOTAL_L
 import { createRoadClearance } from '../src/world/clearance';
 import { blocksRoad, isCleared, keepClear, setClearZones, setRoadClearance, type Chunk, type Materials } from '../src/world/common';
 import { tunnelClearZones } from '../src/world/tunnels';
-import { TOUGE_THEME, tougeVerge, alleyHairpins, buildMassif, massifHeight, roadsideRise, sharpBends, tougeZone, wallSide } from '../src/world/touge';
+import { TOUGE_THEME, tougeVerge, alleyHairpins, roadsideRise, sharpBends, tougeZone, wallSide } from '../src/world/touge';
+import { buildMassif, massifHeight } from '../src/procedural/massif';
 
 const touge = () => CIRCUITS.find(circuit => circuit.id === 'touge')!;
 

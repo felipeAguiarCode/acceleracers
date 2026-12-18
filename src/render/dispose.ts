@@ -50,6 +50,7 @@ export function collectResources(root: THREE.Object3D, into: Resources = emptyRe
 export function disposeResources(resources: Resources, options: { keep?: Resources; closeImages?: boolean } = {}): void {
   const { keep, closeImages = false } = options;
   const ramp = getToonRamp();
+  const retainedImages = new Set(closeImages && keep ? [...keep.textures].map(texture => texture.image) : []);
   for (const geometry of resources.geometries) if (!keep?.geometries.has(geometry)) geometry.dispose();
   for (const mesh of resources.instanced ?? []) if (!keep?.instanced?.has(mesh)) mesh.dispose();
   for (const material of resources.materials) if (!keep?.materials.has(material)) material.dispose();
@@ -57,7 +58,10 @@ export function disposeResources(resources: Resources, options: { keep?: Resourc
     if (texture === ramp || keep?.textures.has(texture)) continue;
     texture.dispose();
     const image = texture.image as unknown;
-    if (closeImages && typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap) image.close();
+    if (closeImages && typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap && !retainedImages.has(image)) {
+      image.close();
+      retainedImages.add(image);
+    }
   }
 }
 

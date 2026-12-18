@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ARCADE_FLAME_FRAGMENT } from './arcadeFlame';
+import { ARCADE_FLAME_FRAGMENT } from '../procedural/arcadeFlame';
 
 const DURATION = 0.44;
 const EMBERS = 32;

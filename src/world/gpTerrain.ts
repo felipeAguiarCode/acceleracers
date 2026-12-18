@@ -17,9 +17,9 @@ export function inHarbour(x: number, z: number) {
 }
 export function addHarbour(root: THREE.Group): BackgroundHooks {
   const shape = new THREE.Shape(basin.map(([x,z]) => new THREE.Vector2(x,-z)));
-  const water = createWater(root,new THREE.Vector3(),1,new THREE.ShapeGeometry(shape),.68);
+  const water = createWater(root, new THREE.Vector3(), 1, new THREE.ShapeGeometry(shape), 'harbour');
   return {update(elapsed) { water.uniforms.time.value = elapsed; },
-    setAtmosphere(atmosphere,dir) { setWaterAtmosphere(water,atmosphere,dir); }};
+    setAtmosphere(atmosphere, dir, rain) { setWaterAtmosphere(water, atmosphere, dir, rain); }};
 }
 
 export function addVenueTerrain(root: THREE.Group, material: THREE.Material, id: GrandPrixId) {

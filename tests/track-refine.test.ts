@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { BIRCHES, PINES } from '../src/world/trees';
+import { BIRCHES, PINES } from '../src/procedural/trees';
 import * as THREE from 'three';
 import { selectCircuit, type CircuitId } from '../src/circuits';
 import { SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample } from '../src/track';
 import { createRoadClearance } from '../src/world/clearance';
 import { KENNEY_HOUSE_WINDOWS, blocksRoad, glowVariant, isCleared, keepClear, setClearZones, setRoadClearance, type Chunk, type Materials, type WorldTheme } from '../src/world/common';
 import { nearTunnel, tunnelClearZones } from '../src/world/tunnels';
+import { sceneryRecipe } from '../src/procedural/sceneryRecipes';
 import { ANCHORAGES, BELVEDERES, BORGHI, COAST_THEME, SEA_LEVEL, coastGround, shoreLateral } from '../src/world/coast';
 import { STATION, TOUGE_THEME, tougeVerge, roadsideRise, stationSide, tougeZone } from '../src/world/touge';
 
@@ -33,7 +34,7 @@ const done = () => { setRoadClearance(null); setClearZones([]); selectCircuit('c
 test('R281: the refined tracks only use models that are in the game (no reactive petals, no cherry trees)', () => {
   for (const theme of [COAST_THEME, TOUGE_THEME]) {
     for (const model of theme.models) {
-      assert.ok(existsSync(`dist/assets/environment/${model}.glb`), `${model}: shipped`);
+      assert.ok(sceneryRecipe(model) || existsSync(`dist/assets/environment/${model}.glb`), `${model}: generated or shipped`);
       assert.ok(!/sakura_tree|cherry|petal/.test(model), `${model}: no cherry trees off the cherry pass`);
     }
     assert.equal(theme.petals, undefined, 'no falling petals');

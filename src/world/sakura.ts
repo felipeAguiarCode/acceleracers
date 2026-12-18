@@ -15,15 +15,17 @@
  * stands on the surface the terrain strips draw (`sakuraRise`), and the verge follows the live road width.
  */
 import * as THREE from 'three';
-import { PINES, treeAt, distantPine } from './trees';
+import { PINES, treeAt } from '../procedural/trees';
+import { plant, plantSeed } from '../procedural/vegetation';
 import { addStreetLampBeams } from './streetLamps';
 import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint, type Track } from '../track';
 import { STAGES } from '../stages';
 import { CIRCUIT } from '../circuits';
 import { addInstances, canvasTexture, clamp, createWater, ease, getMatrix, getRibbon, getRoadClearance, getTerrainStrip, hash, isCleared, markGuardrails, raceCentre, setWaterAtmosphere, type Chunk, type Materials, type WorldTheme } from './common';
 import { nearTunnel } from './tunnels';
-import { addSkidMarks, alleyHairpins, buildMassif, hairpinSign, massifHeight, sharpBends, useMassifRaycast, wallSide, type Massif } from './touge';
-import { hairpinBoardTexture, skidTexture } from './tougeArt';
+import { addSkidMarks, alleyHairpins, hairpinSign, sharpBends, wallSide } from './touge';
+import { buildMassif, massifHeight, useMassifRaycast, type Massif } from '../procedural/massif';
+import { hairpinBoardTexture, skidTexture } from '../procedural/tougeArt';
 
 /** Water in the valley at the foot of the mountain (m): the river widening into a lake. */
 export const RIVER_LEVEL = 26;
@@ -231,32 +233,9 @@ export function sakuraForest(m: Massif, pagoda: Pagoda | null): FarTree[] {
   return trees;
 }
 
-function addForest(root: THREE.Group, m: Massif, pagoda: Pagoda | null, materials: Materials): void {
-  const tile = 420;
-  const tiles = new Map<string, Record<'pine' | 'blossom' | 'trunk', THREE.Matrix4[]>>();
-  const quaternion = new THREE.Quaternion();
-  for (const { x, y, z, height: h, kind } of sakuraForest(m, pagoda)) {
-    const key = `${Math.floor(x / tile)},${Math.floor(z / tile)}`;
-    if (!tiles.has(key)) tiles.set(key, { pine: [], blossom: [], trunk: [] });
-    const group = tiles.get(key)!;
-    if (kind === 'pine') {
-      const r = h * 0.28;
-      group.pine.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h * 0.5 - 0.6, z), quaternion, new THREE.Vector3(r, h, r)));
-    } else {
-      // A round crown of blossom over a short dark trunk.
-      const r = h * 0.42;
-      group.blossom.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h * 0.6, z), quaternion, new THREE.Vector3(r, h * 0.4, r)));
-      group.trunk.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h * 0.24 - 0.4, z), quaternion, new THREE.Vector3(0.3, h * 0.48, 0.3)));
-    }
-  }
-  const pine = distantPine();
-  const canopy = new THREE.IcosahedronGeometry(1, 1);
-  const trunk = new THREE.CylinderGeometry(0.5, 0.5, 1, 5);
-  for (const group of tiles.values()) {
-    addInstances(root, pine, materials.pine, group.pine);
-    addInstances(root, canopy, materials.blossom, group.blossom);
-    addInstances(root, trunk, materials.blossomTrunk, group.trunk);
-  }
+function addForest(root: THREE.Group, m: Massif, pagoda: Pagoda | null): void {
+  for (const { x, y, z, height, kind } of sakuraForest(m, pagoda))
+    plant(root, { x, y: y - .32, z, height, kind: kind === 'blossom' ? 'cherry' : 'pine', seed: plantSeed(x, z, 3), distant: true });
 }
 
 /** Lights of the village in the valley and along the river: warm points that only show at night. */
@@ -375,14 +354,12 @@ export const SAKURA_THEME: WorldTheme = {
     ...CHERRY_MODELS, WEEPING, ...MAPLES, CEDAR, 'sakura_lantern', 'sakura_pagoda',
     'touge_pine_tall', ...PINES, 'touge_rock_tall', 'touge_boulder', 'touge_bush', 'touge_lantern', 'touge_torii', 'touge_house_a', 'touge_house_b', 'touge_reeds',
   ],
-  modelAnchors: Object.fromEntries([...CHERRY_MODELS, WEEPING, ...MAPLES, CEDAR].map(name => [name, 'trunk' as const])),
   // Petals fall from every blossom crown (R273): the middle of the crown two thirds up a cherry, lower on the
   // weeping one whose branches hang down.
   canopies: { ...Object.fromEntries(CHERRY_MODELS.map(name => [name, 0.66])), [WEEPING]: 0.56 },
   petalCarpet: sakuraPetalCarpet,
-  // The kit's teal pines and rocks would glow blue under the night sky: a deep pine green and a dark stone grey.
+  // The imported rocks use a dark grey that keeps their colour under night lighting.
   modelTints: {
-    touge_pine_tall: { leafsDark: 0x24402e, woodBarkDark: 0x4a3328 },
     touge_rock_tall: { dirt: 0x75706a, grass: 0x5a6155 },
     touge_boulder: { dirt: 0x75706a, grass: 0x5a6155 },
   },
@@ -401,9 +378,6 @@ export const SAKURA_THEME: WorldTheme = {
     return {
       gravel: new THREE.MeshStandardMaterial({ color: 0x67625c, roughness: 1 }),
       massif: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }),
-      pine: new THREE.MeshStandardMaterial({ color: 0x1c3626, roughness: 1, flatShading: true }),
-      blossom: new THREE.MeshStandardMaterial({ color: 0xf0a8c8, emissive: 0x4a1c34, roughness: 1, flatShading: true }),
-      blossomTrunk: new THREE.MeshStandardMaterial({ color: 0x3a2a26, roughness: 1, flatShading: true }),
       reflector: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a1e').multiplyScalar(1.6), toneMapped: false }),
       reflectorWhite: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(1.3), toneMapped: false }),
       signPost: new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.5, metalness: 0.4 }),
@@ -424,10 +398,10 @@ export const SAKURA_THEME: WorldTheme = {
   },
   background(root, materials) {
     const centre = raceCentre(TOTAL_LENGTH);
-    const water = createWater(root, centre, RIVER_LEVEL, 30000, .64);
+    const water = createWater(root, centre, RIVER_LEVEL, 30000, 'river');
     const { massif, pagoda } = sakuraMassif();
     root.add(massifMesh(massif, materials.massif));
-    addForest(root, massif, pagoda, materials);
+    addForest(root, massif, pagoda);
     const lights = addValleyLights(root, centre);
     // Warm lanterns round the pagoda's terrace (it stands dark against the slope otherwise).
     if (pagoda) {
@@ -446,8 +420,8 @@ export const SAKURA_THEME: WorldTheme = {
     const blossomGlow = materials.blossomGlow as THREE.PointsMaterial;
     return {
       update(elapsed) { water.uniforms.time.value = elapsed; },
-      setAtmosphere(atmosphere, glitter) {
-        setWaterAtmosphere(water, atmosphere, glitter);
+      setAtmosphere(atmosphere, glitter, rain) {
+        setWaterAtmosphere(water, atmosphere, glitter, rain);
         const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.15, 0.85);
         lights.opacity = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.2, 0.9);
         lights.visible = lights.opacity > 0.01;

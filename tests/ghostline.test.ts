@@ -146,7 +146,7 @@ test('R357: the selected circuit sets the wagon list; the other circuits have no
   });
   for (const id of ['touge', 'underground']) {
     selectCircuit(id);
-    assert.equal(ROAD_OBSTACLES.length, 0, id);
+    assert.equal(ROAD_OBSTACLES.filter(obstacle => obstacle.kind !== 'divider').length, 0, id);
   }
   selectCircuit('coast');
 });

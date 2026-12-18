@@ -23,6 +23,7 @@ import { COMMON } from './physics/handling';
 import { COURSES, getCourse, variantCourse, type CourseConfig, type CourseVariant } from './courses';
 import type { TimeOfDay } from './render/atmosphere';
 import { setRoadObstacles, wagonCut, type RoadObstacle } from './obstacles';
+import { expresswayDividers } from './expresswayDividers';
 import { createHeartRoad, heartStages, HEART_LENGTH, type HeartRoad, type HeartRoadId } from './heartRoads';
 import { KUROTAKE } from './kurotake';
 
@@ -31,9 +32,10 @@ import { JAPAN_EXPRESSWAYS, type ExpresswayId } from './tracks/japanExpressways'
 import { C1_INNER } from './tracks/c1Inner';
 import { KASUMI_EXPRESSWAY } from './tracks/kasumiExpressway';
 import { AONAMI_CROSSWAY } from './tracks/aonamiCrossway';
+import { YUKIMINE } from './tracks/yukimine';
 import { AUTUMN_RING } from './autumnRing';
 
-export type CircuitId = ExpresswayId | GrandPrixId | 'c1-inner' | 'kasumi-expressway' | 'aonami-crossway' | 'autumn-ring-mini' | 'coast' | 'touge' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
+export type CircuitId = ExpresswayId | GrandPrixId | 'c1-inner' | 'kasumi-expressway' | 'aonami-crossway' | 'autumn-ring-mini' | 'coast' | 'touge' | 'yukimine' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
 
 export interface CircuitConfig {
   id: CircuitId;
@@ -87,6 +89,7 @@ export interface CircuitConfig {
   /** Wagons standing on the road (R357): solid, the cars hit them and the rivals and the traffic go around them. */
   obstacles?: readonly RoadObstacle[];
   pointToPointOnly?: boolean;
+  snowfall?: boolean;
   heartRoad?: HeartRoad;
   lapLength?: number;
 }
@@ -609,7 +612,7 @@ export const GHOSTLINE_CROSSINGS: readonly { at: number; skew: number; tracks: n
  * through the station throat and shed (one lane taken at a time, three always free, 120-150 m apart) and two on the
  * last stage. Middle, lane, kind, coupled cars.
  */
-export const GHOSTLINE_WAGONS: readonly RoadObstacle[] = ([
+export const GHOSTLINE_WAGONS: readonly (RoadObstacle & { kind: import('./obstacles').WagonKind })[] = ([
   [2700, 0, 'boxcar', 2],
   [4150, 3, 'tank', 1], [4620, 3, 'boxcar', 3],
   [6900, 3, 'boxcar', 1], [7020, 0, 'tank', 1], [7150, 2, 'subway', 1], [7290, 1, 'boxcar', 2], [7430, 3, 'subway', 2],
@@ -734,7 +737,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
       { start: 11560, end: 11920, name: 'SAKURAZAKA TUNNEL', jp: '桜坂トンネル' },
     ],
   },
-  KUROTAKE,
+  KUROTAKE, YUKIMINE,
   {
     id: 'shiosai', name: 'SHIOSAI SKYWAY', jp: '潮騒スカイウェイ', tag: 'SEA BRIDGES · 海の橋', place: 'KAZEURA-WAN · JAPAN', accent: '#4ff0d2',
     text: 'Four stages over the sea with 11 loops, six hairpins, four major bridge spans, and two island tunnels.',
@@ -898,7 +901,7 @@ export function selectCircuit(id: string | null | undefined, group?: CircuitGrou
   setStages(circuit.stages);
   setActiveTrack(circuit.track(), circuit.profile);
   setLanes(circuit.lanes, circuit.profile.railOffset);
-  setRoadObstacles(circuit.obstacles);
+  setRoadObstacles([...(circuit.obstacles ?? []), ...expresswayDividers(circuit)]);
   // The carve law starts steering away from the edge 2.4 m inside it; off-road begins 0.6 m inside.
   COMMON.edgeStart = circuit.profile.roadHalfWidth - 2.4;
   COMMON.offRoadLateral = circuit.profile.roadHalfWidth - 0.6;

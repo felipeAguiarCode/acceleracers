@@ -93,10 +93,11 @@ export function installTracks(originals: readonly CircuitConfig[]): CircuitConfi
     if (
       solids.length ||
       wagonEdits.size ||
-      base.obstacles?.some((w) => edit.groups?.[wagonModel[w.kind]])
+      base.obstacles?.some((w) => w.kind !== 'divider' && edit.groups?.[wagonModel[w.kind]])
     ) {
       const retained = (base.obstacles ?? []).flatMap((wagon) => {
         const ids = Array.from({ length: wagon.cars }, (_, i) => 'wagon:' + wagon.start + ':' + i);
+        if (wagon.kind === 'divider') return [wagon];
         const group = edit.groups?.[wagonModel[wagon.kind]];
         if (!group && !ids.some((key) => wagonEdits.has(key))) return [wagon];
         const length = WAGONS[wagon.kind].length;

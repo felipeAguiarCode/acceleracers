@@ -383,6 +383,10 @@ export const SKIES: Readonly<Record<CircuitId, CircuitSky>> = { 'autumn-ring-min
       glow: [.41,.39,.35], glowStrength: .42, city: [.48,.38,.28], moonColor: [.87,.93,1],
       cloudLit: [.19,.22,.31], cloudUnder: [.21,.22,.28], hazeColor: [.20,.23,.30] },
     stages: [{},{cityGlow:.57},{cloudCover:.32},{cityGlow:.28},{cityGlow:.48}] },
+  yukimine: { ...TOUGE, character: 'Low winter clouds over Yukimine Pass.',
+    base: { ...TOUGE.base, cloudCover: .72, cloudOpacity: .95, haze: .35, hazeColor: [.36, .47, .57],
+      cloudLit: [.57, .66, .74], cloudUnder: [.24, .33, .42], stars: .15, milkyWay: 0, glowStrength: .22 },
+    stages: [{ cloudCover: .79 }, { haze: .48 }, {}, { cloudCover: .68 }] },
   'nurburgring-gp': { ...TOUGE, character: 'Cool, clear air above the firs in the Eifel hills.', base: { ...TOUGE.base, haze: 0.17 }, stages: [] },
   monaco: { ...COAST, character: 'Low maritime haze over the buildings and harbour.', base: { ...COAST.base, cityGlow: 0.48 }, stages: [] },
   suzuka: { ...SAKURA, character: 'Soft scattered cloud over the Suzuka parkland.', base: { ...SAKURA.base, cloudCover: 0.24 }, stages: [] }, coast: COAST, touge: TOUGE, sakura: SAKURA, kurotake: KUROTAKE_SKY, shiosai: SHIOSAI, miami: MIAMI, highway: HIGHWAY, underground: UNDERGROUND, ghostline: GHOSTLINE, 'lunar-coast': LUNAR_COAST, 'night-observatory': OBSERVATORY, 'cassino-laguna': LAGUNA };

@@ -296,15 +296,15 @@ export const HIGHWAY_THEME: WorldTheme = {
   }),
   background(root, materials) {
     const centre = getRoadSample((HARBOR.start + HARBOR.end) / 2).position;
-    const harbor = createWater(root, new THREE.Vector3(centre.x, 0, centre.z), WATER, 9000, .74);
+    const harbor = createWater(root, new THREE.Vector3(centre.x, 0, centre.z), WATER, 9000, 'harbour');
     const lights = addCity(root, materials.skyline, materials.beacon, materials.city);
     addBridge(root, materials);
     const buildings = [materials.towers, materials.blocks, materials.skyline] as THREE.ShaderMaterial[];
     const spill = materials.spill as THREE.MeshBasicMaterial;
     return {
       update(elapsed) { harbor.uniforms.time.value = elapsed; },
-      setAtmosphere(atmosphere, glitter) {
-        setWaterAtmosphere(harbor, atmosphere, glitter);
+      setAtmosphere(atmosphere, glitter, rain) {
+        setWaterAtmosphere(harbor, atmosphere, glitter, rain);
         const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.1, 0.9);
         lights.opacity = night;
         lights.visible = night > 0.01;

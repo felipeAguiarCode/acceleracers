@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { CARS, getGearLimit } from '../../src/game';
 import { CIRCUITS } from '../../src/circuits';
 import { THEMES } from '../../src/world';
+import { proceduralSceneryIds, sceneryRecipe } from '../../src/procedural/sceneryRecipes';
 import { getHandling } from '../../src/physics/handling';
 import { COURSES } from '../../src/courses';
 import { CAMERA_PRESETS } from '../../src/render/camera';
@@ -42,7 +43,7 @@ export async function defaults() {
     .split(/\r?\n/)
     .filter((row) => row.startsWith('|'));
   const objects = files
-    .filter((file) => file.endsWith('.glb') && !file.endsWith('-lod.glb'))
+    .filter((file) => file.endsWith('.glb') && !file.endsWith('-lod.glb') && !sceneryRecipe(file.slice(0, -4)))
     .sort()
     .map((file) => {
       const id = file.slice(0, -4);
@@ -69,11 +70,15 @@ export async function defaults() {
         usage: CIRCUITS.filter((c) => THEMES[c.id].models.includes(id)).map((c) => c.name),
       };
     });
+  const procedural = proceduralSceneryIds.map(id => ({
+    id, name: id, procedural: true,
+    usage: CIRCUITS.filter(c => THEMES[c.id].models.includes(id)).map(c => c.name),
+  }));
   const radio = JSON.parse(await readFile('dist/assets/audio/music/eurobeat.json', 'utf8'));
   return {
     cars,
     tracks,
-    objects,
+    objects: [...objects, ...procedural].sort((a, b) => a.id.localeCompare(b.id)),
     cameras: CAMERA_PRESETS,
     courses: COURSES,
     fleet: TRAFFIC_CARS,

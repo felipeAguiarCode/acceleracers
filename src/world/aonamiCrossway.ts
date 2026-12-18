@@ -6,7 +6,7 @@ import { buildingMaterial } from './miami';
 import { nearTunnel, sweep } from './tunnels';
 import { addAonamiGround, aonamiGround, aonamiOverWater } from './aonamiGround';
 import { addRouteBeacons, routeBeaconMaterial } from './routeBeacons';
-import { setWaterAtmosphere, waterMaterial } from './water';
+import { setWaterAtmosphere, waterMaterial } from '../procedural/water';
 
 const OFFICE = ['c1_skyscraper_b', 'c1_skyscraper_d', 'kasumi_tower-e', 'kasumi_store-h'] as const;
 const FREIGHT = ['kasumi_container-a', 'kasumi_warehouse-b', 'kasumi_warehouse-q', 'kasumi_water-tower'] as const;
@@ -313,7 +313,7 @@ export const AONAMI_THEME: WorldTheme = {
       crane: material('#994b3d'), craneStripe: material('#d5d2c3'), cable: material('#939da7'),
       tank: material('#8e9b9e'), tankCap: material('#a8896f'),
       bridgeLight: illuminated(new THREE.Color(2.85, 0.14, 0.065)), yardLight: illuminated('#fed5a0'),
-      water: waterMaterial(0.54), beacon: routeBeaconMaterial(),
+      water: waterMaterial('harbour'), beacon: routeBeaconMaterial(),
       skyline: buildingMaterial({ width: 2.95, height: 3.7, lit: 0.43, glass: 0.84, glow: 1.28, vary: 0.79 }),
     };
   },
@@ -326,12 +326,12 @@ export const AONAMI_THEME: WorldTheme = {
         water.uniforms.time.value = elapsed;
         beacon.uniforms.clock.value = elapsed;
       },
-      setAtmosphere(atmosphere, glitter) {
+      setAtmosphere(atmosphere, glitter, rain) {
         const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.07, 0.8);
         skyline.uniforms.uNight.value = night;
         skyline.uniforms.uLight.value.copy(PIER_BLUE).lerp(NIGHT_CITY, night);
         beacon.uniforms.night.value = night;
-        setWaterAtmosphere(water, atmosphere, glitter);
+        setWaterAtmosphere(water, atmosphere, glitter, rain);
       },
     };
   },

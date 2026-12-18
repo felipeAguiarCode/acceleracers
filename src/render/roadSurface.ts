@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { RoadSample } from '../track';
 import type { Quality } from './quality';
+import { asphaltGrain, pavementVariation } from '../procedural/asphalt';
+import { sharpTexture } from './sharpTextures';
 
 const REFLECTION_LAYER = 5;
 const FIXTURE_COUNT = 3;
@@ -10,46 +12,9 @@ export function reflectRoadside(...objects: (THREE.Object3D | null)[]): void {
   for (const object of objects) object?.layers.enable(REFLECTION_LAYER);
 }
 
-// Two independent scales of seamless variation, sampled in world metres by all asphalt meshes.
-function pavementVariation() {
-  const size = 128;
-  const data = new Uint8Array(size * size * 4);
-  let seed = 509281;
-  const noise = (cells: number) => {
-    const grid = Array.from({ length: cells * cells }, () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return seed / 4294967296;
-    });
-    return (u: number, v: number) => {
-      const x = u * cells, y = v * cells;
-      const ix = Math.floor(x), iy = Math.floor(y);
-      const a = THREE.MathUtils.smoothstep(x - ix, 0, 1), b = THREE.MathUtils.smoothstep(y - iy, 0, 1);
-      const at = (i: number, j: number) => grid[(i % cells) + (j % cells) * cells];
-      return THREE.MathUtils.lerp(THREE.MathUtils.lerp(at(ix, iy), at(ix + 1, iy), a),
-        THREE.MathUtils.lerp(at(ix, iy + 1), at(ix + 1, iy + 1), a), b);
-    };
-  };
-  const large = noise(5), small = noise(28);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const u = x / size, v = y / size;
-    const i = (y * size + x) * 4;
-    data[i] = Math.round(255 * (0.8 * large(u, v) + 0.2 * small(u, v)));
-    data[i + 1] = Math.round(255 * small(u, v));
-    data[i + 2] = Math.round(255 * small(v, u));
-    data[i + 3] = 255;
-  }
-  const map = new THREE.DataTexture(data, size, size);
-  map.name = 'Asphalt variation';
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.generateMipmaps = true;
-  map.minFilter = THREE.LinearMipmapLinearFilter;
-  map.magFilter = THREE.LinearFilter;
-  map.needsUpdate = true;
-  return map;
-}
-
 export function createRoadSurface(renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
   const variation = pavementVariation();
+  const aggregate = sharpTexture(asphaltGrain());
   const mirror = new THREE.PerspectiveCamera();
   mirror.layers.set(REFLECTION_LAYER);
   const normal = new THREE.Vector3(), direction = new THREE.Vector3(), drawingSize = new THREE.Vector2();
@@ -70,11 +35,18 @@ export function createRoadSurface(renderer: THREE.WebGLRenderer, scene: THREE.Sc
     roadCarPositions: { value: Array.from({ length: CAR_LAMP_COUNT }, () => new THREE.Vector4()) },
     roadCarColors: { value: Array.from({ length: CAR_LAMP_COUNT }, () => new THREE.Color()) },
   };
+  const dryUniforms = {
+    dryAggregate: { value: aggregate },
+    dryRoad: { value: 1 },
+    winterRoad: { value: 0 },
+    winterTunnels: { value: new THREE.Vector4(-1000, -1000, -1000, -1000) },
+    dryRoadWidth: uniforms.roadHalfWidth,
+  };
   let target: THREE.WebGLRenderTarget | null = null;
   let carLamp = 0;
 
   return {
-    uniforms,
+    uniforms, dryUniforms,
     prepare(wetness: number, width: number, rain: number, dt: number) {
       uniforms.roadWet.value = wetness;
       uniforms.roadRain.value = rain;
@@ -167,7 +139,7 @@ export function createRoadSurface(renderer: THREE.WebGLRenderer, scene: THREE.Sc
       }
     },
     stats() { return { wet: uniforms.roadWet.value > 0, wetness: uniforms.roadWet.value, reflected: uniforms.roadMirrorStrength.value > 0, size: target ? [target.width, target.height] : null }; },
-    dispose() { variation.dispose(); target?.dispose(); },
+    dispose() { variation.dispose(); aggregate.dispose(); target?.dispose(); },
   };
 }
 

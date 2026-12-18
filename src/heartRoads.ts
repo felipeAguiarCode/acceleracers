@@ -54,6 +54,7 @@ export function commitHeartFork(road: HeartRoad, pose: { distance: number; later
 
 export const HEART_STAGE_METRES = 2700;
 export const HEART_LENGTH = 5 * HEART_STAGE_METRES;
+export const LUNAR_SEA_LEVEL = -3;
 export const HEART_CONNECTOR_END = 900;
 const SPLIT_AT = 300;
 export const HEART_APRON_WIDEN = 8.2;

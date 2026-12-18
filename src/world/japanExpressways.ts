@@ -12,9 +12,9 @@ import {
   type WorldTheme,
 } from './common';
 import { buildingMaterial } from './miami';
-import { expresswaySign } from './c1';
+import { junctionSign } from '../procedural/roadSigns';
 import { addTunnels, nearTunnel, sweep } from './tunnels';
-import { setWaterAtmosphere, waterMaterial } from './water';
+import { setWaterAtmosphere, waterMaterial } from '../procedural/water';
 
 const box = new THREE.BoxGeometry(1, 1, 1);
 const drum = new THREE.CylinderGeometry(0.5, 0.5, 1, 16);
@@ -70,7 +70,7 @@ export function expresswayTheme(id: ExpresswayId): WorldTheme {
         circuit.stages.map((stage, i) => [
           'exit' + i,
           new THREE.MeshBasicMaterial({
-            map: expresswaySign(
+            map: junctionSign(
               stage.jp,
               stage.name,
               circuit.stages[Math.min(i + 1, circuit.stages.length - 1)].jp,
@@ -111,7 +111,7 @@ export function expresswayTheme(id: ExpresswayId): WorldTheme {
         truss: steel(bay ? '#c75c42' : '#528983'),
         enamel: steel('#d3d4c4'),
         floor: steel(city ? '#75716c' : '#757975'),
-        harbour: waterMaterial(city ? 0.4 : 0.78),
+        harbour: waterMaterial(city ? 'river' : bay ? 'sea' : 'harbour'),
         signal: new THREE.MeshBasicMaterial({ color: '#ffc074' }),
         tank: steel('#c2c1b3'),
         street: steel('#4d5259'),
@@ -138,8 +138,8 @@ export function expresswayTheme(id: ExpresswayId): WorldTheme {
         update(elapsed) {
           water.uniforms.time.value = elapsed;
         },
-        setAtmosphere(atmosphere, sun) {
-          setWaterAtmosphere(water, atmosphere, sun);
+        setAtmosphere(atmosphere, sun, rain) {
+          setWaterAtmosphere(water, atmosphere, sun, rain);
           const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.1, 0.9);
           office.uniforms.uNight.value = night;
           office.uniforms.uLight.value.setRGB(1, 1, 1).lerp(nightLight, night);

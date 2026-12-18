@@ -19,21 +19,19 @@
  * Every prop stands on the very surface the terrain strips draw (`roadsideRise`), so none floats or sinks.
  */
 import * as THREE from 'three';
-import { BIRCHES, PINES, treeAt, distantPine } from './trees';
+import { BIRCHES, PINES, treeAt } from '../procedural/trees';
+import { plant, plantSeed } from '../procedural/vegetation';
 import { addStreetLampBeams } from './streetLamps';
-import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, createFlatSample, getRoadSample, sceneryPoint, type Track } from '../track';
+import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint, type Track } from '../track';
+import { buildMassif, CELL, massifHeight, useMassifRaycast, type Massif } from '../procedural/massif';
 import { STAGES } from '../stages';
 import { CIRCUIT } from '../circuits';
 import { addInstances, markGuardrails, canvasTexture, clamp, createWater, ease, getMatrix, getRoadClearance, getTerrainStrip, hash, isCleared, KENNEY_HOUSE_WINDOWS, raceCentre, setWaterAtmosphere, type Chunk, type Materials, type WorldTheme } from './common';
 import { nearTunnel } from './tunnels';
 import type { RoadClearance } from './clearance';
-import { arrowBoardTexture, cautionTexture, curveMirrorDisc, curveMirrorFrame, faceTexture, gutterTexture, hairpinBoardTexture, mirrorTexture, passMarkerTexture, skidTexture, snowPoleTexture, speedLimitTexture, type FaceKind } from './tougeArt';
+import { arrowBoardTexture, cautionTexture, curveMirrorDisc, curveMirrorFrame, faceTexture, gutterTexture, hairpinBoardTexture, mirrorTexture, passMarkerTexture, skidTexture, snowPoleTexture, speedLimitTexture, type FaceKind } from '../procedural/tougeArt';
 
 export const LAKE_LEVEL = -3;
-const CELL = 20;
-export { CELL as MASSIF_CELL };
-/** Slope of the mountain falling away from the road (m per m). */
-const MOUNTAIN_SLOPE = 0.62;
 
 const FOREST = new THREE.Color(0x2d4a33);
 const FOREST_DARK = new THREE.Color(0x1f3526);
@@ -159,120 +157,10 @@ export function alleyHairpins(): readonly Bend[] {
   return stage ? sharpBends().filter(bend => bend.radius < 90 && bend.apex >= stage.start && bend.apex < stage.end) : [];
 }
 
-export interface Massif { minX: number; minZ: number; nx: number; nz: number; height: Float32Array; distance: Float32Array; along: Float32Array }
+const WINTER_SLOPE = new THREE.Color('#b8cbd4');
+const WINTER_ROCK = new THREE.Color('#667884');
 
-/**
- * Heightfield of the mountain: max-plus distance transform of the road (a cone of slope MOUNTAIN_SLOPE under every
- * road point), plus the plain distance to the road for placing the forest and the course distance of the nearest
- * road point (which stretch of the pass a slope belongs to).
- */
-export function buildMassif(options: { floor?: number; ridges?: number; carveRoad?: boolean } = {}): Massif {
-  const floor = options.floor ?? LAKE_LEVEL - 14;
-  const ridgeHeight = options.ridges ?? 7;
-  const flat = createFlatSample();
-  const points: { x: number; y: number; z: number; s: number }[] = [];
-  for (let s = -300; s <= TOTAL_LENGTH + 700; s += 6) { ROSSO_TRACK.sampleInto(s, flat); points.push({ x: flat.x, y: flat.y, z: flat.z, s }); }
-  const margin = 900;
-  const minX = Math.min(...points.map(p => p.x)) - margin, maxX = Math.max(...points.map(p => p.x)) + margin;
-  const minZ = Math.min(...points.map(p => p.z)) - margin, maxZ = Math.max(...points.map(p => p.z)) + margin;
-  const nx = Math.ceil((maxX - minX) / CELL) + 1, nz = Math.ceil((maxZ - minZ) / CELL) + 1;
-  const height = new Float32Array(nx * nz).fill(-1e9);
-  const distance = new Float32Array(nx * nz).fill(1e9);
-  const along = new Float32Array(nx * nz).fill(0);
-  for (const p of points) {
-    const i = Math.round((p.x - minX) / CELL), j = Math.round((p.z - minZ) / CELL);
-    const k = j * nx + i;
-    const offset = Math.hypot(p.x - (minX + i * CELL), p.z - (minZ + j * CELL));
-    height[k] = Math.max(height[k], p.y - 2.2 - offset * MOUNTAIN_SLOPE);
-    if (offset < distance[k]) { distance[k] = offset; along[k] = p.s; }
-  }
-  const straight = CELL, diagonal = CELL * Math.SQRT2;
-  const relax = (k: number, n: number, step: number) => {
-    const h = height[n] - step * MOUNTAIN_SLOPE;
-    if (h > height[k]) height[k] = h;
-    const d = distance[n] + step;
-    if (d < distance[k]) { distance[k] = d; along[k] = along[n]; }
-  };
-  for (let pass = 0; pass < 2; pass++) {
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const k = j * nx + i;
-      if (i > 0) relax(k, k - 1, straight);
-      if (j > 0) { relax(k, k - nx, straight); if (i > 0) relax(k, k - nx - 1, diagonal); if (i < nx - 1) relax(k, k - nx + 1, diagonal); }
-    }
-    for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) {
-      const k = j * nx + i;
-      if (i < nx - 1) relax(k, k + 1, straight);
-      if (j < nz - 1) { relax(k, k + nx, straight); if (i < nx - 1) relax(k, k + nx + 1, diagonal); if (i > 0) relax(k, k + nx - 1, diagonal); }
-    }
-  }
-  // Rolling ridges so the slopes are not perfect cones; the foot of the mountain sinks into the lake.
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const k = j * nx + i;
-    const x = minX + i * CELL, z = minZ + j * CELL;
-    const ridges = (Math.sin(x / 140 + Math.sin(z / 230)) * Math.cos(z / 170) + 0.5 * Math.sin((x + z) / 63)) * ridgeHeight * ease(25, 90, distance[k]);
-    height[k] = Math.max(floor, height[k] + ridges);
-  }
-  if (options.carveRoad !== false) {
-    // At switchbacks a higher road leg can raise the terrain across the lower one.
-    // Lower all four vertices of each cell touched by the lower road corridor.
-    const corridor = SHOULDER_HALF_WIDTH + 1;
-    for (let s = -300; s <= TOTAL_LENGTH + 700; s += 4) {
-      const sample = getRoadSample(s);
-      for (let lane = -3; lane <= 3; lane++) {
-        const lateral = lane * corridor / 3;
-        const x = sample.position.x + sample.right.x * lateral;
-        const z = sample.position.z + sample.right.z * lateral;
-        const i = Math.floor((x - minX) / CELL);
-        const j = Math.floor((z - minZ) / CELL);
-        const k = j * nx + i;
-        const ceiling = sample.position.y - 0.45;
-        for (const vertex of [k, k + 1, k + nx, k + nx + 1]) {
-          height[vertex] = Math.min(height[vertex], ceiling);
-        }
-      }
-    }
-  }
-  return { minX, minZ, nx, nz, height, distance, along };
-}
-
-export function massifHeight(m: Massif, x: number, z: number): number {
-  const fx = clamp((x - m.minX) / CELL, 0, m.nx - 1.001), fz = clamp((z - m.minZ) / CELL, 0, m.nz - 1.001);
-  const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
-  const k = j * m.nx + i;
-  const h = m.height;
-  return (h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + m.nx] * (1 - u) + h[k + m.nx + 1] * u) * v;
-}
-
-/** Vertical clearance probes only intersect the two triangles in their grid cell. */
-export function useMassifRaycast(mesh: THREE.Mesh, m: Massif): void {
-  const inverse = new THREE.Matrix4();
-  const ray = new THREE.Ray();
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  const point = new THREE.Vector3();
-  const positions = mesh.geometry.getAttribute('position');
-  const indices = mesh.geometry.getIndex()!;
-  const normalRaycast = mesh.raycast;
-  mesh.raycast = (caster, hits) => {
-    if (Math.abs(caster.ray.direction.y) !== 1) { normalRaycast.call(mesh, caster, hits); return; }
-    ray.copy(caster.ray).applyMatrix4(inverse.copy(mesh.matrixWorld).invert());
-    if (Math.abs(ray.direction.y) < 0.999999) { normalRaycast.call(mesh, caster, hits); return; }
-    const i = Math.floor((ray.origin.x - m.minX) / CELL);
-    const j = Math.floor((ray.origin.z - m.minZ) / CELL);
-    if (i < 0 || j < 0 || i >= m.nx - 1 || j >= m.nz - 1) return;
-    const first = (j * (m.nx - 1) + i) * 6;
-    for (let n = first; n < first + 6; n += 3) {
-      a.fromBufferAttribute(positions, indices.getX(n));
-      b.fromBufferAttribute(positions, indices.getX(n + 1));
-      c.fromBufferAttribute(positions, indices.getX(n + 2));
-      if (!ray.intersectTriangle(a, b, c, true, point)) continue;
-      point.applyMatrix4(mesh.matrixWorld);
-      const distance = point.distanceTo(caster.ray.origin);
-      if (distance >= caster.near && distance <= caster.far) hits.push({ distance, object: mesh, point: point.clone() });
-    }
-  };
-}
-
-function massifMesh(m: Massif, material: THREE.Material): THREE.Mesh {
+export function massifMesh(m: Massif, material: THREE.Material, winter = false): THREE.Mesh {
   const positions = new Float32Array(m.nx * m.nz * 3);
   const colors = new Float32Array(m.nx * m.nz * 3);
   const color = new THREE.Color();
@@ -284,6 +172,7 @@ function massifMesh(m: Massif, material: THREE.Material): THREE.Mesh {
     // The birch forest's slopes are a lighter, yellower green.
     if (tougeZone(m.along[k]) === 2) color.lerp(FOREST_BIRCH, 0.6);
     if (y < LAKE_LEVEL + 6) color.lerp(SHORE, ease(LAKE_LEVEL + 6, LAKE_LEVEL, y));
+    if (winter) color.copy(WINTER_SLOPE).lerp(WINTER_ROCK, hash(k * .37) * .72);
     colors.set([color.r, color.g, color.b], k * 3);
   }
   const indices: number[] = [];
@@ -341,33 +230,9 @@ export function forestPines(m: Massif, clearance: RoadClearance | null): Pine[] 
   return pines;
 }
 
-/** The mountain's forest: tiered pines and broadleaf canopies (birches with a white trunk), in tiles so the far ones are culled. */
-function addForest(root: THREE.Group, m: Massif, materials: Materials): void {
-  const tile = 420;
-  const tiles = new Map<string, Record<'pine' | 'birch' | 'maple' | 'trunk', THREE.Matrix4[]>>();
-  const quaternion = new THREE.Quaternion();
-  for (const { x, y, z, height: h, kind } of forestPines(m, getRoadClearance())) {
-    const key = `${Math.floor(x / tile)},${Math.floor(z / tile)}`;
-    if (!tiles.has(key)) tiles.set(key, { pine: [], birch: [], maple: [], trunk: [] });
-    const group = tiles.get(key)!;
-    const r = h * PINE_RADIUS;
-    if (kind === 'pine') {
-      group.pine.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h * 0.5 - 0.6, z), quaternion, new THREE.Vector3(r, h, r)));
-    } else {
-      // An oval canopy over the top two thirds, the trunk showing under it.
-      group[kind].push(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h * 0.64, z), quaternion, new THREE.Vector3(r, h * 0.36, r)));
-      group.trunk.push(new THREE.Matrix4().compose(new THREE.Vector3(x, y + h * 0.3 - 0.4, z), quaternion, new THREE.Vector3(0.22, h * 0.6, 0.22)));
-    }
-  }
-  const pine = distantPine();
-  const canopy = new THREE.IcosahedronGeometry(1, 0);
-  const trunk = new THREE.CylinderGeometry(0.5, 0.5, 1, 5);
-  for (const group of tiles.values()) {
-    addInstances(root, pine, materials.pine, group.pine);
-    addInstances(root, canopy, materials.birchLeaf, group.birch);
-    addInstances(root, canopy, materials.mapleLeaf, group.maple);
-    addInstances(root, trunk, materials.birchTrunk, group.trunk);
-  }
+function addForest(root: THREE.Group, m: Massif): void {
+  for (const { x, y, z, height, kind } of forestPines(m, getRoadClearance()))
+    plant(root, { x, y: y - .24, z, height, kind, seed: plantSeed(x, z, 2), distant: true });
 }
 
 /** Lights of the valley town and the lakeside: warm points that only show at night (not fogged). */
@@ -560,12 +425,6 @@ export const TOUGE_THEME: WorldTheme = {
     'touge_birch', 'touge_maple', 'touge_susuki', 'touge_reeds', 'touge_cattail', 'touge_dock', 'touge_boat',
     'sakura_cedar', 'touge_fern', 'touge_station',
   ],
-  // The white birch forest of the second stage: bark near white (the model's grey reads dark at night), a fresher
-  // canopy; the maple leaves a deeper autumn red.
-  modelTints: {
-    touge_birch: { White: 0xf1efe6, Black: 0x2a2826, Green: 0x7fa14a, DarkGreen: 0x557a33 },
-    touge_maple: { Orange: 0xd2512a, LightOrange: 0xe08a36 },
-  },
   // The village windows lit at night; the halt's green name boards lit from inside.
   modelGlow: {
     touge_house_a: KENNEY_HOUSE_WINDOWS,
@@ -586,10 +445,6 @@ export const TOUGE_THEME: WorldTheme = {
     return {
       gravel: new THREE.MeshStandardMaterial({ color: 0x6f6d66, roughness: 1 }),
       massif: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }),
-      pine: new THREE.MeshStandardMaterial({ color: 0x1f3b2a, roughness: 1, flatShading: true }),
-      birchLeaf: new THREE.MeshStandardMaterial({ color: 0x4f6e2e, roughness: 1, flatShading: true }),
-      mapleLeaf: new THREE.MeshStandardMaterial({ color: 0x8c3a1f, roughness: 1, flatShading: true }),
-      birchTrunk: new THREE.MeshStandardMaterial({ color: 0xd8d4c8, roughness: 1, flatShading: true }),
       reflector: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a1e').multiplyScalar(1.6), toneMapped: false }),
       reflectorWhite: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(1.3), toneMapped: false }),
       signPost: new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.5, metalness: 0.4 }),
@@ -616,17 +471,17 @@ export const TOUGE_THEME: WorldTheme = {
   },
   background(root, materials) {
     const centre = raceCentre(TOTAL_LENGTH);
-    const lake = createWater(root, centre, LAKE_LEVEL, 30000, .58);
+    const lake = createWater(root, centre, LAKE_LEVEL, 30000, 'lake');
     const massif = buildMassif();
     root.add(massifMesh(massif, materials.massif));
-    addForest(root, massif, materials);
+    addForest(root, massif);
     const lights = addValleyLights(root, centre);
     // A lit vending-machine panel by the machines at the summit car park (the glow at night).
     addInstances(root, new THREE.PlaneGeometry(1, 1.6), materials.vendingGlow, [getMatrix(-58, RAIL_OFFSET + 2.55, 1.05 + roadsideRise(-58, 1, RAIL_OFFSET + 2.55 - tougeVerge()), new THREE.Vector3(1, 1, 1), -Math.PI / 2)]);
     return {
       update(elapsed) { lake.uniforms.time.value = elapsed; },
-      setAtmosphere(atmosphere, glitter) {
-        setWaterAtmosphere(lake, atmosphere, glitter);
+      setAtmosphere(atmosphere, glitter, rain) {
+        setWaterAtmosphere(lake, atmosphere, glitter, rain);
         lights.opacity = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.2, 0.9);
         lights.visible = lights.opacity > 0.01;
       },

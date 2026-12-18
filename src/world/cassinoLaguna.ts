@@ -33,10 +33,10 @@ export const CASSINO_LAGUNA_THEME: WorldTheme = {
     ...boatMaterials(),
   }),
   background(root) {
-    const sea = createWater(root, new THREE.Vector3(0, 0, 6800), LAGUNA_SEA_LEVEL);
+    const sea = createWater(root, new THREE.Vector3(0, 0, 6800), LAGUNA_SEA_LEVEL, undefined, 'harbour');
     return {
       update(elapsed) { sea.uniforms.time.value = elapsed; },
-      setAtmosphere(atmosphere, direction) { setWaterAtmosphere(sea, atmosphere, direction); },
+      setAtmosphere(atmosphere, direction, rain) { setWaterAtmosphere(sea, atmosphere, direction, rain); },
     };
   },
   chunk() {},
@@ -102,6 +102,8 @@ export function addLagunaResorts(chunk: Chunk, area: HeartArea, materials: Mater
   addInstances(chunk.detail, BUOY, materials.lagunaTrim, floats);
   addInstances(chunk.detail, BUOY, materials.lagunaStarboardLight, lamps);
   addInstances(chunk.detail, BUOY, materials.lagunaPortLight, red);
+  const stone: THREE.Matrix4[] = [], glass: THREE.Matrix4[] = [], gold: THREE.Matrix4[] = [], neon: THREE.Matrix4[] = [];
+  const trim = materials[area.column % 2 ? 'casinoCyan' : 'casinoPink'];
   for (const distance of at) {
     if (distance < chunk.start || distance >= chunk.end) continue;
     const sample = getRoadSample(distance);
@@ -116,8 +118,6 @@ export function addLagunaResorts(chunk: Chunk, area: HeartArea, materials: Mater
     const lateral = side * (area.stage === 0 ? 49 : 54);
     const point = sceneryPoint(sample, lateral);
     if (!heartRoadIsClear(road, point.x, point.z, radius, SHOULDER_HALF_WIDTH)) continue;
-    const trim = materials[area.column % 2 ? 'casinoCyan' : 'casinoPink'];
-    const stone: THREE.Matrix4[] = [], glass: THREE.Matrix4[] = [], gold: THREE.Matrix4[] = [], neon: THREE.Matrix4[] = [];
     const frame = new THREE.Matrix4().makeRotationY(sample.heading).setPosition(point);
     const box = (list: THREE.Matrix4[], x: number, y: number, z: number, w: number, h: number, d: number) => {
       const local = new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z);
@@ -148,9 +148,6 @@ export function addLagunaResorts(chunk: Chunk, area: HeartArea, materials: Mater
         }
       }
     }
-    for (const [transforms, material] of [[stone, materials.casinoStone], [glass, materials.casinoGlass],
-      [gold, materials.casinoGold], [neon, trim]] as const) addInstances(chunk.detail, BOX, material, transforms);
-
     const label = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.7, width * 0.21), new THREE.MeshBasicMaterial({
       map: getSignTexture(main ? 'CASSINO LAGUNA' : marina ? 'LAGUNA FERRY' : area.name.toUpperCase(), main ? '♠   ♥   ♦   ♣' : 'LAGUNA BAY', GOLD, 512, '#2b152d'),
     }));
@@ -163,5 +160,9 @@ export function addLagunaResorts(chunk: Chunk, area: HeartArea, materials: Mater
     chip.applyMatrix4(getMatrix(distance, lateral, height + 7, new THREE.Vector3(3.1, 3.1, 0.7), Math.PI / 4));
     chip.name = 'casino-chip';
     chunk.detail.add(chip);
+  }
+  for (const [transforms, material] of [[stone, materials.casinoStone], [glass, materials.casinoGlass],
+    [gold, materials.casinoGold], [neon, trim]] as const) {
+    if (transforms.length) addInstances(chunk.detail, BOX, material, transforms);
   }
 }

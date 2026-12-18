@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { circuitCourses, circuitsForMode, tunnelAt } from '../src/circuits';
 import { hasOncoming } from '../src/courses';
 import { KASUMI_EXPRESSWAY } from '../src/tracks/kasumiExpressway';
 import { KASUMI_THEME } from '../src/world/kasumiExpressway';
+import { sceneryGeometry, SURFACE } from '../src/procedural/sceneryRecipes';
 
 test('Kasumi serves the open-road modes with three one-way lanes and two covered stretches', () => {
   const circuit = KASUMI_EXPRESSWAY;
@@ -29,16 +29,14 @@ test('Kasumi serves the open-road modes with three one-way lanes and two covered
   assert.ok(tightestBend > 1 / 120 && tightestBend < 1 / 95);
 });
 
-test('Kasumi buildings, street scenery and freight props have self-contained GLB textures', () => {
+test('Kasumi buildings and freight props have self-contained procedural geometry', () => {
   assert.equal(new Set(KASUMI_THEME.models).size, 10);
   for (const name of KASUMI_THEME.models) {
-    const data = readFileSync(new URL(`../dist/assets/environment/${name}.glb`, import.meta.url));
-    assert.equal(data.toString('ascii', 0, 4), 'glTF', name);
-    assert.equal(data.readUInt32LE(8), data.length, name);
-    const json = JSON.parse(data.toString('utf8', 20, 20 + data.readUInt32LE(12)));
-    assert.ok(json.images.length > 0, name);
-    assert.ok(json.images.every((image: { bufferView?: number; uri?: string }) =>
-      image.bufferView !== undefined && image.uri === undefined), name);
-    assert.ok(json.buffers.every((buffer: { uri?: string }) => buffer.uri === undefined), name);
+    const geometry = sceneryGeometry(name);
+    assert.ok(geometry?.index?.count, name);
+    const surface = geometry.getAttribute('scenerySurface').array;
+    if (name.includes('store')) assert.ok(surface.includes(SURFACE.shop), name);
+    if (name.includes('warehouse') || name.includes('container')) assert.ok(surface.includes(SURFACE.ribbed), name);
+    geometry.dispose();
   }
 });

@@ -94,7 +94,7 @@ test('rolling intros cycle through distinct camera combinations and engine and p
   assert.equal(new Set(sounds.map(sound => `${sound.engine}/${sound.pass}`)).size, 143);
 });
 
-for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run', 'kasumi-expressway', 'aonami-crossway']) test(`the rival drives every sector of ${id} and wins at its point-to-point finish`, async () => {
+for (const id of ['c1-inner', 'wangan-west', 'yokohane-down', 'hanshin-run', 'kasumi-expressway', 'aonami-crossway', 'yukimine']) test(`the rival drives every sector of ${id} and wins at its point-to-point finish`, async () => {
   const circuit = selectCircuit(id);
   const model = createDuelModel(await initPhysics(), circuit.track());
   try {

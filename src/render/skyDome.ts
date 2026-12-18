@@ -22,6 +22,7 @@ export interface SkyDome {
   /** The moon of the current circuit (glare and sea glitter follow it). */
   readonly moonDirection: THREE.Vector3;
   readonly eclipse: number;
+  readonly reflection: NonNullable<Atmosphere['waterSky']>;
   /** Sets every uniform for the circuit, course distance, time of day and clock. */
   apply(circuit: CircuitId, distance: number, atmosphere: Atmosphere, time: number, inTunnel: number, weather?: HeartWeather, heading?: number, editedSky?: EnvironmentEdit, rain?: number): void;
   setQuality(quality: 'high' | 'low'): void;
@@ -186,7 +187,7 @@ const FRAGMENT = /* glsl */`
 
 const UP = new THREE.Vector3(0, 1, 0);
 const WHITE = new THREE.Color(1, 1, 1);
-const SEEDS: Record<CircuitId, number> = { coast: 1, touge: 2, sakura: 3, miami: 4, highway: 5, shiosai: 6, underground: 7, ghostline: 8, 'lunar-coast': 9, 'night-observatory': 10, 'cassino-laguna': 11, kurotake: 12, 'autumn-ring-mini': 13, 'nurburgring-gp': 14, monaco: 15, suzuka: 16, 'c1-inner': 17, 'wangan-west': 18, 'yokohane-down': 19, 'hanshin-run': 20, 'kasumi-expressway': 21, 'aonami-crossway': 22 };
+const SEEDS: Record<CircuitId, number> = { coast: 1, touge: 2, sakura: 3, miami: 4, highway: 5, shiosai: 6, underground: 7, ghostline: 8, 'lunar-coast': 9, 'night-observatory': 10, 'cassino-laguna': 11, kurotake: 12, 'autumn-ring-mini': 13, 'nurburgring-gp': 14, monaco: 15, suzuka: 16, 'c1-inner': 17, 'wangan-west': 18, 'yokohane-down': 19, 'hanshin-run': 20, 'kasumi-expressway': 21, 'aonami-crossway': 22, yukimine: 23 };
 
 export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): SkyDome {
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -245,6 +246,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
   const look = createSkyLook();
   const moon = uniforms.uMoonDir.value;
   const wind = new THREE.Vector2();
+  const reflection = { top: uniforms.uTop.value, horizon: new THREE.Color() };
   let placed: CircuitId | null = null;
   let lastTime = 0;
   let detail = 1;
@@ -270,6 +272,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
     mesh,
     material,
     moonDirection: moon,
+    reflection,
     get eclipse() { return uniforms.uEclipse.value; },
     apply(circuit, distance, atmo, time, inTunnel, weather, heading = 0, editedSky, rain = 0) {
       place(circuit);
@@ -327,6 +330,9 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
       uniforms.uCloudWind.value.addScaledVector(wind, look.cloudSpeed * dt);
       uniforms.uHaze.value = look.haze * night + (event === 'fog' ? 0.85 * eventIntensity : 0);
       uniforms.uHazeColor.value.copy(look.hazeColor);
+      reflection.horizon.copy(uniforms.uHorizon.value)
+        .lerp(uniforms.uGlowColor.value, Math.min(.24, uniforms.uGlow.value * .18))
+        .lerp(uniforms.uHazeColor.value, Math.min(.78, uniforms.uHaze.value * .8));
       const flash = lightningAt(time, look.lightning * night, SEEDS[(content.tracks[circuit]?.base ?? circuit) as CircuitId]);
       uniforms.uFlash.value = flash.amount * (1 - inTunnel);
       if (flash.amount > 0) skyDirection(flash.azimuth, 5, uniforms.uFlashDir.value);

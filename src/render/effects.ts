@@ -14,8 +14,8 @@
  * down instead of vanishing.
  */
 import * as THREE from 'three';
-import { ARCADE_FLAME_FRAGMENT } from './arcadeFlame';
-import { SMOKE_ATLAS, SMOKE_VARIANTS, createSmokeAtlas } from './smokeAtlas';
+import { ARCADE_FLAME_FRAGMENT } from '../procedural/arcadeFlame';
+import { SMOKE_ATLAS, SMOKE_VARIANTS, createSmokeAtlas } from '../procedural/smokeAtlas';
 
 export interface EffectsFrame {
   wetness?: number;

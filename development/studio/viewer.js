@@ -9,6 +9,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createTurntableStudio } from '../../src/render/turntableStudio.ts';
+import { sceneryGeometry } from '../../src/procedural/sceneryRecipes.ts';
+import { createSceneryMaterial } from '../../src/procedural/sceneryMaterial.ts';
 
 export function createViewer(host, onPosition, onLoad) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -146,13 +148,21 @@ export function createViewer(host, onPosition, onLoad) {
     origins = {};
     clips = [];
   }
-  async function load(file, size, asset = false, mapping, rear) {
-    const next = file + '|' + size + '|' + asset + '|' + JSON.stringify([mapping, rear]);
+  async function load(file, size, asset = false, mapping, rear, procedural) {
+    const next = (procedural ?? file) + '|' + size + '|' + asset + '|' + JSON.stringify([mapping, rear]);
     if (next === key) return;
     key = next;
     const token = ++request;
     clean();
-    const g = await loader.loadAsync('/' + file);
+    let g;
+    if (procedural) {
+      const geometry = sceneryGeometry(procedural);
+      if (!geometry) throw new Error('Cenário procedural desconhecido');
+      const ink = createSceneryMaterial(procedural === 'touge_station', true);
+      const scene = new THREE.Group();
+      scene.add(new THREE.Mesh(geometry, ink.material));
+      g = { scene, animations: [] };
+    } else g = await loader.loadAsync('/' + file);
     if (token !== request) {
       g.scene.traverse((o) => o.geometry?.dispose());
       return;

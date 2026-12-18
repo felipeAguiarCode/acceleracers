@@ -13,9 +13,10 @@ import * as THREE from 'three';
 import { getCircuit, type CircuitConfig } from '../circuits';
 import { STAGES } from '../stages';
 import { TOTAL_LENGTH, getRoadSample, sceneryPoint } from '../track';
-import { addInstances, blocksRoad, canvasTexture, getMatrix, getPoolTexture, getSignTexture, getTerrainStrip, hash, type Chunk, type Materials, type TunnelAir, type WorldTheme } from './common';
+import { addInstances, blocksRoad, canvasTexture, getMatrix, getPoolTexture, getTerrainStrip, hash, type Chunk, type Materials, type TunnelAir, type WorldTheme } from './common';
 import { buildingMaterial } from './miami';
 import { sharpTexture } from '../render/sharpTextures';
+import { dressTunnelPortal, portalSignKey } from './tunnelPortals';
 
 /** Cross-section of the tube (scenery laterals and heights over the road, m). */
 export const TUBE = {
@@ -283,18 +284,19 @@ function addTube(chunk: Chunk, circuit: CircuitConfig, materials: Materials): vo
     shape.holes.push(hole);
     const depth = 1.6;
     const slab = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false }), materials.cutWall);
-    slab.applyMatrix4(getMatrix(entrance ? portal - depth : portal, 0, 0, new THREE.Vector3(1, 1, 1)));
+    const placement = getMatrix(entrance ? portal - depth : portal, 0, 0, new THREE.Vector3(1, 1, 1));
+    slab.applyMatrix4(placement);
     slab.receiveShadow = true;
     chunk.group.add(slab);
-    if (!entrance) continue;
-    const sample = getRoadSample(portal - depth);
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(11, 3.2), materials.portalSign);
-    sign.position.copy(sample.position);
-    sign.position.y += TUBE.ceiling + (top - TUBE.ceiling) / 2 - 0.1;
-    sign.rotation.y = sample.heading + Math.PI;
-    sign.translateZ(0.03);
-    sign.scale.setScalar(Math.min(1, (top - TUBE.ceiling - 0.3) / 3.2));
-    chunk.group.add(sign);
+    const face = entrance ? placement : placement.clone()
+      .multiply(new THREE.Matrix4().makeTranslation(0, 0, depth))
+      .multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+    const opening = [points[0], ...points.slice(2).reverse(), points[1]];
+    const height = Math.min(2.42, top - TUBE.ceiling - .75);
+    const board = entrance && height >= .46 ? {
+      width: height * 3.37, height, centre: TUBE.ceiling + .61 + height * .5, face: materials[portalSignKey(tunnel.start)],
+    } : undefined;
+    dressTunnelPortal(chunk.group, face, opening, TUBE.wall, materials, board);
   }
 }
 
@@ -372,7 +374,6 @@ export const UNDERGROUND_THEME: WorldTheme = {
   materials: () => {
     const panels = panelTexture();
     const exit = plateTexture();
-    const tunnel = tunnelOf();
     const out: Materials = {
       tubeWalk: new THREE.MeshStandardMaterial({ color: 0x8c8577, roughness: 0.92, side: THREE.DoubleSide, emissive: new THREE.Color('#ff8a30'), emissiveIntensity: 0.05 }),
       tubeCeiling: new THREE.MeshStandardMaterial({ color: 0x35302a, roughness: 0.95, side: THREE.DoubleSide, emissive: new THREE.Color('#ff8a30'), emissiveIntensity: 0.04 }),
@@ -382,7 +383,6 @@ export const UNDERGROUND_THEME: WorldTheme = {
       tubeSos: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 0.1, 0.08), toneMapped: false }),
       tubeCatEye: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffa41e').multiplyScalar(1.8), toneMapped: false }),
       cutWall: new THREE.MeshStandardMaterial({ color: 0x8f8a80, roughness: 0.9, side: THREE.DoubleSide }),
-      portalSign: new THREE.MeshBasicMaterial({ map: getSignTexture(tunnel.name, `${tunnel.jp} · L=${Math.round(tunnel.end - tunnel.start)}m`, '#ffb21e', 1024, '#14181c') }),
       towers: buildingMaterial({ width: 3.3, height: 3.6, lit: 0.36, glass: 0.8, glow: 0.42, vary: 0.5 }),
     };
     TUBE_STAGES.forEach((stage, k) => {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CIRCUIT } from '../circuits';
+import { ROAD_OBSTACLES } from '../obstacles';
 import { RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, getRoadSample, roadPoint } from '../track';
 import type { RaceWorld } from '../world';
 
@@ -30,6 +31,7 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
   const bounds = new Map<THREE.Mesh, THREE.Box3>();
   const edge = ROAD_HALF_WIDTH * 0.92;
   const laterals = [...new Set([-edge, ...CIRCUIT.lanes, 0, edge])].sort((a, b) => a - b);
+  const dividers = ROAD_OBSTACLES.filter(obstacle => obstacle.kind === 'divider');
   let windowEnd = -Infinity;
   let samples = 0;
   let minGrade = Infinity, maxGrade = -Infinity;
@@ -41,7 +43,7 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
     for (let s = from + 0.37; s <= to; s += step) {
       if (s >= windowEnd) {
         windowEnd = s + 110;
-        world.update(s, elapsed);
+        world.update(s, elapsed, false, true);
         active.length = 0;
         beds.length = 0;
         world.root.traverseVisible(node => {
@@ -73,7 +75,8 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
         if (!supported) findings.push({ distance: s, lateral, kind: 'unsupported-rail' });
         samples++;
       }
-      for (const lateral of laterals) {
+      const divider = dividers.find(obstacle => s > obstacle.start + 1 && s < obstacle.end - 1);
+      for (const lateral of divider ? [...laterals, divider.lateral] : laterals) {
         samples++;
         roadPoint(sample, lateral, surface);
         candidates.length = 0;
@@ -105,7 +108,7 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
         }
         if (obstruction) {
           const object = obstruction.object.name || obstruction.object.parent?.name || obstruction.object.type;
-          const planned = CIRCUIT.obstacles?.some(wagon =>
+          const planned = ROAD_OBSTACLES.some(wagon =>
             (wagon.model ? object === wagon.model : /^ghost_(boxcar|subway_car|tank_car)(-lod)?$/.test(object)) &&
             s >= wagon.start - 0.2 && s <= wagon.end + 0.2 && Math.abs(lateral - wagon.lateral) <= wagon.halfWidth + 0.2);
           findings.push({ distance: s, lateral, kind: 'intrusion', metres: obstruction.point.y - pavementY,
@@ -114,7 +117,7 @@ export function auditRoad(world: RaceWorld, from: number, to: number, step: numb
       }
     }
   } finally {
-    world.update(playerDistance, elapsed);
+    world.update(playerDistance, elapsed, false, true);
   }
   return { samples, minGrade, maxGrade, maxSurfaceError, findings };
 }

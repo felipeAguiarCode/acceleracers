@@ -6,6 +6,7 @@
  * The ink outline itself is a post effect (see post.ts), so instanced scenery needs no duplicated hulls.
  */
 import * as THREE from 'three';
+import { DRY_ASPHALT_FRAGMENT, DRY_ASPHALT_VERTEX } from '../procedural/asphalt';
 import { addCarSurface } from './carSurface';
 import type { VehicleReflections } from './vehicleReflections';
 import { ROAD_ALBEDO, ROAD_FRAGMENT, ROAD_VERTEX, type RoadSurfaceRenderer } from './roadSurface';
@@ -100,59 +101,6 @@ function addHighlight(material: THREE.MeshToonMaterial, highlight: Highlight, co
   material.customProgramCacheKey = () => `toon-highlight-${highlight.specular}-${highlight.threshold}-${highlight.rim}-${coated}`;
 }
 
-/** One clock for the moving patches of light over near and distant leaf clusters. */
-export const foliageTime = { value: 0 };
-function addFoliage(material: THREE.MeshToonMaterial): void {
-  const barkMap = material.userData.barkMap as THREE.Texture | undefined;
-  const layered = !!material.userData.layerLeaves, fringe = !!material.userData.needleFringe;
-  material.customProgramCacheKey = () => 'toon-foliage-' + !!barkMap + '-' + layered + '-' + fringe;
-  material.onBeforeCompile = shader => {
-    shader.uniforms.uFoliageTime = foliageTime;
-    if (barkMap || fringe) {
-      shader.vertexShader = 'attribute vec3 treeGrain; varying vec3 vTreeGrain;\n' +
-        shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vTreeGrain = treeGrain;');
-      shader.fragmentShader = 'varying vec3 vTreeGrain;\n' + shader.fragmentShader;
-    }
-    shader.vertexShader = 'varying vec2 vLeafPatch;\n' + shader.vertexShader.replace('#include <project_vertex>', `
-      #include <project_vertex>
-      vec4 leaf = vec4(transformed, 1.0);
-      #ifdef USE_INSTANCING
-        leaf = instanceMatrix * leaf;
-      #endif
-      vLeafPatch = leaf.xz * 0.64 + vec2(leaf.y * 0.46, -leaf.y * 0.31);
-    `);
-    if (barkMap) {
-      // These GLBs combine trunk and foliage in a single draw. The author baked the species'
-      // bark and leaf colours into each vertex when the original materials were merged.
-      shader.uniforms.uBark = { value: barkMap };
-      shader.fragmentShader = 'uniform sampler2D uBark;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
-        vec4 beforeLeaves = diffuseColor;
-        #include <map_fragment>
-        float green = smoothstep(.94, 1.20, vColor.g / max(.001, vColor.r));
-        vec3 bark = beforeLeaves.rgb * (.52 + .82 * texture2D(uBark, vTreeGrain.xy).rgb);
-        diffuseColor.rgb = mix(bark, diffuseColor.rgb, green);
-      `);
-    }
-    shader.fragmentShader = 'uniform float uFoliageTime; varying vec2 vLeafPatch;\n' + shader.fragmentShader.replace('#include <color_fragment>', `
-      #include <color_fragment>
-      ${fringe ? `// Break up the flat lower outline of simple conifers into sprays of needles.
-        float twig = .57 * sin(vLeafPatch.x * 8.2 + vLeafPatch.y * 2.6)
-                   + .43 * sin(vLeafPatch.y * 13.4 - vLeafPatch.x * 4.6);
-        float closeUp = 1. - smoothstep(.08, .45, max(fwidth(vLeafPatch.x), fwidth(vLeafPatch.y)));
-        // A flat underside can share all its vertices with the lip. Only notch the
-        // sloping faces that interpolate from an edge towards the solid crown.
-        if (fwidth(vTreeGrain.z) > .0001 && vTreeGrain.z + .006 < twig * .065 * closeUp ${barkMap ? '* green' : ''}) discard;
-        diffuseColor.rgb *= 1. + closeUp * (.16 * twig + .09 * (1. - vTreeGrain.z));
-      ` : ''}
-      ${layered ? 'diffuseColor.rgb *= .77 + .45 * texture2D(bumpMap, vBumpMapUv).r;' : ''}
-      vec2 gust = vLeafPatch * .63 + vec2(.36, -.19) * uFoliageTime;
-      float shade = sin(gust.x + .8 * sin(gust.y * .47)) * sin(gust.y + .64 * sin(gust.x * .61));
-      float glade = smoothstep(-.46, .66, shade);
-      diffuseColor.rgb *= mix(vec3(.82, .88, .96), vec3(1.19, 1.12, 1.01), glade);
-    `);
-  };
-}
-
 export interface ToonOptions {
   /** Which highlight, if any, a material gets (by its name). */
   highlight?: (material: THREE.Material) => Highlight | null;
@@ -237,8 +185,7 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
   toon.userData = { ...source.userData, toonSource: source.uuid };
   const finish = source.userData.surfaceFinish;
   const highlight = !finish && options.highlight?.(source);
-  if (source.userData.foliage) addFoliage(toon);
-  else if (highlight) addHighlight(toon, highlight, !!options.vehicleReflections && (source.userData.carSurface === 'paint' || source.userData.carSurface === 'glass'));
+  if (highlight) addHighlight(toon, highlight, !!options.vehicleReflections && (source.userData.carSurface === 'paint' || source.userData.carSurface === 'glass'));
   if (source.userData.carSurface && options.vehicleReflections) addCarSurface(toon, source.userData.carSurface, options.vehicleReflections);
   if (source.userData.raceWear) {
     toon.customProgramCacheKey = () => 'toon-race-asphalt';
@@ -251,6 +198,20 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
         float tyres = 1.0 - smoothstep(0.08, 0.56, abs(abs(vRaceWear.x) - 0.82));
         diffuseColor.rgb *= 1.0 - (0.075 + 0.17 * vRaceWear.y) * path - 0.075 * tyres * path;
       `);
+    };
+  }
+  if (source.userData.dryPavement && options.roadSurface) {
+    const uniforms = options.roadSurface.dryUniforms;
+    const compile = toon.onBeforeCompile.bind(toon);
+    const key = toon.customProgramCacheKey();
+    toon.customProgramCacheKey = () => key + '-dry-pavement';
+    toon.onBeforeCompile = (shader, renderer) => {
+      compile(shader, renderer);
+      Object.assign(shader.uniforms, uniforms);
+      shader.vertexShader = DRY_ASPHALT_VERTEX + shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n vPavement = uv;');
+      shader.fragmentShader = DRY_ASPHALT_FRAGMENT + shader.fragmentShader.replace('#include <alphamap_fragment>',
+        '#include <alphamap_fragment>\n if (dryRoad > 0.5) diffuseColor.rgb = dryPavement(diffuseColor.rgb);');
     };
   }
   if (finish) addSurfaceReflection(toon, finish, finish === 'asphalt' ? options.roadSurface : undefined);

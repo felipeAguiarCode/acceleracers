@@ -2,19 +2,24 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { createAtmosphere } from '../src/render/atmosphere';
-import { setWaterAtmosphere, waterMaterial } from '../src/world/water';
+import { setWaterAtmosphere, waterMaterial } from '../src/procedural/water';
 import { makeSpray, SPLASH_LIFETIME } from '../src/world/wildlifeSplash';
 
 test('sea and bank meshes share the ripple data and can be lit and unloaded independently', () => {
-  const sea = waterMaterial(1), lake = waterMaterial(.54, true);
+  const sea = waterMaterial('sea'), lake = waterMaterial('lake', true);
   const oceanTile = sea.uniforms.uRipples.value, lakeTile = lake.uniforms.uRipples.value;
-  assert.equal(oceanTile.image.data, lakeTile.image.data);
+  assert.equal(oceanTile.source, lakeTile.source);
   assert.notEqual(oceanTile, lakeTile);
   assert.equal(lake.vertexColors, true);
   const sky = createAtmosphere().get({ warmth: 0, night: 1 });
-  setWaterAtmosphere(lake, sky, new THREE.Vector3(0, 1, 0));
+  sky.waterSky = { top: new THREE.Color('#12303c'), horizon: new THREE.Color('#517780') };
+  setWaterAtmosphere(lake, sky, new THREE.Vector3(0, 1, 0), .72);
   assert.equal(lake.uniforms.uMoon.value, 1);
   assert.equal(sea.uniforms.uMoon.value, 0);
+  assert.equal(lake.uniforms.uRain.value, .72);
+  assert.equal(sea.uniforms.uRain.value, 0);
+  assert.ok(lake.uniforms.uHorizon.value.equals(sky.waterSky.horizon));
+  assert.ok(sea.uniforms.uWave.value.x > lake.uniforms.uWave.value.x);
   let released = 0;
   oceanTile.addEventListener('dispose', () => { released++; });
   lake.dispose();

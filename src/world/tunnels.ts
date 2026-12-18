@@ -10,7 +10,9 @@ import * as THREE from 'three';
 import { content } from '../content/catalog';
 import type { CircuitConfig, Tunnel } from '../circuits';
 import { RAIL_OFFSET, getRoadSample, sceneryPoint } from '../track';
-import { addInstances, canvasTexture, ease, getMatrix, getPoolTexture, getSignTexture, getTerrainStrip, hash, type Chunk, type ClearZone, type Materials } from './common';
+import { addInstances, canvasTexture, ease, getMatrix, getPoolTexture, getTerrainStrip, hash, type Chunk, type ClearZone, type Materials } from './common';
+import { tunnelSign } from '../procedural/roadSigns';
+import { dressTunnelPortal, portalFinishes, portalSignKey } from './tunnelPortals';
 
 export const TUNNEL = {
   /** Wall distance outside the guardrail (m). */
@@ -110,8 +112,11 @@ function tileTexture(): THREE.CanvasTexture {
 
 /** The tunnel materials (merged into the world's materials, so the world disposes them). */
 export function tunnelMaterials(circuit: CircuitConfig): Materials {
-  const mountainLamps = ['touge', 'sakura', 'kurotake'].includes(content.tracks[circuit.id]?.base ?? circuit.id);
+  const base = content.tracks[circuit.id]?.base ?? circuit.id;
+  const mountainLamps = ['touge', 'sakura', 'kurotake'].includes(base);
   return {
+    ...portalFinishes(),
+    ...Object.fromEntries(circuit.tunnels.map(tunnel => [portalSignKey(tunnel.start), tunnelSign(tunnel, base === 'c1-inner')])),
     tunnelTile: new THREE.MeshStandardMaterial({ map: tileTexture(), roughness: 0.55, side: THREE.DoubleSide, emissive: new THREE.Color('#ff8a2a'), emissiveIntensity: 0.07 }),
     tunnelVault: new THREE.MeshStandardMaterial({ color: 0x4a4846, roughness: 0.95, side: THREE.DoubleSide }),
     tunnelBand: new THREE.MeshStandardMaterial({ color: circuit.accent, roughness: 0.6, side: THREE.DoubleSide, emissive: new THREE.Color(circuit.accent), emissiveIntensity: 0.18 }),
@@ -121,7 +126,7 @@ export function tunnelMaterials(circuit: CircuitConfig): Materials {
     tunnelWash: new THREE.MeshBasicMaterial({ map: getPoolTexture(), color: TUNNEL.pool, transparent: true, opacity: TUNNEL.washOpacity * (mountainLamps ? 0.7 : 1), blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 }),
     tunnelCatEye: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffa41e').multiplyScalar(1.8), toneMapped: false }),
     portal: new THREE.MeshStandardMaterial({ color: 0x9b958a, roughness: 0.92 }),
-    portalRock: new THREE.MeshStandardMaterial({ color: (content.tracks[circuit.id]?.base ?? circuit.id) === 'touge' ? 0x34402c : 0x5a5a48, roughness: 1, flatShading: true }),
+    portalRock: new THREE.MeshStandardMaterial({ color: circuit.snowfall ? 0x8d9da7 : (content.tracks[circuit.id]?.base ?? circuit.id) === 'touge' ? 0x34402c : 0x5a5a48, roughness: 1, flatShading: true }),
   };
 }
 
@@ -208,8 +213,8 @@ export function addTunnels(chunk: Chunk, circuit: CircuitConfig, materials: Mate
     // Hill over the top (mountain roads): rock and scrub over the bore, falling away on both sides.
     if (circuit.tunnelHill) {
       const offsets = hillOffsets(w);
-      const rock = new THREE.Color('#5d5850');
-      const scrub = new THREE.Color((content.tracks[circuit.id]?.base ?? circuit.id) === 'touge' ? '#22361f' : '#4a5a2c');
+      const rock = new THREE.Color(circuit.snowfall ? '#8c9ca5' : '#5d5850');
+      const scrub = new THREE.Color(circuit.snowfall ? '#d2e1e8' : (content.tracks[circuit.id]?.base ?? circuit.id) === 'touge' ? '#22361f' : '#4a5a2c');
       const strip = getTerrainStrip(start, end, offsets, (s, _offset, index, roadY) => {
         const edge = index === 0 || index === offsets.length - 1;
         return { y: roadY + hillHeight(tunnel, s, offsets, index, w, crown), color: edge ? rock.clone() : rock.clone().lerp(scrub, 0.35 + 0.5 * hash(s * 0.13 + index * 1.7)) };
@@ -263,13 +268,9 @@ function addPortal(chunk: Chunk, tunnel: Tunnel, entrance: boolean, circuit: Cir
     const top = crown + TUNNEL.cityRise;
     add(slab([[-reach, -TUNNEL.cityDrop], [reach, -TUNNEL.cityDrop], [reach, top], [-reach, top]], frame), materials.portal);
   }
-  if (!entrance) return;
-  const sample = getRoadSample(portal - TUNNEL.portalDepth);
-  const subtitle = `${tunnel.jp} · L=${Math.round(tunnel.end - tunnel.start)}m`;
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.7), new THREE.MeshBasicMaterial({ map: getSignTexture(tunnel.name, subtitle, circuit.accent, 1024, '#14181c') }));
-  sign.position.copy(sample.position);
-  sign.position.y += crown + 1.6;
-  sign.rotation.y = sample.heading + Math.PI;
-  sign.translateZ(0.03);
-  chunk.group.add(sign);
+  const face = entrance ? placement : placement.clone()
+    .multiply(new THREE.Matrix4().makeTranslation(0, 0, TUNNEL.portalDepth))
+    .multiply(new THREE.Matrix4().makeRotationY(Math.PI));
+  const board = entrance ? { width: 8.9, height: 2.25, centre: crown + 1.69, face: materials[portalSignKey(tunnel.start)] } : undefined;
+  dressTunnelPortal(chunk.group, face, boreHole, w, materials, board);
 }

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { C1_INNER, c1Height } from '../tracks/c1Inner';
+import { C1_INNER, C1_RING, C1_SITES, c1Height } from '../tracks/c1Inner';
+import { cityInfill } from '../procedural/cityInfill';
 import type { Atmosphere } from '../render/atmosphere';
 import { buildingMaterial } from './miami';
-import { waterMaterial, setWaterAtmosphere } from './water';
-import type { BackgroundHooks, Materials } from './common';
+import { waterMaterial, setWaterAtmosphere } from '../procedural/water';
+import { getRoadClearance, type BackgroundHooks, type Materials } from './common';
 
 interface CityData {
   buildings: number[][];
@@ -20,6 +21,8 @@ const palette = ['#9b9b95', '#b4b9b9', '#83939a', '#9e8d82', '#8a9095', '#bbc2c1
 );
 const white = new THREE.Color(0xffffff);
 const box = new THREE.BoxGeometry(1, 1, 1);
+const towerX = (139.75 - 139.74543) * 90530;
+const towerZ = (35.65858 - 35.675) * 110960;
 
 /** One mesh per material and city block keeps distant facades and road decks out of the frame. */
 class Blocks {
@@ -78,6 +81,8 @@ function polygon(
 /** A mitered roadway strip. Continuous parapets expose the thickness of elevated decks. */
 function street(blocks: Blocks, m: Materials, path: Point[], width: number, raised: boolean) {
   let last: [Point, Point] | undefined;
+  let first: [Point, Point] | undefined;
+  const offset = ([x, y, z]: Point, down: number): Point => [x, y - down, z];
   for (let i = 0; i < path.length; i++) {
     const [x, y, z] = path[i],
       a = path[Math.max(0, i - 1)],
@@ -92,9 +97,12 @@ function street(blocks: Blocks, m: Materials, path: Point[], width: number, rais
       [x + sx, y, z + sz],
       [x - sx, y, z - sz],
     ];
+    first ??= edges;
     if (last) {
       blocks.quad(m.c1Street, last[0], last[1], edges[1], edges[0]);
-      if (raised)
+      if (raised) {
+        blocks.quad(m.c1Girder, offset(last[1], 1.5), offset(last[0], 1.5),
+          offset(edges[0], 1.5), offset(edges[1], 1.5));
         for (const side of [0, 1]) {
           const p = last[side],
             q = edges[side];
@@ -105,14 +113,26 @@ function street(blocks: Blocks, m: Materials, path: Point[], width: number, rais
             [q[0], q[1] + 0.94, q[2]],
             [p[0], p[1] + 0.94, p[2]],
           );
-          // A thin white stripe on the deck just inside its barrier.
-          const sign = side === 0 ? -1 : 1;
-          const line = (r: Point, f: number): Point => [r[0] + sign * sx * f, r[1] + 0.025, r[2] + sign * sz * f];
-          blocks.quad(m.c1Paint, line(p, 0.1), line(q, 0.1), line(q, 0.14), line(p, 0.14));
+          const cap = (r: Point, other: Point, t: number): Point => [
+            THREE.MathUtils.lerp(r[0], other[0], t), r[1] + .94, THREE.MathUtils.lerp(r[2], other[2], t),
+          ];
+          const inner = (r: Point, other: Point, t: number): Point => [
+            THREE.MathUtils.lerp(r[0], other[0], t), r[1] + .023, THREE.MathUtils.lerp(r[2], other[2], t),
+          ];
+          const pIn = last[1 - side], qIn = edges[1 - side];
+          const crown = .24 / width;
+          blocks.quad(m.c1Concrete, cap(p, pIn, 0), cap(q, qIn, 0), cap(q, qIn, crown), cap(p, pIn, crown));
+          blocks.quad(m.c1Concrete, cap(p, pIn, crown), cap(q, qIn, crown),
+            inner(q, qIn, crown), inner(p, pIn, crown));
+          blocks.quad(m.c1Paint, inner(p, pIn, .34 / width), inner(q, qIn, .34 / width),
+            inner(q, qIn, .44 / width), inner(p, pIn, .44 / width));
         }
+      }
     }
     last = edges;
   }
+  if (raised && first && last) for (const [a, b] of [first, last])
+    blocks.quad(m.c1Concrete, a, b, offset(b, 1.5), offset(a, 1.5));
 }
 
 /** OSM layers describe crossing order. Carry the high point back along each
@@ -160,8 +180,7 @@ function tokyoTower(root: THREE.Group, m: Materials) {
     if (!steel.has(mat)) steel.set(mat, []);
     steel.get(mat)!.push(transform);
   }
-  const x = (139.75 - 139.74543) * 90530,
-    z = (35.65858 - 35.675) * 110960;
+  const x = towerX, z = towerZ;
   const tiers = [
     [0, 40],
     [35, 28],
@@ -220,7 +239,7 @@ export function tokyoBackdrop(root: THREE.Group, m: Materials): BackgroundHooks 
   const facades = buildingMaterial({ width: 2.9, height: 3.25, lit: 0.36, glass: 0.75, glow: 0.76, vary: 0.76 });
   facades.vertexColors = true;
   facades.name = 'Tokyo building footprints';
-  const water = waterMaterial(0.46);
+  const water = waterMaterial('river');
   m.c1Buildings = facades;
   m.c1Water = water;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(11200, 11200).rotateX(-Math.PI / 2), m.c1Ground);
@@ -228,6 +247,7 @@ export function tokyoBackdrop(root: THREE.Group, m: Materials): BackgroundHooks 
   ground.name = 'Tokyo ground';
   root.add(ground);
   tokyoTower(root, m);
+  const clearance = getRoadClearance();
   const controller = new AbortController();
   const ready = fetch('./assets/maps/c1-tokyo.json', { signal: controller.signal })
     .then(async (response) => {
@@ -241,6 +261,17 @@ export function tokyoBackdrop(root: THREE.Group, m: Materials): BackgroundHooks 
         polygon(blocks, m.c1Frame, outline, height, white, base);
       for (const outline of data.parks) polygon(blocks, m.c1Park, outline, -0.16);
       for (const outline of data.water) polygon(blocks, water, outline, -0.06);
+      if (clearance) {
+        const lots = cityInfill(C1_INNER.track(), C1_RING, clearance,
+          [...data.buildings.map(building => building.slice(3)), ...data.parks, ...data.water],
+          [...data.streets.map(([width, ...coords]) => [width, coords] as const),
+            ...data.network.map(([width, points]) => [width, points.flatMap(([x, z]) => [x, z])] as const)],
+          [[towerX, towerZ, 49], ...C1_SITES.map(([, x, z, height]) => [x, z, 5 + height * .31])]);
+        for (const { outline, roof, height, tint } of lots) {
+          polygon(blocks, facades, outline, height, palette[tint], -.24);
+          if (height > 19) polygon(blocks, facades, roof, height + 3.2, palette[tint], height);
+        }
+      }
       for (const [width, ...coords] of data.streets) {
         const p: Point[] = [];
         for (let i = 0; i < coords.length; i += 2) p.push([coords[i], -0.11, coords[i + 1]]);
@@ -251,26 +282,48 @@ export function tokyoBackdrop(root: THREE.Group, m: Materials): BackgroundHooks 
       for (const [roadIndex, [width, points]] of data.network.entries()) {
         let span: Point[] = [];
         const flush = () => {
-          if (span.length >= 2) street(blocks, m, span, width, true);
+          if (span.length >= 2) {
+            street(blocks, m, span, width, true);
+            let interval = 29;
+            for (const [i, [x, height, z]] of span.entries()) {
+              if (i > 0) interval += Math.hypot(x - span[i - 1][0], z - span[i - 1][2]);
+              if (interval < 33 || height < 4.5 || clearance?.blocksAtHeight(x, z, 2.2, -.24, height - 1.42,
+                C1_INNER.profile.railOffset + .3)) continue;
+              piers.push(
+                new THREE.Matrix4().makeScale(1.9, height - 1.05, 2.25).setPosition(x, (height - 1.53) / 2, z),
+                new THREE.Matrix4().makeScale(width * .79, .62, 2.52).setPosition(x, height - 1.64, z),
+              );
+              interval = 0;
+            }
+          }
           span = [];
         };
-        for (const [pointIndex, [x, z, s]] of points.entries()) {
+        const append = (x: number, z: number, s: number, height: number) => {
           const sample = C1_INNER.track().project(x, z, s);
-          const height = rampNodes[roadIndex][pointIndex].y;
           // The point-to-point road owns the merge surface. Both structures keep a
           // full car of vertical clearance wherever mapped carriageways cross in plan.
           const near = Math.abs(sample.lateral) < width * 0.5 + C1_INNER.profile.railOffset + 0.8;
           const gap = height - c1Height(sample.distance);
           if (near && Math.abs(gap) < 7.2) {
             flush();
-            continue;
+            return;
           }
           span.push([x, height, z]);
-          if (span.length % 6 === 3 && !near && height > 5)
-            piers.push(
-              new THREE.Matrix4().makeScale(1.9, height - 1.25, 2.6).setPosition(x, (height - 1.25) / 2, z),
-            );
+        };
+        const heights = rampNodes[roadIndex];
+        for (let i = 1; i < points.length; i++) {
+          const [x, z, s] = points[i - 1], [xx, zz, end] = points[i];
+          const count = Math.max(1, Math.ceil(Math.hypot(xx - x, zz - z) / 4));
+          const jump = end - s;
+          const distance = Math.abs(jump) > C1_RING / 2 ? jump - Math.sign(jump) * C1_RING : jump;
+          for (let step = 0; step < count; step++) {
+            const t = step / count;
+            append(THREE.MathUtils.lerp(x, xx, t), THREE.MathUtils.lerp(z, zz, t),
+              s + distance * t, THREE.MathUtils.lerp(heights[i - 1].y, heights[i].y, t));
+          }
         }
+        const [x, z, s] = points[points.length - 1];
+        append(x, z, s, heights[heights.length - 1].y);
         flush();
       }
       if (piers.length) {
@@ -286,8 +339,6 @@ export function tokyoBackdrop(root: THREE.Group, m: Materials): BackgroundHooks 
     });
   const daylight = new THREE.Color(1, 1, 1),
     nightFill = new THREE.Color(0.28, 0.33, 0.42);
-  const riverTint = new THREE.Color(0.58, 0.27, 0.23),
-    riverDepth = new THREE.Color(0.28, 0.19, 0.19);
   return {
     ready,
     dispose() {
@@ -296,11 +347,8 @@ export function tokyoBackdrop(root: THREE.Group, m: Materials): BackgroundHooks 
     update(elapsed) {
       water.uniforms.time.value = elapsed;
     },
-    setAtmosphere(atmosphere: Atmosphere, dir) {
-      setWaterAtmosphere(water, atmosphere, dir);
-      water.uniforms.uDeep.value.multiply(riverDepth);
-      water.uniforms.uShallow.value.multiply(riverTint);
-      water.uniforms.uFar.value.multiply(riverTint);
+    setAtmosphere(atmosphere: Atmosphere, dir, rain) {
+      setWaterAtmosphere(water, atmosphere, dir, rain);
       const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.12, 0.85);
       facades.uniforms.uNight.value = night;
       facades.uniforms.uLight.value.copy(daylight).lerp(nightFill, night);

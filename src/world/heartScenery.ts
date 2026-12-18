@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { CIRCUIT } from '../circuits';
-import { HEART_STAGE_METRES, heartForkGround, heartRoadIsClear, type HeartArea, type HeartRoad } from '../heartRoads';
+import { HEART_STAGE_METRES, LUNAR_SEA_LEVEL, heartForkGround, heartRoadIsClear, type HeartArea, type HeartRoad } from '../heartRoads';
 import { getRoadSample, sceneryPoint, SHOULDER_HALF_WIDTH } from '../track';
 import { addInstances, getMatrix, hash, KENNEY_HOUSE_WINDOWS, getTerrainStrip, type Chunk, type Materials, type WorldTheme } from './common';
-import { PALMS, BROADLEAVES, BIRCHES, PINES, treeAt, distantPine } from './trees';
-import { createWater, setWaterAtmosphere, waterMaterial } from './water';
+import { PALMS, BROADLEAVES, BIRCHES, PINES, treeAt } from '../procedural/trees';
+import { plant, plantSeed } from '../procedural/vegetation';
+import { queueScenery } from '../procedural/proceduralScenery';
+import { sceneryRecipe } from '../procedural/sceneryRecipes';
+import { createWater, setWaterAtmosphere, waterMaterial } from '../procedural/water';
 import { addTaxiWater, overTaxiWater } from './taxiWildlife';
 
 const COLUMNS = [-860, -660, -520, -400, -270, -172, -126, -82, -42, 0, 42, 82, 126, 172, 270, 400, 520, 660, 860];
@@ -15,21 +18,20 @@ const HIGHLANDS = ['touge_house_a', 'touge_house_b', 'touge_station', 'coast_vil
 const ROCK = 'rock_large';
 const TOWER = 'building_tower';
 const MARKER_GEOMETRIES = [
-  distantPine(),
   new THREE.DodecahedronGeometry(1),
   new THREE.BoxGeometry(1, 1, 1),
   new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
   new THREE.CylinderGeometry(0.34, 0.5, 1, 12),
 ];
 const AREA_SETTINGS = {
-  pine: { geometry: 0, lateral: 20, step: 43, size: [3, 13, 3] as const, material: 'areaTrees' },
-  cliffs: { geometry: 1, lateral: 28, step: 57, size: [9, 13, 6] as const, material: 'areaRocks' },
-  peaks: { geometry: 1, lateral: 44, step: 65, size: [15, 27, 12] as const, material: 'areaRocks' },
-  salt: { geometry: 1, lateral: 28, step: 51, size: [10, 4, 7] as const, material: 'areaRocks' },
-  lighthouse: { geometry: 4, lateral: 34, step: 383, size: [5, 24, 5] as const, material: 'landmark' },
-  towers: { geometry: 2, lateral: 38, step: 269, size: [9, 23, 7] as const, material: 'landmark' },
-  bridge: { geometry: 2, lateral: 27, step: 80, size: [4, 16, 4] as const, material: 'landmark' },
-  domes: { geometry: 3, lateral: 36, step: 112, size: [13, 10, 13] as const, material: 'landmark' },
+  pine: { geometry: 0, lateral: 20, step: 43, size: [3, 13, 3] as const, material: 'areaRocks' },
+  cliffs: { geometry: 0, lateral: 28, step: 57, size: [9, 13, 6] as const, material: 'areaRocks' },
+  peaks: { geometry: 0, lateral: 44, step: 65, size: [15, 27, 12] as const, material: 'areaRocks' },
+  salt: { geometry: 0, lateral: 28, step: 51, size: [10, 4, 7] as const, material: 'areaRocks' },
+  lighthouse: { geometry: 3, lateral: 34, step: 383, size: [5, 24, 5] as const, material: 'landmark' },
+  towers: { geometry: 1, lateral: 38, step: 269, size: [9, 23, 7] as const, material: 'landmark' },
+  bridge: { geometry: 1, lateral: 27, step: 80, size: [4, 16, 4] as const, material: 'landmark' },
+  domes: { geometry: 2, lateral: 36, step: 112, size: [13, 10, 13] as const, material: 'landmark' },
 };
 
 export function addHeartAreaScenery(chunk: Chunk, area: HeartArea, materials: Materials, road: HeartRoad): void {
@@ -45,10 +47,28 @@ export function addHeartAreaScenery(chunk: Chunk, area: HeartArea, materials: Ma
     const lateral = side * (setting.lateral + 6 * fraction);
     const size = new THREE.Vector3(...setting.size).multiplyScalar(fraction);
     const point = sceneryPoint(getRoadSample(distance), lateral);
-    const radius = Math.hypot(size.x, size.z) * (setting.geometry === 2 ? 0.5 : 1);
+    const radius = Math.hypot(size.x, size.z) * (setting.geometry === 1 ? 0.5 : 1);
     if (overTaxiWater(road, point.x, point.z, radius)) continue;
     if (!heartRoadIsClear(road, point.x, point.z, radius + 3, SHOULDER_HALF_WIDTH)) continue;
-    const y = (area.stage ? -4.4 : -1.5) + size.y * (setting.geometry === 3 ? 0.1 : 0.5);
+    if (area.figure === 'pine') {
+      const y = taxiValleyGround(road.id === 'lunar-coast', distance, lateral, point.y);
+      if (road.id === 'lunar-coast' && y < LUNAR_SEA_LEVEL + .5) continue;
+      plant(chunk.detail, { x: point.x, y: y - .18, z: point.z, kind: 'pine', height: size.y, seed: plantSeed(point.x, point.z, area.column) });
+      continue;
+    }
+    if (area.figure === 'cliffs' || area.figure === 'peaks' || area.figure === 'salt') {
+      const coast = road.id === 'lunar-coast';
+      const ground = taxiValleyGround(coast, distance, lateral, point.y);
+      if (coast && ground < LUNAR_SEA_LEVEL + .35) continue;
+      const id = area.figure === 'peaks' ? 'touge_rock_tall' : area.figure === 'salt' ? 'rock_small' : 'rock_large';
+      const recipe = sceneryRecipe(id)!;
+      size.x *= 2 / recipe.width;
+      size.z *= 2 / recipe.depth;
+      queueScenery(chunk.group, id, getMatrix(distance, lateral, ground - point.y - .15, size, distance * .02),
+        distance + area.column * 73);
+      continue;
+    }
+    const y = (area.stage ? -4.4 : -1.5) + size.y * (setting.geometry === 2 ? 0.1 : 0.5);
     placements.push(getMatrix(distance, lateral, y, size, distance * 0.02));
     if (area.figure === 'lighthouse') {
       for (const fraction of [-0.22, 0.12, 0.46]) trim.push(getMatrix(distance, lateral, y + size.y * fraction,
@@ -58,11 +78,11 @@ export function addHeartAreaScenery(chunk: Chunk, area: HeartArea, materials: Ma
       trim.push(getMatrix(distance, lateral, y + size.y * 0.53, new THREE.Vector3(size.x * 0.75, 2.3, size.z * 0.8), distance * 0.02));
       for (let deck = -0.3; deck < 0.5; deck += 0.2) lights.push(getMatrix(distance, lateral, y + size.y * deck,
         new THREE.Vector3(size.x * 1.02, 0.32, size.z * 1.02), distance * 0.02));
-    } else if (setting.geometry >= 2) lights.push(getMatrix(distance, lateral, y + size.y * 0.52, new THREE.Vector3(2.7, 0.54, 1.2)));
+    } else if (setting.geometry >= 1) lights.push(getMatrix(distance, lateral, y + size.y * 0.52, new THREE.Vector3(2.7, 0.54, 1.2)));
   }
   addInstances(chunk.detail, MARKER_GEOMETRIES[setting.geometry], materials[setting.material], placements);
   if (trim.length) addInstances(chunk.detail, MARKER_GEOMETRIES[setting.geometry], materials.landmarkTrim, trim);
-  if (lights.length) addInstances(chunk.detail, MARKER_GEOMETRIES[2], materials.landmarkLight, lights);
+  if (lights.length) addInstances(chunk.detail, MARKER_GEOMETRIES[1], materials.landmarkLight, lights);
 }
 
 export function taxiValleyGround(coast: boolean, s: number, lateral: number, roadY: number) {
@@ -153,24 +173,23 @@ export function heartScenery(coast: boolean): WorldTheme {
       hemi: 0.23, tint: 0.26, environment: 0.04, pool: 0.52,
     },
     materials: () => ({
-      lakeWater: waterMaterial(.54, true),
+      lakeWater: waterMaterial('lake', true),
       landmark: new THREE.MeshStandardMaterial({ color: coast ? '#d2d1bb' : '#bdcade', roughness: 0.75 }),
       landmarkTrim: new THREE.MeshStandardMaterial({ color: coast ? '#b75148' : '#486b83', roughness: 0.7 }),
       landmarkLight: new THREE.MeshBasicMaterial({ color: coast ? '#ffd293' : '#c1e7ff', toneMapped: false }),
-      areaTrees: new THREE.MeshStandardMaterial({ color: '#26484b', roughness: 1 }),
       areaRocks: new THREE.MeshStandardMaterial({ color: coast ? '#7b767a' : '#635e79', roughness: 1 }),
     }),
     background(root, materials) {
       const lake = materials.lakeWater as THREE.ShaderMaterial;
-      const sea = coast ? createWater(root, new THREE.Vector3(0, 0, 6500), -3, new THREE.PlaneGeometry(3600, 16500)) : null;
+      const sea = coast ? createWater(root, new THREE.Vector3(0, 0, 6500), LUNAR_SEA_LEVEL, new THREE.PlaneGeometry(3600, 16500)) : null;
       return {
         update(elapsed) {
           lake.uniforms.time.value = elapsed;
           if (sea) sea.uniforms.time.value = elapsed;
         },
-        setAtmosphere(atmosphere, direction) {
-          setWaterAtmosphere(lake, atmosphere, direction);
-          if (sea) setWaterAtmosphere(sea, atmosphere, direction);
+        setAtmosphere(atmosphere, direction, rain) {
+          setWaterAtmosphere(lake, atmosphere, direction, rain);
+          if (sea) setWaterAtmosphere(sea, atmosphere, direction, rain);
         },
       };
     },

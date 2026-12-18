@@ -23,7 +23,7 @@ import { createStoryHub, type StoryHubHost } from './storyHub';
  * cursor moves only toggle classes and carousel slots.
  */
 import { QUALITIES, QUALITY_LABEL, type Quality } from '../render/quality';
-import { RACE_WEATHER, WEATHER_LABELS, type RaceWeather } from '../render/raceWeather';
+import { RACE_WEATHER, weatherLabel, type RaceWeather } from '../procedural/raceWeather';
 import { DEFAULT_TIME_OF_DAY, TIMES_OF_DAY, TIME_OF_DAY_LABELS, type TimeOfDay } from '../render/atmosphere';
 import { CARS, TAXIS, byPower, carForMode, carTitle, type CarConfig, type Transmission } from '../game';
 import { METER_TYPES, METER_TYPE_LABELS, type MeterType } from './meters';
@@ -1020,7 +1020,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       <section class="cab-time-panel" aria-label="Clima da corrida">
         <h3>${escape(circuit.name)}</h3>
         <div class="cab-time-choices cab-weather-choices">${RACE_WEATHER.map((weather, index) =>
-          `<button type="button" data-i="${index}" data-weather="${weather}"><img src="${shot}" alt="" draggable="false"><span>${WEATHER_LABELS[weather]}</span></button>`).join('')}</div>
+          `<button type="button" data-i="${index}" data-weather="${weather}"><img src="${shot}" alt="" draggable="false"><span>${weatherLabel(weather, circuit.snowfall)}</span></button>`).join('')}</div>
       </section></div>`);
   }
 
@@ -1240,7 +1240,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const battle = isBattle();
     const rival = battle ? rivalById(host.rival.get()) : null;
     return frame(`
-      <div class="cab-summary"><span>${escape(CIRCUIT.name)} · ${host.gameType.get() === 'laps' ? '3 LAPS' : escape(circuitCourses()[courseIndex].name)}${rival ? ` · ${GAME_LABEL[host.gameType.get()]} VS ${escape(rival.nick)}` : host.gameType.get() === 'heart' ? ' · TAXI RUSH' : ''} · ${WEATHER_LABELS[host.weather.get()]}</span><b>${escape(car.brand.toUpperCase())} ${escape(car.name.toUpperCase())}</b></div>
+      <div class="cab-summary"><span>${escape(CIRCUIT.name)} · ${host.gameType.get() === 'laps' ? '3 LAPS' : escape(circuitCourses()[courseIndex].name)}${rival ? ` · ${GAME_LABEL[host.gameType.get()]} VS ${escape(rival.nick)}` : host.gameType.get() === 'heart' ? ' · TAXI RUSH' : ''} · ${weatherLabel(host.weather.get(), CIRCUIT.snowfall)}</span><b>${escape(car.brand.toUpperCase())} ${escape(car.name.toUpperCase())}</b></div>
       <div class="cab-setup-rows">
         <div class="cab-setup-row cab-transmission" data-row="0" style="--i:0">
           <div class="cab-choice"><button data-choice="auto"><b>AT</b><small>AUTOMATIC</small></button><button data-choice="manual"><b>MT</b><small>MANUAL</small></button></div>
@@ -1287,7 +1287,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     effects: volumeRow('effects', 'effects'),
     // R335: three qualities, lightest first (LEVE, ALTA, ULTRA).
     quality: { key: 'quality', options: () => QUALITIES.map(each => QUALITY_LABEL[each]), index: () => QUALITIES.indexOf(host.quality.get()), choose: index => host.quality.set(QUALITIES[index] ?? 'high') },
-    weather: { key: 'weather', options: () => RACE_WEATHER.map(value => WEATHER_LABELS[value]), index: () => RACE_WEATHER.indexOf(host.weather.get()), choose: index => host.weather.set(RACE_WEATHER[index] ?? 'dry') },
+    weather: { key: 'weather', options: () => RACE_WEATHER.map(value => weatherLabel(value, circuitChoices()[trackIndex]?.snowfall)), index: () => RACE_WEATHER.indexOf(host.weather.get()), choose: index => host.weather.set(RACE_WEATHER[index] ?? 'dry') },
     fullscreen: { key: 'fullscreen', options: () => ['NO', 'YES'], index: () => host.fullscreen.get() ? 1 : 0, choose: index => { if ((index === 1) !== host.fullscreen.get()) host.fullscreen.toggle(); } },
     // R344: the performance overlay (off, FPS, FPS + MS, COMPLETO) and its corner.
     perfOverlay: { key: 'perfOverlay', options: () => [...PERF_LEVELS], index: () => host.perf.level.get(), choose: index => host.perf.level.set(index) },

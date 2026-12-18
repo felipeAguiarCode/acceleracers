@@ -17,7 +17,8 @@ import * as THREE from 'three';
 import { TOTAL_LENGTH, getRoadSample, sceneryPoint } from '../track';
 import { CIRCUIT } from '../circuits';
 import { UP, addInstances, clamp, createWater, ease, getMatrix, getSignTexture, getTerrainStrip, hash, KENNEY_HOUSE_WINDOWS, raceCentre, setWaterAtmosphere, type Chunk, type Materials, type ModelGlow, type WorldTheme } from './common';
-import { PALMS, PINES, BROADLEAVES, treeAt } from './trees';
+import { PALMS, PINES, BROADLEAVES, treeAt } from '../procedural/trees';
+import { rockGeometry } from '../procedural/sceneryRecipes';
 import { nearTunnel } from './tunnels';
 
 type Zone = 'coast' | 'mountain' | 'cliffs' | 'cape';
@@ -94,9 +95,8 @@ const TOWNHOUSE_FACING = Math.PI;
 const KAYKIT_WINDOWS: ModelGlow = { cells: [[[0, 1 / 4, 1 / 8, 2 / 4]], [[0, 3 / 4, 2 / 8, 1]], [[0, 1 / 4, 1 / 8, 2 / 4], [0, 3 / 4, 2 / 8, 1]]], lit: 0.86 };
 
 function addIslands(root: THREE.Group): void {
-  const geometry = new THREE.IcosahedronGeometry(1, 1);
-  const material = new THREE.MeshStandardMaterial({ color: 0x819d94, roughness: 1, flatShading: true });
-  const transforms: THREE.Matrix4[] = [];
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true });
+  const transforms = Array.from({ length: 3 }, () => [] as THREE.Matrix4[]);
   const matrix = new THREE.Matrix4();
   const quaternion = new THREE.Quaternion();
   for (let i = 0; -650 + i * 395 < TOTAL_LENGTH + 1300; i++) {
@@ -104,9 +104,12 @@ function addIslands(root: THREE.Group): void {
     const s = getRoadSample(clamp(z, 0, TOTAL_LENGTH));
     const x = s.position.x - 600 - hash(i * 11) * 900;
     matrix.compose(new THREE.Vector3(x, -28, s.position.z + hash(i) * 600), quaternion, new THREE.Vector3(220 + hash(i * 4) * 340, 70 + hash(i * 7) * 140, 160 + hash(i * 3) * 250));
-    transforms.push(matrix.clone());
+    transforms[i % transforms.length].push(matrix.clone());
   }
-  addInstances(root, geometry, material, transforms);
+  transforms.forEach((group, i) => {
+    const island = addInstances(root, rockGeometry(2, 2, 104 + i * 31, false, '#819d94'), material, group);
+    if (island) island.name = 'Coastal rocky islands';
+  });
 }
 
 function addSailboats(root: THREE.Group): void {
@@ -172,11 +175,6 @@ export const COAST_THEME: WorldTheme = {
     'coast_cypress', 'coast_palm', 'miami_palm_curved', ...TOWNHOUSES, 'coast_villa_a', 'coast_villa_b',
     'coast_agave', 'coast_bougainvillea', 'touge_bush', 'touge_boat', 'road_barrier',
   ],
-  // The shrubs a dark Mediterranean green (the kit's is near black at night).
-  modelTints: {
-    touge_bush: { Green: 0x3d5a2c },
-  },
-  modelAnchors: { coast_palm: 'trunk', miami_palm_curved: 'trunk' },
   modelGlow: {
     coast_villa_a: KENNEY_HOUSE_WINDOWS,
     coast_villa_b: KENNEY_HOUSE_WINDOWS,
@@ -200,7 +198,7 @@ export const COAST_THEME: WorldTheme = {
     addSailboats(root);
     return {
       update(elapsed) { sea.uniforms.time.value = elapsed; },
-      setAtmosphere(atmosphere, glitter) { setWaterAtmosphere(sea, atmosphere, glitter); },
+      setAtmosphere(atmosphere, glitter, rain) { setWaterAtmosphere(sea, atmosphere, glitter, rain); },
     };
   },
   chunk(chunk: Chunk, materials: Materials) {

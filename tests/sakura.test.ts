@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PINES } from '../src/world/trees';
+import { PINES } from '../src/procedural/trees';
+import { vegetationSpecies } from '../src/procedural/vegetation';
 import * as THREE from 'three';
 import { CIRCUITS, SAKURA_BUMPS, circuitCourses, circuitTime, selectCircuit } from '../src/circuits';
 import { COURSES } from '../src/courses';
@@ -11,9 +12,9 @@ import { blocksRoad, isCleared, keepClear, setClearZones, setRoadClearance, type
 import { tunnelClearZones } from '../src/world/tunnels';
 import { alleyHairpins, sharpBends, wallSide, TOUGE_THEME } from '../src/world/touge';
 import { SAKURA_SHRINES, SAKURA_THEME, lanternStretch, sakuraForest, sakuraMassif, sakuraPetalCarpet, sakuraRise, sakuraVerge, sakuraZone } from '../src/world/sakura';
-import { PETALS, beamLight, createPetalCloud, stepPetals } from '../src/render/petals';
-import { SHED, createShedPetal, shedLanding, shedRate, spawnShedPetal, stepShed } from '../src/render/petalShed';
-import { CARPET, blowPetal, createCarpet, stepCarpet, type CarpetCar } from '../src/render/petalCarpet';
+import { PETALS, beamLight, createPetalCloud, stepPetals } from '../src/procedural/petals';
+import { SHED, createShedPetal, shedLanding, shedRate, spawnShedPetal, stepShed } from '../src/procedural/petalShed';
+import { CARPET, blowPetal, createCarpet, stepCarpet, type CarpetCar } from '../src/procedural/petalCarpet';
 import { nearTunnel } from '../src/world/tunnels';
 import { initPhysics } from '../src/physics/rapier';
 import { createDuelModel } from '../src/physics/vehicle';
@@ -229,7 +230,8 @@ test('R273: varied trees: weeping cherries by the shrines, the terraces and alon
     // Every blossom tree sheds petals (R273); the maples and cedars don't.
     for (const model of [...CHERRIES, 'sakura_weeping']) assert.ok((SAKURA_THEME.canopies?.[model] ?? 0) > 0.4, `${model} sheds`);
     for (const model of ['sakura_maple_a', 'sakura_cedar', 'touge_pine_tall']) assert.equal(SAKURA_THEME.canopies?.[model], undefined);
-    assert.ok(SAKURA_THEME.modelAnchors?.sakura_weeping === 'trunk' && SAKURA_THEME.modelAnchors?.sakura_tree_e === 'trunk');
+    assert.equal(vegetationSpecies('sakura_weeping'), 'weeping');
+    for (const model of CHERRIES) assert.equal(vegetationSpecies(model), 'cherry');
   } finally {
     setClearZones([]);
     setRoadClearance(null);

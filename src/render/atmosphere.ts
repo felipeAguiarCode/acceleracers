@@ -39,6 +39,8 @@ export function getDayPhase(time: TimeOfDay, distance: number, raceLength = 1750
 export interface Atmosphere {
   skyTop: THREE.Color;
   skyHorizon: THREE.Color;
+  /** Resolved circuit sky for reflection, including the night palette and horizon haze. */
+  waterSky?: { top: THREE.Color; horizon: THREE.Color };
   /** Low band over the horizon: afterglow at sunset, the coast's neon haze at night. */
   skyGlow: THREE.Color;
   glow: number;

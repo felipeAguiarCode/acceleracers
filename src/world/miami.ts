@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { RAIL_OFFSET, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint } from '../track';
-import { PALMS, treeAt } from './trees';
+import { PALMS, treeAt } from '../procedural/trees';
 import { UP, addInstances, markGuardrails, canvasTexture, createWater, ease, getMatrix, getTerrainStrip, hash, raceCentre, setWaterAtmosphere, type Chunk, type Materials, type WorldTheme } from './common';
 
 const WATER = -1.5;
@@ -238,7 +238,7 @@ export const MIAMI_THEME: WorldTheme = {
     ...Object.fromEntries(GUIDES.map(([s, top, bottom]) => [`guide-${s}`, new THREE.MeshBasicMaterial({ map: guideSign(top, bottom) })])),
   }),
   background(root, materials) {
-    const bay = createWater(root, raceCentre(TOTAL_LENGTH), WATER);
+    const bay = createWater(root, raceCentre(TOTAL_LENGTH), WATER, undefined, 'harbour');
     addSkyline(root, materials.towers, materials.beacon);
     // Cape Florida lighthouse beyond the finish.
     const sample = getRoadSample(TOTAL_LENGTH + 140);
@@ -255,8 +255,8 @@ export const MIAMI_THEME: WorldTheme = {
     const stripNight = strip.color.clone().multiplyScalar(0.65);
     return {
       update(elapsed) { bay.uniforms.time.value = elapsed; },
-      setAtmosphere(atmosphere, glitter) {
-        setWaterAtmosphere(bay, atmosphere, glitter);
+      setAtmosphere(atmosphere, glitter, rain) {
+        setWaterAtmosphere(bay, atmosphere, glitter, rain);
         const night = THREE.MathUtils.smoothstep(atmosphere.lamps, 0.1, 0.9);
         strip.color.copy(stripDay).lerp(stripNight, night);
         for (const material of buildings) {

@@ -23,7 +23,7 @@ export interface RoadObstacle {
   end: number;
   lateral: number;
   halfWidth: number;
-  kind: WagonKind;
+  kind: WagonKind | 'divider';
   /** Oriented collision box when the authored prop is rotated relative to the road. */
   box?: { width: number; length: number; angle: number };
   model?: string;
@@ -32,7 +32,7 @@ export interface RoadObstacle {
 }
 
 /** A cut of `cars` wagons of one kind whose middle stands at `centre` (course distance) over `lateral`. */
-export function wagonCut(centre: number, lateral: number, kind: WagonKind, cars = 1): RoadObstacle {
+export function wagonCut(centre: number, lateral: number, kind: WagonKind, cars = 1): RoadObstacle & { kind: WagonKind } {
   const { length, halfWidth } = WAGONS[kind];
   const total = cars * length + (cars - 1) * COUPLER;
   return { start: centre - total / 2, end: centre + total / 2, lateral, halfWidth, kind, cars };

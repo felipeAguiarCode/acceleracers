@@ -14,62 +14,36 @@ import {
   type WorldTheme,
 } from './common';
 import { tokyoBackdrop } from './c1City';
+import { junctionSign, routeMarker } from '../procedural/roadSigns';
+import { dressTunnelPortal, portalSignKey } from './tunnelPortals';
 
 const MODELS = ['c1_a', 'c1_c', 'c1_g', 'c1_j', 'c1_m', 'c1_skyscraper_b', 'c1_skyscraper_d'];
 const PARK_TREES = ['woodland_broadleaf_2', 'woodland_broadleaf_4'];
 const SIGNS = [
   [400, '浜崎橋', 'Hamazakibashi JCT', '銀座　日本橋', 'Ginza    Nihonbashi'],
+  [980, '芝浦', 'Shibaura', '銀座　羽田', 'Ginza    Haneda'],
   [1805, '汐留', 'Shiodome', '銀座　江戸橋', 'Ginza    Edobashi'],
+  [2190, '汐留', 'Shiodome', '銀座　京橋', 'Ginza    Kyobashi'],
+  [2930, '銀座', 'Ginza', '京橋　日本橋', 'Kyobashi    Nihonbashi'],
   [3650, '新富町', 'Shintomicho', '京橋　日本橋', 'Kyobashi    Nihonbashi'],
   [4770, '江戸橋', 'Edobashi JCT', '神田橋　竹橋', 'Kandabashi    Takebashi'],
+  [5385, '日本橋', 'Nihonbashi', '神田橋　箱崎', 'Kandabashi    Hakozaki'],
+  [5925, '常盤橋', 'Tokiwabashi', '神田橋　竹橋', 'Kandabashi    Takebashi'],
   [6380, '神田橋', 'Kandabashi JCT', '竹橋　霞が関', 'Takebashi    Kasumigaseki'],
+  [6890, '大手町', 'Otemachi', '竹橋　北の丸', 'Takebashi    Kitanomaru'],
   [7340, '竹橋', 'Takebashi JCT', '北の丸　霞が関', 'Kitanomaru    Kasumigaseki'],
   [8285, '三宅坂', 'Miyakezaka JCT', '霞が関　谷町', 'Kasumigaseki    Tanimachi'],
   [9770, '霞が関', 'Kasumigaseki', '谷町　芝公園', 'Tanimachi    Shiba-koen'],
   [11120, '谷町', 'Tanimachi JCT', '一ノ橋　芝公園', 'Ichinohashi    Shiba-koen'],
+  [11930, '飯倉', 'Iikura', '一ノ橋　芝公園', 'Ichinohashi    Shiba-koen'],
   [12850, '一ノ橋', 'Ichinohashi JCT', '芝公園　汐留', 'Shiba-koen    Shiodome'],
+  [13335, '芝公園', 'Shiba-koen', '浜崎橋　汐留', 'Hamazakibashi    Shiodome'],
 ] as const;
 const box = new THREE.BoxGeometry(1, 1, 1);
 const signPlane = new THREE.PlaneGeometry(1, 1);
 const lampPool = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const neutral = new THREE.Color(1, 1, 1);
 
-export function expresswaySign(junction: string, roman: string, destinations: string, en: string, shield = 'C1') {
-  return canvasTexture(1024, 304, (c) => {
-    c.fillStyle = '#125747';
-    c.fillRect(0, 0, 1024, 304);
-    c.strokeStyle = '#edf4dc';
-    c.lineWidth = 5;
-    c.strokeRect(8, 8, 1008, 288);
-    c.fillStyle = '#f4f7e5';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.beginPath();
-    c.arc(78, 104, 49, 0, 2 * Math.PI);
-    c.stroke();
-    c.font = 'bold 48px Arial';
-    c.fillText(shield, 78, 106);
-    c.font = 'bold 36px "Yu Gothic",sans-serif';
-    c.fillText('内回り', 77, 196);
-    c.font = 'bold 62px "Yu Gothic",sans-serif';
-    c.fillText(destinations, 490, 103, 610);
-    c.font = '36px Arial';
-    c.fillText(en, 490, 171, 610);
-    c.fillRect(202, 217, 594, 2);
-    c.font = '27px "Yu Gothic",sans-serif';
-    c.fillText(junction + '   ' + roman, 494, 253, 642);
-    for (const x of [861, 950]) {
-      c.lineWidth = 14;
-      c.beginPath();
-      c.moveTo(x, 195);
-      c.lineTo(x, 82);
-      c.moveTo(x - 26, 114);
-      c.lineTo(x, 80);
-      c.lineTo(x + 26, 114);
-      c.stroke();
-    }
-  });
-}
 function standard(name: string, color: string) {
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.84, side: THREE.DoubleSide });
   mat.name = name;
@@ -156,13 +130,15 @@ function instances(
 const scale = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 function guide(chunk: Chunk, m: Materials, index: number) {
   const [s] = SIGNS[index];
-  const posts = [-1, 1].map((side) => getMatrix(s, side * (RAIL_OFFSET + 1.12), 3.45, scale(0.39, 7.25, 0.45)));
-  posts.push(getMatrix(s, 0, 7.04, scale(2 * RAIL_OFFSET + 2.7, 0.42, 0.6)));
+  const posts = [-1, 1].map((side) => getMatrix(s, side * (RAIL_OFFSET + .88), 2.95, scale(.34, 8.25, .43)));
+  posts.push(getMatrix(s, 0, 7.02, scale(2 * RAIL_OFFSET + 2.1, .40, .64)));
   instances(chunk, box, m.c1Frame, posts, 'Guide sign gantry');
   const panel = new THREE.Mesh(signPlane, m['c1Sign' + index]);
   panel.applyMatrix4(getMatrix(s - 0.38, 0, 6.53, scale(9.05, 2.69, 1), Math.PI));
   panel.name = 'C1 bilingual direction sign';
   chunk.group.add(panel);
+  instances(chunk, box, m.c1Frame, [-3.8, 3.8].map(x => getMatrix(s - .18, x, 6.53, scale(.19, 2.77, .16))),
+    'Guide panel supports');
 }
 const isTrench = (s: number) => s > 2250 && s < 4820;
 function addExpressway(chunk: Chunk, m: Materials) {
@@ -172,6 +148,10 @@ function addExpressway(chunk: Chunk, m: Materials) {
     columns: THREE.Matrix4[] = [],
     uprights: THREE.Matrix4[] = [],
     shields: THREE.Matrix4[] = [];
+  section(chunk, start, end, [
+    [-rail - .56, -.74], [-rail + .08, -1.42], [-rail + .84, -1.58],
+    [rail - .84, -1.58], [rail - .08, -1.42], [rail + .56, -.74],
+  ], m.c1Concrete, 'Closed expressway deck soffit');
   for (const side of [-1, 1]) {
     const edge = [
       [rail, -1.46],
@@ -194,6 +174,10 @@ function addExpressway(chunk: Chunk, m: Materials) {
       m.c1Girder,
       'Steel deck fascia',
     );
+    const beam = side * rail * .56;
+    section(chunk, start, end, [
+      [beam - .47, -1.48], [beam - .32, -2.17], [beam + .32, -2.17], [beam + .47, -1.48],
+    ], m.c1Girder, 'Longitudinal bridge box girder');
     for (const [a, b, height] of [
       [2260, 4770, 3.6],
       [11440, 12180, 1.65],
@@ -229,17 +213,25 @@ function addExpressway(chunk: Chunk, m: Materials) {
         uprights.push(getMatrix(s, x - side * 0.08, 1.14 + height * 0.5, scale(0.15, height, 0.12)));
     }
   }
-  for (let s = Math.ceil(start / 43) * 43; s < end; s += 43) {
+  for (let s = Math.ceil(start / 36) * 36; s < end; s += 36) {
     if (C1_TUNNELS.some((t) => s >= t.start - 2 && s <= t.end + 2)) continue;
     const y = getRoadSample(s).position.y;
-    if (y > 7) {
+    if (y > 5) {
+      const twin = y > 13 ? rail * .42 : 0;
+      const ground = -.28;
+      for (const x of twin ? [-twin, twin] : [0]) {
+        const shaft = y - 2.26 - ground;
+        columns.push(
+          getMatrix(s, x, ground - y + shaft / 2, scale(twin ? 2.05 : 3.5, shaft, 2.48)),
+          getMatrix(s, x, ground - y + .26, scale(twin ? 3.25 : 4.7, .74, 3.56)),
+        );
+      }
       columns.push(
-        getMatrix(s, 0, -y / 2 - 0.8, scale(2.35, y - 1.4, 3.05)),
-        getMatrix(s, 0, -1.76, scale(10.05, 0.8, 2.92)),
+        getMatrix(s, 0, -1.94, scale(rail * 1.78, .86, 2.9)),
       );
-      seals.push(getMatrix(s, 0, 0.013, scale(9.2, 0.015, 0.12)));
+      if (Math.round(s / 36) % 2 === 0) seals.push(getMatrix(s, 0, .013, scale(rail * 1.72, .015, .11)));
     }
-    if (Math.round(s / 43) % 7 === 0) shields.push(getMatrix(s, rail + 0.58, 2, scale(0.89, 1.05, 1), Math.PI));
+    if (Math.round(s / 36) % 8 === 0) shields.push(getMatrix(s, rail + .56, 1.96, scale(1.36, 1.53, 1), Math.PI));
   }
   instances(chunk, box, m.c1Frame, uprights, 'Noise barrier frames');
   instances(chunk, box, m.c1Concrete, columns, 'Elevated carriageway piers');
@@ -273,6 +265,10 @@ function addBores(chunk: Chunk, _circuit: typeof C1_INNER, m: Materials) {
     ribs: THREE.Matrix4[] = [];
   const w = RAIL_OFFSET + 1.15,
     roof = 6.25;
+  const opening: [number, number][] = [
+    [-w, 0], [-w, roof - .46], [-w + .65, roof],
+    [w - .65, roof], [w, roof - .46], [w, 0],
+  ];
   for (const t of C1_TUNNELS) {
     const lo = Math.max(chunk.start, t.start),
       hi = Math.min(chunk.end, t.end);
@@ -321,19 +317,16 @@ function addBores(chunk: Chunk, _circuit: typeof C1_INNER, m: Materials) {
       const wings = new THREE.Mesh(endWall, m.c1Concrete);
       wings.name = 'Portal wing walls';
       chunk.group.add(wings);
+      const entrance = portal === t.start;
+      const face = getMatrix(portal + (entrance ? -.24 : .24), 0, 0, scale(1, 1, 1), entrance ? 0 : Math.PI);
+      const board = entrance ? { width: 6.34, height: 1.0, centre: roof + 1.08, face: m[portalSignKey(t.start)] } : undefined;
+      dressTunnelPortal(chunk.group, face, opening, w, m, board);
     }
     section(
       chunk,
       lo,
       hi,
-      [
-        [-w, 0],
-        [-w, roof - 0.46],
-        [-w + 0.65, roof],
-        [w - 0.65, roof],
-        [w, roof - 0.46],
-        [w, 0],
-      ],
+      opening,
       m.c1Bore,
       'Covered carriageway',
     );
@@ -414,20 +407,6 @@ export const C1_THEME: WorldTheme = {
       emissive: '#ffb174',
       emissiveIntensity: 0.6,
     });
-    const shield = canvasTexture(128, 144, (c) => {
-      c.fillStyle = '#135745';
-      c.fillRect(0, 0, 128, 144);
-      c.strokeStyle = c.fillStyle = '#f1f4df';
-      c.lineWidth = 4;
-      c.beginPath();
-      c.arc(64, 50, 37, 0, Math.PI * 2);
-      c.stroke();
-      c.textAlign = 'center';
-      c.font = 'bold 40px Arial';
-      c.fillText('C1', 64, 64);
-      c.font = 'bold 26px "Yu Gothic",sans-serif';
-      c.fillText('内回り', 64, 123);
-    });
     return {
       c1Shoulder: standard('Expressway drainage strip', '#777c7b'),
       c1Concrete: concrete,
@@ -435,7 +414,7 @@ export const C1_THEME: WorldTheme = {
       c1Park: standard('Palace parkland', '#497049'),
       c1Street: standard('Urban road deck', '#515760'),
       c1Paint: standard('Road edge line', '#d4d3c5'),
-      c1Girder: standard('Painted steel girders', '#73978e'),
+      c1Girder: standard('Painted steel girders', '#617f78'),
       c1Frame: standard('Galvanized steel', '#858e90'),
       c1Barrier: wallFinish('Formed barrier concrete', '#aaa99d'),
       c1Joint: standard('Bridge joint', '#44474a'),
@@ -452,7 +431,7 @@ export const C1_THEME: WorldTheme = {
         emissive: '#ac592d',
         emissiveIntensity: 0.7,
       }),
-      c1Shield: new THREE.MeshBasicMaterial({ map: shield }),
+      c1Shield: new THREE.MeshBasicMaterial({ map: routeMarker('C1', '内回り') }),
       tubeLight0: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 1.37, 0.78), toneMapped: false }),
       c1Pool: new THREE.MeshBasicMaterial({
         map: getPoolTexture(),
@@ -464,7 +443,7 @@ export const C1_THEME: WorldTheme = {
       ...Object.fromEntries(
         SIGNS.map(([, j, r, d, en], i) => [
           'c1Sign' + i,
-          new THREE.MeshBasicMaterial({ map: expresswaySign(j, r, d, en) }),
+          new THREE.MeshBasicMaterial({ map: junctionSign(j, r, d, en, 'C1', '内回り') }),
         ]),
       ),
     };

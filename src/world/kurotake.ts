@@ -7,8 +7,10 @@ import {
   addInstances, blocksRoad, ease, getMatrix, getRoadClearance, getSignTexture, getTerrainStrip, hash, isCleared,
   type Chunk, type Materials, type WorldTheme,
 } from './common';
-import { BELT_BIRCH, BELT_PINES, BIRCHES, PINES, distantPine, treeAt } from './trees';
-import { addSkidMarks, buildMassif, MASSIF_CELL, massifHeight, type Massif } from './touge';
+import { BELT_BIRCH, BELT_PINES, BIRCHES, PINES, treeAt } from '../procedural/trees';
+import { plant, plantSeed, roadsidePlant } from '../procedural/vegetation';
+import { addSkidMarks } from './touge';
+import { buildMassif, CELL as MASSIF_CELL, massifHeight, type Massif } from '../procedural/massif';
 
 const MODELS = ['sakura_cedar', 'touge_pine_tall', ...PINES, ...BIRCHES, ...BELT_PINES, BELT_BIRCH, 'touge_fern', 'touge_bush', 'touge_boulder', 'touge_torii', 'touge_house_a'] as const;
 const groundColors = ['#788583', '#637767', '#778376', '#557263', '#758571'].map(hex => new THREE.Color(hex));
@@ -16,8 +18,6 @@ const MASSIFS = new WeakMap<Materials, Massif>();
 const LOADS = new WeakMap<THREE.Material, Promise<THREE.Texture>>();
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const SIGN = new THREE.PlaneGeometry(3.8, 1.2);
-const FAR_CEDAR = distantPine();
-const BRUSH = new THREE.IcosahedronGeometry(1, 1);
 const SHADE = new THREE.Color('#223b35');
 const GREEN = new THREE.Color('#4c6556');
 
@@ -126,11 +126,9 @@ function drawMassif(root: THREE.Group, m: Massif, materials: Materials): void {
   }
 }
 
-function drawForest(root: THREE.Group, m: Massif, materials: Materials): void {
-  const treesByTile = new Map<string, THREE.Matrix4[]>();
+function drawForest(root: THREE.Group, m: Massif): void {
   const clearance = getRoadClearance();
   const space = 17;
-  const pose = new THREE.Object3D();
   for (let z = m.minZ + space; z < m.minZ + (m.nz - 2) * MASSIF_CELL; z += space) {
     for (let x = m.minX + space; x < m.minX + (m.nx - 2) * MASSIF_CELL; x += space) {
       const seed = x * 0.127 + z * 0.72;
@@ -143,18 +141,8 @@ function drawForest(root: THREE.Group, m: Massif, materials: Materials): void {
       const height = 10 + 13 * hash(seed + 1.12);
       const y = massifHeight(m, px, pz);
       if (y < 31) continue;
-      pose.position.set(px, y + height * 0.48, pz);
-      pose.rotation.y = hash(seed + 13.5) * Math.PI;
-      pose.scale.set(height * 0.29, height, height * 0.29);
-      pose.updateMatrix();
-      const key = `${Math.floor(x / 270)},${Math.floor(z / 270)}`;
-      const trees = treesByTile.get(key);
-      if (trees) trees.push(pose.matrix.clone()); else treesByTile.set(key, [pose.matrix.clone()]);
+      plant(root, { x: px, y: y - .24, z: pz, height, kind: 'cedar', seed: plantSeed(px, pz, 4), distant: true });
     }
-  }
-  for (const trees of treesByTile.values()) {
-    const forest = addInstances(root, FAR_CEDAR, materials.farCedars, trees);
-    if (forest) forest.name = 'kurotake-cedar-canopy';
   }
 }
 
@@ -191,8 +179,7 @@ function addPlants(chunk: Chunk, m: Massif): void {
   add('touge_house_a', 18670, RAIL_OFFSET + 8.5, 6.2, -Math.PI / 2);
 }
 
-function addCedarBelt(chunk: Chunk, m: Massif, materials: Materials): void {
-  const brush: THREE.Matrix4[] = [];
+function addCedarBelt(chunk: Chunk, m: Massif): void {
   for (let s = Math.ceil(chunk.start / 7.5) * 7.5; s < chunk.end - 4; s += 7.5) for (const side of [-1, 1]) {
     const seed = s * 0.941 + side * 34.1;
     const at = s + hash(seed) * 4;
@@ -211,11 +198,9 @@ function addCedarBelt(chunk: Chunk, m: Massif, materials: Materials): void {
     const radius = 1.65 + hash(seed + 12.4) * 1.1;
     if (!isCleared(at, undergrowth, 2) && !blocksRoad(at, undergrowth, radius)) {
       const y = terrainHeight(m, at, undergrowth, roadY) - roadY;
-      brush.push(getMatrix(at, undergrowth, y + radius * 0.21, new THREE.Vector3(radius, radius * 0.59, radius * 0.76), yaw));
+      roadsidePlant(chunk.detail, 'shrub', at, undergrowth, y, radius * .94, 4);
     }
   }
-  const mesh = addInstances(chunk.group, BRUSH, materials.forestBrush, brush);
-  if (mesh) mesh.name = 'kurotake-understory';
 }
 
 function addRoadside(chunk: Chunk, m: Massif, materials: Materials): void {
@@ -254,9 +239,7 @@ function addRoadside(chunk: Chunk, m: Massif, materials: Materials): void {
 
 export const KUROTAKE_THEME: WorldTheme = {
   models: MODELS,
-  modelAnchors: { sakura_cedar: 'trunk' },
   modelTints: {
-    touge_pine_tall: { leafsDark: 0x284d39, woodBarkDark: 0x4c3e34 },
     touge_boulder: { dirt: 0x67706b, grass: 0x435944 },
   },
   lamps: { spacing: 115, layout: 'alternate' },
@@ -273,8 +256,6 @@ export const KUROTAKE_THEME: WorldTheme = {
       forestFloor: floor, forestRock: rock,
       forestShoulder: new THREE.MeshStandardMaterial({ color: '#535951', roughness: 0.97 }),
       forestMountain: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }),
-      farCedars: new THREE.MeshStandardMaterial({ color: '#2c5145', roughness: 1, flatShading: true }),
-      forestBrush: new THREE.MeshStandardMaterial({ color: '#3b6043', roughness: 0.95, flatShading: true }),
       forestPosts: new THREE.MeshStandardMaterial({ color: '#57645e', roughness: 0.65, metalness: 0.25 }),
       ravineDrain: new THREE.MeshStandardMaterial({ color: '#4a5653', roughness: 0.47 }),
       skid: new THREE.MeshBasicMaterial({ color: '#151617', vertexColors: true, transparent: true, opacity: 0.56,
@@ -285,7 +266,7 @@ export const KUROTAKE_THEME: WorldTheme = {
     const massif = carvedMassif();
     MASSIFS.set(materials, massif);
     drawMassif(root, massif, materials);
-    drawForest(root, massif, materials);
+    drawForest(root, massif);
     return { ready: Promise.all([LOADS.get(materials.forestFloor), LOADS.get(materials.forestRock)]) };
   },
   chunk(chunk, materials) {
@@ -312,7 +293,7 @@ export const KUROTAKE_THEME: WorldTheme = {
     }
     addRoadside(chunk, massif, materials);
     addPlants(chunk, massif);
-    addCedarBelt(chunk, massif, materials);
+    addCedarBelt(chunk, massif);
     addSkidMarks(chunk, materials);
   },
 };

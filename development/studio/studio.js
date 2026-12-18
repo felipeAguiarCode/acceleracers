@@ -119,7 +119,7 @@ const allTracks = () =>
     return { ...donor, ...edit, id };
   });
 const allObjects = () => [
-  ...base.objects,
+  ...base.objects.filter(x => !doc.assets[x.id]?.file.endsWith('.glb')),
   ...Object.entries(doc.assets)
     .filter(([, a]) => a.file.endsWith('.glb'))
     .map(([id, a]) => ({ ...a, id })),
@@ -588,6 +588,7 @@ function render() {
         obj,
         obj ? undefined : doc.cars[carId]?.wheelNodes,
         obj ? undefined : base.cars.find((b) => b.id === (doc.cars[c.id]?.base ?? c.id)).rear,
+        obj && asset.procedural ? asset.id : undefined,
       )
       .then(() => {
         if (token !== transition) return;
@@ -641,8 +642,8 @@ function selectionData(c, t, asset) {
     ];
   else if (mode === 'objects')
     rows = [
-      ['Formato', 'GLB'],
-      ['LODs', asset?.lods?.length ?? 0],
+      ['Formato', asset?.procedural ? 'Procedural' : 'GLB'],
+      ['LODs', asset?.procedural ? 2 : (asset?.lods?.length ?? 0)],
       ['Pistas de origem', asset?.usage?.length ?? 0],
     ];
   else if (mode === 'audio')

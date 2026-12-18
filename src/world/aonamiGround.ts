@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { waterMaterial } from './water';
+import type { waterMaterial } from '../procedural/water';
 
 interface Rect { west: number; east: number; south: number; north: number }
 const HARBOUR: readonly Rect[] = [

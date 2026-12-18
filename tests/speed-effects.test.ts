@@ -3,7 +3,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { CIRCUITS, TUNNEL_FADE, selectCircuit, tunnelAt } from '../src/circuits';
 import { STAGES } from '../src/stages';
-import { RAIL_OFFSET } from '../src/track';
+import { RAIL_OFFSET, ROSSO_TRACK } from '../src/track';
 import { isCleared, keepClear, getMatrix, setClearZones } from '../src/world/common';
 import { nearTunnel, tunnelClearZones } from '../src/world/tunnels';
 import { createLightTrails, LIGHT_TRAILS, trailGoal } from '../src/render/lightTrails';
@@ -13,6 +13,68 @@ import { BodySuspension, highSpeedEffect, mountSprungBody, roadIrregularities } 
 import { getHandling } from '../src/physics/handling';
 import { bassRumbleAmount, dopplerRatios, RAIL_RING, SPEED_OF_SOUND } from '../src/audio/sfx';
 import { tunnelImpulse, TUNNEL_REVERB } from '../src/audio/mixer';
+import { createCurveWarnings } from '../src/curveWarnings';
+import { obstacleBetween } from '../src/obstacles';
+import { expresswayDividers } from '../src/expresswayDividers';
+import { initPhysics } from '../src/physics/rapier';
+import { createDuelModel } from '../src/physics/vehicle';
+import { createGame, getRpm } from '../src/game';
+import { createTraffic } from '../src/traffic';
+import { COURSES } from '../src/courses';
+
+test('expressway dividers leave their adjacent lanes open and have their own warning', () => {
+  for (const id of ['highway', 'wangan-west', 'c1-inner', 'kasumi-expressway', 'hanshin-run']) {
+    const circuit = CIRCUITS.find(entry => entry.id === id)!;
+    const dividers = expresswayDividers(circuit);
+    assert.ok(dividers.length >= 2, id);
+    for (const divider of dividers) {
+      for (const lane of circuit.lanes) {
+        assert.equal(obstacleBetween(divider.start, divider.end, lane, 1.1, .08, [divider]), null, `${id} lane ${lane}`);
+      }
+      assert.equal(obstacleBetween(divider.start - 20, divider.end, divider.lateral, 1, 0, [divider]), divider);
+    }
+  }
+  const highway = CIRCUITS.find(entry => entry.id === 'highway')!;
+  const obstacles = expresswayDividers(highway);
+  const obstacle = obstacles[0];
+  const warning = createCurveWarnings(() => {}).step({
+    track: highway.track(), length: highway.profile.length, roadHalfWidth: highway.profile.roadHalfWidth,
+    distance: obstacle.start - 60, finish: highway.profile.length, speed: 180, obstacles,
+  });
+  assert.equal(warning?.shape, 'divider');
+});
+
+test('a divider registers a collision on its own line and lets the adjacent car pass', async () => {
+  const physics = await initPhysics();
+  const circuit = selectCircuit('highway');
+  const divider = expresswayDividers(circuit)[0];
+  const model = createDuelModel(physics, ROSSO_TRACK);
+  try {
+    const run = (lateral: number) => {
+      const car = createGame('f40', 'auto', 7, 0, undefined, true);
+      car.distance = divider.start - 30;
+      car.lateral = lateral;
+      car.speed = 140;
+      car.gear = 4;
+      car.rpm = getRpm(car);
+      const traffic = createTraffic(5, { ...COURSES[0].traffic, count: 0 });
+      model.reset([car], traffic);
+      const hits: string[] = [];
+      for (let i = 0; i < 420; i++) {
+        const out = model.step([car], traffic, [{ throttle: .7, brake: 0, steer: 0, handbrake: false }], 1 / 120);
+        for (const event of out.events[0]) if (event.type === 'collision' && event.obstacle) hits.push(event.message ?? '');
+      }
+      return { hits, distance: car.distance };
+    };
+    assert.match(run(divider.lateral).hits[0] ?? '', /^DIVISÓRIA/);
+    const adjacent = run(circuit.lanes.find(lane => lane > divider.lateral)!);
+    assert.deepEqual(adjacent.hits, []);
+    assert.ok(adjacent.distance > divider.end);
+  } finally {
+    model.dispose();
+    selectCircuit('coast');
+  }
+});
 
 test('every circuit has its tunnels on the course, clear of the gates and the stage starts', () => {
   for (const circuit of CIRCUITS) {

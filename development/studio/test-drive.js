@@ -115,7 +115,15 @@ export function inspectRace(pick, report, move, onTelemetry) {
             const nodes = [];
             api.three().scene.traverseVisible((mesh) =>
               mesh.userData.mdkPlacements?.forEach((item, index) => {
-                if (item.id !== selected.id) return;
+                if (item?.id !== selected.id) return;
+                const span = mesh.userData.mdkBatchSpans?.[index] ?? mesh.userData.mdkPlantSpans?.[index];
+                if (span) {
+                  const position = mesh.geometry.getAttribute('position');
+                  const from = span.start * 3;
+                  const original = position.array.slice(from, from + span.count * 3);
+                  nodes.push({ mesh, span, position, original });
+                  return;
+                }
                 const matrix = new THREE.Matrix4();
                 mesh.getMatrixAt(index, matrix);
                 nodes.push({ mesh, index, matrix });
@@ -136,7 +144,17 @@ export function inspectRace(pick, report, move, onTelemetry) {
               if (editing.vertical) editing.delta.set(0, (down.y - e.clientY) * 0.06, 0);
               else if (end) editing.delta.subVectors(end, editing.origin);
               const shift = new THREE.Matrix4().makeTranslation(...editing.delta.toArray());
-              for (const { mesh, matrix, index } of editing.nodes) {
+              for (const { mesh, matrix, index, span, position, original } of editing.nodes) {
+                if (span) {
+                  for (let i = 0; i < span.count; i++) {
+                    position.setXYZ(span.start + i, original[i * 3] + editing.delta.x,
+                      original[i * 3 + 1] + editing.delta.y, original[i * 3 + 2] + editing.delta.z);
+                  }
+                  position.needsUpdate = true;
+                  mesh.geometry.computeBoundingBox();
+                  mesh.geometry.computeBoundingSphere();
+                  continue;
+                }
                 mesh.setMatrixAt(index, shift.clone().multiply(matrix));
                 mesh.instanceMatrix.needsUpdate = true;
                 mesh.computeBoundingSphere();
@@ -194,9 +212,12 @@ export function inspectRace(pick, report, move, onTelemetry) {
             scene.traverseVisible((o) => {
               if (o.userData.mdkPlacements) selectable.push(o);
             });
-            const hit = ray.intersectObjects(selectable, false)[0];
+            const itemAt = hit => hit.object.userData.mdkPlacements[
+              hit.instanceId ?? hit.object.userData.mdkBatchFaces?.[hit.faceIndex] ?? hit.object.userData.mdkPlantFaces?.[hit.faceIndex]
+            ];
+            const hit = ray.intersectObjects(selectable, false).find(itemAt);
             if (hit) {
-              const source = structuredClone(hit.object.userData.mdkPlacements[hit.instanceId]);
+              const source = structuredClone(itemAt(hit));
               if (selected?.id !== source.id)
                 selected = { id: source.id, item: source, anchor: hit.point.clone() };
               pick(selected.item);

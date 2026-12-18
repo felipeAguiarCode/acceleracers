@@ -103,7 +103,7 @@ test('R335: the generated textures are drawn at twice the resolution on ULTRA, c
   assert.match(read('src', 'world', 'common.ts'), /const width = size, height = Math\.round\(size \* 0\.3\);/);
   // The next race rebuilds the circuit if the generated texture resolution changed.
   assert.match(read('src', 'renderer.ts'), /if \(worldCircuit === CIRCUIT && worldDetail === getCanvasDetail\(\)\) return circuitBuild;/);
-  assert.match(read('src', 'main.ts'), /await renderer\.setCircuit\(\);\s+await renderer\.setCar\(selectedCar, true, storyRun \? storyCarColor\(storyRun\.campaign\) : undefined\)/);
+  assert.match(read('src', 'main.ts'), /await Promise\.all\(\[\s+renderer\.setCircuit\(\),\s+renderer\.setCar\(selectedCar, true, storyRun \? storyCarColor\(storyRun\.campaign\) : undefined\),\s+\]\);/);
 });
 
 /** The GLB's images (WebP widths) and its non-image buffer views. */

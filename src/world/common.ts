@@ -38,7 +38,7 @@ export interface Chunk {
   /** Guardrail posts, rails and their reflectors (hidden in the car select so nothing stands in front of the car). */
   guardrails?: THREE.Object3D[];
   /**
-   * Blossom crowns of the trees that shed petals (R273), filled when their models load: per tree its crown's
+   * Blossom crowns of the trees that shed petals (R273): per tree its crown's
    * middle x, y, z, its radius, the height of the ground at its trunk and the course distance it stands at
    * (CANOPY_STRIDE numbers each).
    */
@@ -59,15 +59,10 @@ export type Materials = Record<string, THREE.Material>;
 
 /** What a circuit's look adds to the shared road: background, terrain, props and models. */
 export interface WorldTheme {
-  /** GLB models in assets/environment/ used by `placements`. */
+  /** Scenery placement ids for either a GLB in assets/environment/ or a procedural species. */
   models: readonly string[];
-  /** Colour overrides per model and material name (a download's palette tuned to the scene, e.g. white birch bark). */
+  /** Colour overrides per imported model and material name. */
   modelTints?: Readonly<Record<string, Readonly<Record<string, number>>>>;
-  /**
-   * Models that stand on their trunk (R268): placed by the middle of their lowest vertices instead of the middle of
-   * their bounds, so a leaning tree whose canopy hangs to one side keeps its trunk where it was placed.
-   */
-  modelAnchors?: Readonly<Record<string, 'trunk'>>;
   /** Models whose windows or signs light up at night (R281). */
   modelGlow?: Readonly<Record<string, ModelGlow>>;
   /** Models placed on the road on purpose (R357: wagons the cars must avoid): exempt from the road clearance. */
@@ -181,7 +176,7 @@ export interface CityLight {
 export interface BackgroundHooks {
   dispose?(): void;
   update?(elapsed: number, distance: number): void;
-  setAtmosphere?(atmosphere: Atmosphere, glitterDirection: THREE.Vector3): void;
+  setAtmosphere?(atmosphere: Atmosphere, glitterDirection: THREE.Vector3, rainExposure: number): void;
   /** Settles when what the background loads itself is in place (R357: the trains); the world's `ready` waits for it. */
   ready?: Promise<unknown>;
 }
@@ -256,6 +251,7 @@ export function getTerrainStrip(start: number, end: number, offsets: readonly (n
     }
   }
   const geometry = new THREE.BufferGeometry();
+  geometry.userData.vegetationGround = true;
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
@@ -468,7 +464,7 @@ export function getChevronTexture(background = '#14333a', stroke = '#fff4d8'): T
   });
 }
 
-export { createWater, setWaterAtmosphere } from './water';
+export { createWater, setWaterAtmosphere } from '../procedural/water';
 
 /** Centre of the race (start + finish midpoint), for planes and far scenery. */
 export function raceCentre(length: number): THREE.Vector3 {

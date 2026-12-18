@@ -373,47 +373,48 @@ export function aiStep(driver: AiDriver, ctx: AiContext, dt: number): AiOutput {
   const tactics = driver.tactics;
   const fixedHazard = obstacles.some(o => o.fixed && o.distance + o.halfLength > state.distance - 6 && o.distance - o.halfLength < state.distance + Math.max(30, v * 2.6));
   if (duel && seen && ctx.other && !fixedHazard && state.collisionCooldown <= 0) {
+    const aggression = 0.18 + 0.82 * driver.profile.aggression;
     const closing = seen.speed - v;
     const playerLane = clamp(seen.lateral + seen.lateralSpeed * (reaction + 0.52), -roadHalf, roadHalf);
-    const defendRange = Math.min(82, 24 + v * 0.82);
-    const attackRange = Math.min(115, 28 + v * Math.min(1.15, skill.draftPull)) + (ctx.finalAttack ? 18 : 0);
+    const defendRange = Math.min(93, 28 + v * 0.88);
+    const attackRange = Math.min(129, 32 + v * Math.min(1.35, skill.draftPull)) + (ctx.finalAttack ? 18 : 0);
     if (gap > 7.5 && gap < defendRange && ctx.other.distance < state.distance - 7.5) {
       const movingOut = Math.abs(playerLane - state.lateral) > 0.72;
       const timeToOverlap = (gap - 5.2) / Math.max(0.1, closing);
       const timeToCover = reaction + 0.14 + Math.sqrt(Math.abs(playerLane - state.lateral) / STEER.lateralAccel) * 1.14;
       if (driver.time >= tactics.defendAgain && movingOut && (closing > 0.4 || gap < 24 && closing > -1.7) && timeToOverlap > timeToCover) {
         tactics.blockAt = playerLane;
-        tactics.defendUntil = driver.time + 0.74 + 0.74 * driver.profile.aggression;
-        tactics.defendAgain = tactics.defendUntil + 0.18 + 0.35 * (1 - driver.profile.aggression);
+        tactics.defendUntil = driver.time + 0.87 + 0.75 * aggression;
+        tactics.defendAgain = tactics.defendUntil + 0.20 + 0.28 * (1 - aggression);
       }
       if (driver.time < tactics.defendUntil && timeToOverlap > 0.53) {
         const target = tactics.blockAt;
         tactic = 'defend';
         extraTargets.push(target);
-        bias = lateral => -(5.4 + 4.6 * driver.profile.aggression) * clamp(1 - Math.abs(lateral - target) / 3.15, 0, 1);
+        bias = lateral => -(6.3 + 5.0 * aggression) * clamp(1 - Math.abs(lateral - target) / 3.15, 0, 1);
       }
     } else if (gap <= 5 && gap >= -attackRange) {
       const beside = ctx.other.distance - state.distance < 8;
-      const closingWindow = 12 + Math.max(0, -closing) * 1.25;
+      const closingWindow = 13 + 4 * aggression + Math.max(0, -closing) * 1.6;
       const pullOut = beside || -gap < closingWindow ||
-        (state.draft >= 0.44 && closing < -0.25 && -gap < 28) ||
+        (state.draft >= 0.36 && closing < -0.25 && -gap < 34) ||
         (ctx.finalAttack && closing < -2 && -gap < 34);
       if (pullOut || driver.time < tactics.passUntil) {
         tactic = 'pass';
-        const clearanceAtPlayer = 2.60 - 0.36 * driver.profile.aggression;
+        const clearanceAtPlayer = 2.60 - 0.36 * aggression;
         const rearQuarter = clamp(seen.lateral + seen.lateralSpeed * 0.32, -roadHalf, roadHalf);
         extraTargets.push(rearQuarter - clearanceAtPlayer, rearQuarter + clearanceAtPlayer, rearQuarter - 3.5, rearQuarter + 3.5);
         const side = tactics.passSide;
         bias = lateral => {
           const separation = lateral - rearQuarter;
-          const commitment = Math.sign(separation) === side ? 1.8 : 0;
+          const commitment = Math.sign(separation) === side ? 2.3 : 0;
           const quarter = clamp(1 - Math.abs(Math.abs(separation) - clearanceAtPlayer) / 2.4, 0, 1);
-          return 8 * clamp(1 - Math.abs(separation) / clearanceAtPlayer, 0, 1) - commitment - 3.8 * quarter;
+          return 8 * clamp(1 - Math.abs(separation) / clearanceAtPlayer, 0, 1) - commitment - (4.3 + aggression) * quarter;
         };
       } else {
         tactic = 'draft';
         extraTargets.push(seen.lateral);
-        bias = lateral => -3.2 * Math.min(1.45, skill.draftPull) * clamp(1 - Math.abs(lateral - seen.lateral) / 3, 0, 1);
+        bias = lateral => -3.7 * Math.min(1.55, skill.draftPull) * clamp(1 - Math.abs(lateral - seen.lateral) / 3, 0, 1);
       }
     }
   } else if (ctx.mode !== 'duel') {
