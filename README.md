@@ -4,7 +4,7 @@ Jogo de corrida arcade em TypeScript, Three.js e Rapier, no espírito das máqui
 
 Em **Arcade → Race**, escolha seu carro e um rival para disputar três voltas em Autumn Ring Mini (1.281 m), Nürburgring GP (5.148 m), Circuit de Monaco (3.337 m) ou Suzuka (5.807 m). Os quatro circuitos são exclusivos do modo. O primeiro a completar as três voltas vence. Depois de confirmar a pista, escolha o horário da corrida. **Noite** vem selecionada. As referências dos traçados e dos modelos estão em [Circuitos de Grand Prix](docs/grand-prix.md).
 
-A garagem tem **26 carros procedurais originais**, usados pelo jogador e pelos 41 rivais. Escolha o carro, configure a variante quando disponível e confirme a pintura. Os carros preservam rodas, materiais e animações da fonte.
+A garagem tem **31 carros procedurais originais**, usados pelo jogador e pelos 41 rivais. Escolha o carro, configure a variante e a skin disponíveis e confirme a pintura. Os carros preservam rodas, materiais e animações da fonte. Em **Controles → Ações do carro**, configure os atalhos para a corrida e para a prévia na garagem.
 
 O jogo roda sempre em **Ultra**. O modo **Táxi** está suspenso. Os recordes gerais e as preferências de controle continuam disponíveis. A garagem, a História e as vitórias contra rivais começam de novo nesta edição.
 

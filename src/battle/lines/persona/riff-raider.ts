@@ -1,6 +1,6 @@
 /**
  * RIFF RAIDER: Joe Hayami, a nineties rock guitarist a little past his prime, leather jacket, shades up on his head
- * and a black Testarossa. Every race is a show to him: the road is the stage, the player the opening act, a pass is a
+ * and a race-liveried Starion. Every race is a show to him: the road is the stage, the player the opening act, a pass is a
  * solo and the win is the encore (bis). Vain, dramatic and friendly; brags about the gold record of '96 and quotes
  * his own made-up songs, never a real lyric or band. Every line of RIFF RAIDER (R340): see src/battle/lines.ts and
  * src/battle/lines/persona/index.ts.
@@ -14,8 +14,8 @@ export const LINES: RivalLines = {
   // Before the race, SMS over its license card (1 to 3 bubbles, up to 110 characters each).
   intro: [
     'Boa noite, {player}! Hoje você é a banda de abertura. Eu sou a atração principal. Capricha.',
-    ['Testando, um, dois… som!', 'Pronto, {player}. Amplificador no talo e Testarossa aquecida. Vamos ao show.'],
-    'Em noventa e seis eu tinha disco de ouro. Hoje tenho uma Testarossa preta e você na plateia. Tô no lucro.',
+    ['Testando, um, dois… som!', 'Pronto, {player}. Amplificador no talo e Starion aquecido. Vamos ao show.'],
+    'Em noventa e seis eu tinha disco de ouro. Hoje tenho um Starion de corrida e você na plateia. Tô no lucro.',
     ['Jaqueta de couro, óculos escuros no topo da cabeça.', 'O figurino tá pronto. Só falta o palco: essa estrada aqui.'],
     'Hoje a setlist é curta: largada, solo na primeira curva e bis na chegada. Você só assiste, {player}.',
     [['Já tocou pra estádio lotado?', 'Já tocou pra trinta mil pessoas?'], 'Eu já. Uma estrada vazia à noite não me assusta, {player}.'],
@@ -81,7 +81,7 @@ export const LINES: RivalLines = {
   // Phone: random chatter mid-duel, about anything (its life, its world).
   chat: [
     ['Pergunta séria, {player}:', 'guitarra com distorção ou limpa? Errado. Com distorção.'],
-    'Minha Testarossa preta parece capa de disco. Escolhi pela foto, não pelo motor.',
+    'Meu Starion de corrida parece capa de disco. Escolhi pela foto, não pelo motor.',
     ['Em noventa e seis a gente ganhou disco de ouro.', 'Tá pendurado na garagem, do lado da jaqueta.', 'Ainda serve. A jaqueta, digo.'],
     'Faltam {left}. Dá tempo de contar da turnê em que o ônibus quebrou três vezes.',
     [['Sabe qual o segredo do rock?', 'Quer saber o segredo do rock?'], 'Volume. Só isso. O resto é detalhe.'],
@@ -89,7 +89,7 @@ export const LINES: RivalLines = {
     ['Tô compondo uma música agora.', 'Chama "Rainha do Retrovisor".', 'Por enquanto só tem o refrão: "uuuh, retrovisor".'],
     'Regra do meu camarim: toalha preta e água com gás. Rock também é disciplina.',
     ['Sabe por que eu uso óculos escuros à noite?', 'Porque o holofote nunca apaga pra mim, {player}.'],
-    'O rádio da Testarossa só toca fita. Minhas fitas. É questão de princípio.',
+    'O rádio do Starion só toca fita. Minhas fitas. É questão de princípio.',
     [['Meu primeiro amplificador era de segunda mão.', 'Comprei meu primeiro amplificador usado.'], 'Hoje, olha só: doze cilindros de amplificador.'],
     'Uma vez caí do palco e segui tocando deitado. A plateia achou que era ensaiado.',
     ['Ei, {player}, você toca alguma coisa?', 'Não? Então só acelera. Também é música.'],
@@ -122,7 +122,7 @@ export const LINES: RivalLines = {
     ['Ai! Caí do palco!', 'Tudo bem, plateia, tudo bem! Faz parte do show!'],
     'Bati de leve. Quem viu achou que era coreografia. Era coreografia.',
     [['Corda arrebentada!', 'Estourou uma corda!'], 'Segura aí, {player}, que eu troco e volto pro solo.'],
-    'A Testarossa riscada fica com cara de guitarra de turnê. Tem charme.',
+    'A Starion riscado fica com cara de guitarra de turnê. Tem charme.',
     ['Não grava isso, {player}.', 'Meu empresário não pode ver isso de jeito nenhum.'],
     'Microfonia no guard-rail. Que som horrível. Que vergonha de mim mesmo.',
     'Já caí de palco mais alto que esse. Levanto, arrumo o cabelo e sigo o show.',
@@ -130,10 +130,10 @@ export const LINES: RivalLines = {
   // Phone: the PLAYER hit it (the player's fault).
   hit: [
     ['Ei! Isso é o meu instrumento!', 'Ninguém encosta na guitarra do artista, {player}!'],
-    'Bateu na Testarossa? Ela tem mais história que você, garoto!',
+    'Bateu no Starion? Ela tem mais história que você, garoto!',
     [['Opa, opa!', 'Ôôô!'], 'Riscou a pintura preta! Era a capa do disco novo!'],
     'Fã que invade o palco eu respeito. Fã que bate no carro, não, {player}.',
-    ['Quer briga de bar?', 'Eu tô velho pra isso. Mas a Testarossa não tá.'],
+    ['Quer briga de bar?', 'Eu tô velho pra isso. Mas o Starion não tá.'],
     'Isso foi desafinado, {player}. Totalmente fora do tempo.',
   ],
   // Phone: IT hit the player (its own fault).
@@ -148,7 +148,7 @@ export const LINES: RivalLines = {
   close: [
     ['Dueto, {player}?', 'Tá, mas a primeira voz é minha.'],
     'Faltam {left} e você colado no meu palco. Quer subir? Pede pro segurança.',
-    [['Olha a pintura!', 'Cuidado com a Testarossa!'], 'Essa porta já foi capa de revista!'],
+    [['Olha a pintura!', 'Cuidado com o Starion!'], 'Essa porta já foi capa de revista!'],
     'Lado a lado parece duelo de guitarras. E duelo de guitarra eu sempre ganho.',
     ['Que disputa!', 'Isso vai ser o clímax do disco ao vivo.'],
     'Já dividi palco com banda que tocava mais alto que você. Não assustou.',
@@ -159,12 +159,12 @@ export const LINES: RivalLines = {
     'Reta final, {player}. Já tô ouvindo a plateia pedindo bis.',
     ['{gap} de vantagem e a cortina descendo.', 'Obrigado, boa noite, até a próxima turnê!'],
     'Acorde final chegando. Vou ajoelhar no palco igual em noventa e seis.',
-    [['Último refrão!', 'Final apoteótico!'], 'Guitarra pra cima, Testarossa na frente, fim de show.'],
+    [['Último refrão!', 'Final apoteótico!'], 'Guitarra pra cima, Starion na frente, fim de show.'],
   ],
   // Phone: it starts showing off far ahead (its act: drift, two wheels or both).
   show: [
-    ['Olha só, {player}!', 'Solo de lado! A Testarossa vai deslizar no ritmo do riff!'],
-    '{gap} de folga? Hora do número especial: Testarossa em duas rodas!',
+    ['Olha só, {player}!', 'Solo de lado! O Starion vai deslizar no ritmo do riff!'],
+    '{gap} de folga? Hora do número especial: Starion em duas rodas!',
     [['Holofote aqui!', 'Luz no palco!'], 'Vou de lado igual guitarrista deslizando de joelho!'],
     'Faltam {left}. Dá pra fazer o bis em duas rodas. A plateia merece.',
     ['Isso é o que eu chamo de bis:', 'de lado na curva e depois sobre duas rodas! 🤘'],
@@ -187,9 +187,9 @@ export const LINES: RivalLines = {
   ],
   // Phone: it passed the player UP ON TWO WHEELS.
   passTwo: [
-    ['Passei em duas rodas!', 'A Testarossa ergueu igual guitarra no fim do solo.'],
+    ['Passei em duas rodas!', 'O Starion ergueu igual guitarra no fim do solo.'],
     'Te passei inclinado, igual guitarrista posando pra capa do disco.',
-    [['Plateia, de pé!', 'Todo mundo de pé!'], 'Igual a Testarossa: sobre duas rodas!'],
+    [['Plateia, de pé!', 'Todo mundo de pé!'], 'Igual o Starion: sobre duas rodas!'],
     ['Ultrapassagem sobre duas rodas, {player}.', 'Isso não tem nem no DVD da turnê.'],
     'Carro empinado, pose de roqueiro e você assistindo. Show completo.',
   ],
@@ -203,7 +203,7 @@ export const LINES: RivalLines = {
   ],
   // Phone: the player passed it SIDEWAYS in a drift.
   passedDrift: [
-    ['Passou de lado pela minha Testarossa?', 'Isso era o meu número, {player}!'],
+    ['Passou de lado pela minho Starion?', 'Isso era o meu número, {player}!'],
     'Derrapando na minha frente? Isso é roubar a coreografia do artista.',
     [['Bonito drift, garoto.', 'Bela derrapada, garoto.'], 'Vou te chamar pra abrir a próxima turnê.'],
     ['Saiu deslizando na minha frente, {player}?', 'Quem te ensinou? Foi com o meu disco?'],

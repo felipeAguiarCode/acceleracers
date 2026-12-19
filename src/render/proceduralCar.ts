@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BuiltCar, CarSpec, Paint, Part } from '../../source-assets/procedural-cars/shared/types';
 import type { CarConfig } from '../game';
-import { FACTORY_SETUP, SPORT_SETUP, vehicleOptions, type VehicleAction, type VehicleSetup } from '../content/vehicleSetup';
+import { FACTORY_SETUP, selectedVehicleSkin, SPORT_SETUP, vehicleOptions, type VehicleAction, type VehicleSetup } from '../content/vehicleSetup';
 import { collectResources, emptyResources } from './dispose';
 
 interface SourceRig {
@@ -12,7 +12,7 @@ interface SourceRig {
 }
 
 interface SourceSpec extends CarSpec {
-  build: (viewer: Parameters<CarSpec['build']>[0]) => BuiltCar & { rig: SourceRig };
+  build: (viewer: Parameters<CarSpec['build']>[0]) => BuiltCar & { rig: SourceRig; setSkin?(skin: string): number; lampModes?(): { low: boolean; high: boolean; fog: boolean } };
 }
 
 interface SourceModule {
@@ -240,6 +240,8 @@ function mountSourceCar(id: string, source: SourceModule) {
   }
 
   function configure(setup: VehicleSetup = FACTORY_SETUP, color: string | null = null) {
+    const skin = selectedVehicleSkin(id, setup);
+    if (skin?.fixedPaint) color = null;
     const signature = JSON.stringify(setup);
     if (activeSetup !== signature) {
       edition = setup.edition;
@@ -248,7 +250,11 @@ function mountSourceCar(id: string, source: SourceModule) {
       for (const { part } of parts.values()) setPart(part.button, !!part.initial);
       applyPaint(0);
       element('street').click();
-      if (id === 'porsche-917k') setPart('wing', setup.edition === 'livery');
+      if (id === 'porsche-917k') setPart('wing', skin?.id === 'livery');
+      if (built.setSkin) {
+        applyPaint(built.setSkin(skin?.id ?? 'original'));
+        lamps = built.lampModes?.().low ?? lamps;
+      }
       const sport = SPORT_SETUP[id];
       if (setup.edition === 'sport' && sport) {
         for (const [name, on] of Object.entries(sport.parts)) setPart(name, on);
@@ -279,7 +285,7 @@ function mountSourceCar(id: string, source: SourceModule) {
 
   function supports(action: VehicleAction): boolean {
     if (action === 'lights') return true;
-    if (action === 'horn') return !!built.actions?.some(source => source.button === 'horn');
+    if (built.actions?.some(source => source.button === action)) return true;
     if (action === 'display') return !!built.animations;
     if (action === 'dashboard') return !!displayControl;
     return !!partFor(action) || action === 'pods' && ['rx7-fd3s', 'trueno-ae86', 'plymouth-superbird'].includes(id);
@@ -288,7 +294,7 @@ function mountSourceCar(id: string, source: SourceModule) {
   function act(action: VehicleAction): void {
     if (!supports(action)) return;
     if (action === 'display') { showDisplay(); return; }
-    if (action === 'horn') { element('horn').click(); return; }
+    if (built.actions?.some(source => source.button === action)) { element(action).click(); return; }
     if (action === 'dashboard' && displayControl) {
       displayMode = (displayMode + 1) % displayControl.states!.length;
       displayControl.set!(displayMode);
@@ -330,7 +336,7 @@ function mountSourceCar(id: string, source: SourceModule) {
   }
 
   configure();
-  return { id, model, shell, axis, built, configure, supports, act, update, stabilizeWheels, resources,
+  return { id, model, shell, axis, built, configure, supports, act, update, stabilizeWheels, resources, lampModes: built.lampModes,
     get edition() { return edition; }, lampsOn: () => lamps,
     reset() { lightOverride = null; automaticLights = undefined; stopDisplay(); },
   };

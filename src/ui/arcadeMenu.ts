@@ -23,7 +23,9 @@ import { createStoryHub, type StoryHubHost } from './storyHub';
  * cursor moves only toggle classes and carousel slots.
  */
 import { loadSourceCar } from '../render/proceduralCar';
-import { hasVehicleVariants, vehicleEditions, vehicleOptions, vehicleOptionDefault, vehicleActionIds, VEHICLE_ACTIONS, type VehicleSetup } from '../content/vehicleSetup';
+import { hasVehicleVariants, vehicleEditions, vehicleOptions, vehicleOptionDefault, selectedVehicleSkin, vehicleSkins, vehicleActionIds, VEHICLE_ACTIONS, type VehicleSetup } from '../content/vehicleSetup';
+import { editVehicleButton, editVehicleKey, normalizeVehicleControls, validVehicleButton, validVehicleKey, validVehicleModifier,
+  vehiclePadFor, VEHICLE_PAD_MODIFIER, type VehicleControls } from '../vehicleControls';
 import { padButtonPair } from '../input';
 import { RACE_WEATHER, weatherLabel, type RaceWeather } from '../procedural/raceWeather';
 import { DEFAULT_TIME_OF_DAY, TIMES_OF_DAY, TIME_OF_DAY_LABELS, type TimeOfDay } from '../render/atmosphere';
@@ -49,7 +51,7 @@ import { WHEEL, createWheel, pedalHtml, stepWheel, steeringWheelHtml, wheelLeds 
 import { COIN_KEY, RESERVED_KEY, assignKeySlot, assignPadSlot, clearKeySlot, clearPadSlot, keyLabel, padButtonLabel, type Action, type Bindings, type ConnectedPad, type PadAction, type PadBindings } from '../input';
 import {
   BUTTONS, DEVICE_TEXT, LEAVE_CHOICES, SETUP_DEVICES, actionName, cardsOf, chipLabels, cloneDraft, controlsBodyHtml, factoryDraft, firstFocus, fixedLabels,
-  moveFocus, padGlyphStyle, padName, padStatus, sameDraft, type ControlDraft, type Focus, type SetupDevice,
+  moveFocus, padGlyphStyle, padName, padStatus, sameDraft, vehicleButtonLabel, vehicleChip, type ControlCard, type ControlDraft, type ControlSection, type Focus, type SetupDevice,
 } from './controlsSetup';
 
 export type MenuScreen = 'title' | 'license' | 'story' | 'mode' | 'arcade' | 'track' | 'time' | 'weather' | 'course' | 'maker' | 'car' | 'variant' | 'paint' | 'rival' | 'duel-settings' | 'setup' | 'options' | 'controls';
@@ -114,10 +116,12 @@ export interface ArcadeMenuHost {
     padBindings(): PadBindings;
     device(): SetupDevice;
     connectedPad(): ConnectedPad | null;
+    vehicleBindings(): VehicleControls;
+    pressedPadButtons(): number[];
     captureKey(): Promise<string | null>;
-    capturePad(): Promise<number | null>;
+    capturePad(vehicle?: boolean): Promise<number | null>;
     cancelCapture(): void;
-    save(bindings: Bindings, padBindings: PadBindings, device: SetupDevice): void;
+    save(bindings: Bindings, padBindings: PadBindings, device: SetupDevice, vehicle: VehicleControls): void;
     showTechniques(): void;
     calibrateWheel(): void;
   };
@@ -155,6 +159,7 @@ export type MenuInput = MenuEdge | 'start' | 'prevTab' | 'nextTab';
 export interface ArcadeMenu {
   readonly screen: MenuScreen;
   readonly pedalsTakeArrows: boolean;
+  readonly vehiclePadPreview: VehicleControls | undefined;
   open(screen?: MenuScreen): void;
   hide(): void;
   handle(edge: MenuInput): void;
@@ -429,6 +434,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   let screen: MenuScreen = 'title';
   let cursor = 0;
   let row = 0;
+  let variantOpen = false;
+  let variantChoice = 0;
   /** OPTIONS (R301): the open group (index into OPTION_GROUPS), -1 on the list of groups; the row that opened it. */
   let optionsGroup = -1;
   let optionsGroupRow = 0;
@@ -482,6 +489,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
    * and the pad shown (its status is read again twice a second).
    */
   const ctl = {
+    section: 'driving' as ControlSection,
     draft: null as ControlDraft | null,
     saved: null as ControlDraft | null,
     focus: { zone: 'tabs', index: 0 } as Focus,
@@ -536,6 +544,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const hint = (keys: string, label: string) => `<span class="cab-hint-key">${keys}<em>${label}</em></span>`;
     const items = screen === 'car'
       ? [hint(key(glyph.lr), taxiMode() ? 'TAXI' : 'CAR')]
+      : screen === 'variant' ? [hint(key(glyph.dirs), 'SELECIONAR')]
       : screen === 'paint' ? (currentCar().fixedPaint ? [] : [hint(key(glyph.lr), 'COR')])
       : screen === 'time' ? [hint(key(glyph.lr), 'HORÁRIO')]
       : screen === 'weather' ? [hint(key(glyph.lr), 'CLIMA')]
@@ -545,7 +554,9 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       : screen === 'controls' ? [hint(key(glyph.dirs), 'ITEM'), hint(key(glyph.tabs[0]) + key(glyph.tabs[1]), 'APARELHO'), ...(style === 'keyboard' ? [hint(key('DEL'), 'LIMPAR')] : [])]
       : onCockpit() ? [hint(key(glyph.lr), 'VOLANTE')]
       : [hint(key(glyph.dirs), 'SELECIONAR')];
-    items.push(hint(key(escape(host.confirmKey()), 'confirm'), screen === 'story' ? 'CONFIRMAR' : 'CONFIRM'), hint(key(escape(host.backKey()), 'back'), screen === 'story' ? 'VOLTAR' : 'BACK'));
+    const portuguese = screen === 'story' || screen === 'variant' || screen === 'paint';
+    items.push(hint(key(escape(host.confirmKey()), 'confirm'), screen === 'variant' && variantOpen ? 'APLICAR' : portuguese ? 'CONFIRMAR' : 'CONFIRM'),
+      hint(key(escape(host.backKey()), 'back'), portuguese ? 'VOLTAR' : 'BACK'));
     return items.join('');
   }
   function updateKeys(): void {
@@ -569,6 +580,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
 
   const inShowroom = () => screen === 'car' || screen === 'variant' || screen === 'paint' || screen === 'rival';
+  const customizing = () => screen === 'variant' || screen === 'paint';
   const story = createStoryHub(host.story, {
     close: () => goTo('mode', true), view: host.setView, thumb: host.thumbnail,
     transmission: host.getTransmission, sound: host.playUi, keys: keysHtml,
@@ -620,6 +632,14 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       : '';
     const timed = SELECT_TIME[screen] !== undefined;
     const selection = screen === 'mode' || screen === 'arcade';
+    if (screen === 'car' || customizing()) return `
+      ${CAR_LOADING}
+      <header class="cab-custom-head">
+        <span>Garagem</span><h2>${screen === 'car' ? 'Seleção de carro' : screen === 'variant' ? 'Personalizar' : 'Pintura'}</h2>
+      </header>
+      ${timed ? `<div class="cab-custom-clock">${timerHtml()}</div>` : ''}
+      <section class="cab-body cab-custom-body ${extraClass}">${body}</section>
+      <footer class="cab-foot"><span class="cab-keys" data-r="keys">${keysHtml()}</span>${creditHtml()}</footer>`;
     const photoBackdrop = !selection && !inShowroom() && screen !== 'time' && screen !== 'track' && screen !== 'maker';
     return `
       ${photoBackdrop ? `<figure class="cab-bg">
@@ -1076,6 +1096,21 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
 
   // ---------- car ----------
+  const garageIcons = {
+    car: 'M3 17v-5l3-5h12l3 5v5M3 14h18M6 17v2M18 17v2M6 11h2m8 0h2',
+    tune: 'M4 5h16M4 12h16M4 19h16M8 2v6m8 1v6m-6 1v6',
+    skin: 'M4 4h16v16H4zM4 14 14 4M4 20 20 4M11 20l9-9',
+    paint: 'M5 5h14v6H5zM19 8h2v6h-9v6',
+    rims: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 0v20M3 7l18 10M3 17 21 7',
+    roof: 'M2 17 8 7h7l7 10M7 12h10M2 17h20',
+    wing: 'M3 6h18l-2 4H5zM7 10v6m10-6v6M3 17h18',
+    back: 'm10 5-7 7 7 7M3 12h18',
+    check: 'm4 13 5 5L20 6',
+    next: 'm14 5 7 7-7 7M3 12h18',
+  } as const;
+  type GarageIcon = keyof typeof garageIcons;
+  const garageIcon = (id: GarageIcon) => `<svg class="cab-custom-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${garageIcons[id]}"/></svg>`;
+
   /** The chosen manufacturer's showroom and its cars, ordered by power. */
   function buildCar(): string {
     // R313: over each card the model's short name (F40, F1 LM), plain letters with no box.
@@ -1086,19 +1121,11 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         <span class="cab-cc-label"><em>${escape(car.brand.toUpperCase())}</em><b>${escape(car.name)}</b></span>
       </button>`).join('');
     return frame(`
-      ${taxiMode() ? '' : '<button type="button" class="cab-return-maker" data-return-maker>‹ MAKER SELECT</button>'}
-      <aside class="cab-spec">
-        <div class="cab-spec-top"><span class="cab-spec-plate" data-r="plate"></span><span class="cab-spec-country" data-r="country"></span></div>
-        <h3 class="cab-spec-name" data-r="carName"></h3>
-        <p class="cab-spec-line" data-r="carLine"></p>
-        <ul class="cab-badges" data-r="badges"></ul>
-        <div class="cab-spec-rating"><small>RATING<em>総合評価</em></small><b data-r="rating"></b></div>
-        <div class="cab-stats" data-r="carSpecs"></div>
-        <div class="cab-figs" data-r="figs"></div>
-        <p class="cab-spec-text" data-r="carText"></p>
-      </aside>
-      <button type="button" class="cab-car-chev prev" data-strip="-1" aria-label="Previous car"></button>
-      <button type="button" class="cab-car-chev next" data-strip="1" aria-label="Next car"></button>
+      <div class="cab-custom-spec-slot" data-r="customCarSpecs"></div>
+      <div class="cab-custom-car-nav">
+        ${taxiMode() ? '' : `<button type="button" class="cab-variant-button" data-return-maker>${garageIcon('back')}<b>Fabricantes</b></button>`}
+        <button type="button" class="cab-variant-button cab-variant-next" data-customize-car>${garageIcon('tune')}<b>Personalizar</b></button>
+      </div>
       <div class="cab-strip">
         <button class="cab-arrow prev" data-strip="-1" aria-label="Previous car"></button>
         <div class="cab-strip-view"><div class="cab-strip-track" data-r="strip">${cards}</div></div>
@@ -1118,7 +1145,6 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
 
   function renderGarage(): void {
     const car = currentCar();
-    const info = host.personality(car.id);
     const index = garageIndex();
     // R320: the strip is a loop from edge to edge: every card sits at its offset from the chosen one (wrapping, so the
     // last cars come before the first), the chosen one in the middle; the CSS places it there. A card that wraps round
@@ -1147,29 +1173,12 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       const source = host.thumbnail(image.dataset.thumb!);
       if (source) image.src = source;
     }
-    const nameNode = q('[data-r="carName"]');
+    const nameNode = q('[data-r="customCarSpecs"]');
     if (nameNode && nameNode.dataset.car !== car.id) {
       nameNode.dataset.car = car.id;
-      nameNode.textContent = car.name.toUpperCase();
-      nameNode.classList.toggle('long', car.name.length > 11);
-      const board = q('.cab-spec');
-      board?.classList.remove('swap'); void board?.offsetWidth; board?.classList.add('swap');
-      const makerInfo = MAKER_INFO[car.brand];
-      setHtml('plate', brandMark(car.brand));
-      q('[data-r="plate"]')?.setAttribute('data-brand', car.brand.toLowerCase());
-      setText('country', makerInfo ? `${makerInfo.country} · ${makerInfo.jp}` : '');
-      setText('carLine', `${car.powerPs} PS · ${info.line.replace(/\b\d[\d,]* PS · ?/i, '')}`);
-      setHtml('badges', [info.year, ...car.subtitle.split(' · '), `${car.gears} MARCHAS`].map(badge => `<li>${escape(badge)}</li>`).join(''));
-      const performance = isBattle() ? duelCar(car) : car;
-      setText('rating', String(carRating(performance)));
-      setHtml('carSpecs', carStats(performance).map(stat => {
-        const lit = Math.round(stat.value);
-        return `<div class="cab-stat"><span>${stat.label}<small>${stat.jp}</small></span><b>${decimal(stat.value)}</b><i class="cab-segs">${Array.from({ length: 10 }, (_, i) => `<u class="${i < lit ? 'on' : ''}" style="--s:${i}"></u>`).join('')}</i></div>`;
-      }).join(''));
-      setHtml('figs', `<span><b>${Math.round(performance.maxSpeed)}</b>KM/H</span><span><b>${car.shiftRpm.toLocaleString('en-US')}</b>RPM</span><span><b>${car.length.toFixed(2)}</b>M</span>`);
-      setText('carText', info.handling);
+      nameNode.innerHTML = customizationSpecs(car);
     }
-    host.setView({ shot: 'turntable' });
+    host.setView({ shot: 'turntable', configuring: true });
   }
 
   async function confirmCar(): Promise<void> {
@@ -1183,78 +1192,170 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     if (screen === 'car' && currentCar().id === car.id) goTo(nextArcadeStep());
   }
 
-  const variantCount = () => vehicleEditions(currentCar().id).length + vehicleOptions(currentCar().id).length + 1;
+  function variantGroups() {
+    const { id } = currentCar();
+    const setup = host.getVehicleSetup(id);
+    const editions = vehicleEditions(id);
+    const groups: { label: string; icon: GarageIcon; choices: string[]; active: number; apply(index: number): void }[] = [];
+    if (editions.length > 1) groups.push({
+      label: 'Versão', icon: 'car',
+      choices: editions.map(edition => edition.label),
+      active: Math.max(0, editions.findIndex(edition => edition.id === setup.edition)),
+      apply: (index: number) => host.setVehicleSetup(id, { ...setup, edition: editions[index].id, options: {} }),
+    });
+    const skins = vehicleSkins(id);
+    if (skins.length > 1) groups.push({
+      label: 'Skin', icon: 'skin', choices: skins.map(skin => skin.label),
+      active: Math.max(0, skins.findIndex(skin => skin.id === selectedVehicleSkin(id, setup)?.id)),
+      apply: index => host.setVehicleSetup(id, { ...setup, skin: skins[index].id, options: {} }),
+    });
+    for (const option of vehicleOptions(id)) {
+      const label = option.id === 'rims' ? 'Rodas' : option.id === 'roof' ? 'Teto' : option.label;
+      const choices = option.id === 'rims' ? ['Originais', 'Sport']
+        : option.id === 'roof' ? id === 'toyota-mr2-aw11' ? ['Painéis instalados', 'Painéis removidos'] : ['Aberto', 'Rígido']
+        : ['Sem aerofólio', 'Com aerofólio'];
+      groups.push({
+        label, choices, icon: option.id === 'rims' ? 'rims' : option.id === 'roof' ? 'roof' : 'wing',
+        active: Number(setup.options[option.id] ?? vehicleOptionDefault(id, setup.edition, option, setup.skin)),
+        apply: (index: number) => host.setVehicleSetup(id, { ...setup, options: { ...setup.options, [option.id]: index === 1 } }),
+      });
+    }
+    return groups;
+  }
+
+  function customizationSpecs(car: CarConfig): string {
+    const performance = isBattle() ? duelCar(car) : car;
+    const labels = ['Velocidade', 'Aceleração', 'Controle', 'Drift'];
+    return `<aside class="cab-custom-spec" aria-label="Desempenho do carro">
+      <small>${escape(car.brand)}</small><strong>${escape(car.name)}</strong>
+      <span class="cab-custom-figures">${car.powerPs} PS <i></i> ${Math.round(performance.maxSpeed)} km/h</span>
+      <dl>${carStats(performance).map(({ value }, i) => `<div style="--score:${value * 10}%">
+        <dt>${labels[i]}</dt><dd>${decimal(value)}</dd>
+      </div>`).join('')}</dl>
+    </aside>`;
+  }
 
   function buildVariant(): string {
     const car = currentCar();
-    const names = [
-      ...vehicleEditions(car.id).map(edition => edition.label),
-      ...vehicleOptions(car.id).map(option => option.label),
-      'Continuar',
-    ];
-    const buttons = names.map((name, index) => `<button type="button" data-variant="${index}">${escape(name)}</button>`).join('');
-    return frame(`<div class="cab-variant-grid" role="group" aria-label="Variante do carro">${buttons}</div>`, 'cab-variant-body');
+    const groups = variantGroups();
+    const buttons = groups.map(({ label, icon, choices, active }, index) => `
+      <button type="button" class="cab-variant-button" data-variant-group="${index}" aria-expanded="false" aria-controls="variant-panel-${index}">
+        ${garageIcon(icon)}<span><b>${escape(label)}</b><small data-r="variantValue${index}">${escape(choices[active])}</small></span>
+      </button>`).join('');
+    const panels = groups.map(({ label, icon, choices }, index) => `
+      <section class="cab-variant-popover" data-variant-panel="${index}" id="variant-panel-${index}" aria-label="${escape(label)}" hidden>
+        <h3>${escape(label)}</h3>
+        <div class="cab-variant-list">
+          ${choices.map((name, choice) => `<button type="button" class="cab-variant-option" data-variant-choice="${choice}">
+            ${garageIcon(icon)}<span>${escape(name)}</span><i aria-hidden="true"></i>
+          </button>`).join('')}
+        </div>
+        <button type="button" class="cab-variant-return" data-variant-choice="${choices.length}">${garageIcon('back')} Voltar</button>
+      </section>`).join('');
+    return frame(`
+      ${customizationSpecs(car)}
+      <div class="cab-variant-menu cab-custom-dock" style="--slots:${groups.length + 1}">
+        <div class="cab-variant-grid" data-variant-menu role="group" aria-label="Configuração do carro">
+          ${buttons}
+          <button type="button" class="cab-variant-button cab-variant-next" data-variant-group="${groups.length}" data-variant-next>
+            ${garageIcon('paint')}<b>Escolher cor</b>
+          </button>
+        </div>
+        ${panels}
+      </div>`, 'cab-variant-body');
   }
 
   function renderVariant(): void {
-    const car = currentCar();
-    const setup = host.getVehicleSetup(car.id);
-    const editions = vehicleEditions(car.id);
-    const options = vehicleOptions(car.id);
-    for (const button of qa('[data-variant]')) {
-      const index = Number(button.dataset.variant);
+    const groups = variantGroups();
+    const menu = q('[data-variant-menu]');
+    if (menu) menu.inert = variantOpen;
+    for (const button of qa('[data-variant-group]')) {
+      const index = Number(button.dataset.variantGroup);
+      const group = groups[index];
       button.classList.toggle('selected', index === cursor);
-      const option = options[index - editions.length];
-      if (option) button.setAttribute('aria-pressed', String(setup.options[option.id] ?? vehicleOptionDefault(car.id, setup.edition, option)));
-      else if (editions[index]) button.setAttribute('aria-pressed', String(editions[index].id === setup.edition));
+      if (group) {
+        button.setAttribute('aria-expanded', String(variantOpen && index === cursor));
+        setText(`variantValue${index}`, group.choices[group.active]);
+      }
     }
-    host.setView({ shot: 'turntable' });
+    for (const panel of qa('[data-variant-panel]')) {
+      const index = Number(panel.dataset.variantPanel);
+      panel.hidden = !variantOpen || index !== cursor;
+      if (panel.hidden) continue;
+      const group = groups[index];
+      for (const button of panel.querySelectorAll<HTMLButtonElement>('[data-variant-choice]')) {
+        const choice = Number(button.dataset.variantChoice);
+        button.classList.toggle('selected', choice === variantChoice);
+        if (choice < group.choices.length) button.setAttribute('aria-pressed', String(choice === group.active));
+      }
+    }
+    host.setView({ shot: 'turntable', configuring: true });
+  }
+
+  function focusVariant(): void {
+    const selector = variantOpen
+      ? `[data-variant-panel="${cursor}"] [data-variant-choice="${variantChoice}"]`
+      : `[data-variant-group="${cursor}"]`;
+    q(selector)?.focus({ preventScroll: true });
+  }
+
+  function closeVariant(): void {
+    variantOpen = false;
+    host.playUi('cancel');
+    render();
+    focusVariant();
   }
 
   function chooseVariant(): void {
-    const car = currentCar();
-    const editions = vehicleEditions(car.id);
-    const options = vehicleOptions(car.id);
-    const setup = host.getVehicleSetup(car.id);
-    host.playUi('confirm');
-    const edition = editions[cursor];
-    const option = options[cursor - editions.length];
-    if (edition) host.setVehicleSetup(car.id, { edition: edition.id, options: {} });
-    else if (option) host.setVehicleSetup(car.id, { ...setup, options: { ...setup.options,
-      [option.id]: !(setup.options[option.id] ?? vehicleOptionDefault(car.id, setup.edition, option)),
-    } });
-    else { goTo(nextArcadeStep()); return; }
-    renderVariant();
+    const group = variantGroups()[cursor];
+    if (!group) { host.playUi('confirm'); goTo(nextArcadeStep()); return; }
+    if (variantOpen && variantChoice === group.choices.length) { closeVariant(); return; }
+    host.playUi(variantOpen ? 'change' : 'confirm');
+    if (variantOpen) {
+      if (variantChoice !== group.active) group.apply(variantChoice);
+    } else {
+      variantOpen = true;
+      variantChoice = group.active;
+    }
+    render();
+    focusVariant();
   }
 
   function factoryPaintName(car: CarConfig): string {
-    return car.fixedPaint ? 'Pintura original do modelo' : 'Cor de fábrica';
+    const skin = selectedVehicleSkin(car.id, host.getVehicleSetup(car.id));
+    return skin && skin.id !== 'original' ? skin.label : car.fixedPaint ? 'Pintura original do modelo' : 'Cor de fábrica';
   }
+
+  const garagePaintChoices = (car = currentCar()) => paintChoices(car, host.getVehicleSetup(car.id));
 
   function buildPaint(): string {
     const car = currentCar();
-    const swatches = paintChoices(car).map((paint, index) => {
+    const skin = selectedVehicleSkin(car.id, host.getVehicleSetup(car.id));
+    const swatches = garagePaintChoices(car).map((paint, index) => {
       const name = paint?.name ?? factoryPaintName(car);
-      return `<button type="button" class="cab-swatch" data-swatch="${index}" style="--paint:${paint?.color ?? car.color}" aria-label="${escape(name)}" title="${escape(name)}"></button>`;
+      return `<button type="button" class="cab-swatch" data-swatch="${index}" style="--paint:${paint?.color ?? skin?.color ?? car.color}" aria-label="${escape(name)}" title="${escape(name)}"></button>`;
     }).join('');
-    return frame(`<aside class="cab-paint-car"><small>${escape(car.brand)}</small><strong>${escape(car.name)}</strong></aside>
-      <div class="cab-palette"><b data-r="paintName" aria-live="polite"></b><div class="cab-paint-swatches">${swatches}</div></div>`, 'cab-paint-body');
+    return frame(`${customizationSpecs(car)}
+      <div class="cab-custom-dock cab-paint-dock">
+        <div class="cab-palette"><b>${garageIcon('paint')}<span data-r="paintName" aria-live="polite"></span></b><div class="cab-paint-swatches">${swatches}</div></div>
+        <button type="button" class="cab-variant-button cab-variant-next" data-confirm-paint>${garageIcon('check')}<b>Confirmar cor</b></button>
+      </div>`, 'cab-paint-body');
   }
 
   function renderPaint(): void {
     const car = currentCar();
-    const choice = paintChoices(car)[cursor];
+    const choice = garagePaintChoices(car)[cursor];
     setText('paintName', choice?.name ?? factoryPaintName(car));
     for (const button of qa('[data-swatch]')) {
       const selected = Number(button.dataset.swatch) === cursor;
       button.classList.toggle('selected', selected);
       button.setAttribute('aria-pressed', String(selected));
     }
-    host.setView({ shot: 'turntable', paint: { color: choice?.color ?? null } });
+    host.setView({ shot: 'turntable', paint: { color: choice?.color ?? null }, configuring: true });
   }
 
   function selectPaint(index: number): void {
-    const count = paintChoices(currentCar()).length;
+    const count = garagePaintChoices().length;
     const next = (index + count) % count;
     if (next === cursor) return;
     cursor = next;
@@ -1264,7 +1365,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
 
   function confirmPaint(): void {
     const car = currentCar();
-    host.setPaint(car.id, paintChoices(car)[cursor]?.color ?? null);
+    host.setPaint(car.id, garagePaintChoices(car)[cursor]?.color ?? null);
     goTo(nextArcadeStep());
   }
 
@@ -1370,16 +1471,14 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   const draft = (): ControlDraft => ctl.draft ?? (ctl.draft = { device: host.controlSetup.device(), keyboard: host.controlSetup.bindings(), pad: host.controlSetup.padBindings() });
   const dirty = () => !!ctl.saved && !sameDraft(draft(), ctl.saved);
   function buildControls(): string {
-    const hints = vehicleActionIds.map(id => {
-      const action = VEHICLE_ACTIONS[id];
-      return `<span><kbd>${action.key.slice(3)}</kbd> <kbd>L3 + ${padButtonPair(action.pad)}</kbd> ${escape(action.label)}</span>`;
-    }).join('');
-    return frame(controlsBodyHtml({ draft: draft(), saved: ctl.saved ?? draft(), focus: ctl.focus, pad: ctl.pad, capturing: ctl.capturing })
-      + `<details class="cab-vehicle-bindings"><summary>Ações do carro</summary>${hints}</details>`, 'cab-controls-body');
+    return frame(controlsBodyHtml({ draft: draft(), saved: ctl.saved ?? draft(), focus: ctl.focus, pad: ctl.pad,
+      capturing: ctl.capturing, section: ctl.section }), 'cab-controls-body');
   }
   /** Opens CONTROLS on the keys in use: the draft is a copy until SALVAR. */
   function openControls(): void {
-    ctl.draft = cloneDraft({ device: host.controlSetup.device(), keyboard: host.controlSetup.bindings(), pad: host.controlSetup.padBindings() });
+    ctl.section = 'driving';
+    ctl.draft = cloneDraft({ device: host.controlSetup.device(), keyboard: host.controlSetup.bindings(),
+      pad: host.controlSetup.padBindings(), vehicle: host.controlSetup.vehicleBindings() });
     ctl.saved = cloneDraft(ctl.draft);
     ctl.focus = firstFocus(ctl.draft.device);
     ctl.capturing = false;
@@ -1395,7 +1494,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     if (current.device === device) return;
     host.controlSetup.cancelCapture();
     ctl.draft = { ...current, device };
-    if (ctl.focus.zone === 'cards') ctl.focus = firstFocus(device);
+    if (ctl.focus.zone === 'cards') ctl.focus = firstFocus(device, ctl.section);
     ctlNote(device === ctl.saved?.device ? '' : `${DEVICE_TEXT[device].label} SELECTED · SAVE TO APPLY`);
     host.playUi('change');
     built = null;
@@ -1403,13 +1502,43 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
   /** The key or button now in a chip ("↑", "RT"), for the notes. */
   const ctlLabel = (device: SetupDevice, value: string | number) => device === 'keyboard' ? keyLabel(value as string) : padButtonLabel(value as number, padGlyphStyle(ctl.pad));
+  const vehicleDraft = (current = draft()) => current.vehicle ?? host.controlSetup.vehicleBindings();
+
+  function setVehicleChip(action: NonNullable<ControlCard['vehicle']>, value: string | number | null): void {
+    const current = draft();
+    const settings = vehicleDraft(current);
+    const connected = ctl.pad;
+    const rawId = connected?.raw ? connected.id : undefined;
+    const profile = vehiclePadFor(settings, rawId);
+    let next: VehicleControls | undefined;
+    if (current.device === 'keyboard' && action !== VEHICLE_PAD_MODIFIER) {
+      const driving = typeof value === 'string' && Object.values(current.keyboard).some(keys => keys.includes(value));
+      if (value === null || validVehicleKey(value) && !driving) next = editVehicleKey(settings, action, value);
+      else ctlNote(driving ? 'TECLA EM USO NA CONDUÇÃO' : 'ESCOLHA UMA TECLA LIVRE PARA A PEÇA', 'warn');
+    } else if (current.device === 'gamepad') {
+      if (action === VEHICLE_PAD_MODIFIER) {
+        if (validVehicleModifier(value, !!rawId) && !Object.values(current.pad).some(buttons => buttons.includes(value))) {
+          next = editVehicleButton(settings, action, value, rawId);
+        } else ctlNote('ESCOLHA UM MODIFICADOR LIVRE DA CONDUÇÃO', 'warn');
+      } else if (value === null || validVehicleButton(value, !!rawId) && value !== profile.modifier) {
+        next = editVehicleButton(settings, action, value, rawId);
+      } else ctlNote('ESCOLHA UM BOTÃO DIFERENTE DO MODIFICADOR', 'warn');
+    }
+    if (next) {
+      ctl.draft = { ...current, vehicle: next };
+      ctlNote(`${vehicleChip(ctl.draft, action, connected) || 'SEM ATALHO'} · SALVE PARA APLICAR`, 'ok');
+    }
+    host.playUi(next ? 'change' : 'error');
+    render();
+    if (next) flashChip();
+  }
   /** Waits for the key or button of the chosen chip, then puts it in the draft, trading places with its owner. */
   async function ctlCapture(): Promise<void> {
     const focus = ctl.focus;
     if (focus.zone !== 'cards' || ctl.capturing) return;
     const device = draft().device;
-    const action = cardsOf(device)[focus.index]?.action;
-    if (!action) return;
+    const card = cardsOf(device, ctl.section)[focus.index];
+    if (!card?.action && !card?.vehicle) return;
     if (device === 'gamepad' && !host.controlSetup.connectedPad()) {
       host.playUi('error');
       ctlNote('CONNECT A CONTROLLER AND PRESS A BUTTON TO MAP IT', 'warn');
@@ -1418,12 +1547,15 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     }
     ctl.capturing = true;
     host.playUi('confirm');
-    ctlNote(device === 'keyboard' ? `PRESS THE NEW KEY FOR ${actionName(device, action)} · ESC TO CANCEL` : `PRESS THE NEW BUTTON FOR ${actionName(device, action)} · ${padButtonLabel(9, padGlyphStyle(ctl.pad))} TO CANCEL`, 'warn');
+    ctlNote(device === 'keyboard' ? `PRESSIONE A NOVA TECLA PARA ${card.label} · ESC PARA CANCELAR`
+      : `PRESSIONE O NOVO BOTÃO PARA ${card.label} · ESC PARA CANCELAR`, 'warn');
     render();
-    const value = device === 'keyboard' ? await host.controlSetup.captureKey() : await host.controlSetup.capturePad();
+    const value = device === 'keyboard' ? await host.controlSetup.captureKey() : await host.controlSetup.capturePad(!!card.vehicle);
     ctl.capturing = false;
     if (screen !== 'controls' || draft().device !== device) { render(); return; }
     if (value === null) { host.playUi('cancel'); ctlNote('TROCA CANCELADA'); render(); return; }
+    if (card.vehicle) { setVehicleChip(card.vehicle, value); return; }
+    const action = card.action!;
     if (typeof value === 'string' && RESERVED_KEY.test(value)) { host.playUi('error'); ctlNote(`${keyLabel(value)} IS RESERVED BY THE BROWSER · CHOOSE ANOTHER KEY`, 'warn'); render(); return; }
     // R346: 1 (top row or numpad) is the coin slot's, anywhere in the game.
     if (typeof value === 'string' && COIN_KEY.test(value)) { host.playUi('error'); ctlNote(`${keyLabel(value)} INSERTS COINS · CHOOSE ANOTHER KEY`, 'warn'); render(); return; }
@@ -1441,7 +1573,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       render();
       return;
     }
-    ctl.draft = device === 'keyboard' ? { ...before, keyboard: next as Bindings } : { ...before, pad: next as PadBindings };
+    ctl.draft = device === 'keyboard' ? { ...before, keyboard: next as Bindings,
+      vehicle: normalizeVehicleControls(vehicleDraft(before), Object.values(next).flat() as string[]) } : { ...before, pad: next as PadBindings };
     host.playUi('change');
     const label = ctlLabel(device, value);
     ctlNote(owner === undefined ? `${label} EM ${actionName(device, action)}`
@@ -1455,7 +1588,12 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const focus = ctl.focus;
     if (focus.zone !== 'cards' || ctl.capturing) return;
     const current = draft();
-    const action = cardsOf(current.device)[focus.index]?.action;
+    const card = cardsOf(current.device, ctl.section)[focus.index];
+    if (card?.vehicle) {
+      if (card.vehicle !== VEHICLE_PAD_MODIFIER) setVehicleChip(card.vehicle, null);
+      return;
+    }
+    const action = card?.action;
     if (!action) return;
     const next = current.device === 'keyboard' ? clearKeySlot(current.keyboard, action as Action, focus.slot) : clearPadSlot(current.pad, action as PadAction, focus.slot);
     if (!next) {
@@ -1472,7 +1610,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
   function ctlSave(): void {
     const current = draft();
-    host.controlSetup.save(current.keyboard, current.pad, current.device);
+    host.controlSetup.save(current.keyboard, current.pad, current.device, vehicleDraft(current));
     ctl.saved = cloneDraft(current);
     host.playUi('confirm');
     ctlNote(`SALVO · ${DEVICE_TEXT[current.device].label} EM USO`, 'ok');
@@ -1481,7 +1619,12 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const id = BUTTONS[index];
     if (id === 'save') { ctlSave(); render(); flashSelectedNow('.cab-ctl-button.selected'); return; }
     if (id === 'defaults') {
-      ctl.draft = factoryDraft(draft());
+      if (ctl.section === 'vehicle') {
+        const current = draft(), settings = vehicleDraft(current), defaults = normalizeVehicleControls(undefined, Object.values(current.keyboard).flat());
+        const { [ctl.pad?.id ?? '']: _previous, ...otherPads } = settings.rawPads;
+        ctl.draft = { ...current, vehicle: current.device === 'keyboard' ? { ...settings, keys: defaults.keys }
+          : ctl.pad?.raw ? { ...settings, rawPads: otherPads } : { ...settings, pad: defaults.pad } };
+      } else ctl.draft = factoryDraft(draft());
       host.playUi('change');
       ctlNote(`${draft().device === 'keyboard' ? 'KEYBOARD' : 'CONTROLLER'} DEFAULTS RESTORED · SAVE TO APPLY`, 'ok');
       render();
@@ -1489,6 +1632,15 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     }
     if (id === 'guide') { host.playUi('confirm'); host.controlSetup.showTechniques(); return; }
     if (id === 'wheel') { host.playUi('confirm'); host.controlSetup.calibrateWheel(); return; }
+    if (id === 'vehicle') {
+      ctl.section = ctl.section === 'vehicle' ? 'driving' : 'vehicle';
+      ctl.focus = firstFocus(draft().device, ctl.section);
+      ctlNote('');
+      host.playUi('change');
+      built = null;
+      render();
+      return;
+    }
     ctlLeave();
   }
   /** BACK / ESC: straight back to MODE SELECT, or first the question when something is not saved. */
@@ -1510,7 +1662,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const focus = ctl.focus;
     if (focus.zone === 'tabs') {
       ctlDevice(SETUP_DEVICES[focus.index]);
-      ctl.focus = firstFocus(draft().device);
+      ctl.focus = firstFocus(draft().device, ctl.section);
       render();
     } else if (focus.zone === 'buttons') ctlButton(focus.index);
     else void ctlCapture();
@@ -1522,7 +1674,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       return;
     }
     const before = ctl.focus;
-    ctl.focus = moveFocus(before, edge, draft().device);
+    ctl.focus = moveFocus(before, edge, draft().device, ctl.section);
     // On the tabs ← → show the other device at once.
     if (before.zone === 'tabs' && ctl.focus.zone === 'tabs' && ctl.focus.index !== before.index) { ctlDevice(SETUP_DEVICES[ctl.focus.index]); return; }
     host.playUi('cursor');
@@ -1539,13 +1691,14 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       tab.classList.toggle('selected', focus.zone === 'tabs' && focus.index === index);
       tab.setAttribute('aria-selected', String(SETUP_DEVICES[index] === current.device));
     }
-    const cards = cardsOf(current.device);
+    const cards = cardsOf(current.device, ctl.section);
     for (const node of qa('.cab-ctl-card')) node.classList.toggle('selected', focus.zone === 'cards' && Number(node.dataset.ctlIndex) === focus.index);
     for (const chip of qa('[data-ctl-slot]')) {
       const index = Number(chip.dataset.ctlCard), slot = Number(chip.dataset.ctlSlot);
-      const action = cards[index]?.action;
-      if (!action) continue;
-      const label = chipLabels(current, action, ctl.pad)[slot];
+      const card = cards[index];
+      if (!card?.action && !card?.vehicle) continue;
+      const chipValue = (state: ControlDraft) => card.vehicle ? vehicleChip(state, card.vehicle, ctl.pad) : chipLabels(state, card.action!, ctl.pad)[slot];
+      const label = chipValue(current);
       const text = label || '—';
       const bold = chip.firstElementChild as HTMLElement | null;
       const selected = focus.zone === 'cards' && focus.index === index && focus.slot === slot;
@@ -1555,7 +1708,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       chip.classList.toggle('selected', selected);
       chip.classList.toggle('waiting', selected && ctl.capturing);
       // A key not saved yet shows as changed.
-      const saved = ctl.saved ? chipLabels({ ...ctl.saved, device: current.device }, action, ctl.pad)[slot] : label;
+      const saved = ctl.saved ? chipValue({ ...ctl.saved, device: current.device }) : label;
       chip.classList.toggle('changed', saved !== label);
     }
     // The fixed controls follow the pad plugged in (START or OPTIONS, A / B or ✕ / ○).
@@ -1590,6 +1743,18 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const line = q('[data-r="ctlPad"]');
     line?.classList.toggle('on', status.on);
     line?.setAttribute('title', padName(ctl.pad));
+  }
+
+  function renderVehicleButtons(): void {
+    if (ctl.section !== 'vehicle' || draft().device !== 'gamepad' || !ctl.pad || ctl.note.text && ctl.capturing) return;
+    const pressed = host.controlSetup.pressedPadButtons();
+    if (!pressed.length) return;
+    const profile = vehiclePadFor(vehicleDraft(), ctl.pad.raw ? ctl.pad.id : undefined);
+    const action = pressed.includes(profile.modifier) && vehicleActionIds.find(id => {
+      const button = profile.buttons[id];
+      return button !== null && pressed.includes(button);
+    });
+    setText('ctlNote', `DETECTADO · ${pressed.map(button => vehicleButtonLabel(button, ctl.pad)).join(' + ')}${action ? ` · ${VEHICLE_ACTIONS[action].label}` : ''}`);
   }
   /** The chip that just took a key blinks once. */
   function flashChip(): void {
@@ -1661,6 +1826,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     if (screen === 'controls') bindControls();
     if (screen === 'title') playTitleVideo();
     if (screen === 'car') {
+      q('[data-customize-car]')?.addEventListener('click', confirm);
       q('[data-return-maker]')?.addEventListener('click', back);
       q('.cab-strip')?.addEventListener('wheel', event => {
         event.preventDefault();
@@ -1675,16 +1841,38 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       });
       for (const button of qa('[data-strip]')) button.addEventListener('click', () => move(Number(button.dataset.strip) < 0 ? 'left' : 'right'));
     }
-    if (screen === 'variant') for (const button of qa('[data-variant]')) button.addEventListener('click', () => {
-      if (locked) return;
-      cursor = Number(button.dataset.variant);
-      chooseVariant();
-    });
-    if (screen === 'paint') for (const button of qa('[data-swatch]')) button.addEventListener('click', () => {
-      if (locked) return;
-      const index = Number(button.dataset.swatch);
-      if (index === cursor) confirm(); else selectPaint(index);
-    });
+    if (screen === 'variant') {
+      for (const button of qa('[data-variant-group]')) {
+        button.addEventListener('focus', () => {
+          cursor = Number(button.dataset.variantGroup);
+          renderVariant();
+        });
+        button.addEventListener('click', () => {
+          if (locked) return;
+          cursor = Number(button.dataset.variantGroup);
+          chooseVariant();
+        });
+      }
+      for (const button of qa('[data-variant-choice]')) {
+        button.addEventListener('focus', () => {
+          variantChoice = Number(button.dataset.variantChoice);
+          renderVariant();
+        });
+        button.addEventListener('click', () => {
+          if (locked) return;
+          variantChoice = Number(button.dataset.variantChoice);
+          chooseVariant();
+        });
+      }
+    }
+    if (screen === 'paint') {
+      for (const button of qa('[data-swatch]')) button.addEventListener('click', () => {
+        if (locked) return;
+        const index = Number(button.dataset.swatch);
+        if (index === cursor) confirm(); else selectPaint(index);
+      });
+      q('[data-confirm-paint]')?.addEventListener('click', confirm);
+    }
     if (screen === 'maker') {
       // Click a side card to bring it to the middle, click the middle one to confirm; arrows and the wheel slide.
       for (const card of qa('.cab-maker')) card.addEventListener('click', () => {
@@ -2029,17 +2217,13 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     built = null;
     cursor = 0;
     row = 0;
+    variantOpen = false;
     if (next === 'setup') transmissionChoice = host.getTransmission();
     optionsGroup = -1;
     if (next === 'car') { maker = currentCar().brand; makerIndex = makers().indexOf(currentCar().brand); }
-    if (next === 'variant') {
-      const car = currentCar();
-      const edition = host.getVehicleSetup(car.id).edition;
-      cursor = Math.max(0, vehicleEditions(car.id).findIndex(choice => choice.id === edition));
-    }
     if (next === 'paint') {
       const car = currentCar();
-      cursor = Math.max(0, paintChoices(car).findIndex(choice => (choice?.color ?? null) === host.getPaint(car.id)));
+      cursor = Math.max(0, garagePaintChoices(car).findIndex(choice => (choice?.color ?? null) === host.getPaint(car.id)));
     }
     if (next === 'maker') { makerIndex = Math.max(0, makers().indexOf(currentCar().brand)); maker = makers()[makerIndex]; }
     if (next === 'license') cursor = GRID.indexOf('END');
@@ -2067,6 +2251,11 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
 
   function goTo(next: MenuScreen, back = false): void {
+    if ((screen === 'car' || customizing()) && (next === 'car' || next === 'variant' || next === 'paint')) {
+      locked = false;
+      enter(next, back);
+      return;
+    }
     transition(() => enter(next, back), back);
   }
 
@@ -2188,6 +2377,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     if (screen === 'license' && !localStorage.getItem(DRIVER_NAME_KEY)) { host.playUi('cancel'); goTo('title', true); return; }
     // ESC inside an OPTIONS group goes back to the list of groups, not to MODE SELECT (R301).
     if (screen === 'options' && optionsGroup >= 0) { host.playUi('cancel'); openOptionsGroup(-1); return; }
+    if (screen === 'variant' && variantOpen) { closeVariant(); return; }
     // CONTROLS (R336): asks first when something is not saved.
     if (screen === 'controls') { if (!ctl.capturing) ctlLeave(); return; }
     const steps = arcadeSteps();
@@ -2270,7 +2460,18 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       if (!vertical) selectCar(garageIndex() + step);
       return;
     } else if (screen === 'variant') {
-      cursor = (cursor + step + variantCount()) % variantCount();
+      const groups = variantGroups();
+      if (variantOpen) {
+        const count = groups[cursor].choices.length + 1;
+        variantChoice = (variantChoice + step + count) % count;
+      } else {
+        const count = groups.length + 1;
+        cursor = (cursor + step + count) % count;
+      }
+      host.playUi('cursor');
+      render();
+      focusVariant();
+      return;
     } else if (screen === 'paint') {
       if (!vertical) selectPaint(cursor + step);
       return;
@@ -2342,6 +2543,10 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   return {
     get screen() { return screen; },
     get pedalsTakeArrows() { return onCockpit() && screen !== 'setup'; },
+    get vehiclePadPreview() {
+      if (screen === 'controls' && ctl.section === 'vehicle' && !ctl.capturing && ctl.leave < 0 && !root.classList.contains('hidden') && draft().device === 'gamepad') return vehicleDraft();
+      return undefined;
+    },
     coversScene: () => !inShowroom() && !(screen === 'story' && story.previewing) && built === screen && !root.classList.contains('hidden'),
     open(next = 'title') {
       if (next === 'time' || next === 'weather') trackIndex = Math.max(0, circuitChoices().findIndex(circuit => circuit.id === host.getCircuit()));
@@ -2386,6 +2591,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       if (onCockpit()) stepCockpit(dt);
       if (inShowroom()) stepLoading();
       if (screen === 'controls') {
+        renderVehicleButtons();
         // The pad line follows a pad plugged in or out (and the chips its glyphs).
         ctl.padTime -= dt;
         if (ctl.padTime <= 0) {
@@ -2397,8 +2603,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       }
 
       const total = SELECT_TIME[screen];
-      // The clock stands still while a help dialog is open or the screen is changing.
-      if (total !== undefined && !locked && !document.querySelector('dialog[open]')) {
+      // Pause while editing a variant, reading help, or changing screens.
+      if (total !== undefined && !locked && !variantOpen && !document.querySelector('dialog[open]')) {
         const before = Math.ceil(timer);
         timer -= dt;
         renderTimer();

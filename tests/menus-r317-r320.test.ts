@@ -78,7 +78,7 @@ test('R320: the strip loops from edge to edge on a full-width bar, with arrows a
   assert.match(menu, /window\.addEventListener\('resize', \(\) => \{ if \(screen === 'car' && built === 'car'\) renderGarage\(\); \}\);/);
   assert.match(menu, /<button class="cab-arrow prev" data-strip="-1"[^>]*><\/button>\n\s*<div class="cab-strip-view">/);
   assert.match(menu, /<button class="cab-arrow next" data-strip="1"/);
-  assert.match(css, /\.cab-root\[data-screen='car'\] \.cab-strip::before \{ content: ''; position: absolute; left: 0; right: 0;/, 'the bar spans the screen');
+  assert.match(css, /\.cab-root\[data-screen='car'\] \.cab-strip::before \{ content: ''; position: absolute; inset: 24% 0 0;/, 'the bar spans the screen');
   assert.match(css, /\.cab-root \.cab-strip-view \{ left: 0; right: 0; \}/, 'no margins');
   assert.match(css, /\.cab-root \.cab-strip-card \{[^}]*transform: translateX\(calc\(var\(--slot, 0\) \* var\(--u\) \* var\(--strip-step, 14\.8\)\)\) scale\(\.92\);/);
   assert.match(css, /\.cab-root \.cab-strip-card\.jump \{ transition: none; \}/);

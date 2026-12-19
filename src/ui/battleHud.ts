@@ -44,7 +44,6 @@ import { PACK_COLORS, type PackRace } from '../battle/packRace';
 /** The rival box's nick: 21px in battle.css, and the smallest a long one may shrink to (R340). */
 const NICK_BASE_PX = 21;
 const NICK_MIN_PX = 14;
-const MARKER_STAGGER = [0, -1, 1, -2, 2];
 const PASS_WORDS: Record<PassStyle, readonly string[]> = {
   speed: ['ビュン', 'ズバッ', 'ゴォッ', 'シュン'],
   drift: ['ギャッ', 'ギュルッ', 'ザザッ'],
@@ -276,7 +275,6 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
       pin.append(label);
       card.append(faceBox(driver.id, driver.name, { size: 'sm', side: 'rival', label: false }), number, nick, gap);
       for (const node of [card, marker, pin]) node.style.setProperty('--pack-color', PACK_COLORS[i]);
-      pin.style.setProperty('--stagger', `${i * 14}px`);
       el.packCards.append(card);
       el.packMarkers.append(marker);
       el.packPins.append(pin);
@@ -289,11 +287,6 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
     text('posValue', rank);
     if (el.posRank.dataset.pos !== rank) el.posRank.dataset.pos = rank;
     if (battle) text('posKm', kmText(Math.max(0, battle.finish - battle.previous[0]) / 1000));
-    const labels: { x: number; y: number }[] = [];
-    const height = Math.max(66, Math.min(94, innerHeight * .1));
-    const spacing = height + 4;
-    const inset = Math.ceil(height * .39) + 4;
-    const clampY = (y: number) => Math.max(height, Math.min(innerHeight - 22, y));
     for (const [i, { gap, marker, pin }] of packSlots.entries()) {
       const rival = view.rivals[i];
       const finished = view.race?.finishedAt[i + 1] != null;
@@ -302,21 +295,9 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
       const progress = battle && battle.length > 0 ? Math.max(0, Math.min(100, (rival.distance - battle.start) / battle.length * 100)) : 0;
       setVar(pin, '--at', `${progress.toFixed(1)}%`);
       const point = rival.marker;
-      marker.classList.toggle('on', !!point);
-      marker.toggleAttribute('data-offscreen', !!point && !point.onScreen);
-      if (point) {
-        const x = point.onScreen ? Math.max(inset, Math.min(innerWidth - inset, point.x * innerWidth)) : point.x < .5 ? inset : innerWidth - inset;
-        const targetY = (point.onScreen ? point.y : Math.max(.28, Math.min(.76, point.y))) * innerHeight;
-        let y = clampY(targetY);
-        for (const step of MARKER_STAGGER) {
-          const candidate = clampY(targetY + step * spacing);
-          if (labels.every(label => Math.abs(x - label.x) >= height * .78 || Math.abs(candidate - label.y) >= spacing)) {
-            y = candidate;
-            break;
-          }
-        }
-        labels.push({ x, y });
-        marker.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%) scale(${rivalMarkerScale(point.distance).toFixed(3)})`;
+      marker.classList.toggle('on', !!point?.onScreen);
+      if (point?.onScreen) {
+        marker.style.transform = `translate(${(point.x * 100).toFixed(3)}vw, ${(point.y * 100).toFixed(3)}vh) translate(-50%, -100%) scale(${rivalMarkerScale(point.distance).toFixed(3)})`;
       }
     }
   }

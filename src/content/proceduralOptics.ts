@@ -2,9 +2,11 @@
 export type CarPoint = readonly [number, number, number];
 interface Optics {
   front: CarPoint;
+  high?: CarPoint;
+  fog?: CarPoint;
   rear: readonly CarPoint[];
   exhaust: readonly CarPoint[];
-  popup?: { node: string; lens: CarPoint };
+  popup?: { node: string; lens: CarPoint; nativeFlare?: boolean };
 }
 
 const pair = (x: number, y: number, z: number): CarPoint[] => [[x, y, z], [x, y, -z]];
@@ -18,6 +20,16 @@ const gtoRear: CarPoint[] = [[2.1265, .7837, .4721], [2.1036, .783, .6522]];
 const gtoExhaust = [...pair(2.185, .187, .549), ...pair(2.175, .187, .640)];
 
 export const PROCEDURAL_OPTICS: Record<string, Optics> = {
+  'celica-st205': { ...optics([-1.98933, .55685, .61507], [
+    [2.12895, .67101, .3746], [2.10762, .67133, .66181], [1.99838, .66971, .82634],
+  ], [[2.18, .207, -.457]]), high: [-2.14875, .52808, .40945], fog: [-2.182, .274, .418] },
+  'ford-gt-2005': { ...optics([-1.99928, .558, .631], [[2.172, .625, .647]], pair(2.254, .257, .082)),
+    high: [-2.00328, .558, .631], fog: [-2.21257, .268, .635] },
+  'nsx-na2-s-zero': optics([-1.91707, .44355, .65113], [[2.22289, .7, .33906], [2.21637, .7, .51208]], pair(2.249, .201, .584),
+    { node: 'PopUp', lens: [0, 0, 0], nativeFlare: true }),
+  'ruf-scr-2025': optics([-1.94151, .70309, .639], [[2.05054, .512, .59658]], pair(2.021, .16, .586)),
+  'starion-gsr-vr': { ...optics([-2.04354, .46837, .557], [[2.09301, .727, .512]], [[2.181, .184, -.469], [2.181, .184, -.565]],
+    { node: 'PopUp', lens: [0, 0, 0], nativeFlare: true }), fog: [-2.2156, .37, .4485] },
   '3000gt-z15a': optics([-2.1376, .6007, .6242], gtoRear, gtoExhaust),
   'countach-lp400': optics([-1.91, .61, .68], [[1.990, .642, .651]], [...pair(2.052, .338, .271), ...pair(2.052, .338, .363)], { node: 'PopUp', lens: [-.1797, -.1767, .0795] }),
   f40: optics([-1.99, .61, .68], [[2.189, .611, .575]], [...pair(2.178, .302, .092), [2.178, .302, 0]], { node: 'PopUp', lens: [-.2034, -.171, 0] }),

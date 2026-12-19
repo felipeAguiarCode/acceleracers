@@ -1459,16 +1459,3 @@ body:not(.racing) .topbar { display: none; }
 .cab-start:active { transform: skewX(-12deg); }
 .cab-strip-card:active { transform: skewX(-10deg) scale(.92); }
 .cab-strip-card.selected:active { transform: skewX(-10deg) scale(1.12); }
-.cab-variant-body { display: flex; align-items: flex-end; justify-content: center; padding-bottom: clamp(1rem, 10vh, 6rem); }
-.cab-variant-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; max-width: min(52rem, 90vw); }
-.cab-variant-grid button {
-  color: #fff;
-  background: #101822ed;
-  border: 1px solid #ffffff70;
-  border-radius: .25rem;
-  padding: .65rem 1.15rem;
-  font: inherit;
-  cursor: pointer;
-}
-.cab-variant-grid button[aria-pressed='true'] { background: #573b24; }
-.cab-variant-grid button.selected, .cab-variant-grid button:focus-visible { outline: 2px solid #ffad3d; }

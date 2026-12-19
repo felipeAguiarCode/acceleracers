@@ -15,6 +15,20 @@
       "files": []
     },
     {
+      "id": "celica-st205",
+      "title": "Toyota Celica GT-Four ST205 • 1994",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/celica-projeto",
+      "sourceRevision": "6386eabe55375fb0841cc82ab4c977b97e710acdf5a3745acd77a37be3f71e9f",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Código e recursos originais integrados por um adaptador.",
+      "files": []
+    },
+    {
       "id": "countach-lp400",
       "title": "Lamborghini Countach LP400 • 1974",
       "artist": "Garagem procedural (felipeAguiarCode)",
@@ -90,6 +104,20 @@
       "alignToPositiveZYaw": 90,
       "sourceRevision": "e4f4315abe49704adc812d2bc8615c2c211c5a74",
       "modifications": "Código e recursos originais, acionados no jogo por um adaptador.",
+      "files": []
+    },
+    {
+      "id": "ford-gt-2005",
+      "title": "Ford GT • 2005",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/ford-gt-projeto",
+      "sourceRevision": "e634d8938fd0de41261d8a182e0d49d4295ee84996c1f92d44bbcdb5d1ecec92",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Código e recursos originais integrados por um adaptador.",
       "files": []
     },
     {
@@ -184,6 +212,20 @@
       "files": []
     },
     {
+      "id": "nsx-na2-s-zero",
+      "title": "Honda NSX Type S-Zero NA2 • 1997",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/nsx-projeto",
+      "sourceRevision": "7413f11dd5132ca94210617b5b44fa30142e8f2a2e9f108d6c3ddf5cdc855e8e",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Código e recursos originais integrados por um adaptador.",
+      "files": []
+    },
+    {
       "id": "plymouth-superbird",
       "title": "Plymouth Superbird • 1970",
       "artist": "Garagem procedural (felipeAguiarCode)",
@@ -220,6 +262,20 @@
       "alignToPositiveZYaw": 90,
       "sourceRevision": "e4f4315abe49704adc812d2bc8615c2c211c5a74",
       "modifications": "Código e recursos originais, acionados no jogo por um adaptador.",
+      "files": []
+    },
+    {
+      "id": "ruf-scr-2025",
+      "title": "RUF SCR • 2025",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/ruf-scr-projeto",
+      "sourceRevision": "1b335bc85ca4957d88f66636c3c4cf7c3377ab6441fcd4ae63f8597ea6800db4",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Código e recursos originais integrados por um adaptador.",
       "files": []
     },
     {
@@ -272,6 +328,20 @@
       "alignToPositiveZYaw": 90,
       "sourceRevision": "e4f4315abe49704adc812d2bc8615c2c211c5a74",
       "modifications": "Código e recursos originais, acionados no jogo por um adaptador.",
+      "files": []
+    },
+    {
+      "id": "starion-gsr-vr",
+      "title": "Mitsubishi Starion GSR-VR • 1988",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/starion-projeto",
+      "sourceRevision": "5b54e3b1350c0abc63bb696cb2c0cf4640d8d6ec5dbda6c2ecf4bcf9161ca1fe",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Código e recursos originais integrados por um adaptador.",
       "files": []
     },
     {

@@ -1,5 +1,6 @@
 export interface VehicleSetup {
   edition: string;
+  skin?: string;
   options: Record<string, boolean>;
 }
 
@@ -7,12 +8,26 @@ export const FACTORY_SETUP: VehicleSetup = { edition: 'original', options: {} };
 
 export interface VehicleOption { id: string; label: string; initial: boolean }
 export interface VehicleEdition { id: string; label: string }
+export interface VehicleSkin extends VehicleEdition { color?: string; fixedPaint?: boolean }
+
+const originalSkin: VehicleSkin = { id: 'original', label: 'Original' };
+const gulf: VehicleSkin = { id: 'gulf', label: 'Gulf', color: '#8ac9e8', fixedPaint: true };
+const skins: Record<string, VehicleSkin[]> = {
+  'porsche-917k': [{ ...originalSkin, label: 'Normal' }, { id: 'livery', label: 'Adesivada' }],
+  'celica-st205': [originalSkin, { id: 'rally', label: 'Rali', color: '#fffffd' }],
+  'ford-gt-2005': [{ ...originalSkin, label: 'Normal' }, gulf, { id: 'stripes', label: 'Duas faixas', color: '#2763d5' }],
+  'nsx-na2-s-zero': [originalSkin, { id: 'circuit', label: 'Circuito', color: '#fffdf4' }],
+  'ruf-scr-2025': [{ ...originalSkin, label: 'Normal' }, gulf, { id: 'castrol', label: 'Castrol', color: '#fffaf0', fixedPaint: true }],
+  'starion-gsr-vr': [{ ...originalSkin, label: 'Normal' }, { id: 'race', label: 'Corrida', color: '#fffaf0', fixedPaint: true }],
+};
+export const vehicleSkins = (id: string): readonly VehicleSkin[] => skins[id] ?? [];
+export const selectedVehicleSkin = (id: string, setup: VehicleSetup = FACTORY_SETUP) =>
+  vehicleSkins(id).find(skin => skin.id === (setup.skin ?? (id === 'porsche-917k' && setup.edition === 'livery' ? 'livery' : 'original')));
 
 const sport: VehicleEdition = { id: 'sport', label: 'Sport' };
 const street: VehicleEdition = { id: 'original', label: 'Original' };
 const display: VehicleEdition = { id: 'display', label: 'Exposição' };
 const editions: Record<string, VehicleEdition[]> = {
-  'porsche-917k': [{ id: 'original', label: 'Normal' }, { id: 'livery', label: 'Adesivada' }],
   'levin-ae85': [{ id: 'original', label: 'SR' }, sport],
   'mitsubishi-gto-1998': [{ id: 'original', label: 'Jan–Jul' }, { id: 'facelift', label: 'Ago–Dez' }, sport],
   'ferrari-enzo': [street, sport, display],
@@ -32,11 +47,12 @@ export const vehicleEditions = (id: string): VehicleEdition[] => editions[id] ??
 const wingCars = new Set([
   '3000gt-z15a', 'impreza-22b', 'integra-type-r-dc2', 'lamborghini-veneno', 'levin-ae85',
   'mitsubishi-gto-1998', 'nissan-350z', 'plymouth-superbird', 'rx7-fd3s', 'silvia-s13',
-  'supra-jza80', 'supra-mk4-a80', 'trueno-ae86',
+  'supra-jza80', 'supra-mk4-a80', 'trueno-ae86', 'celica-st205',
 ]);
 const wheelCars = new Set([
   'ferrari-enzo', 'ferrari-f50', 'ferrari-testarossa', 'integra-type-r-dc2', 'lamborghini-veneno',
   'levin-ae85', 'mitsubishi-gto-1998', 'nissan-350z', 'plymouth-superbird', 'supra-mk4-a80', 'toyota-mr2-aw11',
+  'celica-st205', 'ford-gt-2005', 'nsx-na2-s-zero', 'ruf-scr-2025', 'starion-gsr-vr',
 ]);
 
 export function vehicleOptions(id: string): VehicleOption[] {
@@ -48,9 +64,10 @@ export function vehicleOptions(id: string): VehicleOption[] {
   return options;
 }
 
-export const hasVehicleVariants = (id: string) => vehicleEditions(id).length > 1 || vehicleOptions(id).length > 0;
+export const hasVehicleVariants = (id: string) => vehicleEditions(id).length > 1 || vehicleSkins(id).length > 1 || vehicleOptions(id).length > 0;
 
-export function vehicleOptionDefault(id: string, edition: string, option: VehicleOption): boolean {
+export function vehicleOptionDefault(id: string, edition: string, option: VehicleOption, skin?: string): boolean {
+  if (option.id === 'rims' && skin && skin !== 'original' && ['celica-st205', 'nsx-na2-s-zero', 'ruf-scr-2025', 'starion-gsr-vr'].includes(id)) return true;
   if (edition !== 'sport') return option.initial;
   const preset = SPORT_SETUP[id]?.parts[option.id];
   if (preset !== undefined) return preset;
@@ -69,8 +86,12 @@ export const VEHICLE_ACTIONS = {
   roof: { label: 'Teto', key: 'KeyT', pad: 3 },
   horn: { label: 'Buzina', key: 'KeyN', pad: 4 },
   display: { label: 'Exposição', key: 'KeyU', pad: 5 },
-  wing: { label: 'Aerofólio', key: 'KeyV', pad: 11 },
+  wing: { label: 'Aerofólio', key: 'KeyR', pad: 11 },
   dashboard: { label: 'Modo do painel', key: 'KeyI', pad: 8 },
+  highBeams: { label: 'Faróis altos', key: 'KeyB', pad: null },
+  fogLights: { label: 'Faróis de neblina', key: 'KeyY', pad: null },
+  dayLights: { label: 'Luzes diurnas', key: 'Comma', pad: null },
+  engineScreen: { label: 'Grade do motor', key: 'KeyO', pad: null },
 } as const;
 export type VehicleAction = keyof typeof VEHICLE_ACTIONS;
 export const vehicleActionIds = Object.keys(VEHICLE_ACTIONS) as VehicleAction[];

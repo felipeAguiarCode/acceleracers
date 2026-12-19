@@ -1,5 +1,5 @@
 /**
- * IVORY DON (Genzo Kurogane, ivory 12Cilindri, perfect slow lines, a rare drift to show off): the patriarch of the
+ * IVORY DON (Genzo Kurogane, ivory NSX Type S-Zero, perfect slow lines, a rare drift to show off): the patriarch of the
  * Kurogane family. Silver hair, ivory hat, old-world charm: he speaks slowly and with authority, in proverbs and
  * lessons ("no meu tempo"), respects talent and ends a good duel with a "proposta". He weighs his son Shin
  * ("meu filho"), trusts Mirei's books, admires Lola's temper and is fond of loyal Tetsuo. Every line of IVORY DON

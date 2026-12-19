@@ -94,10 +94,10 @@ test('R310: CIRCUIT SELECT cards carry an in-game print of each circuit, the map
 
 test('R311: the car selector displays the chosen paint and keeps its carousel controls', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  assert.match(menu, /host\.setView\(\{ shot: 'turntable' \}\)/);
-  // ≪ ≫ at the car's sides change the car (they reuse the strip's buttons).
-  assert.match(menu, /<button type="button" class="cab-car-chev prev" data-strip="-1"/);
-  assert.match(menu, /<button type="button" class="cab-car-chev next" data-strip="1"/);
+  assert.match(menu, /host\.setView\(\{ shot: 'turntable', configuring: true \}\)/);
+  assert.match(menu, /<button class="cab-arrow prev" data-strip="-1"/);
+  assert.match(menu, /<button class="cab-arrow next" data-strip="1"/);
+  assert.match(menu, /host\.setView\(\{ shot: 'turntable', paint: \{ color: choice\?\.color \?\? null \}, configuring: true \}\)/);
   const renderer = read('src', 'renderer.ts');
   assert.match(renderer, /shot: 'title' \| 'scenery' \| 'battle' \| 'showroom' \| 'course' \| 'rival' \| 'turntable';/);
   // The car parks in the middle and turns (about 21 s a turn); the world, the sky and the petals leave the studio.

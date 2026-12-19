@@ -2,6 +2,13 @@ import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const source = resolve('source-assets/procedural-cars/vehicles');
+const standalone = {
+  'celica-st205': 'buildCelica',
+  'ford-gt-2005': 'buildGt',
+  'nsx-na2-s-zero': 'buildNsx',
+  'ruf-scr-2025': 'buildScr',
+  'starion-gsr-vr': 'buildStarion',
+};
 
 // The source's standalone viewer owns the page. Bind its unchanged car specification to the
 // game's per-instance controls and clock instead. Keep the original files available verbatim.
@@ -21,6 +28,19 @@ export const proceduralCars = {
       if (/[\\/]rev\.ts$/.test(path)) {
         code = code.replace(/(export function createThrottle\([^\r\n]+)\) \{/, '$1, window, document) {');
       } else {
+        const id = path.split(/[\\/]/).at(-3);
+        if (Object.hasOwn(standalone, id)) {
+          const paints = /^const PAINTS = (\[[\s\S]*?\n\])/m.exec(code)?.[1];
+          if (!paints) throw Error(`No paint palette in ${path}`);
+          return { loader: 'ts', contents: `
+            import { ${standalone[id]} as build } from './car';
+            import { getDisplayAnimation } from './display';
+            import { beep } from './rev';
+            import { standaloneSpec } from '../../../adapters/standalone';
+            export const meta = { lights: false };
+            export default () => standaloneSpec(${JSON.stringify(id)}, build, getDisplayAnimation, beep, ${paints});
+          ` };
+        }
         if (!/^startViewer\(\{/m.test(code) || !/\bcar: model\.car,/.test(code)) {
           throw Error(`Unsupported source car specification in ${path}`);
         }

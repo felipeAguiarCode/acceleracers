@@ -1,5 +1,5 @@
 /**
- * MIKE 777: Mike Delgado, the veteran mentor in the gold 930. He teaches while he races ("lição número...", "olha o
+ * MIKE 777: Mike Delgado, the veteran mentor in the Gulf RUF SCR. He teaches while he races ("lição número...", "olha o
  * traçado", "respira"): patient, wise, a little gruff, correcting mistakes with tough love, and proud of his
  * "aluno" when he gets beaten. Even his taunts are lessons. The 777 stays lightly: "sorte é treino". Every line of
  * MIKE 777 (R261): see src/battle/lines.ts and src/battle/lines/persona/index.ts.
@@ -18,7 +18,7 @@ export const LINES: RivalLines = {
     'Quatro marchas, motor atrás e turbo de antigamente. Se você souber usar, é o bastante. Hoje eu te mostro.',
     'Dizem que eu tenho sorte. Sorte é treino que ninguém viu. Vamos treinar.',
     ['Antes de largar, {player}:', 'respira fundo e solta os ombros.', 'Tenso, ninguém anda rápido.'],
-    ['Esse 930 dourado tem mais aula dada que muita autoescola.', 'Presta atenção nele. Ele ensina mais que eu.'],
+    ['Esse SCR azul tem mais aula dada que muita autoescola.', 'Presta atenção nele. Ele ensina mais que eu.'],
     [['Vim ver se você aprendeu alguma coisa.', 'Vim conferir sua lição de casa.'], 'Se não aprendeu, hoje aprende.'],
     ['Três setes na placa, aluno.', 'Um pra cada coisa que importa: traçado, freio e paciência.'],
   ],
@@ -80,7 +80,7 @@ export const LINES: RivalLines = {
   // Phone: random chatter mid-duel, about anything (its life, its world).
   chat: [
     ['Lição de hoje, {player}:', 'o carro vai pra onde os seus olhos vão.'],
-    'Esse 930 tem turbo de antigamente. Chega de repente. Igual oportunidade.',
+    'Esse SCR responde na hora. Igual oportunidade.',
     ['Sabe por que meu carro é dourado?', 'Pintei no dia em que meu primeiro aluno ganhou uma corrida.'],
     'Presta atenção na saída da curva. A entrada todo mundo acerta.',
     ['Ombro solto.', 'Cotovelo dobrado.', 'Olho longe. Repete comigo.'],
@@ -162,7 +162,7 @@ export const LINES: RivalLines = {
   ],
   // Phone: it starts showing off far ahead (its act: drift, two wheels or both).
   show: [
-    ['{gap} de folga.', 'Aula extra: como segurar o 930 de lado sem tirar o pé.'],
+    ['{gap} de folga.', 'Aula extra: como segurar o SCR de lado sem tirar o pé.'],
     [['Olha só.', 'Presta atenção.'], 'Duas rodas no chão. Equilíbrio é suavidade, aluno.'],
     'Faltam {left}. Dá tempo de uma demonstração: de lado, com controle total.',
     ['{player}, não tenta isso em casa.', 'Em duas rodas, só depois de mil horas de treino.'],
@@ -187,7 +187,7 @@ export const LINES: RivalLines = {
   // Phone: it passed the player UP ON TWO WHEELS.
   passTwo: [
     ['Passei em duas rodas.', 'Não aplaude. Anota: peso, equilíbrio e calma.'],
-    '930 inclinado te passando. Isso é aula avançada, {player}. Não tenta ainda.',
+    'SCR inclinado te passando. Isso é aula avançada, {player}. Não tenta ainda.',
     [['Equilíbrio é tudo.', 'Tudo é equilíbrio.'], 'Até te passar sobre duas rodas.'],
     ['Empinado, aluno.', 'E com a respiração calma. Esse é o segredo.'],
     'Duas rodas no ar e o olho sempre na saída. A regra não muda.',

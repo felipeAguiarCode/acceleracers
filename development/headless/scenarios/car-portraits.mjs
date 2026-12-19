@@ -5,7 +5,7 @@ export default async function carPortraits(game, { cars, rivals }) {
   if (!cars && !rivals) throw Error('Pass --cars=id,id or --rivals.');
   await game.waitFor(state => state.assetsReady, 90000);
   const folder = rivals ? 'dist/assets/ui/rivals/vehicles' : 'dist/assets/ui/vehicles';
-  const ids = rivals ? await game.debug('rivalPortraitIds') : cars.split(',');
+  const ids = typeof rivals === 'string' ? rivals.split(',') : rivals ? await game.debug('rivalPortraitIds') : cars.split(',');
   await mkdir(folder, { recursive: true });
   for (const id of ids) {
     if (!/^[a-z0-9-]+$/.test(id)) throw Error('Invalid car ID: ' + id);

@@ -5,7 +5,8 @@ import { content } from './content/catalog';
 import { CARS, TAXI_MODE_AVAILABLE, LAUNCH, STAGES, TOTAL_DISTANCE, applyLaunch, carForMode, carTitle, createGame, getResultRank, revInPlace, shiftGear, type GameState, type GameEvent, type Transmission, type GameInput } from './game';
 import { paintColor } from './paints';
 import { vehicleYears } from './content/proceduralGarage';
-import { FACTORY_SETUP, VEHICLE_ACTIONS, vehicleActionIds, vehicleEditions, vehicleOptions, type VehicleSetup } from './content/vehicleSetup';
+import { FACTORY_SETUP, selectedVehicleSkin, vehicleEditions, vehicleOptions, vehicleSkins, type VehicleSetup } from './content/vehicleSetup';
+import { loadVehicleControls, saveVehicleControls } from './vehicleControls';
 import { createRaceRenderer, type RivalView, type ViewMode } from './renderer';
 import { ROSSO_TRACK, getRoadSample } from './track';
 import { CIRCUIT, circuitCourse, circuitGroup, circuitForMode, circuitTime, selectCircuit, tunnelRushAt } from './circuits';
@@ -204,7 +205,8 @@ let bannerExpires = 0;
 let collisionExpires = 0;
 let frameCount = 0;
 /** OutRun 2 style controls: keyboard (arrows + X/Z and WASD), both gamepad layouts and touch. */
-const controls = createInput({ bindings: loadBindings(), padBindings: loadPadBindings(), racingWheel: loadRacingWheel() });
+const controls = createInput({ bindings: loadBindings(), padBindings: loadPadBindings(), racingWheel: loadRacingWheel(),
+  vehicleBindings: loadVehicleControls() });
 /** R336: the device chosen on CONTROLS (TECLADO / JOYSTICK) gives the button glyphs until another one is used. */
 let inputDevice = loadInputDevice();
 controls.preferDevice(inputDevice);
@@ -462,12 +464,16 @@ const vehicleSetups: Record<string, VehicleSetup> = (() => {
     const saved = parsed as Record<string, Partial<VehicleSetup>>;
     return Object.fromEntries(CARS.flatMap(car => {
       const setup = saved[car.id];
-      if (!setup || !vehicleEditions(car.id).some(edition => edition.id === setup.edition)) return [];
+      if (!setup) return [];
+      const migrated = car.id === 'porsche-917k' && setup.edition === 'livery';
+      const edition = migrated ? 'original' : setup.edition;
+      if (!edition || !vehicleEditions(car.id).some(choice => choice.id === edition)) return [];
+      const skin = migrated ? 'livery' : vehicleSkins(car.id).find(choice => choice.id === setup.skin)?.id;
       const options = Object.fromEntries(vehicleOptions(car.id).flatMap(option => {
         const value = setup.options?.[option.id];
         return typeof value === 'boolean' ? [[option.id, value]] : [];
       }));
-      return [[car.id, { edition: setup.edition!, options }]];
+      return [[car.id, { edition, ...(skin ? { skin } : {}), options }]];
     }));
   } catch { return {}; }
 })();
@@ -475,7 +481,8 @@ const vehicleSetups: Record<string, VehicleSetup> = (() => {
 for (const [id, setup] of Object.entries(vehicleSetups)) renderer.setVehicleSetup(id, setup);
 function getVehicleSetup(id: string): VehicleSetup { return vehicleSetups[id] ?? FACTORY_SETUP; }
 function setVehicleSetup(id: string, setup: VehicleSetup): void {
-  if (vehicleSetups[id]?.edition !== setup.edition) setPaint(id, null);
+  const previous = getVehicleSetup(id);
+  if (previous.edition !== setup.edition || selectedVehicleSkin(id, previous)?.id !== selectedVehicleSkin(id, setup)?.id) setPaint(id, null);
   vehicleSetups[id] = setup;
   setSaved(VEHICLE_SETUP_KEY, JSON.stringify(vehicleSetups));
   renderer.setVehicleSetup(id, setup);
@@ -1679,32 +1686,16 @@ function requestShift(direction: 1 | -1): void {
   if (event) processEvents([event]);
 }
 
-const vehicleControls = getElement('vehicle-actions');
-const vehicleButtons = new Map(vehicleActionIds.map(action => {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = VEHICLE_ACTIONS[action].label;
-  button.title = VEHICLE_ACTIONS[action].key.slice(3);
-  button.addEventListener('click', () => {
-    if (mode === 'race' && !raceLoading) renderer.vehicleAction(action);
-    button.blur();
-  });
-  vehicleControls.append(button);
-  return [action, button] as const;
-}));
-let actionsVisible = false;
-let actionsCar = '';
 const vehicleSupports = (action: Parameters<typeof renderer.vehicleSupports>[0]) => renderer.vehicleSupports(action);
 
 function updateInput(dt: number): void {
-  const canAct = mode === 'race' && !raceLoading && crashLeft === 0;
-  if (canAct !== actionsVisible || canAct && actionsCar !== state.car.id) {
-    actionsVisible = canAct;
-    actionsCar = state.car.id;
-    vehicleControls.classList.toggle('hidden', !canAct);
-    if (canAct) for (const [action, button] of vehicleButtons) button.hidden = !vehicleSupports(action);
-  }
-  input = controls.sample(dt, { speedKmh: state.speed, drifting: state.drifting, vehicleActions: canAct ? vehicleSupports : undefined });
+  const showroom = mode === 'garage' && (menu?.screen === 'car' || menu?.screen === 'variant' || menu?.screen === 'paint') && !infoDialog.open;
+  const canAct = !raceLoading && (showroom || mode === 'race' && crashLeft === 0);
+  input = controls.sample(dt, {
+    speedKmh: state.speed, drifting: state.drifting,
+    vehicleActions: canAct ? vehicleSupports : undefined,
+    vehiclePadPreview: mode === 'garage' ? menu?.vehiclePadPreview : undefined,
+  });
   renderer.setDriverInput(input.throttle, input.brake);
   renderer.setStyleRank(mode === 'race' ? skillChain.rank : -1);
   const pedalMenu = mode === 'garage' || mode === 'paused' || mode === 'versus' || mode === 'arrival' || mode === 'result';
@@ -1955,7 +1946,7 @@ async function showCredits(): Promise<void> {
       const license = credit(vehicle.license, vehicle.licenseUrl);
       li.append(source, document.createTextNode(` · ${vehicle.artist} · `), license);list.append(li);
     }
-    getElement('dialog-content').innerHTML = `<div class="eyebrow">CRÉDITOS & RECURSOS</div><h2>MIDNIGHT MIAMI DRIFT</h2><p>A garagem usa os 26 modelos originais da Garagem procedural. A frota de trânsito tem modelos próprios.</p><h3>CARROS · MODELOS 3D</h3><div id="vehicle-credits-list"></div><h3>CENÁRIOS</h3><p>Kenney (Nature Kit, City Kit Suburban e Commercial, Tower Defense Kit), Quaternius e KayKit City Builder Bits (Kay Lousberg), sob <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>. Sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, via <a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a>: “Telephone pole” por Poly by Google, “Japanese Stone Lamp” por Flopsi, “Torii Gate” por Hattie Stroud, “Low poly vending machine” por Anastasiia Ku, “Lifeguard Tower” por Daniel Doran, “Cattail” por Poly by Google, “red lantern” por Sophie Kim, “Pagoda” por Poly by Google, “cypress tree” por Andrea Zvinakis, “Queen Palm Tree” por Poly by Google, “Japanese Train Station” por Andrew-John Hickman e “Concrete Barrier” por J-Toastie. As árvores da descida Hanafubuki são de Quaternius (CC0): “Twisted Tree” e “Tree” recoloridas em flor de cerejeira, “Willow” como cerejeira-chorona (com fios de flor pendentes desenhados para o jogo), “Maple Trees” como bordo japonês vermelho e “Pine” como cedro da serra. Kurotake Downhill usa os mapas de cor <a href="https://polyhaven.com/a/mossy_rock" target="_blank" rel="noopener">Mossy Rock</a> e <a href="https://polyhaven.com/a/forest_leaves_02" target="_blank" rel="noopener">Forest Leaves 02</a>, de Rob Tuytel para Poly Haven (CC0). A estrada, o relevo das serras, as pétalas, os prédios de Miami e o mar são gerados pelo jogo. Na Ghost Line, os vagões vêm de modelos do Sketchfab sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: “Subway Car (R62A)” por Subin, “Railroad Car” por Alana G e “Graffiti Railway Tank” por Yaroslav Dubovikov (simplificados; o interior do metrô removido, o vagão de carga esticado e as marcas do tanque borradas). Os tijolos, a brita e a madeira dos dormentes do leito da ferrovia são texturas do <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0). O elevado, a estação e os prédios são desenhados pelo jogo. No céu, a Lua e o brilho da Via Láctea vêm das texturas do <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (INOVE, baseadas em dados da NASA), sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adaptadas; estrelas, nuvens, névoa e relâmpagos são desenhados pelo jogo.</p><h3>SOM</h3><p>Motores, pneus, batidas, vento e sons de interface: gravações <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a> de criadores da Freesound, OpenGameArt e Kenney. Loop de pneu “Car tire squeal skid loop”, por audible-edge (Tom Haigh), edição de loop de qubodup, sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. As 30 faixas originais da rádio eurobeat e a música dos menus (RISING DREAM AGAIN) são compostas e sintetizadas pelo próprio projeto, sem samples, sem letras e sem músicas de terceiros. Lista completa em <a href="./assets/CREDITS.txt" target="_blank" rel="noopener">CREDITS.txt</a>.</p><h3>TECNOLOGIA & TIPOGRAFIA</h3><p><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> · MIT. <a href="https://rapier.rs" target="_blank" rel="noopener">Rapier</a> · Apache 2.0. Barlow, Barlow Condensed, Saira, Dela Gothic One, M PLUS 1p, Yuji Syuku, Shippori Mincho B1 e DSEG7 · SIL Open Font License. Logotipo, capacete do cartão da licença, telas, efeitos e interface são produzidos para este jogo.</p><h3>LOGOTIPOS</h3><p>As marcas e elementos de identidade dos carros pertencem aos seus respectivos titulares.</p><p class="note">Projeto independente inspirado em corridas arcade. All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners. Não há vínculo oficial com as fabricantes nem com outros jogos.</p>`;
+    getElement('dialog-content').innerHTML = `<div class="eyebrow">CRÉDITOS & RECURSOS</div><h2>MIDNIGHT MIAMI DRIFT</h2><p>A garagem usa ${CARS.length} modelos originais da Garagem procedural. A frota de trânsito tem modelos próprios.</p><h3>CARROS · MODELOS 3D</h3><div id="vehicle-credits-list"></div><h3>CENÁRIOS</h3><p>Kenney (Nature Kit, City Kit Suburban e Commercial, Tower Defense Kit), Quaternius e KayKit City Builder Bits (Kay Lousberg), sob <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>. Sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, via <a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a>: “Telephone pole” por Poly by Google, “Japanese Stone Lamp” por Flopsi, “Torii Gate” por Hattie Stroud, “Low poly vending machine” por Anastasiia Ku, “Lifeguard Tower” por Daniel Doran, “Cattail” por Poly by Google, “red lantern” por Sophie Kim, “Pagoda” por Poly by Google, “cypress tree” por Andrea Zvinakis, “Queen Palm Tree” por Poly by Google, “Japanese Train Station” por Andrew-John Hickman e “Concrete Barrier” por J-Toastie. As árvores da descida Hanafubuki são de Quaternius (CC0): “Twisted Tree” e “Tree” recoloridas em flor de cerejeira, “Willow” como cerejeira-chorona (com fios de flor pendentes desenhados para o jogo), “Maple Trees” como bordo japonês vermelho e “Pine” como cedro da serra. Kurotake Downhill usa os mapas de cor <a href="https://polyhaven.com/a/mossy_rock" target="_blank" rel="noopener">Mossy Rock</a> e <a href="https://polyhaven.com/a/forest_leaves_02" target="_blank" rel="noopener">Forest Leaves 02</a>, de Rob Tuytel para Poly Haven (CC0). A estrada, o relevo das serras, as pétalas, os prédios de Miami e o mar são gerados pelo jogo. Na Ghost Line, os vagões vêm de modelos do Sketchfab sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: “Subway Car (R62A)” por Subin, “Railroad Car” por Alana G e “Graffiti Railway Tank” por Yaroslav Dubovikov (simplificados; o interior do metrô removido, o vagão de carga esticado e as marcas do tanque borradas). Os tijolos, a brita e a madeira dos dormentes do leito da ferrovia são texturas do <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0). O elevado, a estação e os prédios são desenhados pelo jogo. No céu, a Lua e o brilho da Via Láctea vêm das texturas do <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (INOVE, baseadas em dados da NASA), sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adaptadas; estrelas, nuvens, névoa e relâmpagos são desenhados pelo jogo.</p><h3>SOM</h3><p>Motores, pneus, batidas, vento e sons de interface: gravações <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a> de criadores da Freesound, OpenGameArt e Kenney. Loop de pneu “Car tire squeal skid loop”, por audible-edge (Tom Haigh), edição de loop de qubodup, sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. As 30 faixas originais da rádio eurobeat e a música dos menus (RISING DREAM AGAIN) são compostas e sintetizadas pelo próprio projeto, sem samples, sem letras e sem músicas de terceiros. Lista completa em <a href="./assets/CREDITS.txt" target="_blank" rel="noopener">CREDITS.txt</a>.</p><h3>TECNOLOGIA & TIPOGRAFIA</h3><p><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> · MIT. <a href="https://rapier.rs" target="_blank" rel="noopener">Rapier</a> · Apache 2.0. Barlow, Barlow Condensed, Saira, Dela Gothic One, M PLUS 1p, Yuji Syuku, Shippori Mincho B1 e DSEG7 · SIL Open Font License. Logotipo, capacete do cartão da licença, telas, efeitos e interface são produzidos para este jogo.</p><h3>LOGOTIPOS</h3><p>As marcas e elementos de identidade dos carros pertencem aos seus respectivos titulares.</p><p class="note">Projeto independente inspirado em corridas arcade. All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners. Não há vínculo oficial com as fabricantes nem com outros jogos.</p>`;
     getElement('vehicle-credits-list').append(list);
     getElement('dialog-content').insertAdjacentHTML('beforeend',
       '<h3>MAKER SELECT</h3><p>Mapa-múndi preparado com dados de domínio público do <a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth</a>. As marcas pertencem às respectivas fabricantes. As fontes das versões monocromáticas estão nos <a href="./assets/VEHICLE_CREDITS.txt">créditos dos veículos</a>.</p>');
@@ -2533,14 +2524,18 @@ menu = createArcadeMenu(garageRoot, {
     padBindings: () => controls.padBindings,
     device: () => inputDevice,
     connectedPad: () => controls.connectedPad(),
+    vehicleBindings: () => controls.vehicleBindings,
+    pressedPadButtons: () => controls.pressedPadButtons(),
     captureKey: () => controls.captureKey(),
-    capturePad: () => controls.capturePad(),
+    capturePad: vehicle => controls.capturePad(vehicle),
     cancelCapture: () => controls.cancelCapture(),
-    save: (bindings, padBindings, device) => {
+    save: (bindings, padBindings, device, vehicle) => {
       controls.setBindings(bindings);
       saveBindings(controls.bindings);
       controls.setPadBindings(padBindings);
       savePadBindings(controls.padBindings);
+      controls.setVehicleBindings(vehicle);
+      saveVehicleControls(controls.vehicleBindings);
       inputDevice = device;
       saveInputDevice(device);
       controls.preferDevice(device);
@@ -2803,15 +2798,15 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
     return pack ? {
       variant: packIntroIndex % 3, opening: mode === 'countdown' && !raceLoading && startTime < rollingTalkEnd,
       rivals: pack.rivals.map(({ profile, state: car, retired }) => ({ id: profile.id, distance: car.distance, speed: car.speed, retired })),
-      race: pack.race, outcome: session?.battle?.outcome, contacts: session?.battle?.contacts,
+      markers: renderer.packMarkers(), race: pack.race, outcome: session?.battle?.outcome, contacts: session?.battle?.contacts,
     } : null;
   },
-  packPlaceRival(slot: number, distance: number, speed = 0, lateral?: number) {
+  packPlaceRival(slot: number, distance: number, speed = 0, lateral?: number, yawOffset = 0) {
     const entry = session?.pack?.rivals[slot];
     if (!entry || entry.retired || mode !== 'race') return;
     entry.state.distance = distance;
     entry.state.speed = speed;
-    entry.state.yawOffset = 0;
+    entry.state.yawOffset = yawOffset;
     if (lateral !== undefined) entry.state.lateral = lateral;
     simulation.duel()?.place(slot + 1, entry.state);
     captureRivalPose();

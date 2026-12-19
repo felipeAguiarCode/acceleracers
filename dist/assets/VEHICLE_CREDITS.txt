@@ -55,3 +55,10 @@ https://creativecommons.org/licenses/by/4.0/
 Caminhão madeireiro de trânsito — Daniel Zhabotinsky e Kenney · CC BY 4.0
 https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052
 https://creativecommons.org/licenses/by/4.0/
+
+Projetos locais fornecidos pelo mantenedor
+Toyota Celica GT-Four ST205 • 1994 — _to_import/celica-projeto
+Ford GT • 2005 — _to_import/ford-gt-projeto
+Honda NSX Type S-Zero NA2 • 1997 — _to_import/nsx-projeto
+RUF SCR • 2025 — _to_import/ruf-scr-projeto
+Mitsubishi Starion GSR-VR • 1988 — _to_import/starion-projeto

@@ -14,8 +14,11 @@ import {
   type Action, type Bindings, type ConnectedPad, type PadAction, type PadBindings,
 } from '../input';
 import { MENU_ICONS } from './menuOptions';
+import { VEHICLE_ACTIONS, vehicleActionIds, type VehicleAction } from '../content/vehicleSetup';
+import { normalizeVehicleControls, vehiclePadFor, VEHICLE_PAD_MODIFIER, type VehicleControls } from '../vehicleControls';
 
 export type SetupDevice = 'keyboard' | 'gamepad';
+export type ControlSection = 'driving' | 'vehicle';
 export const SETUP_DEVICES: readonly SetupDevice[] = ['keyboard', 'gamepad'];
 
 /** Icons of this screen (24 × 24, 2-unit round stroke, original), next to the shared row icons. */
@@ -36,6 +39,7 @@ export const CONTROL_ICONS = {
 export interface ControlCard {
   /** Action of the device, or a fixed control (steering, pause, menus on the pad). */
   action?: Action | PadAction;
+  vehicle?: VehicleAction | typeof VEHICLE_PAD_MODIFIER;
   fixed?: 'steer' | 'pause' | 'menus';
   label: string;
   jp: string;
@@ -76,17 +80,25 @@ export const PAD_CARDS: readonly ControlCard[] = [
   { fixed: 'menus', label: 'MENUS', jp: 'メニュー', icon: CONTROL_ICONS.menus, note: 'FIXED' },
 ];
 
-export const cardsOf = (device: SetupDevice): readonly ControlCard[] => device === 'keyboard' ? KEYBOARD_CARDS : PAD_CARDS;
+const VEHICLE_CARDS: ControlCard[] = vehicleActionIds.map(action => ({ vehicle: action, label: VEHICLE_ACTIONS[action].label, jp: '', icon: CONTROL_ICONS.controls }));
+const VEHICLE_PAD_CARDS: ControlCard[] = [
+  { vehicle: VEHICLE_PAD_MODIFIER, label: 'Botão modificador', jp: '', icon: CONTROL_ICONS.gamepad, note: 'SEGURE PARA ACIONAR A PEÇA' },
+  ...VEHICLE_CARDS,
+];
+export const cardsOf = (device: SetupDevice, section: ControlSection = 'driving'): readonly ControlCard[] => section === 'vehicle'
+  ? device === 'keyboard' ? VEHICLE_CARDS : VEHICLE_PAD_CARDS
+  : device === 'keyboard' ? KEYBOARD_CARDS : PAD_CARDS;
 export const slotsOf = (device: SetupDevice) => device === 'keyboard' ? KEY_SLOTS : PAD_SLOTS;
 /** Six rows for the two-column keyboard and controller grids. */
 export const CARD_ROWS = 6;
-export const BUTTONS = ['save', 'defaults', 'guide', 'wheel', 'back'] as const;
+export const BUTTONS = ['save', 'defaults', 'guide', 'wheel', 'vehicle', 'back'] as const;
 export type SetupButton = typeof BUTTONS[number];
 export const BUTTON_TEXT: Record<SetupButton, { label: string; jp: string; icon: string }> = {
   save: { label: 'SAVE', jp: '保存', icon: CONTROL_ICONS.save },
   defaults: { label: 'DEFAULTS', jp: '初期設定', icon: CONTROL_ICONS.defaults },
   guide: { label: 'TECHNIQUES', jp: '操作ガイド', icon: CONTROL_ICONS.guide },
   wheel: { label: 'CALIBRATE WHEEL', jp: '', icon: CONTROL_ICONS.gamepad },
+  vehicle: { label: 'AÇÕES DO CARRO', jp: '', icon: CONTROL_ICONS.controls },
   back: { label: 'BACK', jp: '戻る', icon: CONTROL_ICONS.back },
 };
 export const DEVICE_TEXT: Record<SetupDevice, { label: string; jp: string }> = {
@@ -101,24 +113,22 @@ export const LEAVE_TEXT: Record<LeaveChoice, string> = { save: 'SAVE AND EXIT', 
 /** Where the cursor is: a device tab, a chip (card index and slot) or a button of the bottom row. */
 export type Focus = { zone: 'tabs'; index: number } | { zone: 'cards'; index: number; slot: number } | { zone: 'buttons'; index: number };
 
-const editable = (device: SetupDevice, index: number) => !!cardsOf(device)[index]?.action;
+const editable = (card: ControlCard | undefined) => !!(card?.action || card?.vehicle);
 
 /** The first chip a fresh screen points at: the first mappable card. */
-export function firstFocus(device: SetupDevice): Focus {
-  return { zone: 'cards', index: cardsOf(device).findIndex(each => !!each.action), slot: 0 };
+export function firstFocus(device: SetupDevice, section: ControlSection = 'driving'): Focus {
+  return { zone: 'cards', index: cardsOf(device, section).findIndex(editable), slot: 0 };
 }
 
 /** The editable card of `col` nearest to `row` going `step` (±1), or −1. */
-function walk(device: SetupDevice, col: number, row: number, step: number): number {
-  const rows = CARD_ROWS;
-  for (let r = row; r >= 0 && r < rows; r += step) if (editable(device, col * rows + r)) return col * rows + r;
+function walk(cards: readonly ControlCard[], rows: number, col: number, row: number, step: number): number {
+  for (let r = row; r >= 0 && r < rows; r += step) if (editable(cards[col * rows + r])) return col * rows + r;
   return -1;
 }
 /** The editable card of `col` nearest to `row` either way. */
-function nearest(device: SetupDevice, col: number, row: number): number {
-  const rows = CARD_ROWS;
+function nearest(cards: readonly ControlCard[], rows: number, col: number, row: number): number {
   for (let d = 0; d < rows; d++) {
-    for (const r of [row - d, row + d]) if (r >= 0 && r < rows && editable(device, col * rows + r)) return col * rows + r;
+    for (const r of [row - d, row + d]) if (r >= 0 && r < rows && editable(cards[col * rows + r])) return col * rows + r;
   }
   return -1;
 }
@@ -127,25 +137,26 @@ function nearest(device: SetupDevice, col: number, row: number): number {
  * One step of the cursor. ← → walk the chips of a card, then cross to the other column; ↑ ↓ walk the cards of a
  * column (fixed cards are skipped), the tabs above and the buttons below.
  */
-export function moveFocus(focus: Focus, edge: 'up' | 'down' | 'left' | 'right', device: SetupDevice): Focus {
-  const slots = slotsOf(device);
-  const rows = CARD_ROWS;
+export function moveFocus(focus: Focus, edge: 'up' | 'down' | 'left' | 'right', device: SetupDevice, section: ControlSection = 'driving'): Focus {
+  const cards = cardsOf(device, section);
+  const slots = section === 'vehicle' ? 1 : slotsOf(device);
+  const rows = section === 'vehicle' ? Math.ceil(cards.length / 2) : CARD_ROWS;
   if (focus.zone === 'tabs') {
     if (edge === 'left' || edge === 'right') return { zone: 'tabs', index: focus.index ? 0 : 1 };
     if (edge === 'up') return { zone: 'buttons', index: focus.index ? BUTTONS.length - 1 : 0 };
-    const index = walk(device, focus.index, 0, 1);
+    const index = walk(cards, rows, focus.index, 0, 1);
     return index < 0 ? focus : { zone: 'cards', index, slot: 0 };
   }
   if (focus.zone === 'buttons') {
     if (edge === 'left' || edge === 'right') return { zone: 'buttons', index: (focus.index + (edge === 'left' ? -1 : 1) + BUTTONS.length) % BUTTONS.length };
     if (edge === 'down') return { zone: 'tabs', index: focus.index < BUTTONS.length / 2 ? 0 : 1 };
-    const index = walk(device, focus.index < BUTTONS.length / 2 ? 0 : 1, rows - 1, -1);
+    const index = walk(cards, rows, focus.index < BUTTONS.length / 2 ? 0 : 1, rows - 1, -1);
     return index < 0 ? focus : { zone: 'cards', index, slot: 0 };
   }
   const col = Math.floor(focus.index / rows), row = focus.index % rows;
   if (edge === 'up' || edge === 'down') {
     const step = edge === 'up' ? -1 : 1;
-    const index = walk(device, col, row + step, step);
+    const index = walk(cards, rows, col, row + step, step);
     if (index >= 0) return { zone: 'cards', index, slot: focus.slot };
     return edge === 'up' ? { zone: 'tabs', index: col } : { zone: 'buttons', index: col ? BUTTONS.length - 1 : 0 };
   }
@@ -153,14 +164,18 @@ export function moveFocus(focus: Focus, edge: 'up' | 'down' | 'left' | 'right', 
   const slot = focus.slot + step;
   if (slot >= 0 && slot < slots) return { zone: 'cards', index: focus.index, slot };
   // Past the card's edge: the other column, same row (the last chip coming from the right, the first from the left).
-  const index = nearest(device, col ? 0 : 1, row);
+  const index = nearest(cards, rows, col ? 0 : 1, row);
   return index < 0 ? focus : { zone: 'cards', index, slot: step < 0 ? slots - 1 : 0 };
 }
 
 /** The draft the screen edits, and the copy it was opened with (or last saved). */
-export interface ControlDraft { device: SetupDevice; keyboard: Bindings; pad: PadBindings }
-export const cloneDraft = (draft: ControlDraft): ControlDraft => ({ device: draft.device, keyboard: mergeBindings(draft.keyboard), pad: mergePadBindings(draft.pad) });
-export const sameDraft = (a: ControlDraft, b: ControlDraft) => a.device === b.device && JSON.stringify(a.keyboard) === JSON.stringify(b.keyboard) && JSON.stringify(a.pad) === JSON.stringify(b.pad);
+export interface ControlDraft { device: SetupDevice; keyboard: Bindings; pad: PadBindings; vehicle?: VehicleControls }
+export const cloneDraft = (draft: ControlDraft): ControlDraft => ({
+  device: draft.device, keyboard: mergeBindings(draft.keyboard), pad: mergePadBindings(draft.pad),
+  ...(draft.vehicle ? { vehicle: normalizeVehicleControls(draft.vehicle, Object.values(draft.keyboard).flat()) } : {}),
+});
+export const sameDraft = (a: ControlDraft, b: ControlDraft) => a.device === b.device && JSON.stringify(a.keyboard) === JSON.stringify(b.keyboard)
+  && JSON.stringify(a.pad) === JSON.stringify(b.pad) && JSON.stringify(a.vehicle) === JSON.stringify(b.vehicle);
 /** PADRÃO: the factory keys (or buttons) of the device on show, the rest of the draft untouched. */
 export function factoryDraft(draft: ControlDraft): ControlDraft {
   return draft.device === 'keyboard' ? { ...cloneDraft(draft), keyboard: mergeBindings(DEFAULT_BINDINGS) } : { ...cloneDraft(draft), pad: mergePadBindings(DEFAULT_PAD_BINDINGS) };
@@ -168,6 +183,19 @@ export function factoryDraft(draft: ControlDraft): ControlDraft {
 
 /** Button glyphs for the pad on show: PlayStation names for a PlayStation pad, the standard (Xbox) names otherwise. */
 export const padGlyphStyle = (pad: ConnectedPad | null) => pad?.kind === 'playstation' ? 'playstation' as const : 'xbox' as const;
+export const vehicleButtonLabel = (button: number, pad: ConnectedPad | null): string => pad?.raw ? `Botão ${button + 1}` : padButtonLabel(button, padGlyphStyle(pad));
+
+export function vehicleChip(draft: ControlDraft, action: NonNullable<ControlCard['vehicle']>, connected: ConnectedPad | null): string {
+  const settings = draft.vehicle ?? normalizeVehicleControls(undefined, Object.values(draft.keyboard).flat());
+  if (draft.device === 'keyboard') {
+    const key = action === VEHICLE_PAD_MODIFIER ? null : settings.keys[action];
+    return key ? keyLabel(key) : '';
+  }
+  const pad = vehiclePadFor(settings, connected?.raw ? connected.id : undefined);
+  if (action === VEHICLE_PAD_MODIFIER) return vehicleButtonLabel(pad.modifier, connected);
+  const button = pad.buttons[action];
+  return button === null ? '' : `${vehicleButtonLabel(pad.modifier, connected)} + ${vehicleButtonLabel(button, connected)}`;
+}
 
 /** The pad line under the tabs: connected or not, and of which family. */
 export function padStatus(pad: ConnectedPad | null): { on: boolean; text: string } {
@@ -204,26 +232,30 @@ export interface ControlsView {
   pad: ConnectedPad | null;
   /** The chip waiting for its key or button, if any. */
   capturing: boolean;
+  section?: ControlSection;
 }
 
 /** The body of the screen (the cabinet frame goes around it). Rebuilt when the device changes; the rest is patched. */
 export function controlsBodyHtml(view: ControlsView): string {
   const { draft } = view;
+  const section = view.section ?? 'driving';
   const status = padStatus(view.pad);
   const tabs = SETUP_DEVICES.map((device, index) => `<button type="button" class="cab-ctl-tab" data-ctl-tab="${index}" data-device="${device}">${icon(CONTROL_ICONS[device])}<span><b>${DEVICE_TEXT[device].label}</b><small>${DEVICE_TEXT[device].jp}</small></span><em class="cab-ctl-inuse">EM USO</em></button>`).join('');
-  const cards = cardsOf(draft.device).map((each, index) => {
-    const chips = each.action
-      ? chipLabels(draft, each.action, view.pad).map((label, slot) => `<button type="button" class="cab-ctl-chip${label ? '' : ' empty'}" data-ctl-card="${index}" data-ctl-slot="${slot}"><b>${label ? escape(label) : '—'}</b></button>`).join('')
+  const list = cardsOf(draft.device, section);
+  const cards = list.map((each, index) => {
+    const labels = each.vehicle ? [vehicleChip(draft, each.vehicle, view.pad)] : each.action ? chipLabels(draft, each.action, view.pad) : [];
+    const chips = labels.length
+      ? labels.map((label, slot) => `<button type="button" class="cab-ctl-chip${label ? '' : ' empty'}" data-ctl-card="${index}" data-ctl-slot="${slot}"><b>${label ? escape(label) : '—'}</b></button>`).join('')
       : fixedLabels(each.fixed!, view.pad).map((label, slot) => `<span class="cab-ctl-chip fixed" data-ctl-fixed="${index}" data-ctl-part="${slot}"><b>${escape(label)}</b></span>`).join('');
-    return `<li class="cab-ctl-card${each.action ? '' : ' fixed'}" data-ctl-index="${index}" data-action="${each.action ?? each.fixed}" style="--i:${index}">
+    return `<li class="cab-ctl-card${editable(each) ? '' : ' fixed'}" data-ctl-index="${index}" data-action="${each.action ?? each.vehicle ?? each.fixed}" style="--i:${index}">
       ${icon(each.icon)}<span class="cab-ctl-name"><b>${each.label}</b><small>${each.jp}${each.note ? ` · <em>${each.note}</em>` : ''}</small></span>
       <span class="cab-ctl-chips">${chips}</span></li>`;
   }).join('');
-  const buttons = BUTTONS.map((id, index) => `<button type="button" class="cab-ctl-button" data-ctl-button="${index}" data-button="${id}">${icon(BUTTON_TEXT[id].icon)}<span><b>${BUTTON_TEXT[id].label}</b><small>${BUTTON_TEXT[id].jp}</small></span></button>`).join('');
-  return `<div class="cab-ctl" data-device="${draft.device}">
+  const buttons = BUTTONS.map((id, index) => `<button type="button" class="cab-ctl-button" data-ctl-button="${index}" data-button="${id}">${icon(BUTTON_TEXT[id].icon)}<span><b>${id === 'vehicle' && section === 'vehicle' ? 'CONDUÇÃO' : BUTTON_TEXT[id].label}</b><small>${BUTTON_TEXT[id].jp}</small></span></button>`).join('');
+  return `<div class="cab-ctl" data-device="${draft.device}" data-section="${section}">
     <div class="cab-ctl-head"><div class="cab-ctl-tabs" role="tablist">${tabs}</div>
       <p class="cab-ctl-pad${status.on ? ' on' : ''}" data-r="ctlPad" title="${escape(padName(view.pad))}"><i aria-hidden="true"></i><span data-r="ctlPadText">${status.text}</span></p></div>
-    <ol class="cab-ctl-cards">${cards}</ol>
+    <ol class="cab-ctl-cards"${section === 'vehicle' ? ` style="--ctl-rows:${Math.ceil(list.length / 2)}"` : ''}>${cards}</ol>
     <p class="cab-ctl-note" data-r="ctlNote" aria-live="polite"></p>
     <div class="cab-ctl-buttons">${buttons}</div>
     <div class="cab-ctl-modal" data-r="ctlModal" hidden><div class="cab-ctl-ask" role="alertdialog" aria-label="Alterações não salvas">

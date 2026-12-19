@@ -11,7 +11,7 @@ import { STYLE_RANKS, createSkillChain, stepSkills } from '../src/skills';
 import { initPhysics } from '../src/physics/rapier';
 import { createRapierModel } from '../src/physics/vehicle';
 import { createTrack } from '../src/track';
-import { vehicleEditions, vehicleOptions } from '../src/content/vehicleSetup';
+import { vehicleEditions, vehicleOptions, vehicleSkins } from '../src/content/vehicleSetup';
 
 const DIST = path.resolve(import.meta.dirname, '..', 'dist');
 const SOURCE = path.resolve(import.meta.dirname, '..', 'source-assets/procedural-cars/vehicles');
@@ -88,7 +88,7 @@ test('the best style rank of the race survives the chain being lost', () => {
 
 
 test('the garage registers every original source once and the traffic fleet stays separate', () => {
-  assert.equal(CARS.length, 26);
+  assert.equal(CARS.length, 31);
   assert.deepEqual(CARS.map(car => car.id).sort(), fs.readdirSync(SOURCE).sort());
   assert.equal(CARS[0].id, 'f40');
   assert.equal(TAXI_MODE_AVAILABLE, false);
@@ -105,12 +105,12 @@ test('the garage registers every original source once and the traffic fleet stay
   assert.deepEqual(fs.readdirSync(path.join(DIST, 'assets/models')).sort(),
     TRAFFIC_CARS.map(car => path.basename(car.modelPath)).sort());
   assert.equal(carTitle(CARS.find(car => car.id === 'porsche-930')!), 'Porsche 911 Turbo 930');
-  assert.deepEqual(vehicleEditions('porsche-917k').map(edition => edition.id), ['original', 'livery']);
+  assert.deepEqual(vehicleSkins('porsche-917k').map(skin => skin.id), ['original', 'livery']);
   assert.ok(vehicleEditions('ferrari-enzo').some(edition => edition.id === 'display'));
   assert.ok(vehicleOptions('toyota-mr2-aw11').some(option => option.id === 'roof'));
 });
 
-test('all 26 cars reach their last gear and stay within the arcade calibration', async () => {
+test('all cars reach their last gear and stay within the arcade calibration', async () => {
   const physics = await initPhysics();
   const line = createTrack({ heading: () => 0, elevation: () => 0, start: -200, end: 4500 });
   const curve = createTrack({ heading: d => -.003 * Math.max(0, d), elevation: () => 0, start: -200, end: 1200 });
@@ -149,7 +149,7 @@ test('all 26 cars reach their last gear and stay within the arcade calibration',
   }
   for (const measures of [times, distances]) {
     measures.sort((a, b) => a - b);
-    const median = (measures[measures.length / 2 - 1] + measures[measures.length / 2]) / 2;
+    const median = (measures[Math.floor((measures.length - 1) / 2)] + measures[Math.floor(measures.length / 2)]) / 2;
     assert.ok(measures.every(value => Math.abs(value / median - 1) <= .05), JSON.stringify(measures));
   }
 });

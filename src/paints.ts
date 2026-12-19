@@ -4,6 +4,7 @@
  * DOM-free: the menu, the renderer and the tests share it.
  */
 import type { CarConfig } from './game';
+import { selectedVehicleSkin, type VehicleSetup } from './content/vehicleSetup';
 import sourcePalettes from '../source-assets/procedural-cars/palettes.json';
 
 export interface Paint {
@@ -31,8 +32,8 @@ export const PAINTS: readonly Paint[] = [
 ];
 
 /** Choices for a car: its factory colour first (null), then the palette (none for a fixed paint). */
-export function paintChoices(car: CarConfig): (Paint | null)[] {
-  if (car.procedural) return [null, ...(originalPalettes[car.id] ?? []).map((paint, index) => ({
+export function paintChoices(car: CarConfig, setup?: VehicleSetup): (Paint | null)[] {
+  if (car.procedural) return selectedVehicleSkin(car.id, setup)?.fixedPaint ? [null] : [null, ...(originalPalettes[car.id] ?? []).map((paint, index) => ({
     id: String(index), name: paint.label, jp: '', color: paint.swatch,
   }))];
   return car.fixedPaint ? [null] : [null, ...PAINTS];

@@ -25,6 +25,32 @@
       "swatch": "#15161c"
     }
   ],
+  "celica-st205": [
+    {
+      "label": "Super Red",
+      "swatch": "#f01b24"
+    },
+    {
+      "label": "Azul metálico",
+      "swatch": "#2763d5"
+    },
+    {
+      "label": "Super White",
+      "swatch": "#fffffd"
+    },
+    {
+      "label": "Verde profundo",
+      "swatch": "#07725b"
+    },
+    {
+      "label": "Prata metálico",
+      "swatch": "#bfc6ce"
+    },
+    {
+      "label": "Preto",
+      "swatch": "#12151b"
+    }
+  ],
   "countach-lp400": [
     {
       "label": "Giallo Fly",
@@ -167,6 +193,32 @@
     {
       "label": "Nero",
       "swatch": "#18191d"
+    }
+  ],
+  "ford-gt-2005": [
+    {
+      "label": "Mark IV Red",
+      "swatch": "#f01b24"
+    },
+    {
+      "label": "Midnight Blue",
+      "swatch": "#2763d5"
+    },
+    {
+      "label": "Centennial White",
+      "swatch": "#fffffd"
+    },
+    {
+      "label": "Speed Yellow",
+      "swatch": "#f9b000"
+    },
+    {
+      "label": "Prata metálico",
+      "swatch": "#bfc6ce"
+    },
+    {
+      "label": "Preto",
+      "swatch": "#12151b"
     }
   ],
   "impreza-22b": [
@@ -351,6 +403,32 @@
       "swatch": "#13151c"
     }
   ],
+  "nsx-na2-s-zero": [
+    {
+      "label": "Imola Orange Pearl",
+      "swatch": "#ff7711"
+    },
+    {
+      "label": "Monte Carlo Blue",
+      "swatch": "#2562e0"
+    },
+    {
+      "label": "Championship White",
+      "swatch": "#fffdf4"
+    },
+    {
+      "label": "Formula Red",
+      "swatch": "#f91623"
+    },
+    {
+      "label": "Spa Yellow Pearl",
+      "swatch": "#ffcb0a"
+    },
+    {
+      "label": "Berlina Black",
+      "swatch": "#12151b"
+    }
+  ],
   "plymouth-superbird": [
     {
       "label": "Vitamin C Orange",
@@ -423,6 +501,32 @@
     {
       "label": "Black",
       "swatch": "#191b21"
+    }
+  ],
+  "ruf-scr-2025": [
+    {
+      "label": "Verde RUF",
+      "swatch": "#078851"
+    },
+    {
+      "label": "Azul meia-noite",
+      "swatch": "#2763d5"
+    },
+    {
+      "label": "Branco pérola",
+      "swatch": "#fffffd"
+    },
+    {
+      "label": "Amarelo",
+      "swatch": "#ffd013"
+    },
+    {
+      "label": "Prata metálico",
+      "swatch": "#bfc6ce"
+    },
+    {
+      "label": "Preto",
+      "swatch": "#12151b"
     }
   ],
   "rx7-fc3s": [
@@ -523,6 +627,32 @@
     {
       "label": "Black Pearl",
       "swatch": "#14161f"
+    }
+  ],
+  "starion-gsr-vr": [
+    {
+      "label": "Vermelho Monza",
+      "swatch": "#f01b24"
+    },
+    {
+      "label": "Azul meia-noite",
+      "swatch": "#2763d5"
+    },
+    {
+      "label": "Branco pérola",
+      "swatch": "#fffffd"
+    },
+    {
+      "label": "Bordô",
+      "swatch": "#8b2941"
+    },
+    {
+      "label": "Prata metálico",
+      "swatch": "#bfc6ce"
+    },
+    {
+      "label": "Preto",
+      "swatch": "#12151b"
     }
   ],
   "supra-jza80": [

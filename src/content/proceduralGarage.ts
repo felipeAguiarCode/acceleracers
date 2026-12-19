@@ -31,6 +31,11 @@ const vehicles: Vehicle[] = [
   ['porsche-930', 'Porsche', '911 Turbo 930', 1988, 300, 4, 4.29, 2.27, 'flat6', 6500, '#293645'],
   ['plymouth-superbird', 'Plymouth', 'Superbird 426 HEMI', 1970, 431, 4, 5.61, 2.95, 'v8us', 6300, '#ee7b32'],
   ['lamborghini-veneno', 'Lamborghini', 'Veneno LP 750-4', 2013, 750, 7, 5.02, 2.70, 'aventador', 8500, '#a6a8ab'],
+  ['celica-st205', 'Toyota', 'Celica GT-Four ST205', 1994, 255, 5, 4.42, 2.535, 'i4t', 7500, '#f01b24'],
+  ['ford-gt-2005', 'Ford', 'GT', 2005, 558, 6, 4.64, 2.71, 'v8us', 6500, '#f01b24'],
+  ['nsx-na2-s-zero', 'Honda', 'NSX Type S-Zero NA2', 1997, 280, 6, 4.43, 2.53, 'v6', 8200, '#ff7711'],
+  ['ruf-scr-2025', 'RUF', 'SCR', 2025, 510, 6, 4.36, 2.342, 'flat6', 8270, '#078851'],
+  ['starion-gsr-vr', 'Mitsubishi', 'Starion GSR-VR', 1988, 175, 5, 4.41, 2.435, 'i4t', 6500, '#f01b24'],
 ];
 
 export const vehicleDimensions = new Map(vehicles.map(([id, , , , , , , wheelbase]) => [id, { wheelbase }]));
@@ -46,6 +51,7 @@ const shortNames: Record<string, string> = {
   'supra-jza80': 'SUPRA RZ', 'supra-mk4-a80': 'SUPRA MK4', 'impreza-22b': 'IMPREZA 22B',
   'integra-type-r-dc2': 'INTEGRA DC2', 'countach-lp400': 'COUNTACH', 'ferrari-testarossa': 'TESTAROSSA',
   'porsche-930': '930 TURBO', 'plymouth-superbird': 'SUPERBIRD', 'lamborghini-veneno': 'VENENO',
+  'celica-st205': 'CELICA GT4', 'nsx-na2-s-zero': 'NSX NA2', 'starion-gsr-vr': 'STARION',
 };
 const speedTrim: Record<string, number> = { 'skyline-r34': 4, 'nsx-na1': 3, 'impreza-22b': 2 };
 

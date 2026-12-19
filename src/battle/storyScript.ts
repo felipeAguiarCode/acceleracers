@@ -197,7 +197,7 @@ export const MAIN_DIALOGUE: readonly (readonly [briefing: string, win: string, l
   ["Golden Hour aguarda a última passagem para confirmar o quarto desafio.","A quarta posição tem uma resposta. Pode chegar no horário.","Ainda não vou avisar o quarto. A pista tem outra chance para você."],
   ["Agent Nitro confirma o desafio pela quarta vaga.","O quarto ponto de controle é seu. Siga para o próximo.","Quarta posição mantida. O próximo encontro começa na mesma linha."],
   ["Blue Chip aparece para medir a ameaça aos três primeiros.","Hoje vi um tempo que já pertence ao Top 3.","Se quer ser tratado como ameaça, continua chegando com esse ritmo."],
-  ["Mercant Man revisita o Levin da primeira noite para uma nova disputa.","Agora até meu Levin reconhece o carro que vem pela esquerda.","A velha máquina ainda sabe o caminho. Hoje mostrou para nós dois."],
+  ["Mercant Man revisita o Celica da primeira noite para uma nova disputa.","Agora até meu Celica reconhece o carro que vem pela esquerda.","A velha máquina ainda sabe o caminho. Hoje mostrou para nós dois."],
   ["Nana F. reencontra o piloto que tomou sua sexta posição.","Lembro da outra chegada. Esta foi rápida de outro jeito.","Guardei espaço para responder da última vez. Hoje foi útil."],
   ["Bancho Blaze acompanha o nome que agora circula no rádio da região inteira.","Nem precisei anunciar. Já estavam esperando pelo seu tempo.","Vou contar a minha vitória, mas também vou contar que você me fez merecer."],
   ["Golden Hour volta para entender o que você procura além da lista.","Escolheu bem o seu caminho. Foi bom acompanhar até a linha.","Hoje eu encontrei o meu caminho. Isso não encerra o seu."],

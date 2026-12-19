@@ -1,4 +1,5 @@
-import { VEHICLE_ACTIONS, vehicleActionIds, type VehicleAction } from './content/vehicleSetup';
+import { vehicleActionIds, type VehicleAction } from './content/vehicleSetup';
+import { normalizeVehicleControls, validVehicleButton, vehiclePadFor, type VehicleControls } from './vehicleControls';
 /**
  * Unified race and menu input in the spirit of OutRun 2 Coast 2 Coast: accelerator, brake, wheel and
  * gearbox, no handbrake. Every keyboard column (arcade arrows + X/Z, WASD) works at the same time.
@@ -238,7 +239,8 @@ export type PadKind = 'xbox' | 'playstation' | 'generic';
 export function padKind(id: string): PadKind {
   return isSonyPadId(id) ? 'playstation' : MICROSOFT.test(id) ? 'xbox' : 'generic';
 }
-export interface ConnectedPad { id: string; kind: PadKind }
+export interface ConnectedPad { id: string; kind: PadKind; raw?: boolean }
+const rawPad = (pad: Gamepad) => pad.mapping !== 'standard' && !isSonyPadId(pad.id);
 
 /** A pad read into the standard layout (buttons pressed/value, both sticks), whatever the browser mapping. */
 export interface PadReading { pressed: boolean[]; value: number[]; axisX: number; axisY: number; rightX: number; rightY: number; sony: boolean }
@@ -333,7 +335,12 @@ export function rampDigital(current: number, target: number, dt: number, rise = 
   return Math.abs(target - current) <= step ? target : current + Math.sign(target - current) * step;
 }
 
-export interface InputContext { speedKmh: number; drifting: boolean; vehicleActions?: (action: VehicleAction) => boolean }
+export interface InputContext {
+  speedKmh: number;
+  drifting: boolean;
+  vehicleActions?: (action: VehicleAction) => boolean;
+  vehiclePadPreview?: VehicleControls;
+}
 
 export interface KeyLikeEvent { code: string; repeat?: boolean; preventDefault?: () => void }
 
@@ -341,6 +348,7 @@ export interface InputController {
   readonly bindings: Bindings;
   /** Gamepad gear buttons (R179). */
   readonly padBindings: PadBindings;
+  readonly vehicleBindings: VehicleControls;
   readonly device: Device;
   /** Glyphs for hints: the last device used (keyboard, or the pad family). */
   readonly padStyle: PadStyle;
@@ -368,7 +376,9 @@ export interface InputController {
    */
   captureKey(): Promise<string | null>;
   /** R336: the next mappable pad button pressed (a fresh press), without binding it; START or Escape cancels. */
-  capturePad(): Promise<number | null>;
+  capturePad(vehicle?: boolean): Promise<number | null>;
+  setVehicleBindings(settings: VehicleControls): void;
+  pressedPadButtons(): number[];
   /** Ends a capture or a rebind in progress (null to whoever waits). */
   cancelCapture(): void;
   /** True while a capture or a rebind waits for its key or button. */
@@ -390,6 +400,7 @@ export interface InputOptions {
   bindings?: Bindings;
   padBindings?: Partial<PadBindings>;
   racingWheel?: RacingWheelProfile | null;
+  vehicleBindings?: VehicleControls;
   getGamepads?: () => ReadonlyArray<Gamepad | null>;
 }
 
@@ -402,6 +413,8 @@ type QueuedEdge = EdgeAction | 'pedalConfirm' | 'pedalBack' | 'arrowUpPedal' | '
 
 export function createInput(options: InputOptions = {}): InputController {
   let bindings = mergeBindings(options.bindings ?? DEFAULT_BINDINGS);
+  let vehicleBindings = normalizeVehicleControls(options.vehicleBindings, Object.values(bindings).flat());
+  let vehicleContext: InputContext['vehicleActions'];
   const getGamepads = options.getGamepads ?? browserGamepads;
   const keys = new Set<string>();
   const touch = new Set<TouchControl>();
@@ -422,7 +435,7 @@ export function createInput(options: InputOptions = {}): InputController {
   /** A key rebind (pause: `action` set, binds it) or a capture (CONTROLS: no action, only reports the key). */
   let pendingRebind: { action?: Action; resolve: (code: string | null) => void } | null = null;
   let padBindings = mergePadBindings(options.padBindings);
-  let pendingPadRebind: { action?: PadAction; resolve: (button: number | null) => void } | null = null;
+  let pendingPadRebind: { action?: PadAction; vehicle?: boolean; resolve: (button: number | null) => void } | null = null;
   const output: GameInput = { throttle: 0, brake: 0, steer: 0, handbrake: false, lean: false, leanDirection: 0 };
 
   const held = (action: Action) => bindings[action].some(code => keys.has(code));
@@ -441,10 +454,14 @@ export function createInput(options: InputOptions = {}): InputController {
       reading.value[PAD.RT] > 0.15 || reading.value[PAD.LT] > 0.15;
   }
 
-  function readPad(vehicleActions?: InputContext['vehicleActions']): { throttle: number; brake: number; analogSteer: number; digitalLeft: boolean; digitalRight: boolean; lean: boolean; leanDirection: number; handbrake: boolean } {
+  function readPad({ vehicleActions, vehiclePadPreview }: InputContext): { throttle: number; brake: number; analogSteer: number; digitalLeft: boolean; digitalRight: boolean; lean: boolean; leanDirection: number; handbrake: boolean } {
     const pads = connectedPads();
     let pad = firstPad(pads);
-    if (!pad) { padButtons = []; consumedPad.clear(); activePad = null; return { throttle: 0, brake: 0, analogSteer: 0, digitalLeft: false, digitalRight: false, lean: false, leanDirection: 0, handbrake: false }; }
+    if (!pad) {
+      if (pendingPadRebind?.vehicle) controller.cancelCapture();
+      padButtons = []; consumedPad.clear(); activePad = null;
+      return { throttle: 0, brake: 0, analogSteer: 0, digitalLeft: false, digitalRight: false, lean: false, leanDirection: 0, handbrake: false };
+    }
     let reading = readPadLayout(pad);
     if (!padActivity(reading)) {
       for (const candidate of pads) {
@@ -459,7 +476,8 @@ export function createInput(options: InputOptions = {}): InputController {
       consumedPad.clear();
     }
     activePad = pad;
-    const raw = reading.pressed;
+    const unstandardized = rawPad(pad);
+    const raw = unstandardized ? reading.pressed.map((down, i) => down || reading.value[i] > .55) : reading.pressed;
     let pressed = raw;
     const value = (index: number) => reading.value[index] ?? 0;
     const edge = (index: number) => pressed[index] && !padButtons[index];
@@ -469,10 +487,11 @@ export function createInput(options: InputOptions = {}): InputController {
       // "PRESS A BUTTON": the first bindable button becomes the gear's only one; START cancels. Nothing else
       // reaches the menus meanwhile (the button pressed must not also confirm or go back).
       // A capture (CONTROLS, R336) takes any mappable button and binds nothing itself.
-      const { action, resolve } = pendingPadRebind;
-      const chosen = (action ? PAD_BINDABLE : PAD_MAPPABLE).find(index => edge(index));
-      if (edge(PAD.START)) { pendingPadRebind = null; resolve(null); }
-      else if (chosen !== undefined) {
+      const { action, vehicle, resolve } = pendingPadRebind;
+      const chosen = vehicle ? raw.findIndex((_, index) => validVehicleButton(index, unstandardized) && edge(index))
+        : (action ? PAD_BINDABLE : PAD_MAPPABLE).find(index => edge(index)) ?? -1;
+      if (edge(PAD.START) && !(vehicle && unstandardized)) { pendingPadRebind = null; resolve(null); }
+      else if (chosen >= 0) {
         pendingPadRebind = null;
         if (action) padBindings = assignPadButton(padBindings, action, chosen);
         resolve(chosen);
@@ -481,11 +500,16 @@ export function createInput(options: InputOptions = {}): InputController {
       return { throttle: strongest(padBindings.throttle), brake: strongest(padBindings.brake), analogSteer: 0, digitalLeft: false, digitalRight: false, lean: false, leanDirection: 0, handbrake: false };
     }
     for (const button of consumedPad) if (!raw[button]) consumedPad.delete(button);
-    if (vehicleActions && raw[PAD.L3] && !raw[PAD.START]) {
-      const action = vehicleActionIds.find(action => vehicleActions(action) && edge(VEHICLE_ACTIONS[action].pad));
-      if (action) {
-        consumedPad.add(VEHICLE_ACTIONS[action].pad);
-        vehicleEdges.add(action);
+    const carPad = vehiclePadFor(vehiclePadPreview ?? vehicleBindings, unstandardized ? pad.id : undefined);
+    if ((vehicleActions || vehiclePadPreview) && raw[carPad.modifier] && (!raw[PAD.START] || unstandardized)) {
+      consumedPad.add(carPad.modifier);
+      for (const action of vehicleActionIds) {
+        const button = carPad.buttons[action];
+        if (button === null || !raw[button] || (!vehiclePadPreview && !vehicleActions?.(action))) continue;
+        if (!padButtons[carPad.modifier] || !padButtons[button]) {
+          consumedPad.add(button);
+          if (!vehiclePadPreview) vehicleEdges.add(action);
+        }
       }
     }
     if (consumedPad.size) pressed = raw.map((down, index) => down && !consumedPad.has(index));
@@ -536,14 +560,16 @@ export function createInput(options: InputOptions = {}): InputController {
   const controller: InputController = {
     get bindings() { return bindings; },
     get padBindings() { return padBindings; },
+    get vehicleBindings() { return vehicleBindings; },
     get device() { return device; },
     get padStyle(): PadStyle { return device === 'gamepad' ? (sonyPad ? 'playstation' : 'xbox') : 'keyboard'; },
-    get rearView() { return !controller.capturing && (held('rearView') || padBindings.rearView.some(index => padButtons[index])); },
+    get rearView() { return !controller.capturing && (held('rearView') || padBindings.rearView.some(index => padButtons[index] && !consumedPad.has(index))); },
     get wheelName() { return device === 'gamepad' ? wheelName : ''; },
     get racingWheel() { return wheelProfile; },
     sample(dt, context) {
+      vehicleContext = context.vehicleActions;
       const wasCapturing = controller.capturing;
-      const pad = readPad(context.vehicleActions);
+      const pad = readPad(context);
       const reading = wheelProfile && !controller.capturing ? readRacingWheel(wheelProfile, getGamepads()) : null;
       const wheel = reading?.name ? reading : null;
       if (wheel?.name && (wheel.throttle > 0.05 || wheel.brake > 0.05 || Math.abs(wheel.steer) > 0.08 || wheel.buttons.length)) {
@@ -599,8 +625,10 @@ export function createInput(options: InputOptions = {}): InputController {
       }
       return [...actions];
     },
-    setBindings(next) { bindings = mergeBindings(next); },
+    setBindings(next) { bindings = mergeBindings(next); vehicleBindings = normalizeVehicleControls(vehicleBindings, Object.values(bindings).flat()); },
     setPadBindings(next) { padBindings = mergePadBindings(next); },
+    setVehicleBindings(next) { vehicleBindings = normalizeVehicleControls(next, Object.values(bindings).flat()); },
+    pressedPadButtons: () => padButtons.flatMap((down, index) => down ? [index] : []),
     setRacingWheel(profile) { wheelProfile = profile; wheelName = ''; wheelButtons = []; },
     rebindPad(action) {
       pendingPadRebind?.resolve(null);
@@ -615,9 +643,9 @@ export function createInput(options: InputOptions = {}): InputController {
       controller.cancelCapture();
       return new Promise(resolve => { pendingRebind = { resolve }; });
     },
-    capturePad() {
+    capturePad(vehicle = false) {
       controller.cancelCapture();
-      return new Promise(resolve => { pendingPadRebind = { resolve }; });
+      return new Promise(resolve => { pendingPadRebind = { vehicle, resolve }; });
     },
     cancelCapture() {
       const key = pendingRebind, button = pendingPadRebind;
@@ -629,7 +657,7 @@ export function createInput(options: InputOptions = {}): InputController {
     get capturing() { return !!(pendingRebind || pendingPadRebind); },
     connectedPad() {
       const pad = firstPad();
-      return pad ? { id: pad.id, kind: padKind(pad.id) } : null;
+      return pad ? { id: pad.id, kind: padKind(pad.id), ...(rawPad(pad) ? { raw: true } : {}) } : null;
     },
     preferDevice(next) {
       wheelName = '';
@@ -687,8 +715,11 @@ export function createInput(options: InputOptions = {}): InputController {
       // Any key but the browser's own (function keys, Tab, the OS and Alt keys) counts as "any button".
       if (!RESERVED_KEY.test(event.code)) pushEdge('anyButton');
       if (!ACTIONS.some(action => bindings[action].includes(event.code))) {
-        const vehicle = vehicleActionIds.find(action => VEHICLE_ACTIONS[action].key === event.code);
-        if (vehicle) vehicleEdges.add(vehicle);
+        const action = vehicleActionIds.find(action => vehicleBindings.keys[action] === event.code);
+        if (action && (!vehicleContext || vehicleContext(action))) {
+          vehicleEdges.add(action);
+          if (vehicleContext) return;
+        }
       }
       if (bindings.shiftUp.includes(event.code)) pushEdge('shiftUp');
       if (bindings.shiftDown.includes(event.code)) pushEdge('shiftDown');

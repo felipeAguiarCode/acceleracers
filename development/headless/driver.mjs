@@ -206,7 +206,7 @@ export async function startRace(game, { circuit = 'coast', course = 'free', game
     const screen = await game.screen();
     if (screen === 'setup') break;
     if (screen === 'variant') {
-      await game.evaluate("Array.from(document.querySelectorAll('[data-variant]')).at(-1)?.click()");
+      await game.evaluate("document.querySelector('[data-variant-next]')?.click()");
       await game.sleep(1200);
       continue;
     }

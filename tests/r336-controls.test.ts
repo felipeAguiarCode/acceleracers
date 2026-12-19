@@ -11,6 +11,7 @@ import {
 import {
   BUTTONS, KEYBOARD_CARDS, PAD_CARDS, chipLabels, controlsBodyHtml, factoryDraft, firstFocus, moveFocus, padStatus, sameDraft, type ControlDraft, type Focus,
 } from '../src/ui/controlsSetup.ts';
+import { editVehicleButton, editVehicleKey, normalizeVehicleControls, vehiclePadFor } from '../src/vehicleControls.ts';
 
 const project = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'utf8');
@@ -171,7 +172,7 @@ test('R336: the cursor walks the chips, crosses to the other column, skips the f
   assert.deepEqual(go(firstFocus('gamepad'), ['up'], 'gamepad'), { zone: 'tabs', index: 0 });
   assert.deepEqual(go({ zone: 'cards', index: 8, slot: 0 }, ['down'], 'gamepad'), { zone: 'buttons', index: BUTTONS.length - 1 });
   assert.deepEqual(go({ zone: 'cards', index: 4, slot: 1 }, ['right'], 'gamepad'), { zone: 'cards', index: 8, slot: 0 });
-  assert.deepEqual(BUTTONS, ['save', 'defaults', 'guide', 'wheel', 'back']);
+  assert.deepEqual(BUTTONS, ['save', 'defaults', 'guide', 'wheel', 'vehicle', 'back']);
 });
 
 test('R336: the draft, PADRÃO, the pad line and the markup (tabs, a card per action, a chip per slot, the question)', () => {
@@ -189,7 +190,7 @@ test('R336: the draft, PADRÃO, the pad line and the markup (tabs, a card per ac
   assert.equal((html.match(/data-ctl-tab=/g) ?? []).length, 2);
   assert.equal((html.match(/class="cab-ctl-card[" ]/g) ?? []).length, 11);
   assert.equal((html.match(/data-ctl-slot=/g) ?? []).length, 33, 'three keys per keyboard action');
-  assert.equal((html.match(/data-ctl-button=/g) ?? []).length, 5);
+  assert.equal((html.match(/data-ctl-button=/g) ?? []).length, BUTTONS.length);
   assert.match(html, /data-r="ctlModal" hidden/);
   const pad = controlsBodyHtml({ draft: { ...draft, device: 'gamepad' }, saved, focus: firstFocus('gamepad'), pad: null, capturing: false });
   assert.equal((pad.match(/data-ctl-slot=/g) ?? []).length, 16, 'two buttons for each of the eight pad actions');
@@ -215,7 +216,7 @@ test('R336: CONTROLS replaces HOW TO PLAY on MODE SELECT, opens its screen, save
   assert.doesNotMatch(menu, /SELECT_TIME[^\n]*controls/, 'no clock on CONTROLS');
   const main = read('src', 'main.ts');
   assert.match(main, /controlSetup: \{/);
-  assert.match(main, /saveBindings\(controls\.bindings\);\n\s*controls\.setPadBindings\(padBindings\);\n\s*savePadBindings\(controls\.padBindings\);\n\s*inputDevice = device;\n\s*saveInputDevice\(device\);/);
+  assert.match(main, /saveBindings\(controls\.bindings\);\n\s*controls\.setPadBindings\(padBindings\);\n\s*savePadBindings\(controls\.padBindings\);[\s\S]*?saveVehicleControls\(controls\.vehicleBindings\);[\s\S]*?saveInputDevice\(device\);/);
   assert.match(main, /controls\.preferDevice\(inputDevice\);/);
   assert.doesNotMatch(main, /showControls/);
   const css = read('src', 'styles', 'wangan.css');
@@ -224,4 +225,67 @@ test('R336: CONTROLS replaces HOW TO PLAY on MODE SELECT, opens its screen, save
     assert.ok(rule && /white-space: nowrap/.test(rule), `${selector}: one line`);
   }
   assert.match(read('development', 'headless', 'scenarios', 'controls.mjs'), /SALVAR[\s\S]*navigate\(\)[\s\S]*after reload/);
+});
+
+test('vehicle actions can be remapped, work with either chord order, and do not fire while held', () => {
+  const defaults = normalizeVehicleControls();
+  const mapped = editVehicleKey(editVehicleButton(defaults, 'modifier', PAD.B), 'doors', 'KeyJ');
+  assert.equal(mapped.keys.hood, 'KeyH', 'the previous owner receives the key being replaced');
+  assert.equal(mapped.pad.buttons.trunk, PAD.L3, 'the previous modifier becomes the secondary button');
+  let held: number[] = [];
+  let connected = true;
+  const input = createInput({ vehicleBindings: mapped, getGamepads: () => connected ? [{
+    id: 'Xbox Controller', index: 0, mapping: 'standard', connected: true, axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, (_, index) => ({ pressed: held.includes(index), value: index === PAD.RT ? .41 : Number(held.includes(index)), touched: false })),
+  } as unknown as Gamepad] : [] });
+  const frame = (buttons: number[]) => {
+    held = buttons;
+    assert.ok(Math.abs(input.sample(1 / 60, { ...CONTEXT, vehicleActions: () => true }).throttle - (connected ? .41 : 0)) < .01);
+    return input.pollVehicleActions();
+  };
+  assert.deepEqual(frame([PAD.LEFT]), []);
+  assert.deepEqual(frame([PAD.LEFT, PAD.B]), ['doors']);
+  assert.deepEqual(frame([PAD.LEFT, PAD.B]), []);
+  assert.deepEqual(frame([PAD.LEFT]), []);
+  assert.deepEqual(frame([PAD.LEFT, PAD.B]), ['doors']);
+  assert.deepEqual(frame([]), []);
+  assert.deepEqual(frame([PAD.B]), []);
+  assert.deepEqual(frame([PAD.B, PAD.LEFT]), ['doors']);
+  connected = false;
+  assert.deepEqual(frame([]), []);
+  connected = true;
+  assert.deepEqual(frame([]), []);
+  assert.deepEqual(frame([PAD.B, PAD.LEFT]), ['doors']);
+  input.handleKeyDown({ code: 'KeyJ' });
+  assert.deepEqual(input.pollVehicleActions(), ['doors']);
+});
+
+test('vehicle capture accepts D-pad, translates Sony buttons and isolates generic layouts', async () => {
+  const rawId = 'Generic USB Joystick';
+  const settings = editVehicleButton(editVehicleButton(normalizeVehicleControls(), 'modifier', 19, rawId), 'hood', 21, rawId);
+  assert.equal(vehiclePadFor(settings, rawId).buttons.hood, 21);
+  assert.equal(vehiclePadFor(settings).buttons.hood, PAD.RIGHT);
+  let id = 'DualSense Controller', standard = false, held: number[] = [];
+  const input = createInput({ vehicleBindings: settings, getGamepads: () => [{
+    id, index: 0, mapping: standard ? 'standard' : '', connected: true, axes: [0, 0, 0, -1, -1, 0, 0, 0, 0, 2],
+    buttons: Array.from({ length: 24 }, (_, index) => ({ pressed: held.includes(index), value: Number(held.includes(index)), touched: false })),
+  } as unknown as Gamepad] });
+  const frame = (buttons: number[]) => {
+    held = buttons;
+    input.sample(1 / 60, { ...CONTEXT, vehicleActions: () => true });
+    return input.pollVehicleActions();
+  };
+  assert.deepEqual(frame([10, 1]), ['windows']); // legacy Sony index 1 is Cross, the canonical A
+  standard = true;
+  frame([]);
+  const direction = input.capturePad(true);
+  assert.deepEqual(frame([PAD.DOWN]), []);
+  assert.equal(await direction, PAD.DOWN);
+  id = rawId; standard = false;
+  assert.deepEqual(frame([19, 21]), ['hood']);
+  assert.equal(input.connectedPad()?.raw, true);
+  frame([]);
+  const rawButton = input.capturePad(true);
+  assert.deepEqual(frame([22]), []);
+  assert.equal(await rawButton, 22);
 });

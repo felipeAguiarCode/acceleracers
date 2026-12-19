@@ -23,7 +23,6 @@ test('R312 (R321, R333): the wheel keeps its lights; the lean it gave the game c
 });
 
 test('R313: every car has a short model name without a repeated maker label', () => {
-  assert.ok(CARS.length === 26);
   const seen = new Map<string, Set<string>>();
   for (const car of CARS) {
     assert.ok(car.short, `${car.id} has a short name`);
@@ -53,7 +52,7 @@ test('R313: the strip shows the short name over each card in plain letters, the 
   // R320: the width follows the strip's pitch (14.8u less the 1.2u gap on a 16:9 screen: 13.6u).
   assert.match(css, /\.cab-root \.cab-strip-card \{[^}]*width: calc\(var\(--u\) \* \(var\(--strip-step, 14\.8\) - 1\.2\)\);/, 'wider than the 11.4u of R311');
   assert.ok(14.8 - 1.2 > 11.4);
-  assert.match(css, /\.cab-root \.cab-strip-card\.selected \.cab-strip-name \{ color: #e5001f;/);
+  assert.match(css, /\.cab-root \.cab-strip-card\.selected \.cab-strip-name \{ color: #fff;/);
 });
 
 test('R314 (R331): the pause keeps the menus\' palette and shared parts; wangan.css styles it; the result keeps its look', () => {

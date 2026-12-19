@@ -267,6 +267,8 @@ export interface GarageView {
   shot: 'title' | 'scenery' | 'battle' | 'showroom' | 'course' | 'rival' | 'turntable';
   /** Fixed front three-quarter angle with a temporary paint preview. */
   paint?: { color: string | null } | null;
+  /** Reserve space for the floating variant controls beside or below the turntable. */
+  configuring?: boolean;
   /** Track distance where the car is parked (course preview shows each stage's start). */
   distance?: number;
   /**
@@ -493,6 +495,7 @@ function authoredHeadLamp(car: CarConfig, model: THREE.Group): [number, number, 
 }
 
 const worldLamp = new THREE.Vector3();
+const nativePopupFlares = new WeakMap<THREE.Object3D, THREE.Sprite>();
 function movingHeadlamps(car: CarConfig, model: THREE.Group | undefined, glows: THREE.Sprite[]): boolean {
   const source = sourceCarOf(model);
   const popup = PROCEDURAL_OPTICS[car.id]?.popup;
@@ -501,12 +504,28 @@ function movingHeadlamps(car: CarConfig, model: THREE.Group | undefined, glows: 
   glows.forEach((sprite, i) => {
     const node = source.built.car.getObjectByName(popup.node + (i ? '_L' : '_R'));
     if (!node || !sprite.parent) return;
-    worldLamp.set(popup.lens[0], popup.lens[1], popup.lens[2] * (i ? 1 : -1));
-    node.localToWorld(worldLamp);
+    let flare = nativePopupFlares.get(node);
+    if (popup.nativeFlare && !flare) {
+      node.traverse(child => { if (!flare && child instanceof THREE.Sprite) flare = child; });
+      if (flare) nativePopupFlares.set(node, flare);
+    }
+    if (flare) flare.getWorldPosition(worldLamp);
+    else node.localToWorld(worldLamp.set(popup.lens[0], popup.lens[1], popup.lens[2] * (i ? 1 : -1)));
     sprite.position.copy(sprite.parent.worldToLocal(worldLamp));
     open ||= Math.abs(node.rotation.z) > .12;
   });
   return open;
+}
+
+function placeAuxiliaryHeadlamps(car: CarConfig, model: THREE.Group, glows: THREE.Sprite[], mode: 'high' | 'fog' | 'low'): void {
+  const optics = PROCEDURAL_OPTICS[car.id];
+  const point = mode === 'high' ? optics.high ?? optics.front : mode === 'fog' ? optics.fog! : optics.front;
+  const source = sourceCarOf(model)!;
+  source.axis.updateMatrix();
+  glows.forEach((sprite, i) => {
+    sprite.position.set(point[0], point[1], point[2] * (i ? 1 : -1)).applyMatrix4(source.axis.matrix);
+    sprite.position.z += HEAD_GLOW_AHEAD;
+  });
 }
 
 function trailPoints(glows: readonly THREE.Sprite[], points: THREE.Vector3[]): readonly THREE.Vector3[] {
@@ -978,7 +997,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   /** Tests only: the camera held around the player's car (see `debugView`). */
   const debugLook = new THREE.Vector3();
   let debugCamera: { ahead: number; up: number; left: number; lookAhead?: number; lookLeft?: number; lookUp?: number; dir?: [number, number, number]; road?: boolean; rail?: { lateral: number; lookLateral: number } } | null = null;
-  let garageView: Required<GarageView> = { shot: 'title', paint: null, distance: 170, hideCar: false, rival: null };
+  let garageView: Required<GarageView> = { shot: 'title', paint: null, configuring: false, distance: 170, hideCar: false, rival: null };
   /** Car select entrance: metres the car is behind the framing point, and seconds into the drive-up (−1 none). */
   let runEntry = 0;
   let entryClock = -1;
@@ -1056,15 +1075,19 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     packVisuals.length = 0;
   }
 
-  function projectRival(position: THREE.Vector3, distance: number): RivalScreen {
+  function projectRival(position: THREE.Vector3, distance: number, height = 1.9): RivalScreen {
     rivalScreenPoint.copy(position);
-    rivalScreenPoint.y += 1.9;
+    rivalScreenPoint.y += height;
     rivalCameraPoint.copy(rivalScreenPoint).applyMatrix4(camera.matrixWorldInverse);
     const front = rivalCameraPoint.z < 0;
     rivalScreenPoint.project(camera);
     const x = (front ? rivalScreenPoint.x + 1 : 1 - rivalScreenPoint.x) / 2;
     const y = (1 - rivalScreenPoint.y) / 2;
     return { x, y, onScreen: front && x >= .02 && x <= .98 && y >= .04 && y <= .98, distance: distance - previousPlayerDistance };
+  }
+  function projectPackRival(group: THREE.Group, distance: number, model?: THREE.Object3D): RivalScreen {
+    const size = model?.userData.size as THREE.Vector3 | undefined;
+    return projectRival(group.position, distance, (size?.y ?? 1.5) + .28);
   }
   const rivalCameraPoint = new THREE.Vector3();
   /** Player headlight flash: seconds into the double flash (−1 none). */
@@ -1349,9 +1372,15 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     return source?.id === currentCarId ? source : undefined;
   };
   const rivalSource = () => sourceCarOf(rivalBody.children[0]);
-  const rivalSetup = (car: CarConfig, paint?: string | null): VehicleSetup =>
-    car.id === 'porsche-917k' ? { edition: 'livery', options: {} }
-      : paint && (car.id === 'ferrari-enzo' || car.id === 'lamborghini-veneno') ? { edition: 'sport', options: {} } : FACTORY_SETUP;
+  const rivalSkins: Record<string, string> = {
+    'porsche-917k': 'livery', 'celica-st205': 'rally', 'ford-gt-2005': 'gulf', 'nsx-na2-s-zero': 'original',
+    'ruf-scr-2025': 'gulf', 'starion-gsr-vr': 'race',
+  };
+  const rivalSetup = (car: CarConfig, paint?: string | null): VehicleSetup => {
+    const skin = rivalSkins[car.id];
+    if (skin) return { edition: 'original', skin, options: {} };
+    return paint && (car.id === 'ferrari-enzo' || car.id === 'lamborghini-veneno') ? { edition: 'sport', options: {} } : FACTORY_SETUP;
+  };
   function carModel(car: CarConfig, template: THREE.Group, paint: string | null, setup = FACTORY_SETUP): THREE.Group {
     if (!car.procedural) return template.clone(true);
     const model = createSourceCar(car);
@@ -1488,6 +1517,13 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   let rivalLampHeight = 0.62;
   const rivalExhaust = createExhaustFlames(rivalTilt);
 
+  function positionRival(group: THREE.Group, state: GameState, road: RoadSample): void {
+    roadPoint(road, state.lateral, group.position);
+    group.position.y += .045;
+    const pitch = -Math.atan2(road.forward.y, Math.hypot(road.forward.x, road.forward.z));
+    group.rotation.set(pitch, road.heading - state.yawOffset, 0, 'YXZ');
+  }
+
   /**
    * The duel rival this frame (R207): pose on the road (or parked nose to nose on the VS screen), body roll and
    * pitch, two wheels, wheels, smoke and fire by its own multiplier, contact sparks, tyre marks, tail light trails, lamps
@@ -1497,10 +1533,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const s = frame.state;
     const versus = mode === 'versus';
     const sample = getRoadSample(s.distance);
-    roadPoint(sample, s.lateral, rivalGroup.position);
-    rivalGroup.position.y += 0.045;
+    positionRival(rivalGroup, s, sample);
     const yaw = sample.heading - s.yawOffset;
-    rivalGroup.rotation.set(-Math.atan2(sample.forward.y, Math.hypot(sample.forward.x, sample.forward.z)), yaw, 0, 'YXZ');
     rivalGroup.visible = true;
     // The arrival at the start line (R212) is driven like the race: smoke, marks, trails and lamps all run.
     const racing = mode === 'race' || mode === 'arrival' || (mode === 'countdown' && s.drifting);
@@ -2596,13 +2630,20 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const procedural = playerSource();
     procedural?.update(mode === 'paused' || mode === 'result' ? 0 : dt,
       mode === 'garage' ? undefined : lamps > .1 || mode === 'versus', braking, state.speed, state.steering, state.rpm);
+    const optics = PROCEDURAL_OPTICS[state.car.id];
+    const modes = procedural?.lampModes?.();
+    const fogOnly = !!(modes?.fog && !modes.high && !procedural?.lampsOn() && optics?.fog);
     const open = movingHeadlamps(state.car, procedural?.model, headGlows);
-    if (procedural && PROCEDURAL_OPTICS[state.car.id]?.popup) {
+    if (procedural && optics && (fogOnly || !optics.popup && (optics.high || optics.fog))) {
+      placeAuxiliaryHeadlamps(state.car, procedural.model, headGlows, fogOnly ? 'fog' : modes?.high ? 'high' : 'low');
+    }
+    if (procedural && (optics?.popup || optics?.high || optics?.fog)) {
       headBeams.setLamps(headGlows[1].position.toArray(), state.car.length / 2, hasCoolHeadlamps(state.car));
       headlight.position.y = headGlows[1].position.y;
       headlight.position.z = headGlows[1].position.z;
     }
-    const beams = procedural ? Number(procedural.lampsOn() && open) : headlightLevel(lamps, introNight, mode === 'versus');
+    const beams = procedural ? fogOnly ? .42 : Number((procedural.lampsOn() || modes?.high) && open)
+      : headlightLevel(lamps, introNight, mode === 'versus');
     for (const lens of playerFrontLenses) lens.emissiveIntensity = mode === 'garage' ? 0 : beams * 1.45;
     headlight.intensity = LIGHTS.headlightIntensity * beams * (headlight.userData.lampGain ?? 1);
     // Lamp glow only when the lamps face the camera (never seen through the roof from the chase view).
@@ -2833,7 +2874,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       const size = (templates.get(car.id) ?? lodTemplates.get(car.id))?.userData.size as THREE.Vector3 | undefined;
       // A narrower screen (4:3) shows less across at the same lens: back off so the car keeps its share of the width.
       const paint = garageView.paint;
-      const range = (4.4 + car.length * 0.42 + (size ? Math.max(0, size.y - 1.4) * 2.8 : 0)) * (paint ? 1.19 : TURNTABLE.range) * narrowness();
+      const rangeScale = paint ? 1.19 : TURNTABLE.range * (garageView.configuring && camera.aspect <= 5 / 4 ? .76 : 1);
+      const range = (4.4 + car.length * 0.42 + (size ? Math.max(0, size.y - 1.4) * 2.8 : 0)) * rangeScale * narrowness();
       cameraPosition.copy(studioCentre).addScaledVector(pose.forward, range * (paint ? 0.58 : 0.62)).addScaledVector(pose.right, range * (paint ? -0.815 : 0.78));
       cameraPosition.y += paint ? Math.max(1.48, (size?.y ?? 1.35) + 0.32) : TURNTABLE.height;
       cameraTarget.copy(studioCentre);
@@ -2890,9 +2932,15 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     // takes 55% of the width, so the car moves further right than the turntable's.
     // The turntable (R311) centres the car between the stats card (left) and the right arrow, above the thumbnails.
     // In 4:3 the stats card takes more of the width, so the car moves further right.
-    const offsetX = garageView.shot === 'turntable' ? (garageView.paint ? -63 : TURNTABLE.offsetX) - 75 * (narrowness() - 1) : garageView.shot === 'showroom' ? -100 : garageView.shot === 'course' ? -120 : garageView.shot === 'battle' ? -120 : garageView.shot === 'rival' ? PARKING.offsetX - 150 * (narrowness() - 1) : garageView.shot === 'scenery' ? 0 : -200;
-    const offsetY = garageView.shot === 'turntable' ? (garageView.paint ? 40 : TURNTABLE.offsetY) : garageView.shot === 'showroom' ? 80 : garageView.shot === 'battle' ? -30 : garageView.shot === 'rival' ? PARKING.offsetY : 0;
-    if (mode === 'garage') camera.setViewOffset(1000, 1000 / camera.aspect, offsetX, offsetY, 1000, 1000 / camera.aspect);
+    if (mode === 'garage' && garageView.shot === 'turntable' && garageView.configuring) {
+      const viewHeight = 1000 / camera.aspect;
+      const controlsBelow = camera.aspect <= 5 / 4;
+      camera.setViewOffset(1000, viewHeight, controlsBelow ? 0 : -135, viewHeight * (controlsBelow ? .08 : .02), 1000, viewHeight);
+    } else if (mode === 'garage') {
+      const offsetX = garageView.shot === 'turntable' ? (garageView.paint ? -63 : TURNTABLE.offsetX) - 75 * (narrowness() - 1) : garageView.shot === 'showroom' ? -100 : garageView.shot === 'course' ? -120 : garageView.shot === 'battle' ? -120 : garageView.shot === 'rival' ? PARKING.offsetX - 150 * (narrowness() - 1) : garageView.shot === 'scenery' ? 0 : -200;
+      const offsetY = garageView.shot === 'turntable' ? (garageView.paint ? 40 : TURNTABLE.offsetY) : garageView.shot === 'showroom' ? 80 : garageView.shot === 'battle' ? -30 : garageView.shot === 'rival' ? PARKING.offsetY : 0;
+      camera.setViewOffset(1000, 1000 / camera.aspect, offsetX, offsetY, 1000, 1000 / camera.aspect);
+    }
     // The arrival's close shot puts the rival left of its license card (bottom right).
     else if (mode === 'arrival' && arrivalView?.shot === 'stop') camera.setViewOffset(1000, 1000 / camera.aspect, 150, 0, 1000, 1000 / camera.aspect);
     else camera.clearViewOffset();
@@ -3158,8 +3206,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       return projectRival(rivalGroup.position, duelFrame.state.distance);
     },
     packMarkers() {
-      return [duelFrame && rivalGroup.visible ? projectRival(rivalGroup.position, duelFrame.state.distance) : null,
-        ...packVisuals.map(({ group, distance }) => group.visible ? projectRival(group.position, distance) : null)];
+      return [duelFrame && rivalGroup.visible ? projectPackRival(rivalGroup, duelFrame.state.distance, rivalBody.children[0]) : null,
+        ...packVisuals.map(({ group, distance, model }) => group.visible ? projectPackRival(group, distance, model) : null)];
     },
     handleEvents(events) {
       for (const event of events) {
@@ -3387,9 +3435,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         const s = frame.state;
         const sample = getRoadSample(s.distance);
         visual.distance = s.distance;
-        roadPoint(sample, s.lateral, visual.group.position);
-        visual.group.position.y += .045;
-        visual.group.rotation.set(-Math.asin(sample.forward.y), sample.heading + s.yawOffset, 0, 'YXZ');
+        positionRival(visual.group, s, sample);
         const braking = frame.brake > .2;
         const night = Math.max(atmosphereNow.lamps, tunnelAt(s.distance));
         const source = sourceCarOf(visual.model);
@@ -3812,13 +3858,17 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       }
       const revealSelection = view.shot === 'turntable' && !view.hideCar
         && (garageView.shot !== 'turntable' || garageView.hideCar || playerCar !== currentCarId);
-      if (view.shot !== garageView.shot || !!view.paint !== !!garageView.paint || (view.distance ?? 170) !== garageView.distance) cameraInitialized = false;
+      if (view.shot !== garageView.shot || !!view.paint !== !!garageView.paint || !!view.configuring !== garageView.configuring
+        || (view.distance ?? 170) !== garageView.distance) cameraInitialized = false;
       if (view.shot === 'showroom' && garageView.shot !== 'showroom') { runCar = ''; runEntry = 0; entryClock = -1; }
       // The garage opens with the car's nose toward screen right (3/4 front) and turns from there.
       if (view.shot === 'turntable' && garageView.shot !== 'turntable') turntableSpin = 0;
       if (view.shot === 'rival' && garageView.shot !== 'rival') rivalTrails.reset();
       if (view.shot !== 'rival') rivalWait = null;
-      garageView = { shot: view.shot, paint: view.paint ?? null, distance: view.distance ?? 170, hideCar: !!view.hideCar, rival: view.rival ?? null };
+      garageView = {
+        shot: view.shot, paint: view.paint ?? null, configuring: !!view.configuring,
+        distance: view.distance ?? 170, hideCar: !!view.hideCar, rival: view.rival ?? null,
+      };
       if (revealSelection) {
         currentCarId = playerCar;
         void showCar(playerCar).catch(console.warn);
