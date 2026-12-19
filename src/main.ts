@@ -2,8 +2,10 @@ import { EPISODE_BY_ID, validateStoryContent, type StoryEpisode } from './battle
 import { markStoryStarted, prepareStoryRun, settleStoryRun, storyCarColor, storyPosition, type Campaign, type StoryRun } from './battle/storyProgress';
 import { createStoryStore, storyId } from './battle/storySave';
 import { content } from './content/catalog';
-import { CARS, LAUNCH, STAGES, TOTAL_DISTANCE, applyLaunch, carForMode, carTitle, createGame, getResultRank, revInPlace, shiftGear, type GameState, type GameEvent, type Transmission, type GameInput } from './game';
+import { CARS, TAXI_MODE_AVAILABLE, LAUNCH, STAGES, TOTAL_DISTANCE, applyLaunch, carForMode, carTitle, createGame, getResultRank, revInPlace, shiftGear, type GameState, type GameEvent, type Transmission, type GameInput } from './game';
 import { paintColor } from './paints';
+import { vehicleYears } from './content/proceduralGarage';
+import { FACTORY_SETUP, VEHICLE_ACTIONS, vehicleActionIds, vehicleEditions, vehicleOptions, type VehicleSetup } from './content/vehicleSetup';
 import { createRaceRenderer, type RivalView, type ViewMode } from './renderer';
 import { ROSSO_TRACK, getRoadSample } from './track';
 import { CIRCUIT, circuitCourse, circuitGroup, circuitForMode, circuitTime, selectCircuit, tunnelRushAt } from './circuits';
@@ -32,7 +34,7 @@ import { rollingIntroAt } from './render/rollingIntroCamera';
 import { ARRIVAL, VERSUS_ROLL, arrivalPose, launchSpread, rivalLaunchPedal, rivalLaunchShare, versusRoll, type ArrivalShot } from './battle/arrival';
 import { createRivalCard, rollingIntroSoundsAt } from './ui/rivalCard';
 import { createTalk, createTalkMemory, introSeconds, passStyle, phoneTimeline, rollingIntro, sayIntro, sayLine, sayMessage, stepTalk, talkFace, typeSeconds, type PhoneKind, type TalkEvent, type TalkState } from './battle/talk';
-import { RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint, type RivalProfile } from './battle/rivals';
+import { ALL_RIVALS, RIVALS, isRival, migrateRivalId, rivalAccent, rivalById, rivalCar, rivalPaint, type RivalProfile } from './battle/rivals';
 import { createMood, stepMood, type LaunchGrade as MoodLaunch, type MoodEvent, type MoodState, type MoodView } from './battle/mood';
 import { faceExpressions, preloadFaces } from './battle/faces';
 import { duelCar, duelRivalCar } from './battle/match';
@@ -56,8 +58,8 @@ import { createCoinSlot } from './ui/coinSlot';
 import { PERF_KEYS, createPerfOverlay } from './ui/perfOverlay';
 import { createSpeedLines } from './render/speedLines';
 import { createDraftMeter } from './ui/draftMeter';
-import { clampStep, createFrameGovernor, holdGovernor, loadSteps, stepGovernor, type RenderLoad } from './render/frameGovernor';
-import { QUALITY_LABEL, ULTRA, baseQuality, nextQuality, parseQuality, type Quality } from './render/quality';
+import { createFrameGovernor, loadSteps, type RenderLoad } from './render/frameGovernor';
+import { QUALITY_LABEL, ULTRA, baseQuality, type Quality } from './render/quality';
 import { parseRaceWeather, type RaceWeather } from './procedural/raceWeather';
 import { DEFAULT_HANDICAP, parseHandicap, setHandicapSlider } from './battle/handicap';
 import { setCanvasDetail } from './world/common';
@@ -90,112 +92,14 @@ const getSaved = (key: string, fallback: string): string => {
 const setSaved = (key: string, value: string) => {
   try { localStorage.setItem(key, value); } catch { /* Private browsing can reject storage. */ }
 };
-const PERSONALITIES: Record<string, { year: string; line: string; handling: string }> = {
-  'ford-gt': { year: '2005', line: 'GT · SUPERCHARGED V8', handling: 'Brake before turning in. The rear tyres take the supercharged torque as you open the steering.' },
-  'subaru-impreza-gdb': { year: '2006', line: 'GDB · WRX STI', handling: 'The turbo boxer and four driven wheels pull hard out of a long bend.' },
-  'nissan-silvia-s15': { year: '1999', line: 'S15 · SPEC-R CUSTOM', handling: 'The rear settles into long slides under boost. Close ratios keep the turbo spinning.' },
-  'honda-s2000': { year: '1999', line: 'AP1 · S2000', handling: 'Keep the F20C above the cam change. The short wheelbase rewards a measured throttle on corner exit.' },
-  'honda-integra-sj': { year: '1996', line: 'EK3 · INTEGRA SJ VXi', handling: 'Lift into a bend to settle the nose, then let the front wheels pull the light sedan out.' },
-  'toyota-trueno-zenki': { year: '1983', line: 'ZENKI · 4A-GE', handling: 'A short wheelbase and light nose make it quick to rotate.' },
-  'chrysler-saratoga': { year: '1960', line: 'SARATOGA · GOLDEN LION', handling: 'The long chassis takes a set before the rear wheels break loose.' },
-  'dodge-viper-gts': { year: '1996', line: 'SR II · VIPER GTS', handling: 'The long V10 pulls from low revs. Feed the throttle in as the rear tyres load up.' },
-  'mitsubishi-lancer-evo-vii': { year: '2001', line: 'CT9A · 4G63 TURBO AWD', handling: 'All-wheel drive pulls the nose towards the exit once the turbo comes on.' },
-  'mazda-rx7-veilside': { year: '1997', line: 'FD3S · VEILSIDE FORTUNE', handling: 'The rotary likes revs. A short wheelbase lets the rear change direction quickly.' },
-  'fiat-uno': { year: '2001', line: 'FIRE 1.0 · ROOF LADDER', handling: 'Progressive turn-in and a steady exit.' },
-  'volkswagen-fusca': { year: '1971', line: 'BOXER 1.3 · AIR COOLED', handling: 'Quick to rotate. Catch the slide early.' },
-  'pagani-zonda': { year: '1999', line: 'AMG V12 6.0 · MID ENGINE', handling: 'Progressive turn-in and a steady exit.' },
-  'toyota-86-gt': { year: '2012', line: 'FA20 BOXER 2.0 · ZN6', handling: 'Progressive turn-in and a steady exit.' },
-  'toyota-2000gt': { year: '1967', line: '3M TWIN CAM 2.0 · MF10', handling: 'Quick to rotate. Catch the slide early.' },
-  'toyota-celica-supra': { year: '1984', line: '5M-GE 2.8 · MA61L', handling: 'Progressive turn-in and a steady exit.' },
-  'toyota-mr2': { year: '1996', line: '3S-GTE 2.0 · MID ENGINE', handling: 'Quick to rotate. Catch the slide early.' },
-  'toyota-chaser': { year: '1996', line: '1JZ-GTE 2.5 · JZX100', handling: 'Progressive turn-in and a steady exit.' },
-  'toyota-mark-ii': { year: '1996', line: '1JZ-GTE 2.5 · JZX100', handling: 'Progressive turn-in and a steady exit.' },
-  'toyota-soarer': { year: '1991', line: '1JZ-GTE 2.5 · JZZ30', handling: 'Stable in long bends. Settle the weight before turn-in.' },
-  f40: { year: '1987', line: 'ANALOG TURBO PURIST', handling: 'A lively rear end rewards precise throttle control.' },
-  'ferrari-testarossa': { year: '1984', line: 'FLAT-TWELVE AND SIDE STRAKES', handling: 'Wide and stable in long, sweeping drifts.' },
-  'ferrari-512tr': { year: '1991', line: 'THE 1990S TESTAROSSA', handling: 'Firmer than the Testarossa, with wide, controlled drifts.' },
-  'ferrari-dino': { year: '1972', line: 'ENZO’S V6 TRIBUTE TO DINO', handling: 'Small and light, with quick turn-in and agile drifts.' },
-  'ferrari-dino-gts': { year: '1972', line: 'GTS TARGA SPIDER', handling: 'The open-top Dino feels light and agile in short drifts.' },
-  'lamborghini-countach-qv': { year: '1988', line: 'THE WING FROM THE 1980S POSTERS', handling: 'Wide and heavy at the rear. Turn in early and let the V12 pull.' },
-  'lamborghini-diablo': { year: '1995', line: '5.7L V12 · REAR-WHEEL DRIVE', handling: 'Heavy and fast. Set up early and hold a long drift.' },
-  'ferrari-288gto': { year: '1984', line: 'GROUP B · THE F40’S PREDECESSOR', handling: 'Light, with turbo power that can unsettle the rear. Ease into the throttle.' },
-  '458': { year: '2009', line: 'ITALIAN PRECISION AT HIGH REVS', handling: 'Quick responses make it easy to learn the line.' },
-  aventador: { year: '2018', line: 'V12 · ASPHALT · ADRENALINE', handling: 'Fast and heavy. Brake early and set the drift before the corner.' },
-  'ferrari-f430': { year: '2005', line: 'NATURALLY ASPIRATED V8', handling: 'A lively, predictable rear end makes for good drift practice.' },
-  'ferrari-488': { year: '2019', line: 'PISTA SPIDER · 720 PS', handling: 'Strong turbo power on corner exit, with a balanced chassis.' },
-  'ferrari-812': { year: '2017', line: 'FRONT V12 · LIVELY REAR', handling: 'Lots of rear-wheel power for long, wide drifts.' },
-  'ferrari-sf90': { year: '2023', line: 'HYBRID · 1,030 PS · ALL-WHEEL DRIVE', handling: 'Hard acceleration and strong grip take effort to break loose.' },
-  'ferrari-12cilindri': { year: '2025', line: 'NATURALLY ASPIRATED V12 · 9,500 RPM', handling: 'A fast grand tourer that stays stable in long corners.' },
-  'ferrari-roma': { year: '2020', line: 'V8 GRAND TOURER', handling: 'Soft and stable when you miss the line.' },
-  'lamborghini-countach': { year: '1989', line: 'POSTER-CAR SCISSOR DOORS', handling: 'Heavy and wide at the rear. Turn in early and use the V12 to hold the drift.' },
-  'lamborghini-huracan': { year: '2019', line: 'NATURALLY ASPIRATED V10 · 8,500 RPM', handling: 'Agile, direct, and quick to rotate into a drift.' },
-  'lamborghini-revuelto': { year: '2024', line: 'V12 HYBRID · 1,015 PS', handling: 'A fast, heavy hypercar that rewards early corner entry.' },
-  'lamborghini-temerario': { year: '2025', line: 'HYBRID V8 · 10,000 RPM', handling: 'Lively at high revs and quick to respond to steering.' },
-  'mclaren-f1lm': { year: '1995', line: 'LE MANS LEGEND · MID-MOUNTED V12', handling: 'Light and sharp, with the highest top speed on the grid.' },
-  'mclaren-570s': { year: '2016', line: 'SPORTS SERIES · LIGHT AND PRECISE', handling: 'Balanced and predictable for a first run.' },
-  'mclaren-elva': { year: '2021', line: 'OPEN ROADSTER · 815 PS', handling: 'Light and fast in direction changes.' },
-  'toyota-ae86': { year: '1986', line: 'HACHI-ROKU · DOWNHILL LEGEND', handling: 'Light and forgiving on tight mountain roads.' },
-  'ferrari-166mm': { year: '1948', line: 'THE MILLE MIGLIA BARCHETTA', handling: 'An ultralight open car. Carry speed through corners to make the most of its power.' },
-  'mazda-rx7-fc': { year: '1985', line: '1980S FC · TURBO ROTARY', handling: 'Balanced and light, with clean drifts through medium-speed corners.' },
-  'mazda-rx7-fd': { year: '1992', line: 'TWIN-TURBO TWO-ROTOR', handling: 'Sharp turn-in and steady drift angles.' },
-  'mazda-rx7-street': { year: '1999', line: 'LOWERED STREET FD · WIDE WHEELS', handling: 'More grip than the stock FD. Set the line and use the throttle to rotate.' },
-  'mazda-mx5-na': { year: '1989', line: 'POPPING HEADLIGHTS · LIGHT ROADSTER', handling: 'Light and forgiving. Carry speed through corners.' },
-  'nissan-fairlady-240z': { year: '1970', line: 'THE ORIGINAL STRAIGHT-SIX Z', handling: 'A light classic with smooth, progressive oversteer.' },
-  'nissan-skyline-r32': { year: '1989', line: 'GODZILLA · THE FIRST MODERN GT-R', handling: 'The all-wheel-drive grip takes a deliberate entry to break loose.' },
-  'nissan-silvia-s14': { year: '1995', line: 'SR20 TURBO · THE 1990S SILVIA', handling: 'Steady and predictable in a long drift.' },
-  'nissan-180sx': { year: '1989', line: 'POP-UP HEADLIGHTS · DRIFT ICON', handling: 'Light at the rear and easy to link through corners.' },
-  'nissan-sileighty': { year: '1998', line: 'SILVIA FRONT · 180SX BODY', handling: 'Agile and loose, with quick drift transitions.' },
-  'nissan-300zx': { year: '1989', line: 'TWIN-TURBO V6 · THE 1990S Z', handling: 'Heavy and fast, with wide drifts in open corners.' },
-  'nissan-350z': { year: '2003', line: 'Z33 · VQ35 V6', handling: 'Progressive rear-wheel drive with strong mid-range power.' },
-  'nissan-370z': { year: '2009', line: 'Z34 · VQ37 VVEL', handling: 'Short wheelbase and quick transitions between corners.' },
-  'honda-nsx': { year: '1990', line: 'MID-MOUNTED VTEC · ALUMINUM CHASSIS', handling: 'Precise and balanced. Takes practice to get sideways.' },
-  'porsche-930': { year: '1975', line: '1970S TURBO · WHALE TAIL', handling: 'Rear-engine balance and sudden boost call for careful mid-corner throttle.' },
-  'honda-s800': { year: '1967', line: 'HIGH-REVVING DOHC · ROADSTER', handling: 'Light and nimble, with a short wheelbase and close control of the rear.' },
-  'nissan-240sx': { year: '1992', line: 'KA24DE · NORTH AMERICAN FASTBACK', handling: 'A naturally aspirated S13 with smooth transitions between grip and drift.' },
-  'dodge-viper-acr': { year: '1999', line: 'AMERICAN CLUB RACER · 8.0 V10', handling: 'Firm suspension and strong acceleration. A little patience keeps the rear planted on corner exit.' },
-  'ruf-ctr': { year: '1987', line: 'YELLOWBIRD · TWIN TURBO FLAT SIX', handling: 'A light rear-engine car with strong boost and quick rotation when braking into a corner.' },
-  'ruf-btr': { year: '1986', line: 'WIDEBODY · SINGLE TURBO', handling: 'A long pull from the single turbo rewards a settled exit before you get back on the throttle.' },
-  'ruf-scr': { year: '1978', line: 'SCR · AIR-COOLED 3.2', handling: 'A light rear-engine car with sharp turn-in and an even pull out of corners.' },
-  'toyota-supra': { year: '1994', line: 'TWIN-TURBO STRAIGHT-SIX', handling: 'Stable and powerful in long, open corners.' },
-  'nissan-skyline-r34': { year: '1999', line: 'GODZILLA · ATTESA ALL-WHEEL DRIVE', handling: 'Strong grip takes a deliberate input to get sideways.' },
-  'nissan-skyline-r33': { year: '1995', line: 'RB26DETT · ATTESA ALL-WHEEL DRIVE', handling: 'A long wheelbase keeps the slide steady.' },
-  'honda-civic-ek9': { year: '1997', line: 'HIGH-REV B16B VTEC', handling: 'Light on entry with quick changes of direction.' },
-  'honda-nsx-na2': { year: '1997', line: '3.2 VTEC · 6-SPEED', handling: 'Progressive mid-engine balance and closer gear ratios.' },
-  'ferrari-250gto': { year: '1964', line: 'COLOMBO V12 · GT RACING', handling: 'A light chassis that responds quickly to weight transfer.' },
-  'ferrari-enzo': { year: '2002', line: 'V12 · CARBON MONOCOQUE', handling: 'Sharp turn-in and short shifts from the F1 gearbox.' },
-  'nissan-silvia-s13': { year: '1992', line: 'S13 COUPE · DRIFT SCHOOL', handling: 'A lively, predictable rear end suits drifting.' },
-  'porsche-911': { year: '1973', line: 'FLAT-SIX · RACE LIVERY', handling: 'The rear-engine layout rotates quickly. Correct early once it slides.' },
-  'miami-cab': { year: '2001', line: 'LATE-NIGHT CAB · PASSENGER IN A HURRY', handling: 'Heavy and soft, with long, easy slides.' },
-  'taxi-v12-express': { year: '1995', line: 'V12 EXPRESS SERVICE', handling: 'A light, sharp hypercar conversion for the fastest fares.' },
-  'ferrari-laferrari': { year: '2013', line: 'HY-KERS V12 · 7-SPEED DCT', handling: 'Fast shifts and strong pull out of corners. Feed in the power as the wheel straightens.' },
-  'ferrari-f50': { year: '1995', line: 'NATURALLY ASPIRATED V12', handling: 'Quick turn-in and a direct response from the V12.' },
-  'mclaren-artura': { year: '2023', line: 'HYBRID TWIN-TURBO V6', handling: 'Strong response on exit, with a stable drift entry.' },
-  'mclaren-gt': { year: '2020', line: 'TWIN-TURBO V8 GRAND TOURER', handling: 'A long, stable chassis with broad power through fast corners.' },
-  'bmw-m2': { year: '2023', line: 'TWIN-TURBO STRAIGHT-SIX COUPE', handling: 'A compact wheelbase helps it change direction quickly.' },
-  'bmw-m3-e46': { year: '2003', line: 'S54 3.2 · SIX-SPEED', handling: 'Progressive rear axle and strong response near the redline.' },
-  'bmw-m3-e92': { year: '2008', line: 'S65 V8 · E92 TRACK', handling: 'Stable at speed and responsive near the V8 redline.' },
-  'mercedes-sls-amg': { year: '2012', line: 'SLS AMG ROADSTER · M159 V8', handling: 'Long wheelbase with strong drive out of corners.' },
-  'mitsubishi-lancer-evo-ix': { year: '2005', line: 'CT9A · MIVEC TURBO', handling: 'All-wheel drive holds a tight line on corner exits.' },
-  'mitsubishi-lancer-evo-x': { year: '2008', line: 'CZ4A · TIME ATTACK', handling: 'All-wheel traction and a direct turn-in through quick bends.' },
-  'dodge-challenger-rt': { year: '1970', line: '426 HEMI · FOUR-SPEED', handling: 'Long gears and a heavy chassis. Set the car early before a fast bend.' },
-  'pagani-zonda-revolucion': { year: '2013', line: 'CARBON CHASSIS · AMG V12', handling: 'Lightweight with enough grip to carry speed through a long bend.' },
-  'koenigsegg-agera-rs': { year: '2015', line: 'TWIN-TURBO V8 · SEVEN-SPEED', handling: 'Strong pull in the upper gears and quick changes of direction.' },
-  'bmw-m4': { year: '2021', line: 'TWIN-TURBO STRAIGHT-SIX COUPE', handling: 'Responsive at turn-in with a stable, wide drift.' },
-  'bmw-m5': { year: '2018', line: 'TWIN-TURBO V8 SPORTS SEDAN', handling: 'More weight and strong traction coming out of a bend.' },
-  'taxi-pearl': { year: '1990', line: 'GOLDEN PEARL · EXECUTIVE SERVICE', handling: 'The NSX chassis feels balanced through a precise drift.' },
-  'taxi-fairlady': { year: '1970', line: 'NISSAN FAIRLADY Z · CLASSIC CAB', handling: 'A light straight-six coupe with progressive oversteer.' },
-  'taxi-redline': { year: '1986', line: 'YELLOW REDLINE 86 · COMPACT SERVICE', handling: 'A light AE86 conversion that changes direction quickly.' },
-  'taxi-f40': { year: '1987', line: 'FERRARI F40 · EXPRESS SERVICE', handling: 'Twin-turbo power and a lively rear end reward precise throttle control.' },
-  'taxi-f50': { year: '1995', line: 'FERRARI F50 · V12 EXPRESS SERVICE', handling: 'Quick turn-in and a direct response from the V12.' },
-  'taxi-bmw-m5': { year: '2018', line: 'BMW M5 · EXECUTIVE SERVICE', handling: 'A stable sedan with strong traction on corner exit.' },
-  'police-fairheaven': { year: '1980', line: 'MIAMI PATROL · SIREN AND V8', handling: 'A long, soft sedan for wide, slow transitions.' },
-  'police-negotiator': { year: '1980', line: 'HIGHWAY PATROL · STEEL CHASSIS', handling: 'Heavy and stable. It slips easily and straightens slowly.' },
-  'police-phoenix': { year: '1971', line: '455 CUBIC INCHES · PURSUIT MUSCLE', handling: 'Big torque brings the loosest rear end of the patrol cars.' },
-  'police-crownvic': { year: '1998', line: 'CLASSIC BODY-ON-FRAME PATROL CAR', handling: 'Heavy and predictable through long drifts.' },
-  'police-thunderbolt': { year: '1996', line: '1990S PURSUIT V8', handling: 'Balanced for a patrol car and easy to learn.' },
-  'police-urban10': { year: '2010', line: 'MODERN PURSUIT · LED LIGHT BAR', handling: 'More grip than the older cars. Takes a firm input to rotate.' },
-  'police-saba': { year: '1995', line: 'V12 HIGHWAY INTERCEPTOR', handling: 'The fastest patrol car, with direct, firm responses.' },
-};
+const PERSONALITIES = new Map(CARS.map(car => [car.id, {
+  year: vehicleYears.get(car.id) ?? '',
+  line: car.subtitle,
+  handling: '',
+}]));
+const parseGameType = (value: string): GameType =>
+  value === 'sp' || value === 'race' || value === 'race4' || value === 'laps' || (TAXI_MODE_AVAILABLE && value === 'heart')
+    ? value : 'challenge';
 
 // The circuit must be selected before the world, the traffic and the physics are built.
 const circuitKey = (group: ReturnType<typeof circuitGroup>) => group === 'race' ? 'rosso-point-to-point-circuit'
@@ -203,7 +107,7 @@ const circuitKey = (group: ReturnType<typeof circuitGroup>) => group === 'race' 
 function savedCircuit(heart: ReturnType<typeof circuitGroup>): string {
   return circuitForMode(getSaved(circuitKey(heart), getSaved('rosso-circuit', 'coast')), heart).id;
 }
-const initialCircuitGroup = circuitGroup(getSaved('rosso-game-type', 'challenge'));
+const initialCircuitGroup = circuitGroup(parseGameType(getSaved('rosso-game-type', 'challenge')));
 selectCircuit(savedCircuit(initialCircuitGroup), initialCircuitGroup);
 
 const audio = createRaceAudio(loadVolumes());
@@ -214,8 +118,7 @@ function loadVolumes(): Volumes {
     return migrateVolumes(JSON.parse(localStorage.getItem('rosso-volumes') ?? '{}') as Partial<Volumes> & { v?: number });
   } catch { return { ...DEFAULT_VOLUMES }; }
 }
-let selectedCar = getSaved('rosso-game-type', 'challenge') === 'heart'
-  ? carForMode(getSaved('rosso-taxi-car', 'miami-cab'), true).id : CARS[0].id;
+let selectedCar = carForMode(getSaved('rosso-procedural-car', CARS[0].id), false).id;
 let transmission: Transmission = getSaved('rosso-transmission', 'manual') === 'auto' ? 'auto' : 'manual';
 let state = createGame(selectedCar, transmission);
 const traffic = createTraffic();
@@ -249,7 +152,7 @@ let cameraMode = Math.max(0, CAMERA_PRESETS.findIndex(preset => preset.id === ge
 let assetReady = false;
 let previewSeed: number | undefined;
 let loadingFailed = false;
-let quality: Quality = parseQuality(getSaved('rosso-quality', 'high'));
+const quality = 'ultra' as Quality;
 // R335: the first circuit is drawn with the saved quality's texture detail (no second build when ULTRA is applied).
 setCanvasDetail(quality === 'ultra' ? ULTRA.canvasDetail : 1);
 let soundPreferred = getSaved('rosso-sound', 'true') !== 'false';
@@ -284,12 +187,8 @@ let bestScore = Number(getSaved('rosso-best', '0')) || 0;
 let lastTimestamp = 0;
 /** The speed vignette's opacity on screen (written only when it changes). */
 let shownVignette = '';
-/**
- * R293: at least 30 FPS. The governor lowers the render load when frames run long and climbs back when there is
- * room, never above the chosen quality; the step it settles on is kept per quality for the next race.
- */
-const loadKey = (level: Quality) => `rosso-load-${level}`;
-let governor = createFrameGovernor(clampStep(Number(getSaved(loadKey('high'), '0'))));
+const governor = createFrameGovernor(0);
+governor.enabled = false;
 /** A load of the governor: the renderer's part, and the HUD's frosted glass (off: body.hud-lite). */
 function applyLoad(load: RenderLoad): void {
   renderer.setLoad(load);
@@ -297,8 +196,6 @@ function applyLoad(load: RenderLoad): void {
 }
 /** Stops the loading screen's invisible overlay warm-up (R293) if it is still running. */
 let stopWarmOverlays: () => void = () => undefined;
-/** The race scene the governor last judged (a new one starts with a hold). */
-let judgedScene = '';
 let accumulator = 0;
 let hudAccumulator = 0;
 let mapAccumulator = 0;
@@ -336,7 +233,6 @@ hud.setStyleVisible(styleRankVisible);
 const startLights = createStartLights(getElement('hud'));
 
 // ---------- OUTRUN / POINT-TO-POINT (R204–R211) ----------
-const parseGameType = (value: string): GameType => (value === 'sp' || value === 'race' || value === 'race4' || value === 'heart' || value === 'laps' ? value : 'challenge');
 let storyEpisode: StoryEpisode | null = null;
 let storyRadioIndex = 0;
 const storyStore = createStoryStore(localStorage, () => driverName());
@@ -353,7 +249,7 @@ let arcadeBeforeStory: { game: GameType; rival: string; distance: BattleDistance
   course: CourseConfig; car: string; transmission: Transmission } | null = null;
 
 let gameType: GameType = parseGameType(getSaved('rosso-game-type', 'challenge'));
-let rivalChoice = rivalById(getSaved('rosso-rival', RIVALS[0].id)).id;
+let rivalChoice = rivalById(getSaved('rosso-procedural-rival', RIVALS[0].id)).id;
 let battleBoost = getSaved('rosso-battle-boost', 'true') !== 'false';
 const handicap = parseHandicap(getSaved('rosso-handicap', ''));
 const boostShadow = DEBUG && new URLSearchParams(location.search).has('boostShadow');
@@ -364,9 +260,9 @@ let battleDistance = defaultBattleDistance(gameType);
 /** Rivals beaten (the WIN stamps; all of them bring out the masked drivers, both of those their leader). Stamps of the
  * first roster (R211) carry over to who took each place (R213). */
 const rivalWins = new Set<string>((() => {
-  try { const list: unknown = JSON.parse(getSaved('rosso-battle-wins', '[]')); return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string' && isRival(id)).map(migrateRivalId) : []; } catch { return []; }
+  try { const list: unknown = JSON.parse(getSaved('rosso-procedural-battle-wins', '[]')); return Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string' && isRival(id)).map(migrateRivalId) : []; } catch { return []; }
 })());
-const saveWins = () => setSaved('rosso-battle-wins', JSON.stringify([...rivalWins]));
+const saveWins = () => setSaved('rosso-procedural-battle-wins', JSON.stringify([...rivalWins]));
 const DISTANCE_LABEL: Record<BattleDistance, string> = { short: `${DISTANCE_METERS.short / 1000} KM`, medium: `${DISTANCE_METERS.medium / 1000} KM`, full: 'FULL COURSE' };
 /** The duel running (null in the TIME ATTACK), the rival's last pedals, its pose before the last fixed step. */
 let session: BattleSession | null = null;
@@ -530,7 +426,7 @@ renderer.setOverlay(speedLines.overlay);
 const draftMeter = createDraftMeter(getElement('hud'), getElement('viewport'));
 
 /** Paint chosen per car in the car select (← / →), kept across sessions; absent means the factory colour. */
-const PAINT_KEY = 'rosso-car-colors';
+const PAINT_KEY = 'rosso-procedural-paints';
 const carPaints: Record<string, string> = (() => {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(PAINT_KEY) ?? '{}');
@@ -539,22 +435,50 @@ const carPaints: Record<string, string> = (() => {
 })();
 for (const car of CARS) {
   const color = paintColor(car, carPaints[car.id]);
-  if (color !== car.color) renderer.setPaint(car.id, color);
+  if (carPaints[car.id] && (car.procedural || color !== car.color)) renderer.setPaint(car.id, color);
   else delete carPaints[car.id];
 }
 function getPaint(carId: string): string | null {
   const car = CARS.find(candidate => candidate.id === carId);
   if (!car) return null;
   const color = paintColor(car, carPaints[carId]);
-  return color === car.color ? null : color;
+  return carPaints[carId] && (car.procedural || color !== car.color) ? color : null;
 }
 function setPaint(carId: string, color: string | null): void {
   const car = CARS.find(candidate => candidate.id === carId);
   if (!car) return;
   const next = color ? paintColor(car, color) : car.color;
-  if (next === car.color) delete carPaints[carId]; else carPaints[carId] = next;
-  renderer.setPaint(carId, next === car.color ? null : next);
+  const chosen = color && (car.procedural || next !== car.color) ? next : null;
+  if (chosen) carPaints[carId] = chosen; else delete carPaints[carId];
+  renderer.setPaint(carId, chosen);
   try { localStorage.setItem(PAINT_KEY, JSON.stringify(carPaints)); } catch { /* storage full or blocked */ }
+}
+
+const VEHICLE_SETUP_KEY = 'rosso-procedural-variants';
+const vehicleSetups: Record<string, VehicleSetup> = (() => {
+  try {
+    const parsed: unknown = JSON.parse(getSaved(VEHICLE_SETUP_KEY, '{}'));
+    if (!parsed || typeof parsed !== 'object') return {};
+    const saved = parsed as Record<string, Partial<VehicleSetup>>;
+    return Object.fromEntries(CARS.flatMap(car => {
+      const setup = saved[car.id];
+      if (!setup || !vehicleEditions(car.id).some(edition => edition.id === setup.edition)) return [];
+      const options = Object.fromEntries(vehicleOptions(car.id).flatMap(option => {
+        const value = setup.options?.[option.id];
+        return typeof value === 'boolean' ? [[option.id, value]] : [];
+      }));
+      return [[car.id, { edition: setup.edition!, options }]];
+    }));
+  } catch { return {}; }
+})();
+
+for (const [id, setup] of Object.entries(vehicleSetups)) renderer.setVehicleSetup(id, setup);
+function getVehicleSetup(id: string): VehicleSetup { return vehicleSetups[id] ?? FACTORY_SETUP; }
+function setVehicleSetup(id: string, setup: VehicleSetup): void {
+  if (vehicleSetups[id]?.edition !== setup.edition) setPaint(id, null);
+  vehicleSetups[id] = setup;
+  setSaved(VEHICLE_SETUP_KEY, JSON.stringify(vehicleSetups));
+  renderer.setVehicleSetup(id, setup);
 }
 
 function setSound(enabled: boolean): void {
@@ -572,21 +496,10 @@ function setTransmission(next: Transmission): void {
   setSaved('rosso-transmission', next);
 }
 
-function setQuality(next: Quality): void {
-  quality = next;
-  // Each quality has its own governor step (the light mode usually needs none).
-  const enabled = governor.enabled;
-  governor = createFrameGovernor(clampStep(next === 'ultra' ? 0 : Number(getSaved(loadKey(next), '0'))));
-  governor.enabled = enabled;
-  applyLoad(loadSteps(next)[governor.step]);
-  renderer.setQuality(next);
-  speedLines.setQuality(baseQuality(next));
-  setText('quality-label', QUALITY_LABEL[next]);
-  pauseMenu?.refresh();
-  const spoken = { ultra: 'ultra', high: 'high', low: 'low' }[next];
-  getElement('quality-button').setAttribute('aria-label', `Graphics quality ${spoken}`);
-  getElement('quality-button').title = `Graphics: ${spoken} · click to cycle (LOW → HIGH → ULTRA)`;
-  setSaved('rosso-quality', next);
+function setUltra(): void {
+  applyLoad(loadSteps('ultra')[0]);
+  renderer.setQuality('ultra');
+  speedLines.setQuality('high');
 }
 
 function setCircuit(id: string): void {
@@ -679,7 +592,7 @@ async function setCar(id: string): Promise<void> {
   if (!CARS.some(candidate => candidate.id === id)) return;
   const car = carForMode(id, gameType === 'heart');
   selectedCar = car.id;
-  if (gameType === 'heart') setSaved('rosso-taxi-car', car.id);
+  setSaved('rosso-procedural-car', car.id);
   if (mode === 'garage') {
     state = createGame(car.id, transmission);
     return;
@@ -1766,12 +1679,38 @@ function requestShift(direction: 1 | -1): void {
   if (event) processEvents([event]);
 }
 
+const vehicleControls = getElement('vehicle-actions');
+const vehicleButtons = new Map(vehicleActionIds.map(action => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = VEHICLE_ACTIONS[action].label;
+  button.title = VEHICLE_ACTIONS[action].key.slice(3);
+  button.addEventListener('click', () => {
+    if (mode === 'race' && !raceLoading) renderer.vehicleAction(action);
+    button.blur();
+  });
+  vehicleControls.append(button);
+  return [action, button] as const;
+}));
+let actionsVisible = false;
+let actionsCar = '';
+const vehicleSupports = (action: Parameters<typeof renderer.vehicleSupports>[0]) => renderer.vehicleSupports(action);
+
 function updateInput(dt: number): void {
-  input = controls.sample(dt, { speedKmh: state.speed, drifting: state.drifting });
+  const canAct = mode === 'race' && !raceLoading && crashLeft === 0;
+  if (canAct !== actionsVisible || canAct && actionsCar !== state.car.id) {
+    actionsVisible = canAct;
+    actionsCar = state.car.id;
+    vehicleControls.classList.toggle('hidden', !canAct);
+    if (canAct) for (const [action, button] of vehicleButtons) button.hidden = !vehicleSupports(action);
+  }
+  input = controls.sample(dt, { speedKmh: state.speed, drifting: state.drifting, vehicleActions: canAct ? vehicleSupports : undefined });
   renderer.setDriverInput(input.throttle, input.brake);
   renderer.setStyleRank(mode === 'race' ? skillChain.rank : -1);
   const pedalMenu = mode === 'garage' || mode === 'paused' || mode === 'versus' || mode === 'arrival' || mode === 'result';
   const edges = controls.poll(pedalMenu, mode === 'garage' && menu?.pedalsTakeArrows === true);
+  const carActions = controls.pollVehicleActions();
+  if (canAct && !edges.includes('pause')) for (const action of carActions) renderer.vehicleAction(action);
   if (loading.active && performance.now() >= nextControlScan) {
     nextControlScan = performance.now() + 250;
     loading.setControls(loadingControls());
@@ -1784,11 +1723,8 @@ function updateInput(dt: number): void {
       return;
     }
     // Title screen: any key or button (Enter, START, A, a letter, a trigger…) drops the coin / starts, once (R177);
-    // ← / → (the arrows, A / D, the D-pad, the stick) change GRAPHICS instead (R351).
     if (menu?.screen === 'title') {
-      const side = edges.find(edge => edge === 'left' || edge === 'right');
-      if (side) menu.handle(side);
-      else if (edges.includes('anyButton')) menu.handle('start');
+      if (edges.includes('anyButton')) menu.handle('start');
       return;
     }
     const confirmed = edges.includes('confirm');
@@ -2019,13 +1955,13 @@ async function showCredits(): Promise<void> {
       const license = credit(vehicle.license, vehicle.licenseUrl);
       li.append(source, document.createTextNode(` · ${vehicle.artist} · `), license);list.append(li);
     }
-    getElement('dialog-content').innerHTML = `<div class="eyebrow">CRÉDITOS & RECURSOS</div><h2>MIDNIGHT MIAMI DRIFT</h2><p>Carros criados pelo Rosso Coast e modelos da comunidade, otimizados para o navegador. A garagem usa modelos detalhados para pilotagem e versões leves para miniaturas. A frota de trânsito tem modelos próprios, incluindo um madeireiro montado com toras do Nature Kit de Kenney (CC0 1.0).</p><h3>CARROS · MODELOS 3D</h3><div id="vehicle-credits-list"></div><p class="note">Modificações: simplificação de malha, recompressão Draco, escala, orientação, pintura e materiais; nos japoneses, nos clássicos dos anos 80, no 911, no táxi e nas viaturas, as rodas foram separadas para girar; o AE86 perdeu o letreiro de loja da porta e as placas originais, o RX-7 FD de rua perdeu as letras do fabricante de pneus, a Dino 246 GTS é a Dino 246 convertida em spider targa (sem o teto, vidros abaixados), o 911 ganhou uma pintura de corrida própria na textura e o táxi, um emblema próprio “MIAMI CAB” no lugar do nome de uma empresa real. Os modelos de trânsito usam menos polígonos e texturas.</p><h3>CENÁRIOS</h3><p>Kenney (Nature Kit, City Kit Suburban e Commercial, Tower Defense Kit), Quaternius e KayKit City Builder Bits (Kay Lousberg), sob <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>. Sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, via <a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a>: “Telephone pole” por Poly by Google, “Japanese Stone Lamp” por Flopsi, “Torii Gate” por Hattie Stroud, “Low poly vending machine” por Anastasiia Ku, “Lifeguard Tower” por Daniel Doran, “Cattail” por Poly by Google, “red lantern” por Sophie Kim, “Pagoda” por Poly by Google, “cypress tree” por Andrea Zvinakis, “Queen Palm Tree” por Poly by Google, “Japanese Train Station” por Andrew-John Hickman e “Concrete Barrier” por J-Toastie. As árvores da descida Hanafubuki são de Quaternius (CC0): “Twisted Tree” e “Tree” recoloridas em flor de cerejeira, “Willow” como cerejeira-chorona (com fios de flor pendentes desenhados para o jogo), “Maple Trees” como bordo japonês vermelho e “Pine” como cedro da serra. Kurotake Downhill usa os mapas de cor <a href="https://polyhaven.com/a/mossy_rock" target="_blank" rel="noopener">Mossy Rock</a> e <a href="https://polyhaven.com/a/forest_leaves_02" target="_blank" rel="noopener">Forest Leaves 02</a>, de Rob Tuytel para Poly Haven (CC0). A estrada, o relevo das serras, as pétalas, os prédios de Miami e o mar são gerados pelo jogo. Na Ghost Line, os vagões vêm de modelos do Sketchfab sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: “Subway Car (R62A)” por Subin, “Railroad Car” por Alana G e “Graffiti Railway Tank” por Yaroslav Dubovikov (simplificados; o interior do metrô removido, o vagão de carga esticado e as marcas do tanque borradas). Os tijolos, a brita e a madeira dos dormentes do leito da ferrovia são texturas do <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0). O elevado, a estação e os prédios são desenhados pelo jogo. No céu, a Lua e o brilho da Via Láctea vêm das texturas do <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (INOVE, baseadas em dados da NASA), sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adaptadas; estrelas, nuvens, névoa e relâmpagos são desenhados pelo jogo.</p><h3>SOM</h3><p>Motores, pneus, batidas, vento e sons de interface: gravações <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a> de criadores da Freesound, OpenGameArt e Kenney. Loop de pneu “Car tire squeal skid loop”, por audible-edge (Tom Haigh), edição de loop de qubodup, sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. As 30 faixas originais da rádio eurobeat e a música dos menus (RISING DREAM AGAIN) são compostas e sintetizadas pelo próprio projeto, sem samples, sem letras e sem músicas de terceiros. Lista completa em <a href="./assets/CREDITS.txt" target="_blank" rel="noopener">CREDITS.txt</a>.</p><h3>TECNOLOGIA & TIPOGRAFIA</h3><p><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> · MIT. <a href="https://rapier.rs" target="_blank" rel="noopener">Rapier</a> · Apache 2.0. Barlow, Barlow Condensed, Saira, Dela Gothic One, M PLUS 1p, Yuji Syuku, Shippori Mincho B1 e DSEG7 · SIL Open Font License. Logotipo, capacete do cartão da licença, telas, efeitos e interface são produzidos para este jogo.</p><h3>LOGOTIPOS</h3><p>Emblemas das fabricantes nas telas de montadora e de carro: arquivos do <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> em domínio público, marcas registradas de seus titulares. Pagani, Miami Cab e Police usam letreiros do jogo. A pintura de corrida do 911 (branco, verde e vermelho) é original, sem logotipo de patrocinador; “Miami Cab” é uma frota fictícia. As viaturas têm pinturas genéricas, sem órgão policial real; Fairheaven, Negotiator, Phoenix, Thunderbolt, Urban e Saba são marcas fictícias do autor dos modelos.</p><p class="note">Projeto independente inspirado em corridas arcade. All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners. Não há vínculo oficial com as fabricantes nem com outros jogos.</p>`;
+    getElement('dialog-content').innerHTML = `<div class="eyebrow">CRÉDITOS & RECURSOS</div><h2>MIDNIGHT MIAMI DRIFT</h2><p>A garagem usa os 26 modelos originais da Garagem procedural. A frota de trânsito tem modelos próprios.</p><h3>CARROS · MODELOS 3D</h3><div id="vehicle-credits-list"></div><h3>CENÁRIOS</h3><p>Kenney (Nature Kit, City Kit Suburban e Commercial, Tower Defense Kit), Quaternius e KayKit City Builder Bits (Kay Lousberg), sob <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>. Sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, via <a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a>: “Telephone pole” por Poly by Google, “Japanese Stone Lamp” por Flopsi, “Torii Gate” por Hattie Stroud, “Low poly vending machine” por Anastasiia Ku, “Lifeguard Tower” por Daniel Doran, “Cattail” por Poly by Google, “red lantern” por Sophie Kim, “Pagoda” por Poly by Google, “cypress tree” por Andrea Zvinakis, “Queen Palm Tree” por Poly by Google, “Japanese Train Station” por Andrew-John Hickman e “Concrete Barrier” por J-Toastie. As árvores da descida Hanafubuki são de Quaternius (CC0): “Twisted Tree” e “Tree” recoloridas em flor de cerejeira, “Willow” como cerejeira-chorona (com fios de flor pendentes desenhados para o jogo), “Maple Trees” como bordo japonês vermelho e “Pine” como cedro da serra. Kurotake Downhill usa os mapas de cor <a href="https://polyhaven.com/a/mossy_rock" target="_blank" rel="noopener">Mossy Rock</a> e <a href="https://polyhaven.com/a/forest_leaves_02" target="_blank" rel="noopener">Forest Leaves 02</a>, de Rob Tuytel para Poly Haven (CC0). A estrada, o relevo das serras, as pétalas, os prédios de Miami e o mar são gerados pelo jogo. Na Ghost Line, os vagões vêm de modelos do Sketchfab sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: “Subway Car (R62A)” por Subin, “Railroad Car” por Alana G e “Graffiti Railway Tank” por Yaroslav Dubovikov (simplificados; o interior do metrô removido, o vagão de carga esticado e as marcas do tanque borradas). Os tijolos, a brita e a madeira dos dormentes do leito da ferrovia são texturas do <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0). O elevado, a estação e os prédios são desenhados pelo jogo. No céu, a Lua e o brilho da Via Láctea vêm das texturas do <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (INOVE, baseadas em dados da NASA), sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adaptadas; estrelas, nuvens, névoa e relâmpagos são desenhados pelo jogo.</p><h3>SOM</h3><p>Motores, pneus, batidas, vento e sons de interface: gravações <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a> de criadores da Freesound, OpenGameArt e Kenney. Loop de pneu “Car tire squeal skid loop”, por audible-edge (Tom Haigh), edição de loop de qubodup, sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. As 30 faixas originais da rádio eurobeat e a música dos menus (RISING DREAM AGAIN) são compostas e sintetizadas pelo próprio projeto, sem samples, sem letras e sem músicas de terceiros. Lista completa em <a href="./assets/CREDITS.txt" target="_blank" rel="noopener">CREDITS.txt</a>.</p><h3>TECNOLOGIA & TIPOGRAFIA</h3><p><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> · MIT. <a href="https://rapier.rs" target="_blank" rel="noopener">Rapier</a> · Apache 2.0. Barlow, Barlow Condensed, Saira, Dela Gothic One, M PLUS 1p, Yuji Syuku, Shippori Mincho B1 e DSEG7 · SIL Open Font License. Logotipo, capacete do cartão da licença, telas, efeitos e interface são produzidos para este jogo.</p><h3>LOGOTIPOS</h3><p>As marcas e elementos de identidade dos carros pertencem aos seus respectivos titulares.</p><p class="note">Projeto independente inspirado em corridas arcade. All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners. Não há vínculo oficial com as fabricantes nem com outros jogos.</p>`;
     getElement('vehicle-credits-list').append(list);
     getElement('dialog-content').insertAdjacentHTML('beforeend',
       '<h3>MAKER SELECT</h3><p>Mapa-múndi preparado com dados de domínio público do <a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth</a>. As marcas pertencem às respectivas fabricantes. As fontes das versões monocromáticas estão nos <a href="./assets/VEHICLE_CREDITS.txt">créditos dos veículos</a>.</p>');
     getElement('dialog-content').insertAdjacentHTML('beforeend',
       '<h3>C1 INNER · TÓQUIO</h3><p>Traçado e mapa urbano © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Os dados adaptados da <a href="./assets/maps/c1-alignment.json" download>rodovia</a> e da <a href="./assets/maps/c1-tokyo.json" download>cidade</a> estão disponíveis sob a ODbL 1.0. Os trajetos <a href="./assets/maps/wangan-alignments.json" download>Wangan, Yokohane e Hanshin</a> também usam dados do OpenStreetMap sob a ODbL 1.0. Sete edifícios do <a href="https://kenney.nl/assets/city-kit-commercial" target="_blank" rel="noopener">City Kit Commercial de Kenney</a> foram adaptados sob CC0.</p>');
-  } catch { getElement('dialog-content').innerHTML = '<h2>CREDITS</h2><p>Car models use CC BY 4.0 and CC BY 3.0. Kenney and Quaternius scenery uses CC0, Poly Pizza uses CC BY 3.0, and Three.js uses MIT. See the full credits in <a href="./assets/VEHICLE_CREDITS.txt">VEHICLE_CREDITS.txt</a>.</p>'; }
+  } catch { getElement('dialog-content').innerHTML = '<h2>CREDITS</h2><p>A garagem usa os modelos originais da Garagem procedural. Kenney and Quaternius scenery uses CC0, Poly Pizza uses CC BY 3.0, and Three.js uses MIT. See the full credits in <a href="./assets/VEHICLE_CREDITS.txt">VEHICLE_CREDITS.txt</a>.</p>'; }
 }
 
 getElement('pause-button').addEventListener('click', () => setPaused(true));
@@ -2035,7 +1971,6 @@ getElement('touch-down').addEventListener('click', () => requestShift(-1));
 getElement('close-dialog').addEventListener('click', () => infoDialog.close());
 infoDialog.addEventListener('click', event => { if (event.target === infoDialog) { const bounds = infoDialog.getBoundingClientRect(); if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) infoDialog.close(); } });
 getElement('reload-button').addEventListener('click', () => location.reload());
-getElement('quality-button').addEventListener('click', () => setQuality(nextQuality(quality)));
 getElement('sound-button').addEventListener('click', () => { audio.start().then(() => setSound(!soundPreferred)).catch(() => showNotification('AUDIO UNAVAILABLE', 'The browser blocked audio output.')); });
 getElement('fullscreen-button').addEventListener('click', async () => {
   try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); }
@@ -2092,25 +2027,6 @@ function animate(timestamp: number): void {
   const interval = timestamp - (lastTimestamp || timestamp);
   const dt = Math.min(interval / 1000, .055);
   lastTimestamp = timestamp;
-  // The governor judges the frames of the race scenes only (not the menus, the loading screen or the pause), each
-  // scene after a short hold: its first frames carry the set-up (the loading screen leaving, the VS screen).
-  // R335: ULTRA has nothing to take away (every step is the full load), so the governor stays on step 0 there.
-  const judged = quality !== 'ultra' && !raceLoading && (mode === 'race' || mode === 'countdown' || mode === 'arrival' || mode === 'versus');
-  // (The start lights and the race are one scene: GO does not start a new hold.)
-  const scene = judged ? (mode === 'countdown' ? 'race' : mode) : '';
-  if (scene !== judgedScene) {
-    if (scene) holdGovernor(governor);
-    judgedScene = scene;
-  }
-  if (judged) {
-    // Heavy moments (R293): a drift (smoke and fire build up for seconds) or the rival alongside in a duel.
-    governor.heavy = mode === 'race' && (state.drifting || (!!session && Math.abs(session.rival.distance - state.distance) < 40));
-    const change = stepGovernor(governor, interval);
-    if (change) {
-      applyLoad(loadSteps(quality)[change.to]);
-      setSaved(loadKey(quality), String(change.to));
-    }
-  }
   frameCount++;
   updateInput(dt);
   if (mode === 'countdown' && raceLoading && !loading.active) {
@@ -2522,7 +2438,6 @@ pauseMenu = createPauseMenu(getElement('pause-overlay'), {
   sound: { get: () => soundPreferred, set: value => { audio.start().then(() => setSound(value)).catch(() => setSound(false)); setSound(value); } },
   music: { get: () => audio.musicEnabled, set: setMusic },
   volumes: { get: () => audio.volumes, set: setVolumes },
-  quality: { get: () => quality, set: setQuality },
   weather: weatherSetting,
   fullscreen: { get: () => !!document.fullscreenElement, toggle: toggleFullscreen },
   perf: perfSetting,
@@ -2633,19 +2548,20 @@ menu = createArcadeMenu(garageRoot, {
     showTechniques,
     calibrateWheel: () => { controls.reset(); showWheelSetup(infoDialog, profile => controls.setRacingWheel(profile)); },
   },
-  quality: { get: () => quality, set: setQuality },
   sound: { get: () => soundPreferred, set: value => { audio.start().then(() => setSound(value)).catch(() => setSound(false)); setSound(value); } },
   music: { get: () => audio.musicEnabled, set: setMusic },
   volumes: { get: () => audio.volumes, set: setVolumes },
   fullscreen: { get: () => !!document.fullscreenElement, toggle: () => void toggleFullscreen() },
   perf: perfSetting,
   bestScore: () => bestScore,
-  personality: id => PERSONALITIES[id] ?? PERSONALITIES.f40,
+  personality: id => PERSONALITIES.get(id) ?? PERSONALITIES.get(CARS[0].id)!,
   getCourse: () => lastCourse.id,
   getCircuit: () => CIRCUIT.id,
   setCircuit,
   getPaint,
   setPaint,
+  getVehicleSetup,
+  setVehicleSetup,
   start: id => { credits.spend(); void startRace(circuitCourse(id), true); },
   showCredits: () => void showCredits(),
   setView: view => renderer.setGarageView(view, selectedCar),
@@ -2659,21 +2575,19 @@ menu = createArcadeMenu(garageRoot, {
     else if (cue === 'confirm') audio.playUi('rev');
   },
   playRev: id => audio.playRev(id),
-  thumbnail: (id, paint) => paint === undefined
-    ? `assets/ui/vehicles/${encodeURIComponent(content.cars[id]?.base ?? id)}.webp`
-    : renderer.thumbnail(id, paint),
+  thumbnail: (id, paint, rival) => rival
+    ? `assets/ui/rivals/vehicles/${encodeURIComponent(rival)}.webp`
+    : paint === undefined ? `assets/ui/vehicles/${encodeURIComponent(content.cars[id]?.base ?? id)}.webp` : renderer.thumbnail(id, paint),
   padStyle: () => controls.padStyle,
   confirmKey: confirmGlyph,
   backKey: () => pedalGlyph('brake'),
   gameType: {
     get: () => gameType,
-    set: value => {
+    set: requested => {
+      const value = parseGameType(requested);
       gameType = value;
       battleDistance = defaultBattleDistance(value);
       setSaved('rosso-game-type', value);
-      if (value === 'heart' && carForMode(selectedCar, true).id !== selectedCar) {
-        void setCar(carForMode(getSaved('rosso-taxi-car', 'miami-cab'), true).id);
-      }
       if (circuitForMode(CIRCUIT.id, circuitGroup(value)) !== CIRCUIT) setCircuit(savedCircuit(circuitGroup(value)));
     },
   },
@@ -2687,7 +2601,7 @@ menu = createArcadeMenu(garageRoot, {
     issues: storyIssues,
   },
   battleAvailable: () => physicsReady && simulation.model !== 'legacy',
-  rival: { get: () => rivalChoice, set: id => { rivalChoice = rivalById(id).id; setSaved('rosso-rival', rivalChoice); } },
+  rival: { get: () => rivalChoice, set: id => { rivalChoice = rivalById(id).id; setSaved('rosso-procedural-rival', rivalChoice); } },
   battleDistance: {
     get: () => battleDistance,
     set: value => {
@@ -2705,7 +2619,7 @@ menu = createArcadeMenu(garageRoot, {
 setTransmission(transmission);
 // The circuit supplies the base time when the player selects its default lighting.
 renderer.setTimeOfDay(CIRCUIT.defaultTime);
-setQuality(quality);
+setUltra();
 setSound(soundPreferred);
 // Music on by default (the eurobeat radio); the choice in the options is remembered.
 audio.setMusicEnabled(getSaved('rosso-music', 'true') === 'true');
@@ -2755,35 +2669,23 @@ Object.defineProperty(window, '__rossoCoast', { value: {
 
 // `?debug`: end the current race on demand (result screen checks without driving the whole coast).
 if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
-  /**
-   * R293: the frame-rate governor. `step` forces a step of LOAD_STEPS (null keeps it); `enabled` false freezes the
-   * load (the benchmark's raw cost), true lets it adapt again. Returns its state.
-   */
-  load(step: number | null = null, enabled?: boolean, custom?: Partial<RenderLoad>) {
-    if (enabled !== undefined) governor.enabled = enabled;
-    if (step !== null) {
-      governor.step = clampStep(step);
-      governor.since = 0;
-      governor.frames.length = 0;
-      applyLoad(loadSteps(quality)[governor.step]);
-    }
-    // A load of its own on top of the step (tuning the steps): frozen until load() is called again.
-    if (custom) { governor.enabled = false; applyLoad({ ...loadSteps(quality)[governor.step], ...custom }); }
+  /** Read the fixed Ultra render load for benchmarks. */
+  load() {
     return { step: governor.step, enabled: governor.enabled, changes: governor.changes, load: renderer.getStats().buffer.load, blockedUntil: [...governor.blockedUntil], time: governor.time };
   },
   /**
    * R293: start a TIME ATTACK race on this circuit and course now, from wherever the game is (the benchmark goes round
    * every circuit without the menus); resolves once it is loading.
    */
-  studioSetup(seed: number, gear: Transmission, camera: number, quality: Quality) {
+  studioSetup(seed: number, gear: Transmission, camera: number) {
     previewSeed = seed >>> 0;
-    setTransmission(gear); setCameraMode(camera); setQuality(quality);
+    setTransmission(gear); setCameraMode(camera);
   },
   async race(options: { circuit?: string; course?: string; car?: string; game?: GameType | 'taxi' } = {}) {
     if (!leaveStoryRace()) return;
-    gameType = options.game === 'taxi' ? 'heart' : options.game ?? 'challenge';
+    gameType = parseGameType(options.game ?? 'challenge');
     battleDistance = defaultBattleDistance(gameType);
-    if (options.car || gameType === 'heart') await setCar(carForMode(options.car ?? getSaved('rosso-taxi-car', 'miami-cab'), gameType === 'heart').id);
+    if (options.car) await setCar(carForMode(options.car, false).id);
     if (mode !== 'garage') returnToGarage();
     menu?.hide();
     setCircuit(options.circuit ?? savedCircuit(circuitGroup(gameType)));
@@ -3059,6 +2961,11 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   },
   three() { return renderer.debugThree(); },
   carPortrait(id: string) { return renderer.captureCarPortrait(id); },
+  rivalPortraitIds() { return ALL_RIVALS.map(rival => rival.id); },
+  rivalPortrait(id: string) {
+    const rival = rivalById(id);
+    return renderer.captureCarPortrait(rival.carId, rivalPaint(rival));
+  },
   /** R294 (`?debug&meter`): geometries left on the GPU that nothing uses any more, grouped by kind. */
   leaks() { return renderer.debugLeaks(); },
   /**

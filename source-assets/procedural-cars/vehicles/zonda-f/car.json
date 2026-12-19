@@ -1,0 +1,12 @@
+{
+  "id": "zonda-f",
+  "title": "Pagani Zonda F • Visualizador 3D",
+  "name": "Pagani Zonda F",
+  "maker": "PAGANI",
+  "model": "ZONDA",
+  "suffix": "F",
+  "loading": "Montando o Zonda",
+  "accent": "#ff4941",
+  "accent2": "#ff5040",
+  "flag": "linear-gradient(90deg, #2bc58a 33%, #e9eced 33% 66%, #fc4646 66%)"
+}

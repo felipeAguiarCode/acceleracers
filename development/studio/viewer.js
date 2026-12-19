@@ -4,6 +4,7 @@ import { createGarageMotion } from './garage-motion.ts';
 import { rearSurface } from '../../src/render/vehicleOptics.ts';
 import { assignWheelNodes, wheelCandidates, paintMaterialOf } from '../../src/content/vehicleRig.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createSourceCar, loadSourceCar, sourceCarOf } from '../../src/render/proceduralCar';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
@@ -162,19 +163,24 @@ export function createViewer(host, onPosition, onLoad) {
       const scene = new THREE.Group();
       scene.add(new THREE.Mesh(geometry, ink.material));
       g = { scene, animations: [] };
+    } else if (file.startsWith('cars/')) {
+      const car = { id: file.slice(5, -3), modelPath: file };
+      await loadSourceCar(car);
+      g = { scene: createSourceCar(car), animations: [] };
     } else g = await loader.loadAsync('/' + file);
     if (token !== request) {
       g.scene.traverse((o) => o.geometry?.dispose());
       return;
     }
     root = g.scene;
+    const source = sourceCarOf(root);
     const bounds = new THREE.Box3().setFromObject(root),
       s = bounds.getSize(new THREE.Vector3());
     const factor = size / (asset ? Math.max(s.x, s.y, s.z, 0.01) : Math.max(s.z, 0.01));
-    root.scale.multiplyScalar(factor);
+    if (!source) root.scale.multiplyScalar(factor);
     bounds.setFromObject(root);
     const center = bounds.getCenter(new THREE.Vector3());
-    root.position.sub(new THREE.Vector3(center.x, bounds.min.y, center.z));
+    if (!source) root.position.sub(new THREE.Vector3(center.x, bounds.min.y, center.z));
     model = new THREE.Group();
     model.add(root, pivot);
     scene.add(model);
@@ -192,9 +198,9 @@ export function createViewer(host, onPosition, onLoad) {
         if (material.color && !paints.some((p) => p.mat === material))
           paints.push({ mat: material, original: material.color.clone(), map: material.map });
     });
-    assignWheelNodes(root, mapping);
+    if (!source) assignWheelNodes(root, mapping);
     root.traverse((node) => {
-      const m = /^rc_wheel_([FR][LR])$/.exec(node.name);
+      const m = /^(?:rc_wheel|Wheel)_([FR][LR])$/.exec(node.name);
       if (m && !wheels[m[1]]) {
         wheels[m[1]] = node;
         origins[m[1]] = model.worldToLocal(node.getWorldPosition(new THREE.Vector3())).toArray();

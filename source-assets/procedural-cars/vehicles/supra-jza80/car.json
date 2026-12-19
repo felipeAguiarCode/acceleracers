@@ -1,0 +1,64 @@
+{
+  "id": "supra-jza80",
+  "title": "Toyota Supra RZ JZA80 • 1994 • Visualizador 3D",
+  "name": "Toyota Supra RZ JZA80 • 1994",
+  "maker": "TOYOTA",
+  "model": "SUPRA",
+  "suffix": "RZ",
+  "year": "1994 <b></b> JZA80 <b></b> 2JZ-GTE",
+  "loading": "Montando o Supra",
+  "accent": "#ff3b3d",
+  "auto": "#c8192b",
+  "flag": "radial-gradient(circle, #bc0930 0 31%, #fff 33%)",
+  "flagShape": "banner",
+  "pressed": "#ff3b3d",
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor com capô aberto"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Abrir ou fechar o capô",
+      "title": "Capô (O)",
+      "icon": "<path d=\"M2 17v-5l5-1 4-5h4l6 6v5H2zM8 10L3 4\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    },
+    {
+      "id": "wing",
+      "label": "Exibir ou remover o aerofólio",
+      "title": "Aerofólio (H)",
+      "icon": "<path d=\"m2 7 20-2-2 4-16 2ZM7 11l-1 7m12-8 1 8M3 19h18M9 15l2-2m0 0 2 2\"/>",
+      "on": true
+    }
+  ],
+  "controls": [
+    {
+      "id": "mfd",
+      "title": "Ver painel (T)",
+      "label": "Ver painel",
+      "icon": "<path d=\"M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7\"/>",
+      "arrow": true
+    },
+    {
+      "id": "throttle",
+      "title": "Segure para acelerar com som (A)",
+      "label": "Acelerar",
+      "icon": "<path d=\"M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6M18.7 6a8 8 0 0 1 0 12\"/>",
+      "toggle": true
+    }
+  ]
+}

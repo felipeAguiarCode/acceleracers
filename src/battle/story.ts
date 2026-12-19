@@ -4,7 +4,7 @@ import { CARS } from '../game';
 import { ALL_RIVALS } from './rivals';
 import { CARD_RIVALS, CHAPTER_DIALOGUE, CHAPTER_NAMES, MAIN_DIALOGUE, MAIN_SCRIPT, SIDE_REACTIONS, SIDE_SCRIPT } from './storyScript';
 
-export const STARTER_IDS = ['f40', 'bmw-m2', 'toyota-ae86'] as const;
+export const STARTER_IDS = ['f40', 'skyline-r34', 'trueno-ae86'] as const;
 export const STORY_CONTENT_VERSION = 1;
 export type StoryKind = 'main' | 'side' | 'endless';
 type Position = number;

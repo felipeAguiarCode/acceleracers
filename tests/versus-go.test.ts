@@ -14,15 +14,15 @@ const root = resolve(import.meta.dirname, '..');
 test('Taichi Suzuki (R223) and MAFUNI (R245) drive the AE86: Taichi in gunmetal, MAFUNI in white (R247)', () => {
   const taichi = rivalById('taichi-suzuki');
   const mafuni = rivalById('mafuni');
-  assert.equal(taichi.carId, 'toyota-ae86');
-  assert.equal(mafuni.carId, 'toyota-ae86');
+  assert.equal(taichi.carId, 'trueno-ae86');
+  assert.equal(mafuni.carId, 'trueno-ae86');
   // Told apart by colour: Taichi's gunmetal, MAFUNI's white (the owner's choice, R247).
   assert.equal(rivalPaint(taichi).toLowerCase(), '#565b64');
   assert.equal(rivalPaint(mafuni).toLowerCase(), '#f3f3ef');
   const luma = (hex: string) => { const v = parseInt(hex.slice(1), 16); return (0.2126 * (v >> 16) + 0.7152 * ((v >> 8) & 255) + 0.0722 * (v & 255)) / 255; };
   assert.ok(luma(rivalPaint(mafuni)) > 0.9, 'white');
   // The only two AE86s of the roster.
-  assert.deepEqual(ALL_RIVALS.filter(rival => rival.carId === 'toyota-ae86').map(rival => rival.id).sort(), ['mafuni', 'taichi-suzuki']);
+  assert.deepEqual(ALL_RIVALS.filter(rival => rival.carId === 'trueno-ae86').map(rival => rival.id).sort(), ['mafuni', 'straight-a', 'taichi-suzuki']);
   // His lines talk about the 86, not the old FC.
   const lines = JSON.stringify(RIVAL_LINES.mafuni);
   assert.ok(!/\bFC\b|rotativo/i.test(lines), 'no FC left in his lines');

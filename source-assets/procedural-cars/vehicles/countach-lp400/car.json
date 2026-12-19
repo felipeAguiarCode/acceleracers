@@ -1,0 +1,36 @@
+{
+  "id": "countach-lp400",
+  "title": "Lamborghini Countach LP400 • 1974 • Visualizador 3D",
+  "name": "Lamborghini Countach LP400 • 1974",
+  "article": "da",
+  "maker": "LAMBORGHINI",
+  "model": "COUNTACH",
+  "suffix": "LP400",
+  "year": "1974 <b></b> PERISCOPIO",
+  "loading": "Montando a Countach",
+  "accent": "#ffcb27",
+  "auto": "#e5a700",
+  "flag": "linear-gradient(90deg, #2bc58a 33%, #e9eced 33% 66%, #fc4646 66%)",
+  "pressed": "#fbd049",
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas de tesoura (D)",
+      "icon": "<path d=\"M4 20h16l-1.7-6H5.7zM6 14 2.8 4.5l3-1.5 3.4 7.5M18 14l3.2-9.5-3-1.5-3.4 7.5M7.5 17h2m5 0h2\"/>"
+    },
+    {
+      "id": "pop",
+      "label": "Levantar ou recolher faróis",
+      "title": "Faróis escamoteáveis (O)",
+      "icon": "<path d=\"m7.5 7 4.5-4 4.5 4M3 20l2-8a2 2 0 0 1 2-1.5h10a2 2 0 0 1 2 1.5l2 8Z\"/><path d=\"M7.5 14h9v3h-9z\"/>"
+    }
+  ]
+}

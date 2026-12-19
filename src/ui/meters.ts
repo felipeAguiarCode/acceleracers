@@ -138,6 +138,10 @@ export const METER_STYLES: Record<MeterStyleId, MeterStyle> = {
 
 /** The standard meter of each car (its dashboard's family and era); brands fill the gaps. */
 const CAR_STYLE: Record<string, MeterStyleId> = {
+  'countach-lp400': 'toro-classic', 'lamborghini-veneno': 'toro-digital',
+  'trueno-ae86': 'jdm-classic', 'levin-ae85': 'jdm-classic', 'fairlady-z-s30': 'jdm-classic',
+  'rx7-fc3s': 'jdm-classic', 'silvia-s13': 'jdm-white', 'integra-type-r-dc2': 'jdm-white',
+  'toyota-mr2-aw11': 'jdm-classic', 'porsche-917k': 'porsche-classic',
   'ferrari-250gto': 'italia-classic', 'ferrari-enzo': 'italia-yellow', 'honda-civic-ek9': 'jdm-white',
   f40: 'italia-classic', 'ferrari-testarossa': 'italia-classic', 'ferrari-512tr': 'italia-classic', 'ferrari-288gto': 'italia-classic',
   'ferrari-dino': 'italia-classic', 'ferrari-dino-gts': 'italia-classic', 'ferrari-166mm': 'italia-classic',
@@ -159,6 +163,7 @@ const CAR_STYLE: Record<string, MeterStyleId> = {
   'ruf-btr': 'porsche-classic', 'ruf-scr': 'porsche-classic',
 };
 const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
+  Plymouth: 'usa-police',
   Chrysler: 'usa-police',
   Ford: 'usa-police',
   Dodge: 'usa-police',
@@ -174,6 +179,7 @@ const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
 };
 /** Tachometer scales that differ from the rule (the car's real cluster). */
 const TACH_MAX: Record<string, number> = {
+  'porsche-930': 7000,
   f40: 10000, 'mazda-rx7-fd': 10000, 'mazda-rx7-street': 10000, 'ferrari-12cilindri': 10000, 'lamborghini-revuelto': 10000,
 };
 

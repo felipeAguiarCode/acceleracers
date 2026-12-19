@@ -1,6 +1,6 @@
 /**
  * TIN STAR: Cole Brannigan, the county sheriff, star on the hat and aviators on at midnight, racing off duty in a red
- * F430 bought at the county auction. Laconic and dry, with a western drawl in Portuguese: "forasteiro", "parceiro",
+ * Enzo bought at the county auction. Laconic and dry, with a western drawl in Portuguese: "forasteiro", "parceiro",
  * "nesta cidade", the radar, the county. He has never arrested anybody: he just writes the ticket ("multa"), and he
  * leaves the line like a speed trap springing out from behind the billboard. Every line of TIN STAR (R340): see
  * src/battle/lines.ts and src/battle/lines/persona/index.ts.
@@ -15,7 +15,7 @@ export const LINES: RivalLines = {
   intro: [
     'Boa noite, forasteiro. Eu tô de folga. Mas o bloco de multas nunca tira folga.',
     ['Xerife Brannigan.', 'Nesta estrada eu sou o condado inteiro, {player}.'],
-    'Comprei essa F430 no leilão do condado. Era de um sujeito que corria demais. Ironia, né, parceiro?',
+    'Comprei essa Enzo no leilão do condado. Era de um sujeito que corria demais. Ironia, né, parceiro?',
     ['Documento, {player}.', 'Brincadeira. Hoje eu não tô de serviço. Hoje eu só corro.'],
     'Vinte anos atrás do radar. Eu sei a sua velocidade só de ouvir o motor, forasteiro.',
     [['Nunca prendi ninguém, forasteiro.', 'Em vinte anos, nunca algemei ninguém.'], 'Pra que prender? A multa dói mais e dura mais.'],
@@ -166,7 +166,7 @@ export const LINES: RivalLines = {
     ['Olha só, {player}.', 'Xerife de lado, chapéu firme. Drift de folga.'],
     ['{gap} na frente.', 'Dá pra deslizar de lado a curva inteira.'],
     'Carro de leilão, traseira solta. Drift do condado, forasteiro.',
-    [['Segura o chapéu.', 'Segura a estrela.'], 'A F430 vai de lado agora.'],
+    [['Segura o chapéu.', 'Segura a estrela.'], 'A Enzo vai de lado agora.'],
     ['Faltam {left}.', 'Tempo de sobra pra deixar fumaça na estrada do condado.'],
   ],
   // Phone: it passed the player FLAT OUT on grip (straight, power, slipstream, late braking).

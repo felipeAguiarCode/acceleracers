@@ -121,7 +121,7 @@ test('R330/R334: on the high quality the governor never goes under 80% of the sc
   assert.equal(loadSteps('high'), HIGH_LOAD_STEPS);
   assert.equal(loadSteps('low'), LOAD_STEPS);
   assert.match(renderer, /const SHADOW_MAP_SIZE = 3072;/);
-  assert.match(read('src', 'main.ts'), /applyLoad\(loadSteps\(quality\)\[change\.to\]\);/);
+  assert.match(read('src', 'main.ts'), /applyLoad\(loadSteps\('ultra'\)\[0\]\);/);
 });
 
 test('R329/R330: registered textures follow the quality\'s anisotropy (16× high, 4× light) and leave when disposed', () => {

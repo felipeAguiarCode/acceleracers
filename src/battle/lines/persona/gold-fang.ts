@@ -1,5 +1,5 @@
 /**
- * GOLD FANG (Shin Kurogane, gold Revuelto, drifts and goes up on two wheels to show off): the don's son and heir.
+ * GOLD FANG (Shin Kurogane, gold Veneno, drifts and goes up on two wheels to show off): the don's son and heir.
  * Spoiled, loud, explosive and dripping gold: crown, king of the night, the city he will inherit. Desperate to prove
  * to "o velho" (his father) that he deserves it, he calls everyone else "zé-ninguém", sulks at cousin Lola's teasing
  * and at Mirei, who keeps cutting his allowance, and never takes the blame for anything. Every line of GOLD FANG
@@ -14,7 +14,7 @@ export const LINES: RivalLines = {
   // Before the race, SMS over its license card (1 to 3 bubbles, up to 110 characters each).
   intro: [
     ['E aí, zé-ninguém.', 'Sabe com quem tá falando? Shin Kurogane. Herdeiro. Decora esse nome.'],
-    'Revuelto dourada, terno dourado, dente de ouro. Adivinha quem é o rei da noite, {player}?',
+    'Veneno dourada, terno dourado, dente de ouro. Adivinha quem é o rei da noite, {player}?',
     ['O velho acha que eu ainda não tô pronto pra cidade.', 'Hoje eu provo. Você é só a prova, nada pessoal.'],
     'A Mirei disse que essa corrida "não estava no meu orçamento". Orçamento? Eu sou o orçamento.',
     [['A Lola vive dizendo que eu sou mimado.', 'Minha prima jura que eu sou mimado.'], 'Mimado e rápido, zé-ninguém. Uma coisa não impede a outra.'],
@@ -85,7 +85,7 @@ export const LINES: RivalLines = {
     ['Meu dente de ouro?', 'Presente de dezoito anos. Eu mesmo escolhi o quilate.'],
     'A tatuagem no rosto é pra cidade lembrar de quem ela vai ser. Minha.',
     [['A Lola me chama de "priminho".', 'Minha prima ainda me chama de "priminho".'], 'Um dia eu viro o chefe dela. Aí eu quero ver.'],
-    'Faltam {left}. Dá tempo de contar que eu tenho três Revueltos. Todas douradas.',
+    'Faltam {left}. Dá tempo de contar que eu tenho três Venenos. Todas douradas.',
     ['O Tetsuo canta no karaokê toda sexta.', 'O velho finge que gosta. Eu finjo que tô surdo.'],
     'Rei da noite não dorme. Rei da noite corre, janta tarde e acorda meio-dia.',
     ['Pergunta, {player}:', 'você já teve um carro com seu nome gravado em ouro? Não? Que triste.'],
@@ -129,7 +129,7 @@ export const LINES: RivalLines = {
   ],
   // Phone: the PLAYER hit it (the player's fault).
   hit: [
-    ['EI! É Revuelto dourada!', 'Você sabe quanto vale um arranhão nela, {player}?!'],
+    ['EI! É Veneno dourada!', 'Você sabe quanto vale um arranhão nela, {player}?!'],
     'Encostou no herdeiro? Isso é ofensa contra a família inteira!',
     [['Que atrevimento!', 'Tá maluco?!'], 'A conta vai pra você. A Mirei calcula com juros.'],
     'Bateu de propósito, zé-ninguém. Eu vi. O velho vai saber.',
@@ -164,7 +164,7 @@ export const LINES: RivalLines = {
   // Phone: it starts showing off far ahead (its act: drift, two wheels or both).
   show: [
     ['{gap} de folga.', 'Hora do show do rei: tudo de lado!'],
-    'Duas rodas na Revuelto! O dourado brilha melhor inclinado, {player}.',
+    'Duas rodas na Veneno! O dourado brilha melhor inclinado, {player}.',
     [['Olha só isso!', 'Assiste, zé-ninguém!'], 'Drift do herdeiro, com fumaça dourada e tudo.'],
     ['Restam {left}.', 'Dá tempo de subir em duas rodas e acenar pro velho.'],
     'De lado, coroa na cabeça e pé no fundo. É assim que o rei passeia.',
@@ -188,7 +188,7 @@ export const LINES: RivalLines = {
   // Phone: it passed the player UP ON TWO WHEELS.
   passTwo: [
     ['Passei em duas rodas!', 'A coroa nem balançou.'],
-    'Revuelto inclinada te passando. Tira print, zé-ninguém.',
+    'Veneno inclinada te passando. Tira print, zé-ninguém.',
     [['Sobre duas rodas, {player}!', 'Em duas rodas, {player}!'], 'Isso é luxo que zé-ninguém não aguenta.'],
     'Empinado e dourado. Avisa a Lola que o primo dela voa.',
     ['De pé na brecha!', 'O velho ia perder o chapéu vendo isso.'],
@@ -198,7 +198,7 @@ export const LINES: RivalLines = {
     ['Me passou na reta?!', 'Meu motor tava aquecendo! Só isso!'],
     'Pegou meu vácuo, zé-ninguém? Isso é roubo de herança! 💢',
     [['Que freada é essa?!', 'Freada mais tarde que a minha?!'], 'Quem te deu permissão?!'],
-    'Mais velocidade que a Revuelto? Impossível. Vou mandar revisar.',
+    'Mais velocidade que a Veneno? Impossível. Vou mandar revisar.',
     ['Pé embaixo, né?', 'Tá bom. Aproveita, que a próxima reta é do herdeiro.'],
   ],
   // Phone: the player passed it SIDEWAYS in a drift.

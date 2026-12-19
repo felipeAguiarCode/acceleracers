@@ -53,7 +53,7 @@ test('R301: no option disappears: every setting lives in exactly one group, in b
   assert.equal(new Set(grouped).size, grouped.length, 'no setting twice');
   assert.deepEqual([...grouped].sort(), (Object.keys(OPTION_TEXT) as OptionKey[]).sort());
   // The settings each menu had before R301 are all still there.
-  const before = ['styleRank', 'meter', 'carCamera', 'cinematic', 'cameraRoll', 'rumble', 'padShiftUp', 'padShiftDown', 'quality', 'sound', 'radio', 'music', 'cars', 'effects', 'fullscreen'];
+  const before = ['styleRank', 'meter', 'carCamera', 'cinematic', 'cameraRoll', 'rumble', 'padShiftUp', 'padShiftDown', 'sound', 'radio', 'music', 'cars', 'effects', 'fullscreen'];
   for (const key of before) assert.ok(grouped.includes(key as OptionKey), key);
   // The pause's CONTROLLER keeps the keyboard preset, the nine key binds and RESTAURAR PADRÃO.
   const pause = read('ui', 'pauseMenu.ts');

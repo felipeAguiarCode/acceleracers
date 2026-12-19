@@ -1,15 +1,18 @@
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
-export default async function carPortraits(game, { cars }) {
-  if (!cars) throw Error('Pass --cars=id,id to capture the specified models.');
+export default async function carPortraits(game, { cars, rivals }) {
+  if (!cars && !rivals) throw Error('Pass --cars=id,id or --rivals.');
   await game.waitFor(state => state.assetsReady, 90000);
-  for (const id of cars.split(',')) {
+  const folder = rivals ? 'dist/assets/ui/rivals/vehicles' : 'dist/assets/ui/vehicles';
+  const ids = rivals ? await game.debug('rivalPortraitIds') : cars.split(',');
+  await mkdir(folder, { recursive: true });
+  for (const id of ids) {
     if (!/^[a-z0-9-]+$/.test(id)) throw Error('Invalid car ID: ' + id);
-    const png = await game.debug('carPortrait', id);
+    const png = await game.debug(rivals ? 'rivalPortrait' : 'carPortrait', id);
     const picture = sharp(Buffer.from(png.split(',')[1], 'base64'));
     const { channels } = await picture.clone().stats();
     if (channels.length !== 4 || channels[3].min !== 0 || channels[3].max !== 255) throw Error('Empty or opaque portrait: ' + id);
-    await writeFile('dist/assets/ui/vehicles/' + id + '.webp', await picture.webp({ quality: 94 }).toBuffer());
+    await writeFile(folder + '/' + id + '.webp', await picture.webp({ quality: 94 }).toBuffer());
   }
 }

@@ -1,0 +1,130 @@
+{
+  "id": "ferrari-enzo",
+  "title": "Ferrari Enzo • 2002 • Visualizador 3D",
+  "name": "Ferrari Enzo • 2002",
+  "article": "da",
+  "maker": "FERRARI",
+  "model": "Enzo",
+  "heading": "<svg viewBox=\"0 0 280 61\" aria-hidden=\"true\">\n   <g transform=\"translate(18 4) skewX(-18)\" fill=\"#fafbff\" fill-rule=\"evenodd\">\n   <path d=\"M0 0H62V10H16V21H55V30H16V42H63V52H0Z\"/>\n   <path d=\"M68 52V10H85L116 38V10H129V52H111L81 24V52Z\"/>\n   <path d=\"M135 10H197V19L159 42H196V52H134V43L172 20H135Z\"/>\n   <path d=\"M217 10H248Q263 10 263 24V38Q263 52 248 52H217Q202 52 202 38V24Q202 10 217 10ZM223 20Q216 20 216 26V36Q216 42 223 42H242Q249 42 249 36V26Q249 20 242 20Z\"/>\n   </g></svg>",
+  "headingLabel": "Enzo",
+  "year": "2002 <b></b> F140B <b></b> V12",
+  "loading": "Montando a Enzo",
+  "accent": "#ffcf58",
+  "auto": "#c8192b",
+  "flag": "linear-gradient(to right, #009753 0 33.3%, #fff 33.3% 66.6%, #f22537 66.6%)",
+  "flagShape": "banner",
+  "pressed": "#ffcf58",
+  "fonts": false,
+  "lightsLabel": "Faróis e neblinas",
+  "lightsTitle": "Acender ou apagar faróis (L)",
+  "lights": false,
+  "tools": [
+    {
+      "id": "horn",
+      "label": "Buzina",
+      "title": "Buzina (N)",
+      "icon": "<path d=\"M2 11h4l9-5v13l-9-5H2zM5 14v4a1 1 0 0 0 1 1h2l-.6-4M18 10q2 2.5 0 5m2-8q4 5.5 0 11\"/>"
+    }
+  ],
+  "editions": {
+    "label": "Configurações",
+    "buttons": [
+      {
+        "id": "street",
+        "title": "Original · Rosso Corsa",
+        "label": "Original",
+        "on": true
+      },
+      {
+        "id": "sport",
+        "title": "Sport · Giallo Modena (S)",
+        "label": "Sport"
+      },
+      {
+        "id": "display",
+        "title": "Abrir as duas portas e a tampa do motor (X)",
+        "label": "Exposição"
+      }
+    ]
+  },
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor V12 F140B à mostra"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas borboleta (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Abrir ou fechar a tampa do motor",
+      "title": "Tampa do V12 (O)",
+      "icon": "<path d=\"M2 17v-5l5-1 4-5h4l6 6v5H2zM8 10L3 4\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    },
+    {
+      "id": "wing",
+      "label": "Elevar ou recolher o spoiler",
+      "title": "Spoiler ativo (H)",
+      "icon": "<path d=\"M2 18h20M4 17L2 7h20l-2 10M3 10h18M5 7h14\"/>"
+    },
+    {
+      "id": "windows",
+      "label": "Subir ou baixar vidros laterais",
+      "title": "Vidros (V)",
+      "icon": "<path d=\"M2.5 17V12L10 5h10.5v12M2 20h20M14 9v7m-3-3 3 3 3-3\"/>"
+    },
+    {
+      "id": "rims",
+      "label": "Trocar entre rodas originais e esportivas",
+      "title": "Rodas prata ou grafite (W)",
+      "icon": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"7.4\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><path d=\"m12 10.3V4.6m1.65 6.9L19 9.8m-5.99 3.6 3.35 4.57m-5.37-4.57-3.35 4.57m2.71-6.47L5 9.8\"/>"
+    }
+  ],
+  "controls": [
+    {
+      "id": "mfd",
+      "title": "Ver painel (T)",
+      "label": "Ver painel",
+      "icon": "<path d=\"M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7\"/>",
+      "arrow": true
+    },
+    {
+      "id": "drive",
+      "group": [
+        {
+          "id": "left",
+          "title": "Virar à esquerda (Q) • Repita para centralizar",
+          "aria": "Virar à esquerda",
+          "toggle": true,
+          "icon": "<path d=\"M3 11a9 9 0 1 1 2 7M3 4v7h7\"/>"
+        },
+        {
+          "id": "throttle",
+          "title": "Segure para acelerar com som (A)",
+          "toggle": true,
+          "icon": "<path d=\"M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6M18.7 6a8 8 0 0 1 0 12\"/>",
+          "label": "Acelerar"
+        },
+        {
+          "id": "right",
+          "title": "Virar à direita (E) • Repita para centralizar",
+          "aria": "Virar à direita",
+          "toggle": true,
+          "icon": "<path d=\"M21 11a9 9 0 1 0-2 7m2-14v7h-7\"/>"
+        }
+      ]
+    }
+  ],
+  "controlsInHeader": true
+}

@@ -2,3 +2,7 @@
 src/**/*.ts text eol=lf
 src/**/*.css text eol=lf
 src/**/*.html text eol=lf
+
+# Preserve the upstream vehicle sources byte for byte on checkout.
+source-assets/procedural-cars/shared/** -text
+source-assets/procedural-cars/vehicles/** -text

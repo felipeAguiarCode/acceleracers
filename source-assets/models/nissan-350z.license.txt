@@ -1,7 +1,0 @@
-Nissan 350z tuned
-Author SDC PERFORMANCE™️ (Lambo_SC04) (https://sketchfab.com/Lambo_SC04)
-Source https://sketchfab.com/3d-models/nissan-350z-tuned-cb58159c4e3f430aa34cd2757b577110
-License CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
-Archive https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-136/cb58159c4e3f430aa34cd2757b577110.glb
-SHA-256 ab40d72fa94139f601310c03918dd3dd6783642535dd9cd1b8c13d4fc01f6971
-Pintura editavel e preparacao da carroceria customizada de rua. Quatro rodas articuladas, farois, lanternas e LODs preparados para corrida.

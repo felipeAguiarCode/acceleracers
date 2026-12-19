@@ -1,0 +1,141 @@
+{
+  "id": "mitsubishi-gto-1998",
+  "title": "Mitsubishi GTO Twin Turbo Z16A • 1998 • Visualizador 3D",
+  "name": "Mitsubishi GTO Twin Turbo Z16A • 1998",
+  "maker": "MITSUBISHI",
+  "makerIcon": "<svg class=\"diamonds\" viewBox=\"0 0 36 32\" aria-hidden=\"true\"><path fill=\"#ff3540\" d=\"M18 0L24 10.4 18 20.8 12 10.4ZM18 20.8H30L36 31.2H24ZM18 20.8H6L0 31.2H12Z\"/></svg>",
+  "model": "GTO",
+  "heading": "<svg viewBox=\"0 0 274 56\" aria-hidden=\"true\">\n     <g transform=\"translate(14 1) skewX(-15)\" fill-rule=\"evenodd\" fill=\"#f7f9fb\">\n      <path d=\"M94 3V14H30Q19 14 19 26V32Q19 40 31 40H72V31H40V21H91V50H24Q1 50 1 33V24Q1 3 29 3Z\"/>\n      <path d=\"M99 3H177V15H147V50H129V15H99Z\"/>\n      <path d=\"M202 3H241Q259 3 259 19V32Q259 50 239 50H197Q178 50 178 34V20Q178 3 202 3ZM204 14Q196 14 196 22V32Q196 39 205 39H232Q241 39 241 31V21Q241 14 233 14Z\"/>\n     </g></svg>",
+  "headingLabel": "GTO",
+  "year": "1998 <b></b> Z16A <b></b> TWIN TURBO",
+  "loading": "Montando o GTO",
+  "accent": "#ffcf58",
+  "auto": "#c8192b",
+  "flag": "radial-gradient(circle at center, #cb1539 0 32%, #fff 34%)",
+  "flagShape": "banner",
+  "pressed": "#ffcf58",
+  "fonts": false,
+  "lightsLabel": "Faróis e neblinas",
+  "lightsTitle": "Acender ou apagar faróis (L)",
+  "lights": false,
+  "tools": [
+    {
+      "id": "horn",
+      "label": "Buzina",
+      "title": "Buzina (N)",
+      "icon": "<path d=\"M2 11h4l9-5v13l-9-5H2zM5 14v4a1 1 0 0 0 1 1h2l-.6-4M18 10q2 2.5 0 5m2-8q4 5.5 0 11\"/>"
+    }
+  ],
+  "editions": {
+    "label": "Versões do GTO em 1998",
+    "buttons": [
+      {
+        "id": "street",
+        "title": "Janeiro a julho de 1998 · E-Z16A (Y)",
+        "label": "Jan–Jul",
+        "on": true
+      },
+      {
+        "id": "facelift",
+        "title": "Agosto a dezembro de 1998 · GF-Z16A (Y)",
+        "label": "Ago–Dez"
+      },
+      {
+        "id": "sport",
+        "title": "Personalização Sport (S)",
+        "label": "Sport"
+      }
+    ]
+  },
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor V6 6G72 à mostra"
+    }
+  ],
+  "viewTitles": {
+    "3": "Vista superior e simulação 4WS"
+  },
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Abrir ou fechar o capô",
+      "title": "Capô (O)",
+      "icon": "<path d=\"M2 17v-5l5-1 4-5h4l6 6v5H2zM8 10L3 4\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    },
+    {
+      "id": "wing",
+      "label": "Remover ou instalar aerofólio",
+      "title": "Aerofólio (H)",
+      "icon": "<path d=\"M2 18h20M4 17L2 7h20l-2 10M3 10h18M5 7h14\"/>",
+      "on": true
+    },
+    {
+      "id": "windows",
+      "label": "Subir ou baixar vidros laterais",
+      "title": "Vidros (V)",
+      "icon": "<path d=\"M2.5 17V12L10 5h10.5v12M2 20h20M14 9v7m-3-3 3 3 3-3\"/>"
+    },
+    {
+      "id": "rims",
+      "label": "Trocar entre rodas originais e esportivas",
+      "title": "Rodas prata ou bronze (W)",
+      "icon": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"7.4\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><path d=\"m12 10.3V4.6m1.65 6.9L19 9.8m-5.99 3.6 3.35 4.57m-5.37-4.57-3.35 4.57m2.71-6.47L5 9.8\"/>"
+    }
+  ],
+  "controls": [
+    {
+      "id": "mfd",
+      "title": "Ver painel (T)",
+      "label": "Ver painel",
+      "icon": "<path d=\"M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7\"/>",
+      "arrow": true
+    },
+    {
+      "id": "drive",
+      "group": [
+        {
+          "id": "left",
+          "title": "Virar à esquerda (Q) • Repita para centralizar",
+          "aria": "Virar à esquerda",
+          "toggle": true,
+          "icon": "<path d=\"M3 11a9 9 0 1 1 2 7M3 4v7h7\"/>"
+        },
+        {
+          "id": "rear-steer",
+          "title": "Simular esterçamento traseiro em velocidade (J)",
+          "toggle": true,
+          "hidden": true,
+          "text": "Simular 4WS"
+        },
+        {
+          "id": "throttle",
+          "title": "Segure para acelerar com som (A)",
+          "toggle": true,
+          "icon": "<path d=\"M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6M18.7 6a8 8 0 0 1 0 12\"/>",
+          "label": "Acelerar"
+        },
+        {
+          "id": "right",
+          "title": "Virar à direita (E) • Repita para centralizar",
+          "aria": "Virar à direita",
+          "toggle": true,
+          "icon": "<path d=\"M21 11a9 9 0 1 0-2 7m2-14v7h-7\"/>"
+        }
+      ]
+    }
+  ],
+  "controlsInHeader": true
+}

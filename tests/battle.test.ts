@@ -328,7 +328,7 @@ test('the same impact thresholds and gradual recovery apply to either driver', (
   }
 });
 
-test('fixed duel profiles compress the garage while retaining models and gearing', () => {
+test('duels retain the calibrated garage performance and gearing', () => {
   const tops = CARS.map(car => duelCar(car).maxSpeed);
   assert.equal(Math.min(...tops), 310);
   assert.equal(Math.max(...tops), 324);
@@ -339,14 +339,12 @@ test('fixed duel profiles compress the garage while retaining models and gearing
     assert.equal(balanced.shiftRpm, car.shiftRpm);
     balanced.shiftSpeeds.forEach((speed, i) => close(speed, car.shiftSpeeds[i] * balanced.maxSpeed / car.maxSpeed));
   }
-  const supra = duelCar(CARS.find(c => c.id === 'toyota-supra')!);
-  const mazda = duelCar(CARS.find(c => c.id === 'mazda-rx7-fd')!);
-  assert.ok(supra.maxSpeed > mazda.maxSpeed);
+  assert.ok(CARS.every(car => duelCar(car) === car));
 });
 
 test('duel matching changes the powertrain of only a lower-powered rival', () => {
-  const player = duelCar(CARS.find(car => car.id === 'toyota-supra')!);
-  const rival = CARS.find(car => car.id === 'mazda-rx7-fd')!;
+  const player = duelCar(CARS.find(car => car.id === 'ferrari-enzo')!);
+  const rival = CARS.find(car => car.id === 'rx7-fd3s')!;
   const balanced = duelRivalCar(rival, player);
   assert.ok(rival.powerPs < player.powerPs);
   assert.equal(balanced.maxSpeed, player.maxSpeed);
@@ -385,20 +383,7 @@ test('roster (R213, R218): the owner\'s characters from rookies to S, two masked
     assert.match(rivalPaint(rival), /^#[0-9a-f]{6}$/i);
     for (const trait of Object.values(rival.temper)) assert.ok(trait >= 0 && trait <= 1, `${rival.id} temper`);
   }
-  // Pairings kept out of the roster: no black 930, no orange Supra, no white FC for AKIRA, no dark-blue S30; and (R217)
-  // each rival a car of its own, except the two AE86s (Taichi in gunmetal, R223; MAFUNI in white by the owner's request,
-  // R245/R247). Only MAFUNI's AE86 is white.
-  for (const rival of ALL_RIVALS) if (rival.carId === 'toyota-ae86' && rival.id !== 'mafuni') assert.ok(!['#eceef1', '#f2f2ec', '#f3f3ef'].includes(rivalPaint(rival).toLowerCase()), rival.id);
-  assert.ok(!(rivalById('akira-akimoto').carId === 'mazda-rx7-fc' && rivalPaint(rivalById('akira-akimoto')) === '#eceef1'));
-  for (const rival of ALL_RIVALS) {
-    if (rival.carId === 'porsche-930') assert.notEqual(rivalPaint(rival), '#1e1e21');
-    if (rival.carId === 'toyota-supra') assert.notEqual(rivalPaint(rival), '#f07c1a');
-    if (rival.carId === 'nissan-fairlady-240z') assert.notEqual(rivalPaint(rival), '#1d3f8c');
-    assert.ok(!rival.carId.startsWith('police-'), `${rival.id}: no police car`);
-  }
-  const others = ALL_RIVALS.filter(r => r.carId !== 'toyota-ae86');
-  assert.equal(new Set(others.map(r => r.carId)).size, others.length, 'one car per rival (besides the two AE86s)');
-  assert.equal(ALL_RIVALS.length - others.length, 2);
+  assert.deepEqual(new Set(ALL_RIVALS.map(rival => rival.carId)), new Set(CARS.map(car => car.id)));
   assert.deepEqual(ALL_RIVALS.slice(-3), [...MASKED, BOSS]);
   assert.equal(rivalById('nobody'), RIVALS[0]);
   // The first roster's saves carry over to who took each place.

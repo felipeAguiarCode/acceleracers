@@ -1,7 +1,0 @@
-Nissan 370z
-Author Kajb (KajbDrift) (https://sketchfab.com/KajbDrift)
-Source https://sketchfab.com/3d-models/nissan-370z-ccacfebd01744d318deb776f48133c24
-License CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/)
-Archive https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/ccacfebd01744d318deb776f48133c24.glb
-SHA-256 fc15af35bdbc4d9aa521402ea57841946fdaa5ea33529896ccb6cfbbcbfc3ec2
-Carroceria customizada com rodas, pneus e discos novos modelados pelo Rosso Coast. Quatro rodas articuladas, farois, lanternas e LODs preparados para corrida.

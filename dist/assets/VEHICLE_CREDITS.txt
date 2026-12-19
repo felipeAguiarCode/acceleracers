@@ -1,302 +1,57 @@
-MIDNIGHT MIAMI DRIFT — Vehicle model credits
+MIDNIGHT MIAMI DRIFT — Créditos dos veículos
 
-Miami Cab Fairlady Z - yellow taxi conversion of the Nissan Fairlady Z model credited below.
-Miami Cab F40 - yellow taxi conversion of the Ferrari F40 model credited below.
-Miami Cab F50 - yellow taxi conversion of the Ferrari F50 model credited below.
-Miami Cab BMW M5 - yellow taxi conversion of the BMW M5 model credited below.
+Garagem procedural fornecida pelo mantenedor. Revisão e4f4315abe49704adc812d2bc8615c2c211c5a74
+https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74
 
-Ferrari F40 — “Ferrari f40” by Black Snow.
-https://sketchfab.com/3d-models/ferrari-f40-52a66c41cfcd4f999fb1b1c49bf24d70
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository.
-
-Ferrari 458 Italia — vicent091036, distributed with the official Three.js car example.
-Original: https://sketchfab.com/models/57bf6cc56931426e87494f554df1dab6
-Example: https://threejs.org/examples/webgl_materials_car.html
-Creative Commons Attribution 4.0, recorded in the Three.js media-license audit:
-https://github.com/mrdoob/three.js/issues/23089
-License: https://creativecommons.org/licenses/by/4.0/
-
-Lamborghini Aventador SVJ — “Lamborghini Aventador with Interior” by BlackCube;
-exterior credited to 3Duae, interior credited to ultramirage10.
-https://sketchfab.com/3d-models/lamborghini-aventador-with-interior-36eb1fa54a0d4be695d4cd90c30f4ff1
-https://sketchfab.com/3Duae
-https://sketchfab.com/ultramirage10
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository.
-
-Ferrari F430 — “2005 Ferrari F430” by Ddiaz Design.
-https://skfb.ly/prtB6
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-Ferrari 488 Pista — “2019 Ferrari 488 Pista Spider” by Ddiaz Design.
-https://skfb.ly/prvMq
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-Ferrari 812 Superfast — “2017 Cavallo 812 Superfast” by Galaxy Car Showroom.
-https://skfb.ly/pDuES
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-Ferrari SF90 XX — “2023 Ferrari SF90 XX Stradale” by Ddiaz Design.
-https://skfb.ly/pqNIt
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-Ferrari 12Cilindri — “2025 Ferrari 12Cilindri” by Ddiaz Design.
-https://skfb.ly/p8NQn
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-Ferrari Roma — “2020 Ferrari Roma” by Ddiaz Design.
-https://skfb.ly/prxwE
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-Lamborghini Huracán EVO — “2019 Lamborghini Huracán EVO” by Galaxy Car Showroom.
-https://skfb.ly/pBZKS
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-Lamborghini Revuelto — “2024 Lamborghini Revuelto” by Ddiaz Design.
-https://skfb.ly/prv6Y
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-Lamborghini Temerario — “Lamborghini Temerario (2025)” by Harsh Palan.
-https://skfb.ly/pwoVt
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-McLaren F1 LM — “McLaren F1LM - Low Poly” by Ajay Gawde.
-https://skfb.ly/oBRUy
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-McLaren 570S — “2016 McLaren 570S Coupe” by Ddiaz Design.
-https://skfb.ly/prYpp
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-McLaren Elva — “2021 McLaren Elva” by Ddiaz Design.
-https://skfb.ly/prM8F
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the supercar3d/supercar_3D_asssets public repository; modified for this game.
-
-Toyota Sprinter Trueno GT-APEX (AE86) — “Toyota AE86 Sprinter Trueno Zenki” by Martin Trafas (TinoD2).
-https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the kriogenx0/redline-web public repository (modified copy); modified again for this game.
-
-Toyota Supra RZ — “Toyota Supra MK IV (1994)” by Martin Trafas (TinoD2).
-https://sketchfab.com/3d-models/toyota-supra-mk-iv-1994-eb9bb1eb41db431cb078088ae1ce45f8
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-Downloaded through the kriogenx0/redline-web public repository (modified copy); modified again for this game.
-
-Nissan Skyline GT-R V-spec (R34) — “Nissan GTR” by David Sirera.
-https://poly.pizza/m/a_HKCtYAv2W
-Creative Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/
-Downloaded from Poly Pizza; modified for this game.
-
-Nissan 180SX Type X — “1994 Nissan 180MX” by Grzybek.
-https://poly.pizza/m/c7vlPQ8dlt
-Creative Commons Attribution 3.0: https://creativecommons.org/licenses/by/3.0/
-Downloaded from Poly Pizza; modified for this game.
-
-Porsche 911 Carrera RS (race livery) — “Porsche 911” by Philipp Busse (WoTiger).
-https://sketchfab.com/3d-models/porsche-911-e5d5f35870344bd4a005ef5599a63313
-Creative Commons Attribution 4.0: https://creativecommons.org/licenses/by/4.0/
-This work is based on "Porsche 911" by Philipp Busse, licensed under CC-BY-4.0.
-Downloaded through the YoanMln/Porsche-Timeline public repository (the Sketchfab
-glTF export with its license.txt); modified for this game: the body paint in the
-texture atlas was repainted with an original white/green/red race livery
-(no logos or lettering added).
-
-Miami Cab “Cab 78” (yellow taxi) — “Taxi” by Kay Lousberg (KayKit).
-https://poly.pizza/m/u5PhZQ35XG
-CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
-Credit not required; given anyway. "Miami Cab" is a fictional fleet. Modified for this game:
-the body was lowered (scaled to 78% vertically about the wheel hubs).
-
-Changes made for this game: mesh simplification, Draco recompression,
-separate low-detail traffic variants, traffic texture reduction,
-scene scale/orientation normalization and paint color adjustments.
-The twelve added cars also had PBR-only materials stripped (cel shading)
-and their textures resized and re-encoded as WebP.
-The four Japanese cars were also flattened and joined per material, except
-the wheels, which were re-centred on their hubs as separate nodes so the
-game can spin and steer them (on the Supra only the rims are separate).
-Later (2026) the texture maps of every textured car were rebuilt from the
-source images: re-encoded as WebP at quality 95 and, where the source is
-larger, raised up to 1024 px (256 px on the traffic LOD). Geometry,
-materials and colours were not changed.
-For the ULTRA graphics quality, 45 cars also ship <id>-lod-ultra.glb:
-the same traffic LOD (identical geometry) with its maps rebuilt from the
-source images up to 512 px. Same creators, licences and modifications.
-
-No endorsement by any creator or car manufacturer is implied.
-
-MANUFACTURER LOGOS (car select)
-
-Ferrari wordmark — https://commons.wikimedia.org/wiki/File:Ferrari_wordmark.svg
-Lamborghini wordmark — https://commons.wikimedia.org/wiki/File:Lamborghini_-_logo_wordmark_(italy,_1963-).svg
-McLaren Speedmark — https://commons.wikimedia.org/wiki/File:McLaren_Speedmark.svg
-McLaren Automotive wordmark — https://commons.wikimedia.org/wiki/File:McLaren_Automotive_logo.svg
-Marked public domain on Wikimedia Commons (simple text/shapes) and flagged as trademarks.
-Ferrari, Lamborghini and McLaren names and logos are trademarks of their owners.
-They only identify each car's maker; no affiliation or endorsement is implied.
-Toyota, Nissan and Porsche are shown by name only, set in the game's own lettering;
-no Toyota, Nissan or Porsche logo file is included. These names are trademarks of their owners.
-The 911's livery is original to this game (green, red and white, no sponsor logos).
-
-All trademarks and copyrights associated with the manufacturers, cars, models,
-trade names, brands and visual images depicted in this game are the property
-of their respective owners.
-
-BMW M2 G87 - RES1N (CC BY 4.0) https://skfb.ly/pANwU
-BMW M4 Competition - RES1N (CC BY 4.0) https://skfb.ly/pANyt
-BMW M5 F90 - RES1N (CC BY 4.0) https://skfb.ly/pANNF
-McLaren Artura - Ddiaz Design (CC BY 4.0) https://skfb.ly/pqQZX
-McLaren GT - Ddiaz Design (CC BY 4.0) https://skfb.ly/psILo
-Ferrari F50 - vecarz (CC BY 4.0) https://sketchfab.com/3d-models/ferrari-f50-1995-wwwvecarzcom-c75ea2ace6bb4b4fad40ef607d0044c7
-Ferrari LaFerrari — “Ferrari LaFerrari Rigged”, de Lorenzo.Pelis, CC BY 4.0. https://sketchfab.com/3d-models/ferrari-laferrari-rigged-f976f75ed1b54269a573cd78cbb9f4fd
-  Arquivo do Objaverse 1.0. https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-140/f976f75ed1b54269a573cd78cbb9f4fd.glb
-  Piso e emblemas removidos. Pintura editável, rodas articuladas, lentes separadas e versões de jogador e rival comprimidas em Draco.
-
-
-Nissan Skyline GT-R (R33) ? "Nissan Skyline R33 GT-R" by GReddy295.
-https://sketchfab.com/3d-models/nissan-skyline-r33-gt-r-9107448c53f3452888f2ccf96acc3d3f
-License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Window and rim finish refined. Removed duplicate badges.
-
-Honda Civic Type R (EK9) ? "Honda Civic Type R (EK9)" by LePoint_BAT.
-https://sketchfab.com/3d-models/honda-civic-type-r-ek9-9c16754471f64040af8661765549357f
-License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP.
-
-Honda NSX 3.2 (NA2) ? "Honda NSX 1990" by Lexyc16.
-https://sketchfab.com/3d-models/honda-nsx-1990-1cc15628a00a4739a6b6c01128927c8d
-License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. 1997 NA2 conversion of the 1990 NA1 with a revised front skirt and wheel finish.
-
-Ferrari 250 GTO ? "1964 Ferrari 250 GTO" by dagtholander.
-https://sketchfab.com/3d-models/1964-ferrari-250-gto-849c88c65911496d92363dc2980f6f4e
-License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Original race livery kept.
-
-Ferrari Enzo ? "Ferrari Enzo" by Carlos.Maciel.
-https://sketchfab.com/3d-models/ferrari-enzo-96c16ea6d7704ad397a8f02bf0250bff
-License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Removed the separate horse emblem.
-
+Mitsubishi 3000GT MR Z15A • 1999 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/3000gt-z15a
+Lamborghini Countach LP400 • 1974 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/countach-lp400
+Ferrari F40 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/f40
+Nissan Fairlady Z • 1970 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/fairlady-z-s30
+Ferrari Enzo • 2002 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/ferrari-enzo
+Ferrari F50 • 1995 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/ferrari-f50
+Ferrari Testarossa • Monospecchio • 1985 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/ferrari-testarossa
+Subaru Impreza 22B STi • 1998 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/impreza-22b
+Honda Integra Type R DC2 • 1998 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/integra-type-r-dc2
+Lamborghini Veneno • 2013 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/lamborghini-veneno
+Toyota Corolla Levin SR AE85 • 1983 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/levin-ae85
+Mitsubishi GTO Twin Turbo Z16A • 1998 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/mitsubishi-gto-1998
+Nissan 350Z • 2003 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/nissan-350z
+Honda NSX NA1 • 1990 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/nsx-na1
+Plymouth Superbird • 1970 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/plymouth-superbird
+Porsche 917K Salzburg 23 • 1970 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/porsche-917k
+Porsche 911 Turbo (930) • 1988 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/porsche-930
+Mazda RX-7 FC3S • 1990 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/rx7-fc3s
+Mazda RX-7 FD3S • 2001 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/rx7-fd3s
+Nissan Silvia K’s S13 • 1991 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/silvia-s13
+Nissan Skyline GT-R R34 • 2000 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/skyline-r34
+Toyota Supra RZ JZA80 • 1994 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/supra-jza80
+Toyota Supra Mk4 • A80 RZ • 1998 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/supra-mk4-a80
+Toyota MR2 AW11 • 1988 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/toyota-mr2-aw11
+Toyota Sprinter Trueno AE86 • 1983 — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/trueno-ae86
+Pagani Zonda F — https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74/assets-cars/zonda-f
 
 FROTA DE TRÂNSITO
 
-Compacto de trânsito — Low Poly Small car · scailman
+Compacto de trânsito — scailman · CC BY 4.0
 https://sketchfab.com/3d-models/low-poly-small-car-ebe7c5e98a7448b5abb2eaf0cb22b766
-CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Pintura variável e proporções ajustadas. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.
+https://creativecommons.org/licenses/by/4.0/
 
-Sedã de trânsito — Low-Poly Sedan car · scailman
+Sedã de trânsito — scailman · CC BY 4.0
 https://sketchfab.com/3d-models/low-poly-sedan-car-aeb2699532b4402e8b75ec8888b800b9
-CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Pintura variável e proporções ajustadas. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.
+https://creativecommons.org/licenses/by/4.0/
 
-Furgão de trânsito — Van Low Poly · AFCM
+Furgão de trânsito — AFCM · CC BY 4.0
 https://sketchfab.com/3d-models/van-low-poly-26fbad1f08ce454ba02ec6b0e7587303
-CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Piso de apresentação removido. Cor da carroceria e dos vidros adaptada. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.
+https://creativecommons.org/licenses/by/4.0/
 
-Caminhão-baú de trânsito — LCT 3000 '07 · Daniel Zhabotinsky
+Caminhão-baú de trânsito — Daniel Zhabotinsky · CC BY 4.0
 https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052
-CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Orientado para a pista e preparado para pintura variável. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.
+https://creativecommons.org/licenses/by/4.0/
 
-Ambulância de trânsito — 2007 Baird C-Series Ambulance · Andrew Duong
+Ambulância de trânsito — Andrew Duong · CC BY 4.0
 https://sketchfab.com/3d-models/2007-baird-c-series-ambulance-fcc1aed5629849e6bc6d01bd1ca3c7e6
-CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Pintura original e acabamento fosco da carroceria. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.
+https://creativecommons.org/licenses/by/4.0/
 
-Caminhão madeireiro de trânsito — LCT 3000 '07 e Nature Kit · Daniel Zhabotinsky e Kenney
+Caminhão madeireiro de trânsito — Daniel Zhabotinsky e Kenney · CC BY 4.0
 https://sketchfab.com/3d-models/lct-3000-07-low-poly-model-3be03b6a43aa41898c9ca806b8787052
-CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Toras: Kenney, Nature Kit 2.1 (log_stackLarge.glb)
-https://kenney.nl/assets/nature-kit
-https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip
-CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
-Caminhão adaptado para plataforma aberta, com toras do Nature Kit 2.1 de Kenney (CC0 1.0), recoloridas e fixadas com fueiros metálicos. Rodas com pivôs independentes, malha simplificada e compressão Draco/WebP para instanciamento.
-
-Os seis modelos receberam pneus circulares, novos materiais e placas originais. O furgão ganhou frisos e ferragens nas portas de carga. O baú recebeu pintura independente da cabine. Os caminhões ganharam marcações refletivas e as toras receberam cintas e texturas de casca e anéis.
-
-
-Toyota, Uno, Fusca e Zonda
-Fiat Uno Mille Fire com escada — Fiat Uno 2001 por B.M.A. CC BY 4.0. https://sketchfab.com/3d-models/cf685e42e7b54f348f6d5c145f1175dc Carroceria original com frisos, grade e espelhos refinados. Cabine, bagageiro, escada extensível e cintas modelados pelo projeto. Rodas de aço estampado com doze aberturas, quatro parafusos e pneus. Faróis estriados, lentes de freio independentes e placa. Preparado para cel shading com quatro pivôs e versões Draco de jogador e de tráfego.
-Volkswagen Fusca 1300 — Beetle/Fusca (Version 1) por soujagah. CC BY 4.0. https://sketchfab.com/3d-models/cb6e82e73386448fb3b4e2dd25255a5e Carroceria em dois tons, interior preservado, vidros separados, faróis estriados, lanternas de freio e placa de época. Rodas autorais de cinco raios com pneus, porcas e aro polido. Preparado para cel shading com quatro pivôs e versões Draco de jogador e de tráfego.
-Pagani Zonda C12 — Pagani Zonda C12 por jpo1703. CC BY 4.0. https://sketchfab.com/3d-models/de954b33bc8e4552903f98941ae41be2 Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.
-Toyota 86 GT (ZN6) — toyota gt 86 por klikker228666. CC BY 4.0. https://sketchfab.com/3d-models/27aa106c5d2e4f248fdc8c351ce54554 Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.
-Toyota 2000GT (MF10) — Toyota 2000GT (MF10) 1967 por Nieve5677. CC BY 4.0. https://sketchfab.com/3d-models/toyota-2000gt-mf10-1967-5a9a443be8c645158a47989688241d3f O modelo foi rotacionado do eixo vertical Z para Y. Carroceria, vidros, cromados e lentes independentes. Rodas articuladas e dois níveis de detalhe.
-Toyota Celica Supra (MA61L) — Toyota Celica Supra XX por Пень. CC BY 4.0. https://sketchfab.com/3d-models/toyota-celica-supra-xx-b87e197f1b8e4b0da81da6d7f8f5655a As peças do atlas foram separadas em painéis repintáveis, vidros, lentes e pneus. O Rosso Coast modelou os aros de quatro raios sobre os cubos da fonte. Rodas articuladas, compressão Draco e mapas por nível de detalhe.
-Toyota MR2 GT-S (SW20) — 1996 Toyota MR2 W20 por _Sheep19. CC BY 4.0. https://sketchfab.com/3d-models/f66020ee62d741ebb0adc1ba351300db Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.
-Toyota Chaser Tourer V (JZX100) — Toyota Chaser TourerV por Swiss_Fox. CC BY 4.0. https://sketchfab.com/3d-models/ecc85a571cb64a2f94b77fae1d975b64 Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.
-Toyota Mark II Tourer V (JZX100) — Toyota Mark II Jzx100 por own.guest. CC BY 4.0. https://sketchfab.com/3d-models/383483429d0e43378b7e049804b08fc4 Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.
-Toyota Soarer 2.5GT Twin Turbo — Lexus SC300 1993 por Lexyc16. CC BY 4.0. https://sketchfab.com/3d-models/2070ca6185464d8f9dd44a59e674392b Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco. Conversão do Lexus SC300 Z30, versão de exportação, para o Toyota Soarer JZZ30.
-
-Chrysler Saratoga Hardtop — Low Poly Car - Chrysler Saratoga 1960 por ROH3D (tedpermana no arquivo original). CC BY 4.0. https://sketchfab.com/3d-models/low-poly-car-chrysler-saratoga-1960-3fa89e6bf78b49aab111af4195efb6fe Chapas turquesa separadas do atlas de cromados e frisos para pintura editável. Vidros e lentes de freio independentes. Quatro pivôs no centro dos pneus. Versões de jogador e de tráfego com compressão Draco.
-
-Dodge Viper GTS (SR II) — 1996 Dodge Viper GTS (SR2) por ilvskf. CC BY 4.0. https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a Cenário de exposição descartado. Pintura editável com faixas separadas, quatro rodas articuladas, pinças fixas e lentes de freio. Versões de jogador e de tráfego com compressão Draco.
-
-Mitsubishi Lancer Evolution VII — conversão da carroceria CT9A de Benit Kibabu (Evolution IX). CC BY 4.0. https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-ix-ee88ad9414884bdabaf0658943ac339b Grade, para-choque e lentes traseiras adaptados, pintura verde e quatro rodas articuladas.
-
-Mazda RX-7 VeilSide Fortune — 1997 VeilSide Fortune Mazda RX-7 FD Tokyo Drift por VTDAT23. CC BY 4.0. https://sketchfab.com/3d-models/1997-veilside-fortune-mazda-rx-7-fd-tokyo-drift-25c8f83edab0404db891436c537d7087 Pintura VeilSide laranja e preta fixa. Malhas simplificadas, quatro rodas articuladas e lanternas preservadas em todos os níveis de detalhe. Versões de jogador e de tráfego com compressão Draco.
-
-Honda Integra SJ VXi — honda Integra-SJ por Yuuri500JP. CC BY 4.0. https://sketchfab.com/3d-models/honda-integra-sj-e2615087f89a4c6083c7aa9132dafbe0 Carroceria orientada para +Z; linhas auxiliares de modelagem removidas; lentes e pintura independentes. Versões de jogador e de tráfego com compressão Draco.
-
-Honda S2000 (AP1) — [FREE] Honda S2000 - S2K por WastingMyCars. CC BY 4.0. https://sketchfab.com/3d-models/free-honda-s2000-s2k-bbcc1cbb7f774b8ab9e94639a058e188 Pintura editável, vidro de cabine e lentes de freio identificadas. Aros personalizados do autor articulados com os pneus. Versões de jogador e de tráfego com compressão Draco.
-
-Nissan Silvia Spec-R Custom (S15) — Nissan Silvia S15 Custom por Socksthecat. CC BY 4.0. https://sketchfab.com/3d-models/nissan-silvia-s15-custom-2c3481e502c24d818d23a5eb2be8dac9 Preparação de drift do autor preservada. Cubos e aros agrupados para girar com as rodas inclinadas; pintura e lentes preparadas para a iluminação do jogo. Versões de jogador e de tráfego com compressão Draco.
-
-Subaru Impreza WRX STI (GDB) — 2006 Subaru Impreza WRX STI por iammoney45. CC BY 4.0. https://sketchfab.com/3d-models/2006-subaru-impreza-wrx-sti-d2a7a11fec074476a797fec81ac4b0e8 Aros dourados e pneus reunidos em quatro pivôs; carroceria editável e lentes independentes. Versões de jogador e de tráfego com compressão Draco.
-
-Seleção de montadoras
-Mapa de continentes: Natural Earth, domínio público. https://www.naturalearthdata.com/about/terms-of-use/
-Os emblemas abaixo são marcas de seus titulares. O Wikimedia Commons identifica os desenhos como domínio público. O jogo os apresenta em máscaras monocromáticas.
-Toyota — https://commons.wikimedia.org/wiki/File:Toyota_logo_(Red).svg
-Mazda — https://commons.wikimedia.org/wiki/File:Mazda_logo_2024_(vertical).svg
-Nissan — https://commons.wikimedia.org/wiki/File:Nissan_2020_logo.svg
-Honda — https://commons.wikimedia.org/wiki/File:Honda_auto_logo.svg
-Mitsubishi — https://commons.wikimedia.org/wiki/File:Mitsubishi_logo.svg
-BMW — https://commons.wikimedia.org/wiki/File:BMW_logo_(white).svg
-Porsche — https://commons.wikimedia.org/wiki/File:Porsche_Wordmark_Logo_Black.svg
-Fiat — https://commons.wikimedia.org/wiki/File:FIAT_logo_(2020).svg
-Chrysler — https://commons.wikimedia.org/wiki/File:Chrysler_logo_alt.svg
-Dodge — https://commons.wikimedia.org/wiki/File:Dodge_Logo_2010.svg
-Volkswagen — https://commons.wikimedia.org/wiki/File:Volkswagen_logo_2019.svg
-Subaru — https://commons.wikimedia.org/wiki/File:Subaru_Logo_2024.svg
-
-Ford GT — Ford GT40 2005 | www.vecarz.com por vecarz. CC BY 4.0. https://sketchfab.com/3d-models/ford-gt40-2005-wwwvecarzcom-57225a3eeb7b4adbada7c9ab7f711724 Pintura editável com as faixas e grelhas do atlas preservadas. Quatro rodas articuladas, lentes de freio separadas, compressão Draco e mapas por nível de detalhe.
-
-Emblema Ford. Ford Motor Company, máscara monocromática. Domínio público. https://commons.wikimedia.org/wiki/File:Ford_logo_flat.svg
-
-BMW M3 Coupé (E46) — BMW M3 E46, por Márcio Meireles / MMC Works. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/bmw-m3-e46-f1b00ff37d504629b10031da32bc7497 Pintura editável, rodas articuladas e texturas dos materiais restauradas a partir da fonte. Geometria otimizada para corrida e tráfego, compressão Draco.
-Mitsubishi Lancer Evolution IX GSR — Mitsubishi Lancer Evolution IX, por Benit Kibabu. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-ix-ee88ad9414884bdabaf0658943ac339b Pintura editável, rodas articuladas e lentes traseiras separadas da dianteira. Geometria otimizada para corrida e tráfego, compressão Draco.
-Dodge Challenger R/T 426 — Dodge Challenger 1970, por Artem P. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/dodge-challenger-1970-915d29c2e6af4ef8a48a93337835f3c8 Pintura editável, rodas articuladas e placa original removida. Geometria otimizada para corrida e tráfego, compressão Draco.
-Pagani Zonda Revolución — Pagani Zonda Revolucion, por Yuniesque (Ria_Xana). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/pagani-zonda-revolucion-86a9a131abc74ceea43608851c759cc6 Carroceria reorientada, rodas articuladas e pintura original preservada. Texturas da fonte por nível de detalhe. Geometria otimizada para corrida e tráfego, compressão Draco.
-Koenigsegg Agera RS — Koenigsegg Agera RS, por RongstadJ. CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/koenigsegg-agera-rs-a30e098257254fcfa1323f2841e26d13 Vidros separados do atlas. Pintura editável com fibra e detalhes preservados, rodas articuladas e texturas da fonte por nível de detalhe. Geometria otimizada para corrida e tráfego, compressão Draco.
-
-Honda S800 Roadster ’67 — Honda s800, por Alexios Apokaukos (Yakpower). CC BY 4.0. https://sketchfab.com/3d-models/honda-s800-fa6c6113f1e34d9baaff80b5b586a25d Articulação das quatro rodas, pintura editável, placa e chave removidas e lentes traseiras separadas. Geometria Draco e texturas preparadas para os três níveis de detalhe.
-Nissan 240SX Fastback ’92 — Nissan 240SX, por InstaSky. CC BY 4.0. https://sketchfab.com/3d-models/nissan-240sx-8c653e23d1d74a5991c947e8a57887a3 Carroceria fastback S13 orientada para a pista, piso do expositor removido, pintura e quatro rodas articuladas. Motor e câmbio configurados conforme a ficha de 1992. Geometria Draco e texturas preparadas para os três níveis de detalhe.
-Dodge Viper GTS ACR ’99 — 1996 Dodge Viper GTS (SR2), por ilvskf. CC BY 4.0. https://sketchfab.com/3d-models/1996-dodge-viper-gts-sr2-2a125eb8b25e4a249aab9db8e465274a Conversão da carroceria GTS SR II para a configuração ACR de 1999. Rodas de raios duplos modeladas no projeto e alojamentos dos faróis de neblina escurecidos. Geometria Draco e texturas preparadas para os três níveis de detalhe.
-RUF CTR Yellowbird — Porsche 911 (930) Turbo 1975, por Lexyc16. CC BY 4.0. https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136 Conversão a partir da carroceria 930, com para-choques na cor da carroceria, traseira estreitada e rodas de cinco raios modeladas no projeto. Geometria Draco e texturas preparadas para os três níveis de detalhe.
-RUF BTR Widebody e RUF SCR 3.2 — FREE 1975 Porsche 911 (930) Turbo, por Karol Miklas (Lionsharp Studios). CC BY 4.0. https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e Conversões com acabamentos de época, pintura editável, rodas animadas e lentes de freio separadas.
-
-
-Vehicles and pop-up headlights
-
-Nissan Fairlady Z (Z33) Custom — Nissan 350z tuned, por SDC PERFORMANCE™️ (Lambo_SC04). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/nissan-350z-tuned-cb58159c4e3f430aa34cd2757b577110 Pintura editável e preparação da carroceria customizada de rua. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
-Nissan Fairlady Z (Z34) Custom — Nissan 370z, por Kajb (KajbDrift). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/nissan-370z-ccacfebd01744d318deb776f48133c24 Carroceria customizada com rodas, pneus e discos novos modelados pelo Rosso Coast. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
-Mitsubishi Lancer Evolution X Time Attack — Mitsubishi lancer evolution X time attack car, por the 86 guy (the_86_guy). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/mitsubishi-lancer-evolution-x-time-attack-car-8d23e1aabcf740f295c9cfcb3140c5f2 Configuração de time attack com pintura editável e lentes traseiras independentes. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
-BMW M3 Coupé (E92) Track — E92 Barnfind, por Tushar Singh (Tushar.Singh). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/e92-barnfind-550c4113c2a34b0693e9ee6e7773d840 Configuração de pista E92, pintura editável e emissores traseiros calibrados. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
-Mercedes-Benz SLS AMG Roadster — 2012 Mercedes Benz SLS AMG Roadster, por the 86 guy (the_86_guy). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/2012-mercedes-benz-sls-amg-roadster-d9dc4af4a6e645b19ebd7d423870e0f7 Versão Roadster, pintura editável e lentes traseiras independentes. Quatro rodas articuladas, faróis, lanternas e LODs preparados para corrida.
-O projeto abriu as tampas originais dos faróis do NSX, NSX 3.2, MX-5 NA, RX-7 FC, RX-7 FD, RX-7 Street, MR2, F40, Testarossa e 512 TR e modelou os suportes e as lentes expostas. Os Skyline R32 e R33 preservam as lentes nos modelos de tráfego.
+https://creativecommons.org/licenses/by/4.0/

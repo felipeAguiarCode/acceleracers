@@ -1,6 +1,6 @@
 # Story Mode · Black List
 
-Entre em **MODE SELECT → STORY** e escolha **Nova campanha**. A garagem inicial usa a Ferrari F40, a BMW M2 G87 e o Toyota Sprinter Trueno GT-APEX do catálogo. O carro escolhido fica vinculado ao piloto da campanha. A próxima entrada oferece **Continuar campanha**. Os capítulos principais, as histórias complementares, a oficina e o Tuning Card ficam no hub.
+Entre em **MODE SELECT → STORY** e escolha **Nova campanha**. A garagem inicial usa a Ferrari F40, a Nissan Skyline GT-R R34 G87 e o Toyota Sprinter Trueno GT-APEX do catálogo. O carro escolhido fica vinculado ao piloto da campanha. A próxima entrada oferece **Continuar campanha**. Os capítulos principais, as histórias complementares, a oficina e o Tuning Card ficam no hub.
 
 Em **Episódios da campanha**, a faixa superior escolhe o capítulo e a grade inferior mostra os retratos dos rivais disponíveis e dos que você já venceu. Os confrontos bloqueados aparecem com um **?** e mostram os requisitos no painel ao lado do mapa. Use **←/→** para selecionar um episódio e **↓** ou **Confirmar** para passar aos rivais. **Q/E** ou os botões de ombro trocam de episódio a partir de qualquer faixa. A mesma organização vale para histórias complementares e Endless Midnight.
 

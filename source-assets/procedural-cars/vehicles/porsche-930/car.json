@@ -1,0 +1,41 @@
+{
+  "id": "porsche-930",
+  "title": "Porsche 911 Turbo (930) • 1988 • Visualizador 3D",
+  "name": "Porsche 911 Turbo (930) • 1988",
+  "maker": "PORSCHE",
+  "model": "911 TURBO",
+  "suffix": "930",
+  "year": "1988 <b></b> 3.3 <b></b> COUPÉ",
+  "loading": "Montando o 911 Turbo",
+  "accent": "#ff453f",
+  "auto": "#da2525",
+  "flag": "linear-gradient(#161617 33.33%, #ed2528 33.33% 66.66%, #ffd23c 66.66%)",
+  "flagShape": "banner",
+  "pressed": "#ee3535",
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor com tampa aberta"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Abrir ou fechar a tampa do motor",
+      "title": "Tampa traseira (O)",
+      "icon": "<path d=\"M2 17v-5l5-1 4-5h4l6 6v5H2zm19-5-4-10\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    }
+  ]
+}

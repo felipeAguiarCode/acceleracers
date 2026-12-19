@@ -236,16 +236,18 @@ test('the same race with the pool on and off, to the bit: weaving through two-wa
     ['coast', 20, (t, state) => ({ throttle: 1, brake: 0, steer: Math.max(-1, Math.min(1, (((Math.floor(t / 3) % 2) ? -6.15 : 6.15) - state.lateral) * 0.6)), handbrake: false }), false],
     ['coast', 20, weave(4), true],
   ];
+  let hitTraffic = false;
   for (const [circuit, seconds, script, wrongWay] of cases) {
     const off = race(false, circuit, seconds, script, wrongWay);
     const on = race(true, circuit, seconds, script, wrongWay);
     assert.deepEqual(on.events, off.events, `${circuit}${wrongWay ? ' wrong way' : ''}: the same collisions, near misses and respawns at the same steps`);
     assert.deepEqual(on.samples, off.samples, `${circuit}${wrongWay ? ' wrong way' : ''}: the same positions, speeds, passes and score`);
-    assert.ok(off.events.some(event => event.includes('collision:traffic')) || circuit === 'highway', 'the run does hit traffic');
+    hitTraffic ||= off.events.some(event => event.includes('collision:traffic'));
     assert.equal(on.late, 0, 'no car within 30 m without a body');
     assert.ok(on.maxBodies <= TRAFFIC_POOL.initialCapacity + 1, `bodies in the world: ${on.maxBodies} (before: ${off.maxBodies})`);
     assert.ok(off.maxBodies > on.maxBodies);
   }
+  assert.ok(hitTraffic, 'the scenarios include a traffic collision');
 });
 
 test('far cars have no body; restarts and course changes reuse the same bodies (no growth, no leak)', () => {

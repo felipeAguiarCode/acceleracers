@@ -32,7 +32,7 @@ test('the full campaign uses existing courses, traffic, rival profiles and compa
 });
 
 const today = '2026-12-13T12:00:00Z';
-const fresh = (car = 'toyota-ae86') => newCampaign('ROSSO', car, 'campaign', today);
+const fresh = (car = 'trueno-ae86') => newCampaign('ROSSO', car, 'campaign', today);
 function run(campaign: Campaign, episode: typeof EPISODES[number], outcome: StoryOutcome = 'win', metres = 12700) {
   const id = `${episode.id}-${Object.keys(campaign.receipts).length}`;
   const run = prepareStoryRun(campaign, episode, id);
@@ -64,7 +64,7 @@ test('nonlinear starts, losses, retries, and invites obey episode and REP requir
 });
 
 test('each of the three starters can complete the full planned progression without extras or grind', () => {
-  for (const car of ['f40', 'bmw-m2', 'toyota-ae86']) {
+  for (const car of ['f40', 'skyline-r34', 'trueno-ae86']) {
     let profile = fresh(car);
     for (const episode of EPISODES) {
       profile = run(profile, episode);
@@ -130,8 +130,8 @@ test('save failures preserve prior state and an interrupted race is recovered on
     setItem: (key: string, value: string) => { if (denyWrites) throw new Error('Storage full'); keys.set(key, value); },
   } as Storage;
   const store = createStoryStore(storage, () => 'ROSSO');
-  const profile = store.create('bmw-m2');
-  assert.equal(profile.legacyClears, 2);
+  const profile = store.create('skyline-r34');
+  assert.equal(profile.legacyClears, 0);
   const run = prepareStoryRun(profile, EPISODES[0], 'active-race')!;
   store.update(saved => markStoryStarted(saved, run));
   const before = store.read().raw;
@@ -146,7 +146,7 @@ test('save failures preserve prior state and an interrupted race is recovered on
   assert.equal(keys.get('rosso-best'), '44');
   assert.equal(keys.get('rosso-story-v1-ROSSO'), '2');
   store.create('f40', true);
-  assert.equal(store.recover().car, 'bmw-m2');
+  assert.equal(store.recover().car, 'skyline-r34');
 });
 
 test('every rival, including the masked drivers, alternates personal pursuit challenges on rematches', () => {

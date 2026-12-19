@@ -1,0 +1,125 @@
+{
+  "id": "levin-ae85",
+  "title": "Toyota Corolla Levin SR AE85 • 1983 • Visualizador 3D",
+  "name": "Toyota Corolla Levin SR AE85 • 1983",
+  "maker": "TOYOTA COROLLA",
+  "model": "Levin",
+  "suffix": "SR",
+  "heading": "<svg viewBox=\"0 0 312 54\" aria-hidden=\"true\"><g transform=\"translate(11 1) skewX(-12)\" fill=\"#f9fcff\" fill-rule=\"evenodd\">\n      <path d=\"M1 2H14V39H46V50H1Z M50 2H95V12H63V21H94V30H63V40H95V50H50Z M98 2H113L126 38L140 2H154L134 50H118Z M157 2H171V50H157Z M178 2H193L216 33V2H228V50H214L190 18V50H178Z\"/>\n      <path fill=\"#ffbf20\" d=\"M241 14H271V22H249V27H269V44L264 49H240V41H260V35H240V15Z M274 14H301L304 17V31L299 35L305 49H295L288 36H283V49H274Z M283 22V28H295V22Z\" />\n    </g></svg>",
+  "headingLabel": "Levin SR",
+  "year": "1983 <b></b> AE85 <b></b> 1.5",
+  "loading": "Montando o Levin",
+  "accent": "#ffcf58",
+  "auto": "#c8192b",
+  "flag": "radial-gradient(circle at center, #cb1539 0 32%, #fff 34%)",
+  "flagShape": "banner",
+  "pressed": "#ffcf58",
+  "fonts": false,
+  "lightsLabel": "Faróis retangulares",
+  "lightsTitle": "Acender ou apagar faróis (L)",
+  "lights": false,
+  "tools": [
+    {
+      "id": "horn",
+      "label": "Buzina",
+      "title": "Buzina (N)",
+      "icon": "<path d=\"M2 11h4l9-5v13l-9-5H2zM5 14v4a1 1 0 0 0 1 1h2l-.6-4M18 10q2 2.5 0 5m2-8q4 5.5 0 11\"/>"
+    }
+  ],
+  "editions": {
+    "label": "Configurações",
+    "buttons": [
+      {
+        "id": "street",
+        "title": "Configuração SR (S)",
+        "label": "SR",
+        "on": true
+      },
+      {
+        "id": "sport",
+        "title": "Configuração Sport (S)",
+        "label": "Sport"
+      }
+    ]
+  },
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor 3A-U à mostra"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Abrir ou fechar o capô",
+      "title": "Capô (O)",
+      "icon": "<path d=\"M2 17v-5l5-1 4-5h4l6 6v5H2zM8 10L3 4\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    },
+    {
+      "id": "wing",
+      "label": "Remover ou instalar aerofólio",
+      "title": "Aerofólio (H)",
+      "icon": "<path d=\"M2 18h20M4 17L2 7h20l-2 10M3 10h18M5 7h14\"/>"
+    },
+    {
+      "id": "windows",
+      "label": "Subir ou baixar vidros laterais",
+      "title": "Vidros (V)",
+      "icon": "<path d=\"M2.5 17V12L10 5h10.5v12M2 20h20M14 9v7m-3-3 3 3 3-3\"/>"
+    },
+    {
+      "id": "rims",
+      "label": "Trocar entre rodas originais e esportivas",
+      "title": "Rodas de 13″ ou 15″ (W)",
+      "icon": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"7.4\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><path d=\"m12 10.3V4.6m1.65 6.9L19 9.8m-5.99 3.6 3.35 4.57m-5.37-4.57-3.35 4.57m2.71-6.47L5 9.8\"/>"
+    }
+  ],
+  "controls": [
+    {
+      "id": "mfd",
+      "title": "Ver painel (T)",
+      "label": "Ver painel",
+      "icon": "<path d=\"M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7\"/>",
+      "arrow": true
+    },
+    {
+      "id": "drive",
+      "group": [
+        {
+          "id": "left",
+          "title": "Virar à esquerda (Q) • Repita para centralizar",
+          "aria": "Virar à esquerda",
+          "toggle": true,
+          "icon": "<path d=\"M3 11a9 9 0 1 1 2 7M3 4v7h7\"/>"
+        },
+        {
+          "id": "throttle",
+          "title": "Segure para acelerar com som (A)",
+          "toggle": true,
+          "icon": "<path d=\"M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6M18.7 6a8 8 0 0 1 0 12\"/>",
+          "label": "Acelerar"
+        },
+        {
+          "id": "right",
+          "title": "Virar à direita (E) • Repita para centralizar",
+          "aria": "Virar à direita",
+          "toggle": true,
+          "icon": "<path d=\"M21 11a9 9 0 1 0-2 7m2-14v7h-7\"/>"
+        }
+      ]
+    }
+  ],
+  "controlsInHeader": true
+}

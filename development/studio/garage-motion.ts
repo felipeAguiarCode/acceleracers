@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 export const motionFade = 0.7;
+const axleZ = new THREE.Vector3(0, 0, 1);
 export function createGarageMotion(
   body: THREE.Object3D,
   root: THREE.Object3D,
@@ -12,6 +13,8 @@ export function createGarageMotion(
     node,
     front: id.startsWith('F'),
     base: node.quaternion.clone(),
+    hub: node.name.startsWith('Wheel_') ? node.parent : null,
+    hubBase: node.parent?.quaternion.clone(),
   }));
   const active = new Map<THREE.AnimationAction, number>();
   let mode = 'parado',
@@ -23,7 +26,10 @@ export function createGarageMotion(
     steer = 0,
     yaw = 0;
   function restoreWheels() {
-    for (const t of tracks) t.node.quaternion.copy(t.base);
+    for (const t of tracks) {
+      t.node.quaternion.copy(t.base);
+      if (t.hub && t.hubBase) t.hub.quaternion.copy(t.hubBase);
+    }
   }
   return {
     select(next: string) {
@@ -66,8 +72,9 @@ export function createGarageMotion(
       else spin = (spin + speed * dt) % (2 * Math.PI);
       for (const t of tracks) {
         t.base.copy(t.node.quaternion);
-        if (t.front) t.node.rotateY(steer);
-        t.node.rotateX(spin);
+        if (t.front) (t.hub ?? t.node).rotateY(steer);
+        if (t.hub) t.node.rotateOnAxis(axleZ, spin);
+        else t.node.rotateX(spin);
       }
       body.rotation.y = yaw;
     },

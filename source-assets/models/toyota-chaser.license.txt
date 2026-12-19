@@ -1,4 +1,0 @@
-Toyota Chaser Tourer V (JZX100) — Toyota Chaser TourerV por Swiss_Fox. CC BY 4.0. https://sketchfab.com/3d-models/ecc85a571cb64a2f94b77fae1d975b64
-https://creativecommons.org/licenses/by/4.0/
-https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-030/ecc85a571cb64a2f94b77fae1d975b64.glb
-Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.

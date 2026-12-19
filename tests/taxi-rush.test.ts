@@ -32,19 +32,9 @@ function race(traffic = empty, straight = true, stageLead?: (stage: number) => n
   };
 }
 
-test('Taxi Rush restricts car selection to the current taxi fleet', () => {
-  assert.deepEqual(TAXIS.map(car => car.id), ['taxi-redline', 'taxi-fairlady', 'miami-cab', 'taxi-pearl', 'taxi-f40', 'taxi-f50', 'taxi-bmw-m5', 'taxi-v12-express']);
-  assert.equal(carForMode('taxi-boulevard', true).id, 'taxi-fairlady');
-  assert.equal(carForMode('taxi-fastback', true).id, 'taxi-fairlady');
-  assert.equal(carForMode('taxi-diablo', true).id, 'taxi-f40');
-  assert.equal(carForMode('f40', true).id, 'miami-cab');
-  assert.equal(carForMode('f40', false).id, 'f40');
-  for (const car of TAXIS.filter(car => car.taxiBase)) {
-    const base = CARS.find(entry => entry.id === car.taxiBase)!;
-    assert.equal(car.modelPath, base.modelPath);
-    assert.equal(car.powerPs, base.powerPs);
-    assert.equal(carForMode(car.id, true), car);
-  }
+test('the suspended taxi mode does not expose retired garage cars', () => {
+  assert.equal(TAXIS.length, 0);
+  assert.equal(carForMode('miami-cab', true).id, CARS[0].id);
 });
 
 test('the final fraction occupies its own star slot after the full stars', () => {

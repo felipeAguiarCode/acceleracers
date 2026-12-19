@@ -1,0 +1,57 @@
+{
+  "id": "skyline-r34",
+  "title": "Nissan Skyline GT-R R34 • 2000 • Visualizador 3D",
+  "name": "Nissan Skyline GT-R R34 • 2000",
+  "maker": "NISSAN",
+  "model": "SKYLINE",
+  "suffix": "GT-R",
+  "year": "2000 <b></b> R34 <b></b> V·SPEC II",
+  "loading": "Montando o GT-R",
+  "accent": "#ff3b3d",
+  "auto": "#c8192b",
+  "flag": "radial-gradient(circle, #bc0930 0 31%, #fff 33%)",
+  "flagShape": "banner",
+  "pressed": "#ff3b3d",
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor com capô aberto"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Abrir ou fechar o capô",
+      "title": "Capô (O)",
+      "icon": "<path d=\"M2 17v-5l5-1 4-5h4l6 6v5H2zM8 10L3 4\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    },
+    {
+      "id": "wing",
+      "label": "Ajustar ângulo do aerofólio",
+      "title": "Ajustar aerofólio (H)",
+      "icon": "<path d=\"m2 7 20-2-2 4-16 2ZM7 11l-1 7m12-8 1 8M3 19h18M9 15l2-2m0 0 2 2\"/>",
+      "on": true
+    }
+  ],
+  "controls": [
+    {
+      "id": "mfd",
+      "title": "Ver painel e alternar instrumentos (T)",
+      "label": "Ver painel",
+      "icon": "<path d=\"M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7\"/>",
+      "arrow": true
+    }
+  ]
+}

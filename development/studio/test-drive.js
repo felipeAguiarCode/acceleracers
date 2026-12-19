@@ -53,7 +53,7 @@ export function inspectRace(pick, report, move, onTelemetry) {
       const w = frame.contentWindow,
         api = w.__rossoDebug,
         game = w.__rossoCoast;
-      api.studioSetup(options.seed, options.gear, Math.max(0, options.cam), options.quality);
+      api.studioSetup(options.seed, options.gear, Math.max(0, options.cam));
       await api.race({
         car: options.car,
         circuit: options.track.id,

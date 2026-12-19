@@ -1,4 +1,0 @@
-Fiat Uno Mille Fire com escada — Fiat Uno 2001 por B.M.A. CC BY 4.0. https://sketchfab.com/3d-models/cf685e42e7b54f348f6d5c145f1175dc
-https://creativecommons.org/licenses/by/4.0/
-https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-009/cf685e42e7b54f348f6d5c145f1175dc.glb
-Carroceria original com frisos, grade e espelhos refinados. Cabine, bagageiro, escada extensível e cintas modelados pelo projeto. Rodas de aço estampado com doze aberturas, quatro parafusos e pneus. Faróis estriados, lentes de freio independentes e placa. Preparado para cel shading com quatro pivôs e versões Draco de jogador e de tráfego.

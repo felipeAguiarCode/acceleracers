@@ -12,7 +12,7 @@ test('each module and arcade game has a short caption and its own local WebP sti
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   const modules = ['arcade', 'story', 'license', 'options', 'controls', 'credits'];
   const photos = new Set<string>();
-  for (const [section, ids] of [['mode', modules], ['game', Object.keys(GAME_LABEL)]] as const) {
+  for (const [section, ids] of [['mode', modules], ['game', Object.keys(GAME_LABEL).filter(id => id !== 'heart')]] as const) {
     for (const id of ids) {
       const caption = new RegExp(`\\{ id: '${id}', (?:label: '[^']+', )?text: '([^']+)' \\}`).exec(menu)?.[1] ?? '';
       assert.match(caption, /^.{12,54}\.$/, `${id} has a short caption`);

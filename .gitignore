@@ -6,6 +6,8 @@ dist/game.js
 dist/index.html
 dist/style.css
 dist/styles/
+dist/cars/
+dist/chunks/
 
 # local / OS noise
 *.log

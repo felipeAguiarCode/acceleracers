@@ -2,9 +2,9 @@
 // traffic maps, generated textures), whatever the machine pays.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { QUALITIES, QUALITY_LABEL, ULTRA, baseQuality, nextQuality, parseQuality } from '../src/render/quality';
+import { ULTRA, baseQuality } from '../src/render/quality';
 import { HIGH_LOAD_STEPS, LOAD_STEPS, ULTRA_LOAD_STEPS, loadSteps } from '../src/render/frameGovernor';
 import { CANVAS_DETAIL_MAX, canvasTexture, getCanvasDetail, setCanvasDetail } from '../src/world/common';
 import { CARS } from '../src/game';
@@ -12,23 +12,10 @@ import { CARS } from '../src/game';
 const project = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'utf8');
 
-test('R335: three qualities, saved and walked lightest first; ULTRA counts as the high one for the two-level parts', () => {
-  assert.deepEqual(QUALITIES, ['low', 'high', 'ultra']);
-  assert.deepEqual(QUALITIES.map(quality => QUALITY_LABEL[quality]), ['LOW', 'HIGH', 'ULTRA']);
-  assert.equal(parseQuality('ultra'), 'ultra');
-  assert.equal(parseQuality('low'), 'low');
-  assert.equal(parseQuality('high'), 'high');
-  assert.equal(parseQuality('anything'), 'high', 'old or broken saves stay on the high quality');
-  assert.equal(parseQuality(null), 'high');
+test('Ultra is fixed when the game boots', () => {
   assert.equal(baseQuality('ultra'), 'high');
-  assert.equal(baseQuality('low'), 'low');
-  assert.equal(nextQuality('low'), 'high');
-  assert.equal(nextQuality('high'), 'ultra');
-  assert.equal(nextQuality('ultra'), 'low');
-  const main = read('src', 'main.ts');
-  assert.match(main, /let quality: Quality = parseQuality\(getSaved\('rosso-quality', 'high'\)\);/);
-  assert.match(main, /setQuality\(nextQuality\(quality\)\)/, 'the toolbar button walks the three');
-  for (const menu of ['pauseMenu.ts', 'arcadeMenu.ts']) assert.match(read('src', 'ui', menu), /QUALITIES\.map\(each => QUALITY_LABEL\[each\]\)/, `${menu}: the three in OPTIONS`);
+  assert.match(read('src', 'main.ts'), /const quality = 'ultra' as Quality/);
+  assert.doesNotMatch(read('src', 'index.html'), /quality-button/);
 });
 
 test('R335: on ULTRA the governor has nothing to take away and stays on step 0', () => {
@@ -38,8 +25,8 @@ test('R335: on ULTRA the governor has nothing to take away and stays on step 0',
   assert.equal(loadSteps('high'), HIGH_LOAD_STEPS);
   assert.ok(ULTRA_LOAD_STEPS[0].msaa >= HIGH_LOAD_STEPS[0].msaa);
   const main = read('src', 'main.ts');
-  assert.match(main, /const judged = quality !== 'ultra' && !raceLoading/, 'not judged on ULTRA');
-  assert.match(main, /clampStep\(next === 'ultra' \? 0 :/, 'a saved step never applies to ULTRA');
+  assert.match(main, /governor.enabled = false/);
+  assert.match(main, /createFrameGovernor\(0\)/);
 });
 
 test('R335: ULTRA draws above ALTA: 1.5×–2× the screen, the GPU\'s samples up to 8×, a 4096 shadow map', () => {
@@ -106,47 +93,7 @@ test('R335: the generated textures are drawn at twice the resolution on ULTRA, c
   assert.match(read('src', 'main.ts'), /await Promise\.all\(\[\s+renderer\.setCircuit\(\),\s+renderer\.setCar\(selectedCar, true, storyRun \? storyCarColor\(storyRun\.campaign\) : undefined\),\s+\]\);/);
 });
 
-/** The GLB's images (WebP widths) and its non-image buffer views. */
-function glb(file: string) {
-  const buf = readFileSync(resolve(project, 'dist', 'assets', 'models', file));
-  const jsonLength = buf.readUInt32LE(12);
-  const json = JSON.parse(buf.subarray(20, 20 + jsonLength).toString('utf8'));
-  const bin = buf.subarray(28 + jsonLength);
-  const imageViews = new Set((json.images ?? []).map((image: { bufferView: number }) => image.bufferView));
-  const view = (index: number) => { const v = json.bufferViews[index]; return bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength); };
-  const widths = (json.images ?? []).map((image: { bufferView: number }) => {
-    const data = view(image.bufferView);
-    const kind = data.toString('ascii', 12, 16);
-    return kind === 'VP8 ' ? data.readUInt16LE(26) & 0x3fff : kind === 'VP8L' ? (data.readUInt32LE(21) & 0x3fff) + 1 : 1 + data.readUIntLE(24, 3);
-  }) as number[];
-  const geometry = json.bufferViews.map((_: unknown, index: number) => (imageViews.has(index) ? null : view(index)));
-  return { json, widths, geometry };
-}
-
-test('R335: the ULTRA traffic files are the LOD files with 512 px maps only, credited', () => {
-  const credits = JSON.parse(read('dist', 'assets', 'vehicle-credits.json')) as { vehicles: { files: { url: string; role: string; bytes: number }[] }[] };
-  let files = 0;
-  for (const car of CARS) {
-    const name = car.modelPath.split('/').pop()!.replace('.glb', '');
-    if (!existsSync(resolve(project, 'dist', 'assets', 'models', `${name}-lod-ultra.glb`))) continue;
-    files++;
-    const lod = glb(`${name}-lod.glb`);
-    const ultra = glb(`${name}-lod-ultra.glb`);
-    assert.equal(ultra.widths.length, lod.widths.length, `${name}: same images`);
-    assert.ok(Math.max(...ultra.widths) <= 512 || Math.max(...ultra.widths) === Math.max(...lod.widths), `${name}: maps up to 512 px`);
-    assert.ok(ultra.widths.every((width, index) => width >= lod.widths[index]), `${name}: no map smaller than on ALTA`);
-    assert.deepEqual(JSON.stringify(ultra.json.textures), JSON.stringify(lod.json.textures), `${name}: image i is image i`);
-    ultra.geometry.forEach((view: Buffer | null, index: number) => {
-      const other = lod.geometry[index] as Buffer | null;
-      assert.ok(view === null ? other === null : !!other && view.equals(other), `${name}: geometry view ${index} identical`);
-    });
-    const entry = credits.vehicles.flatMap(vehicle => vehicle.files).find(file => file.url === `/assets/models/${name}-lod-ultra.glb`);
-    assert.ok(entry && entry.role === 'lod-ultra', `${name}: credited`);
-    assert.equal(entry!.bytes, readFileSync(resolve(project, 'dist', 'assets', 'models', `${name}-lod-ultra.glb`)).length);
-  }
-  assert.ok(files >= 40, `${files} ULTRA traffic files`);
-  assert.equal(Math.max(...glb('honda-nsx-lod-ultra.glb').widths), ULTRA.lodTexture);
-  const renderer = read('src', 'renderer.ts');
-  assert.match(renderer, /loader\.loadAsync\(`\.\/\$\{car\.modelPath\.replace\('\.glb', '-lod-ultra\.glb'\)\}`\)/);
-  assert.match(renderer, /texture\.dispose\(\);\n    texture\.source = source;\n    texture\.needsUpdate = true;/, 'a new size needs a new GPU texture');
+test('the procedural cars load their original models at Ultra', () => {
+  assert.ok(CARS.every(car => car.procedural && car.modelPath.endsWith('.js')));
+  assert.match(read('src', 'renderer.ts'), /if \(car\.procedural\) return loadHiRes\(car\)/);
 });

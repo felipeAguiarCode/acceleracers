@@ -1,0 +1,108 @@
+{
+  "id": "plymouth-superbird",
+  "title": "Plymouth Superbird • 1970 • Visualizador 3D",
+  "name": "Plymouth Superbird • 1970",
+  "maker": "PLYMOUTH",
+  "model": "Superbird",
+  "heading": "<svg viewBox=\"0 0 409 75\" aria-hidden=\"true\"><g transform=\"skewX(-12) translate(14 0)\" fill=\"white\"><text x=\"0\" y=\"58\" font-size=\"64\" letter-spacing=\"-1.4\" font-weight=\"900\" textLength=\"223\" lengthAdjust=\"spacingAndGlyphs\">SUPER</text><text x=\"225\" y=\"58\" fill=\"#ff721c\" font-size=\"64\" letter-spacing=\"-1.2\" font-weight=\"900\" textLength=\"163\" lengthAdjust=\"spacingAndGlyphs\">BIRD</text></g></svg>",
+  "headingLabel": "Superbird",
+  "year": "1970 <b></b> 426 HEMI <b></b> V8",
+  "loading": "Montando o Superbird",
+  "accent": "#ffcf58",
+  "auto": "#c8192b",
+  "flag": "repeating-linear-gradient(#bd2635 0 8%, #fff 8% 16%)",
+  "flagShape": "banner",
+  "pressed": "#ffcf58",
+  "fonts": false,
+  "lightsLabel": "Faróis escamoteáveis",
+  "lightsTitle": "Abrir ou fechar faróis (L)",
+  "lights": false,
+  "tools": [
+    {
+      "id": "horn",
+      "label": "Buzina",
+      "title": "Buzina (N)",
+      "icon": "<path d=\"M2 11h4l9-5v13l-9-5H2zM5 14v4a1 1 0 0 0 1 1h2l-.6-4M18 10q2 2.5 0 5m2-8q4 5.5 0 11\"/>"
+    }
+  ],
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor com capô aberto"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Abrir ou fechar o capô",
+      "title": "Capô (O)",
+      "icon": "<path d=\"M2 17v-5l5-1 4-5h4l6 6v5H2zM8 10L3 4\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    },
+    {
+      "id": "wing",
+      "label": "Remover ou instalar aerofólio",
+      "title": "Aerofólio (H)",
+      "icon": "<path d=\"M2 18h20M4 17L2 7h20l-2 10M3 10h18M5 7h14\"/>",
+      "on": true
+    },
+    {
+      "id": "windows",
+      "label": "Subir ou baixar vidros laterais",
+      "title": "Vidros (V)",
+      "icon": "<path d=\"M2.5 17V12L10 5h10.5v12M2 20h20M14 9v7m-3-3 3 3 3-3\"/>"
+    },
+    {
+      "id": "rims",
+      "label": "Trocar entre rodas originais e esportivas",
+      "title": "Rodas de 15 ou 17 polegadas (W)",
+      "icon": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"7.4\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><path d=\"m12 10.3V4.6m1.65 6.9L19 9.8m-5.99 3.6 3.35 4.57m-5.37-4.57-3.35 4.57m2.71-6.47L5 9.8\"/>"
+    }
+  ],
+  "controls": [
+    {
+      "id": "mfd",
+      "title": "Ver painel (T)",
+      "label": "Ver painel",
+      "icon": "<path d=\"M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7\"/>",
+      "arrow": true
+    },
+    {
+      "id": "drive",
+      "group": [
+        {
+          "id": "left",
+          "title": "Virar à esquerda (Q) • Repita para centralizar",
+          "aria": "Virar à esquerda",
+          "toggle": true,
+          "icon": "<path d=\"M3 11a9 9 0 1 1 2 7M3 4v7h7\"/>"
+        },
+        {
+          "id": "throttle",
+          "title": "Segure para acelerar com som (A)",
+          "toggle": true,
+          "icon": "<path d=\"M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6M18.7 6a8 8 0 0 1 0 12\"/>",
+          "label": "Acelerar"
+        },
+        {
+          "id": "right",
+          "title": "Virar à direita (E) • Repita para centralizar",
+          "aria": "Virar à direita",
+          "toggle": true,
+          "icon": "<path d=\"M21 11a9 9 0 1 0-2 7m2-14v7h-7\"/>"
+        }
+      ]
+    }
+  ]
+}

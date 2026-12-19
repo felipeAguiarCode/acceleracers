@@ -95,8 +95,8 @@ test('R342: the video is made by a headless scenario that can run again: virtual
   // The page's clock on a virtual one: every frame is 1/30 s of game time, whatever its capture costs.
   assert.match(scenario, /window\.requestAnimationFrame = cb => \{ queue\.push\(cb\); return queue\.length; \};/);
   assert.match(scenario, /performance\.now = \(\) => tv\.now;/);
-  assert.match(scenario, /extra: \{ 'rosso-quality': 'ultra' \}/);
-  assert.match(scenario, /rival: 'agent-nitro', car: 'ferrari-f40'/);
+  assert.match(scenario, /withStorage\(game/);
+  assert.match(scenario, /rival: 'agent-nitro', car: 'f40'/);
   // Both cars scripted through the game's own rules; the lens on the road, ahead of them, looking back.
   assert.match(scenario, /dbg\.drive\(p, r\);/);
   assert.match(scenario, /rail: \{ lateral: lens, lookLateral: lens \}/);

@@ -1,4 +1,0 @@
-Volkswagen Fusca 1300 — Beetle/Fusca (Version 1) por soujagah. CC BY 4.0. https://sketchfab.com/3d-models/cb6e82e73386448fb3b4e2dd25255a5e
-https://creativecommons.org/licenses/by/4.0/
-https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-025/cb6e82e73386448fb3b4e2dd25255a5e.glb
-Carroceria em dois tons, interior preservado, vidros separados, faróis estriados, lanternas de freio e placa de época. Rodas autorais de cinco raios com pneus, porcas e aro polido. Preparado para cel shading com quatro pivôs e versões Draco de jogador e de tráfego.

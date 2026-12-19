@@ -1,0 +1,27 @@
+{
+  "id": "f40",
+  "title": "Ferrari F40 • Visualizador 3D",
+  "name": "Ferrari F40",
+  "article": "da",
+  "maker": "FERRARI",
+  "heading": "<i>F</i>40",
+  "loading": "Montando a F40",
+  "accent": "#ff4941",
+  "accent2": "#ff5040",
+  "flag": "linear-gradient(90deg, #2bc58a 33%, #e9eced 33% 66%, #fc4646 66%)",
+  "views": [
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Detalhe do motor"
+    }
+  ],
+  "parts": [
+    {
+      "id": "pop",
+      "label": "Levantar ou recolher faróis",
+      "title": "Faróis escamoteáveis (O)",
+      "icon": "<path d=\"m7.5 7 4.5-4 4.5 4M3 20l2-8a2 2 0 0 1 2-1.5h10a2 2 0 0 1 2 1.5l2 8Z\"/><path d=\"M7.5 14h9v3h-9z\"/>"
+    }
+  ]
+}

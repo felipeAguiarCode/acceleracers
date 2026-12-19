@@ -1,8 +1,0 @@
-Honda s800
-Autor: Alexios Apokaukos (Yakpower) (https://sketchfab.com/Alexios_Apokaukos)
-Publicação: https://sketchfab.com/3d-models/honda-s800-fa6c6113f1e34d9baaff80b5b586a25d
-Licença: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
-Arquivo original: source-assets/models/honda-s800.glb
-Origem do download: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-064/fa6c6113f1e34d9baaff80b5b586a25d.glb
-SHA-256: f514300ce60b1eddab1b253b3d78bac6654f10b88278c6e5a2395ffa8f036f84
-Adaptações: Articulação das quatro rodas, pintura editável, placa e chave removidas e lentes traseiras separadas. Geometria Draco e texturas preparadas para os três níveis de detalhe.

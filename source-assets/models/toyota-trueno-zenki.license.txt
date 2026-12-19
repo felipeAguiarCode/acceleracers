@@ -1,3 +1,0 @@
-Toyota Sprinter Trueno Zenki — Toyota AE86 Sprinter Trueno Zenki por Martin Trafas. CC BY 4.0. https://sketchfab.com/3d-models/toyota-ae86-sprinter-trueno-zenki-a5737bf3cc9b4179a6e5ebe173ff70d9 Carroceria e janelas preparadas para cel shading e reflexos. Lanternas traseiras separadas do atlas. Os quatro pivôs giram pneus e aros com as pinças fixas. Versões de jogador e de tráfego com compressão Draco.
-https://creativecommons.org/licenses/by/4.0/
-https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-136/a5737bf3cc9b4179a6e5ebe173ff70d9.glb

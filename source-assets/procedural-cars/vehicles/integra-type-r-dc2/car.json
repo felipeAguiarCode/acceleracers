@@ -1,0 +1,99 @@
+{
+  "id": "integra-type-r-dc2",
+  "title": "Honda Integra Type R DC2 • 1998 • Visualizador 3D",
+  "name": "Honda Integra Type R DC2 • 1998",
+  "maker": "HONDA",
+  "model": "Integra Type",
+  "suffix": "R",
+  "heading": "<svg viewBox=\"0 0 381 75\" aria-hidden=\"true\"><g transform=\"skewX(-15) translate(17 0)\" fill=\"white\"><text x=\"0\" y=\"55\" font-size=\"49\" letter-spacing=\"-2\" font-weight=\"900\" textLength=\"195\" lengthAdjust=\"spacingAndGlyphs\">INTEGRA</text><text x=\"205\" y=\"55\" font-size=\"39\" letter-spacing=\"-2.3\" font-weight=\"900\" textLength=\"86\" lengthAdjust=\"spacingAndGlyphs\">TYPE</text><path fill=\"#ff2c38\" fill-rule=\"evenodd\" d=\"M295 6h49q20 0 18 18q-1 15-20 19l19 21h-23l-18-21h-6v21h-20Zm19 11v16h16q12 0 13-9q1-7-9-7Z\"/></g></svg>",
+  "headingLabel": "Integra Type R",
+  "year": "DC2 <b></b> 98 SPEC <b></b> B18C",
+  "loading": "Montando o Integra",
+  "accent": "#ffcf58",
+  "auto": "#c8192b",
+  "flag": "radial-gradient(circle, #c71339 30%, white 33%)",
+  "flagShape": "banner",
+  "pressed": "#ffcf58",
+  "fonts": false,
+  "lightsLabel": "Iluminação",
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor com capô aberto"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Abrir ou fechar o capô",
+      "title": "Capô (O)",
+      "icon": "<path d=\"M2 17v-5l5-1 4-5h4l6 6v5H2zM8 10L3 4\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    },
+    {
+      "id": "wing",
+      "label": "Remover ou instalar aerofólio",
+      "title": "Aerofólio (H)",
+      "icon": "<path d=\"M2 18h20M4 17L2 7h20l-2 10M3 10h18M5 7h14\"/>",
+      "on": true
+    },
+    {
+      "id": "windows",
+      "label": "Subir ou baixar vidros laterais",
+      "title": "Vidros (V)",
+      "icon": "<path d=\"M2.5 17V12L10 5h10.5v12M2 20h20M14 9v7m-3-3 3 3 3-3\"/>"
+    },
+    {
+      "id": "rims",
+      "label": "Trocar entre rodas originais e esportivas",
+      "title": "Rodas de 16 ou 17 polegadas (W)",
+      "icon": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"7.4\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><path d=\"m12 10.3V4.6m1.65 6.9L19 9.8m-5.99 3.6 3.35 4.57m-5.37-4.57-3.35 4.57m2.71-6.47L5 9.8\"/>"
+    }
+  ],
+  "controls": [
+    {
+      "id": "mfd",
+      "title": "Ver painel (T)",
+      "label": "Ver painel",
+      "icon": "<path d=\"M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7\"/>",
+      "arrow": true
+    },
+    {
+      "id": "drive",
+      "group": [
+        {
+          "id": "left",
+          "title": "Virar à esquerda (Q) • Repita para centralizar",
+          "aria": "Virar à esquerda",
+          "toggle": true,
+          "icon": "<path d=\"M3 11a9 9 0 1 1 2 7M3 4v7h7\"/>"
+        },
+        {
+          "id": "throttle",
+          "title": "Segure para acelerar com som (A)",
+          "toggle": true,
+          "icon": "<path d=\"M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6M18.7 6a8 8 0 0 1 0 12\"/>",
+          "label": "Acelerar"
+        },
+        {
+          "id": "right",
+          "title": "Virar à direita (E) • Repita para centralizar",
+          "aria": "Virar à direita",
+          "toggle": true,
+          "icon": "<path d=\"M21 11a9 9 0 1 0-2 7m2-14v7h-7\"/>"
+        }
+      ]
+    }
+  ]
+}

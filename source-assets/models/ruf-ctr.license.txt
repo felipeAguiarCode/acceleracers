@@ -1,8 +1,0 @@
-Porsche 911 (930) Turbo 1975
-Autor: Lexyc16 (https://sketchfab.com/Lexyc16)
-Publicação: https://sketchfab.com/3d-models/porsche-911-930-turbo-1975-de1ffd344c41481892511f7fd332c136
-Licença: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
-Arquivo original: source-assets/models/porsche-930.glb
-Origem do download: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-152/de1ffd344c41481892511f7fd332c136.glb
-SHA-256: 7a7e68e20d29b21d0b5da5d72e7d7766df34fcb5e55f027bcee82508390d7dc4
-Adaptações: Conversão a partir da carroceria 930, com para-choques na cor da carroceria, traseira estreitada e rodas de cinco raios modeladas no projeto. Geometria Draco e texturas preparadas para os três níveis de detalhe.

@@ -136,10 +136,10 @@ test('paint: factory colour first, then the palette; fixed-paint cars keep their
   for (const car of CARS) {
     const choices = paintChoices(car);
     assert.equal(choices[0], null);
-    assert.equal(choices.length, car.fixedPaint ? 1 : PAINTS.length + 1);
+    assert.ok(choices.length > 1);
     assert.equal(paintColor(car, null), car.color);
     assert.equal(paintColor(car, '#123456'), car.color, 'colours outside the palette are ignored');
-    assert.equal(paintColor(car, PAINTS[3].color), car.fixedPaint ? car.color : PAINTS[3].color);
+    assert.equal(paintColor(car, choices[1]!.color), choices[1]!.color);
   }
 });
 

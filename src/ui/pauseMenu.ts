@@ -9,7 +9,6 @@
  * buttons, resumes the race. Keyboard, gamepad and mouse throughout. Original layout in the menus' palette (charcoal
  * glass, red for what is chosen, chrome, yellow and teal touches): src/styles/wangan.css, `.pz-`.
  */
-import { QUALITIES, QUALITY_LABEL, type Quality } from '../render/quality';
 import { RACE_WEATHER, weatherLabel, type RaceWeather } from '../procedural/raceWeather';
 import { CIRCUIT } from '../circuits';
 import { ACTIONS, KEYBOARD_PRESETS, DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, keyLabel, mergeBindings, padButtonPair, type Action, type Bindings, type InputController, type PadAction, type PadBindings } from '../input';
@@ -60,7 +59,6 @@ export interface PauseMenuHost {
   sound: Setting<boolean>;
   music: Setting<boolean>;
   volumes: { get(): Volumes; set(volumes: Partial<Volumes>): void };
-  quality: Setting<Quality>;
   weather: Setting<RaceWeather>;
   fullscreen: { get(): boolean; toggle(): Promise<void> };
   /** R344: OPTIONS › DEVELOPER: the performance overlay's level (index into PERF_LEVELS) and corner (PERF_CORNERS). */
@@ -169,7 +167,6 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     cars: volumeItem('cars', OPTION_TEXT.cars),
     effects: volumeItem('effects', OPTION_TEXT.effects),
     // R335: three qualities, lightest first (LEVE, ALTA, ULTRA).
-    quality: choice('quality', 'quality', () => QUALITIES.map(each => QUALITY_LABEL[each]), () => QUALITIES.indexOf(host.quality.get()), index => host.quality.set(QUALITIES[index] ?? 'high')),
     weather: choice('weather', 'weather', () => RACE_WEATHER.map(value => weatherLabel(value, CIRCUIT.snowfall)), () => RACE_WEATHER.indexOf(host.weather.get()), index => host.weather.set(RACE_WEATHER[index] ?? 'dry')),
     fullscreen: choice('fullscreen', 'fullscreen', () => ['NO', 'YES'], () => onOff(host.fullscreen.get()), () => host.fullscreen.toggle()),
     // R344: the performance overlay (off, FPS, FPS + MS, COMPLETO) and its corner.

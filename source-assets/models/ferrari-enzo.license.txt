@@ -1,8 +1,0 @@
-Ferrari Enzo
-Original model: Ferrari Enzo by Carlos.Maciel (https://sketchfab.com/Carlos.Maciel)
-Source: https://sketchfab.com/3d-models/ferrari-enzo-96c16ea6d7704ad397a8f02bf0250bff
-Download: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-029/96c16ea6d7704ad397a8f02bf0250bff.glb
-License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Retrieved: 2026-12-10 (Objaverse 1.0 attribution snapshot).
-Original SHA-256: 1f714b68f631e8ecd032406f8a372490bb252399ad80a21fb41c1fbf0007d0ad
-Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Removed the separate horse emblem.

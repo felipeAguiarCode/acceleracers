@@ -23,7 +23,7 @@ test('R312 (R321, R333): the wheel keeps its lights; the lean it gave the game c
 });
 
 test('R313: every car has a short model name without a repeated maker label', () => {
-  assert.ok(CARS.length >= 49);
+  assert.ok(CARS.length === 26);
   const seen = new Map<string, Set<string>>();
   for (const car of CARS) {
     assert.ok(car.short, `${car.id} has a short name`);
@@ -37,9 +37,9 @@ test('R313: every car has a short model name without a repeated maker label', ()
   }
   const short = (id: string) => CARS.find(car => car.id === id)?.short;
   assert.equal(short('f40'), 'F40');
-  assert.equal(short('ferrari-laferrari'), 'LAFERRARI');
-  assert.equal(short('mclaren-f1lm'), 'F1 LM');
-  assert.equal(short('toyota-ae86'), 'AE86');
+  assert.equal(short('ferrari-enzo'), 'ENZO');
+  assert.equal(short('porsche-917k'), '917K');
+  assert.equal(short('trueno-ae86'), 'AE86');
 });
 
 test('R313: the strip shows the short name over each card in plain letters, the cards a little wider', () => {

@@ -205,6 +205,11 @@ export async function startRace(game, { circuit = 'coast', course = 'free', game
   for (let i = 0; i < 10; i++) {
     const screen = await game.screen();
     if (screen === 'setup') break;
+    if (screen === 'variant') {
+      await game.evaluate("Array.from(document.querySelectorAll('[data-variant]')).at(-1)?.click()");
+      await game.sleep(1200);
+      continue;
+    }
     await game.press('Enter', screen === 'maker' ? 2800 : 2200);
   }
   if (await game.screen() !== 'setup') throw new Error(`did not reach the setup screen (at ${await game.screen()})`);

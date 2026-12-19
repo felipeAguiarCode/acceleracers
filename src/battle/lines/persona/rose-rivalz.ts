@@ -1,5 +1,5 @@
 /**
- * ROSE RIVALZ: Risa Hanazono, the spoiled daddy's girl of the elite, in the pink vintage Ferrari Dino daddy gave her.
+ * ROSE RIVALZ: Risa Hanazono, the spoiled daddy's girl of the elite, in the pink vintage Ferrari Testarossa daddy gave her.
  * "O papai comprou", "o papai resolve": the card with no limit, the driver, the yacht, the club, the penthouse, Paris
  * and Monaco, designer labels (never a brand), a personal stylist, fresh nails; "ai, que brega", "isso é carro
  * alugado?", plebeu; drama over a broken nail or a loss. Snobbish and funny, aimed at the player, never at real
@@ -83,7 +83,7 @@ export const LINES: RivalLines = {
   chat: [
     ['Esse vento tá destruindo minha escova', 'Ela custou mais que o seu carro, amor 😭'],
     'Me passa seu @? Vou te marcar na foto do pódio. Lá no fundo, borradinho 📸',
-    'Música alta, capota aberta, cartão sem limite. Noite perfeita ✨',
+    'Música alta, janela aberta, cartão sem limite. Noite perfeita ✨',
     ['Tô com saudade de Paris', 'Lá ninguém tenta me ultrapassar', 'Também, lá eu ando de motorista 🙄'],
     'As meninas do clube tão apostando em mim. Apostando a mesada, então é sério 💅',
     ['Ei, {player}, quanto custou seu carro?', 'Pergunto porque eu nem sei quanto custou o meu 💅'],

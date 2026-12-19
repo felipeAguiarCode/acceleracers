@@ -22,10 +22,12 @@ import { createStoryHub, type StoryHubHost } from './storyHub';
  * a click on a carousel card brings it to the middle (or confirms it there). Each screen builds its DOM once;
  * cursor moves only toggle classes and carousel slots.
  */
-import { QUALITIES, QUALITY_LABEL, type Quality } from '../render/quality';
+import { loadSourceCar } from '../render/proceduralCar';
+import { hasVehicleVariants, vehicleEditions, vehicleOptions, vehicleOptionDefault, vehicleActionIds, VEHICLE_ACTIONS, type VehicleSetup } from '../content/vehicleSetup';
+import { padButtonPair } from '../input';
 import { RACE_WEATHER, weatherLabel, type RaceWeather } from '../procedural/raceWeather';
 import { DEFAULT_TIME_OF_DAY, TIMES_OF_DAY, TIME_OF_DAY_LABELS, type TimeOfDay } from '../render/atmosphere';
-import { CARS, TAXIS, byPower, carForMode, carTitle, type CarConfig, type Transmission } from '../game';
+import { CARS, TAXIS, TAXI_MODE_AVAILABLE, byPower, carForMode, carTitle, type CarConfig, type Transmission } from '../game';
 import { METER_TYPES, METER_TYPE_LABELS, type MeterType } from './meters';
 import { content } from '../content/catalog';
 import { CIRCUIT, circuitGroup, circuitsForMode, circuitCourses, type CircuitConfig } from '../circuits';
@@ -50,7 +52,7 @@ import {
   moveFocus, padGlyphStyle, padName, padStatus, sameDraft, type ControlDraft, type Focus, type SetupDevice,
 } from './controlsSetup';
 
-export type MenuScreen = 'title' | 'license' | 'story' | 'mode' | 'arcade' | 'track' | 'time' | 'weather' | 'course' | 'maker' | 'car' | 'paint' | 'rival' | 'duel-settings' | 'setup' | 'options' | 'controls';
+export type MenuScreen = 'title' | 'license' | 'story' | 'mode' | 'arcade' | 'track' | 'time' | 'weather' | 'course' | 'maker' | 'car' | 'variant' | 'paint' | 'rival' | 'duel-settings' | 'setup' | 'options' | 'controls';
 /** What ARCADE plays (R204): the run against the clock, or a 1x1 duel by SP or to the line. */
 export type GameType = 'challenge' | 'sp' | 'race' | 'race4' | 'heart' | 'laps';
 export const isPointRaceGame = (type: GameType): boolean => type === 'race' || type === 'race4';
@@ -70,6 +72,8 @@ export interface ArcadeMenuHost {
   /** Saved paint of a car (null: factory colour). */
   getPaint(carId: string): string | null;
   setPaint(carId: string, color: string | null): void;
+  getVehicleSetup(carId: string): VehicleSetup;
+  setVehicleSetup(carId: string, setup: VehicleSetup): void;
   /** Stylish rank shown in the race HUD (off by default, R194). */
   styleRank: Setting<boolean>;
   /** The car's own meter or the racing meter (R200). */
@@ -83,7 +87,6 @@ export interface ArcadeMenuHost {
   rumble: Setting<number> & { labels: string[] };
   /** Gamepad gear buttons (R179): index into labels (the bindable buttons) for each gear. */
   padGear: { labels: string[]; get(action: 'shiftUp' | 'shiftDown'): number; set(action: 'shiftUp' | 'shiftDown', index: number): void };
-  quality: Setting<Quality>;
   weather: Setting<RaceWeather>;
   sound: Setting<boolean>;
   music: Setting<boolean>;
@@ -126,7 +129,7 @@ export interface ArcadeMenuHost {
   /** Throttle blip of the car (car and gear confirmations). */
   playRev(carId: string): void;
   /** 3/4 render of the car for the carousel, once available. */
-  thumbnail(carId: string, paint?: string): string | null;
+  thumbnail(carId: string, paint?: string, rival?: string): string | null;
   /** Device last used, for the button glyphs in the key hints. */
   padStyle(): PadStyle;
   confirmKey(): string;
@@ -191,7 +194,7 @@ const GRID_COLUMNS = 9;
  * as on the machines; the options page has none. The clock stops while a help dialog is open.
  */
 
-export const SELECT_TIME: Partial<Record<MenuScreen, number>> = { license: 60, mode: 40, arcade: 30, track: 30, time: 20, weather: 20, course: 30, maker: 30, car: 30, paint: 25, rival: 30, 'duel-settings': 20, setup: 20 };
+export const SELECT_TIME: Partial<Record<MenuScreen, number>> = { license: 60, mode: 40, arcade: 30, track: 30, time: 20, weather: 20, course: 30, maker: 30, car: 30, variant: 30, paint: 25, rival: 30, 'duel-settings': 20, setup: 20 };
 /** Milliseconds of the confirm flash and of each half of the screen shutter. */
 export const MENU_FX = { decide: 260, close: 230, open: 320 };
 /** Button glyphs per device (OutRun 2 Xbox layout; the DualSense names its face buttons by shape). */
@@ -206,7 +209,7 @@ const MODES = [
   { id: 'arcade', label: 'ARCADE', text: 'Escolha o tipo de corrida e entre na pista.' },
   { id: 'story', label: 'STORY', text: 'Enfrente rivais e avance nos episódios.' },
   { id: 'license', label: 'LICENSE', text: 'Consulte sua classe e seus recordes.' },
-  { id: 'options', label: 'OPTIONS', text: 'Ajuste som, câmera e gráficos.' },
+  { id: 'options', label: 'OPTIONS', text: 'Ajuste som, câmera e controles.' },
   { id: 'controls', label: 'CONTROLS', text: 'Configure teclado, controle e volante.' },
   { id: 'credits', label: 'CREDITS', text: 'Conheça quem criou o jogo e seus recursos.' },
 ] as const;
@@ -217,7 +220,7 @@ const GAMES: readonly { id: GameType; text: string }[] = [
   { id: 'race', text: 'Chegue antes do rival ao fim do percurso.' },
   { id: 'race4', text: 'Dispute a chegada contra três rivais.' },
   { id: 'laps', text: 'Dispute três voltas em um circuito fechado.' },
-  { id: 'heart', text: 'Leve passageiros e conquiste cinco estrelas.' },
+  ...(TAXI_MODE_AVAILABLE ? [{ id: 'heart' as const, text: 'Leve passageiros e conquiste cinco estrelas.' }] : []),
 ];
 
 /** The labels of the duel setup rows. */
@@ -233,7 +236,7 @@ const DISTANCE_TEXT: Record<BattleDistance, { label: string; note: string }> = {
 export const GAME_LABEL: Record<GameType, string> = { challenge: 'TIME ATTACK', sp: 'OUTRUN', race: 'POINT-TO-POINT', race4: 'POINT-TO-POINT 4', heart: 'TAXI RUSH', laps: 'RACE' };
 
 const STEPS: readonly MenuScreen[] = [
-  'mode', 'arcade', 'maker', 'car', 'paint', 'rival', 'track', 'time', 'weather', 'course', 'duel-settings', 'setup',
+  'mode', 'arcade', 'maker', 'car', 'variant', 'paint', 'rival', 'track', 'time', 'weather', 'course', 'duel-settings', 'setup',
 ];
 
 /** Heading per screen: Latin title and Japanese caption. */
@@ -249,6 +252,7 @@ const HEADINGS: Record<MenuScreen, { title: string; jp: string }> = {
   course: { title: 'TRÁFEGO', jp: '交通量選択' },
   maker: { title: 'MAKER SELECT', jp: 'メーカーセレクト' },
   car: { title: 'CAR SELECT', jp: 'カーセレクト' },
+  variant: { title: 'VARIANTE', jp: '仕様' },
   paint: { title: 'PINTURA', jp: 'ボディカラー' },
   rival: { title: 'RIVAL SELECT', jp: 'ライバルセレクト' },
   setup: { title: 'TRANSMISSION SELECT', jp: 'トランスミッション選択' },
@@ -270,6 +274,7 @@ const PROMPTS: Record<MenuScreen, { jp: string; en: string }> = {
   course: { jp: '交通量を選んでください', en: 'ESCOLHA A DENSIDADE DO TRÁFEGO' },
   maker: { jp: 'メーカーを選んでください', en: 'SELECT A MANUFACTURER' },
   car: { jp: '車両を選んでください', en: 'SELECT A CAR' },
+  variant: { jp: '仕様を選んでください', en: 'ESCOLHA A VERSÃO' },
   paint: { jp: '色を選んでください', en: 'ESCOLHA A COR' },
   rival: { jp: 'ライバルを選んでください', en: 'SELECT A RIVAL' },
   setup: { jp: 'トランスミッションを選んでください', en: 'CHOOSE AUTOMATIC OR MANUAL' },
@@ -446,7 +451,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   const arcadeSteps = (): readonly MenuScreen[] => STEPS.filter(step => step !== 'rival' || isBattle())
     .filter(step => step !== 'duel-settings' || (isBattle() && host.gameType.get() === 'sp'))
     .filter(step => step !== 'maker' || !taxiMode())
-    .filter(step => step !== 'course' || host.gameType.get() !== 'laps');
+    .filter(step => step !== 'course' || host.gameType.get() !== 'laps')
+    .filter(step => step !== 'variant' || hasVehicleVariants(currentCar().id));
   function nextArcadeStep(): MenuScreen {
     const steps = arcadeSteps();
     return steps[steps.indexOf(screen) + 1];
@@ -562,7 +568,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     </aside>`;
   }
 
-  const inShowroom = () => screen === 'car' || screen === 'paint' || screen === 'rival';
+  const inShowroom = () => screen === 'car' || screen === 'variant' || screen === 'paint' || screen === 'rival';
   const story = createStoryHub(host.story, {
     close: () => goTo('mode', true), view: host.setView, thumb: host.thumbnail,
     transmission: host.getTransmission, sound: host.playUi, keys: keysHtml,
@@ -682,7 +688,6 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       <div class="cab-title-foot">
         <span class="cab-series"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><b>${TITLE_SERIES.label}</b> ${TITLE_SERIES.number}</span>
         <div class="cab-title-credit">${creditHtml()}<i class="cab-coin" data-r="coin" aria-hidden="true"></i></div>
-        ${graphicsHtml()}
         <p class="cab-legal">${LEGAL} © ${new Date().getFullYear()} ${GAME_TITLE} · ORIGINAL ARCADE</p>
       </div>`;
   }
@@ -712,36 +717,6 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   function titlePhotoShown(): boolean {
     const photo = q<HTMLImageElement>('.cab-title-photo img');
     return !!photo && photo.complete && photo.naturalWidth > 0;
-  }
-
-  /**
-   * R351: GRAPHICS on the title, in the bottom band's right step (the series mark is on the left one): the three
-   * qualities side by side, the chosen one red between the yellow chevrons. ← / → or a click change it; it is the same
-   * setting as OPTIONS › DISPLAY › GRAPHICS (rosso-quality, ALTA by default), applied at once. While the game still
-   * loads it waits (the scenery is being built).
-   */
-  function graphicsHtml(): string {
-    const current = host.quality.get();
-    const options = QUALITIES.map(each => `<button type="button" class="cab-graphics-opt${each === current ? ' on' : ''}" data-gfx="${each}" role="radio" aria-checked="${each === current}">${QUALITY_LABEL[each]}</button>`).join('');
-    return `<div class="cab-graphics${ready ? '' : ' wait'}" data-r="graphics" role="radiogroup" aria-label="GRAPHICS">
-          <span class="cab-graphics-cap"><b>GRAPHICS</b><i lang="ja">画質</i><kbd class="cab-k">← →</kbd></span>
-          <span class="cab-graphics-row"><button type="button" class="cab-graphics-step" data-gfx-step="-1" aria-label="Previous quality">≪</button>${options}<button type="button" class="cab-graphics-step" data-gfx-step="1" aria-label="Next quality">≫</button></span>
-        </div>`;
-  }
-
-  /** R351: a quality chosen on the title (the cursor sound; the error blip while the game still loads). */
-  function chooseGraphics(next: Quality): void {
-    if (!ready) { host.playUi('error'); return; }
-    if (next === host.quality.get()) return;
-    host.quality.set(next);
-    host.playUi('change');
-    const value = q(`[data-gfx="${next}"]`);
-    value?.classList.remove('cab-tick'); void value?.offsetWidth; value?.classList.add('cab-tick');
-    render();
-  }
-
-  function stepGraphics(step: number): void {
-    chooseGraphics(QUALITIES[(QUALITIES.indexOf(host.quality.get()) + step + QUALITIES.length) % QUALITIES.length]);
   }
 
   /**
@@ -1197,6 +1172,61 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     host.setView({ shot: 'turntable' });
   }
 
+  async function confirmCar(): Promise<void> {
+    const car = currentCar();
+    if (car.procedural) {
+      locked = true;
+      try { await loadSourceCar(car); }
+      catch { host.playUi('error'); return; }
+      finally { locked = false; }
+    }
+    if (screen === 'car' && currentCar().id === car.id) goTo(nextArcadeStep());
+  }
+
+  const variantCount = () => vehicleEditions(currentCar().id).length + vehicleOptions(currentCar().id).length + 1;
+
+  function buildVariant(): string {
+    const car = currentCar();
+    const names = [
+      ...vehicleEditions(car.id).map(edition => edition.label),
+      ...vehicleOptions(car.id).map(option => option.label),
+      'Continuar',
+    ];
+    const buttons = names.map((name, index) => `<button type="button" data-variant="${index}">${escape(name)}</button>`).join('');
+    return frame(`<div class="cab-variant-grid" role="group" aria-label="Variante do carro">${buttons}</div>`, 'cab-variant-body');
+  }
+
+  function renderVariant(): void {
+    const car = currentCar();
+    const setup = host.getVehicleSetup(car.id);
+    const editions = vehicleEditions(car.id);
+    const options = vehicleOptions(car.id);
+    for (const button of qa('[data-variant]')) {
+      const index = Number(button.dataset.variant);
+      button.classList.toggle('selected', index === cursor);
+      const option = options[index - editions.length];
+      if (option) button.setAttribute('aria-pressed', String(setup.options[option.id] ?? vehicleOptionDefault(car.id, setup.edition, option)));
+      else if (editions[index]) button.setAttribute('aria-pressed', String(editions[index].id === setup.edition));
+    }
+    host.setView({ shot: 'turntable' });
+  }
+
+  function chooseVariant(): void {
+    const car = currentCar();
+    const editions = vehicleEditions(car.id);
+    const options = vehicleOptions(car.id);
+    const setup = host.getVehicleSetup(car.id);
+    host.playUi('confirm');
+    const edition = editions[cursor];
+    const option = options[cursor - editions.length];
+    if (edition) host.setVehicleSetup(car.id, { edition: edition.id, options: {} });
+    else if (option) host.setVehicleSetup(car.id, { ...setup, options: { ...setup.options,
+      [option.id]: !(setup.options[option.id] ?? vehicleOptionDefault(car.id, setup.edition, option)),
+    } });
+    else { goTo(nextArcadeStep()); return; }
+    renderVariant();
+  }
+
   function factoryPaintName(car: CarConfig): string {
     return car.fixedPaint ? 'Pintura original do modelo' : 'Cor de fábrica';
   }
@@ -1303,7 +1333,6 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     cars: volumeRow('cars', 'cars'),
     effects: volumeRow('effects', 'effects'),
     // R335: three qualities, lightest first (LEVE, ALTA, ULTRA).
-    quality: { key: 'quality', options: () => QUALITIES.map(each => QUALITY_LABEL[each]), index: () => QUALITIES.indexOf(host.quality.get()), choose: index => host.quality.set(QUALITIES[index] ?? 'high') },
     weather: { key: 'weather', options: () => RACE_WEATHER.map(value => weatherLabel(value, circuitChoices()[trackIndex]?.snowfall)), index: () => RACE_WEATHER.indexOf(host.weather.get()), choose: index => host.weather.set(RACE_WEATHER[index] ?? 'dry') },
     fullscreen: { key: 'fullscreen', options: () => ['NO', 'YES'], index: () => host.fullscreen.get() ? 1 : 0, choose: index => { if ((index === 1) !== host.fullscreen.get()) host.fullscreen.toggle(); } },
     // R344: the performance overlay (off, FPS, FPS + MS, COMPLETO) and its corner.
@@ -1341,7 +1370,12 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   const draft = (): ControlDraft => ctl.draft ?? (ctl.draft = { device: host.controlSetup.device(), keyboard: host.controlSetup.bindings(), pad: host.controlSetup.padBindings() });
   const dirty = () => !!ctl.saved && !sameDraft(draft(), ctl.saved);
   function buildControls(): string {
-    return frame(controlsBodyHtml({ draft: draft(), saved: ctl.saved ?? draft(), focus: ctl.focus, pad: ctl.pad, capturing: ctl.capturing }), 'cab-controls-body');
+    const hints = vehicleActionIds.map(id => {
+      const action = VEHICLE_ACTIONS[id];
+      return `<span><kbd>${action.key.slice(3)}</kbd> <kbd>L3 + ${padButtonPair(action.pad)}</kbd> ${escape(action.label)}</span>`;
+    }).join('');
+    return frame(controlsBodyHtml({ draft: draft(), saved: ctl.saved ?? draft(), focus: ctl.focus, pad: ctl.pad, capturing: ctl.capturing })
+      + `<details class="cab-vehicle-bindings"><summary>Ações do carro</summary>${hints}</details>`, 'cab-controls-body');
   }
   /** Opens CONTROLS on the keys in use: the draft is a copy until SALVAR. */
   function openControls(): void {
@@ -1591,7 +1625,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     }
   }
 
-  const BUILDERS: Record<MenuScreen, () => string> = { title: buildTitle, license: buildLicense, mode: buildSelection, arcade: buildSelection, track: buildTrack, time: buildTime, weather: buildWeather, course: buildCourse, story: buildStory, maker: buildMaker, car: buildCar, paint: buildPaint, rival: buildRivals, 'duel-settings': buildDuelSettings, setup: buildSetup, options: buildOptions, controls: buildControls };
+  const BUILDERS: Record<MenuScreen, () => string> = { title: buildTitle, license: buildLicense, mode: buildSelection, arcade: buildSelection, track: buildTrack, time: buildTime, weather: buildWeather, course: buildCourse, story: buildStory, maker: buildMaker, car: buildCar, variant: buildVariant, paint: buildPaint, rival: buildRivals, 'duel-settings': buildDuelSettings, setup: buildSetup, options: buildOptions, controls: buildControls };
 
   const q = <T extends Element = HTMLElement>(selector: string) => root.querySelector<T>(selector);
   const qa = (selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector));
@@ -1641,6 +1675,11 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       });
       for (const button of qa('[data-strip]')) button.addEventListener('click', () => move(Number(button.dataset.strip) < 0 ? 'left' : 'right'));
     }
+    if (screen === 'variant') for (const button of qa('[data-variant]')) button.addEventListener('click', () => {
+      if (locked) return;
+      cursor = Number(button.dataset.variant);
+      chooseVariant();
+    });
     if (screen === 'paint') for (const button of qa('[data-swatch]')) button.addEventListener('click', () => {
       if (locked) return;
       const index = Number(button.dataset.swatch);
@@ -1745,9 +1784,6 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       });
     }
     q('[data-r="press"]')?.addEventListener('click', () => { if (!locked) confirm(); });
-    // R351: the title's GRAPHICS: a quality clicked, or the chevrons.
-    for (const option of qa('[data-gfx]')) option.addEventListener('click', event => { event.stopPropagation(); if (!locked) chooseGraphics(option.dataset.gfx as Quality); });
-    for (const step of qa('[data-gfx-step]')) step.addEventListener('click', event => { event.stopPropagation(); if (!locked) stepGraphics(Number(step.dataset.gfxStep)); });
   }
 
   function selectMaker(index: number): void {
@@ -1797,14 +1833,6 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       }
       q<HTMLElement>('[data-r="loadbar"] i')?.style.setProperty('--p', String(ready ? 1 : progress / 100));
       q('[data-r="loadbar"]')?.classList.toggle('done', ready);
-      // R351: GRAPHICS follows the saved quality (also when OPTIONS changed it).
-      q('[data-r="graphics"]')?.classList.toggle('wait', !ready);
-      const quality = host.quality.get();
-      for (const option of qa('[data-gfx]')) {
-        const on = option.dataset.gfx === quality;
-        option.classList.toggle('on', on);
-        option.setAttribute('aria-checked', String(on));
-      }
     } else if (screen === 'license') {
       const slots = (name + ' '.repeat(NAME_LENGTH)).slice(0, NAME_LENGTH).split('').map((char, index) =>
         `<i class="${index === name.length ? 'caret' : index < name.length ? 'set' : ''}">${char === ' ' ? '&nbsp;' : escape(char)}</i>`).join('');
@@ -1851,7 +1879,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       }
       for (const image of qa('img[data-thumb]') as unknown as HTMLImageElement[]) {
         if (image.getAttribute('src') || image.closest('.far')) continue;
-        const source = host.thumbnail(image.dataset.thumb!, image.dataset.paint);
+        const source = host.thumbnail(image.dataset.thumb!, image.dataset.paint, image.closest<HTMLElement>('.cab-rival-card')?.dataset.rival);
         if (source) image.src = source;
       }
       // The selected rival parks in the bay with their own paint and sign colour.
@@ -1908,6 +1936,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     } else if (screen === 'car') {
       renderGarage();
       flashSelected('.cab-strip-card.selected');
+    } else if (screen === 'variant') {
+      renderVariant();
     } else if (screen === 'paint') {
       renderPaint();
     } else if (screen === 'setup' || screen === 'duel-settings') {
@@ -1994,7 +2024,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
 
   function enter(next: MenuScreen, back = false): void {
     if (screen === 'story' && next !== 'story') story.hide();
-    if (inShowroom() && next !== 'car' && next !== 'paint' && next !== 'rival') host.setView({ shot: 'title' });
+    if (inShowroom() && next !== 'car' && next !== 'variant' && next !== 'paint' && next !== 'rival') host.setView({ shot: 'title' });
     screen = next;
     built = null;
     cursor = 0;
@@ -2002,6 +2032,11 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     if (next === 'setup') transmissionChoice = host.getTransmission();
     optionsGroup = -1;
     if (next === 'car') { maker = currentCar().brand; makerIndex = makers().indexOf(currentCar().brand); }
+    if (next === 'variant') {
+      const car = currentCar();
+      const edition = host.getVehicleSetup(car.id).edition;
+      cursor = Math.max(0, vehicleEditions(car.id).findIndex(choice => choice.id === edition));
+    }
     if (next === 'paint') {
       const car = currentCar();
       cursor = Math.max(0, paintChoices(car).findIndex(choice => (choice?.color ?? null) === host.getPaint(car.id)));
@@ -2130,7 +2165,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       case 'course': host.playUi('confirm'); goTo(nextArcadeStep()); return;
       case 'story': story.confirm(); return;
       case 'maker': host.playUi('confirm'); decide('.cab-maker.selected', () => { pickMakerCar(); goTo('car'); }); return;
-      case 'car': host.playUi('confirm'); host.playRev(host.getCar()); decide('.cab-strip-card.selected', () => goTo(nextArcadeStep())); return;
+      case 'car': host.playUi('confirm'); host.playRev(host.getCar()); decide('.cab-strip-card.selected', () => void confirmCar()); return;
+      case 'variant': chooseVariant(); return;
       case 'paint': host.playUi('confirm'); decide('.cab-swatch.selected', confirmPaint); return;
       case 'duel-settings':
         if (row === duelNextRow) { host.playUi('confirm'); decide('.cab-start', () => goTo('setup')); return; }
@@ -2196,11 +2232,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     if (locked) return;
     const vertical = edge === 'up' || edge === 'down';
     const step = edge === 'up' || edge === 'left' ? -1 : 1;
-    if (screen === 'title') {
-      // R351: ← / → change GRAPHICS; ↑ / ↓ do nothing here.
-      if (!vertical) stepGraphics(step);
-      return;
-    }
+    if (screen === 'title') return;
     if (screen === 'license') {
       const columns = GRID_COLUMNS;
       cursor = vertical ? (cursor + step * columns + GRID.length) % GRID.length : (cursor + step + GRID.length) % GRID.length;
@@ -2237,6 +2269,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     } else if (screen === 'car') {
       if (!vertical) selectCar(garageIndex() + step);
       return;
+    } else if (screen === 'variant') {
+      cursor = (cursor + step + variantCount()) % variantCount();
     } else if (screen === 'paint') {
       if (!vertical) selectPaint(cursor + step);
       return;
@@ -2271,7 +2305,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       case 'weather': confirmWeather(); return;
       case 'course': goTo(nextArcadeStep()); return;
       case 'maker': pickMakerCar(); goTo('car'); return;
-      case 'car': host.playRev(host.getCar()); goTo(nextArcadeStep()); return;
+      case 'car': host.playRev(host.getCar()); void confirmCar(); return;
+      case 'variant': goTo(nextArcadeStep()); return;
       case 'paint': confirmPaint(); return;
       case 'setup':
         // No credit left: back to the attract screen, like a machine left alone.

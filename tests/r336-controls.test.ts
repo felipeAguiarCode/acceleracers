@@ -76,17 +76,36 @@ function fakePad(id: string, values: Record<number, number> = {}): Gamepad {
   return { axes: [0, 0, 0, 0], buttons, connected: true, id, index: 0, mapping: 'standard', timestamp: 0 } as unknown as Gamepad;
 }
 
+test('L3 combines with another button once, while the accelerator stays analog', () => {
+  let values: Record<number, number> = {};
+  const controller = createInput({ getGamepads: () => [fakePad('Xbox Wireless Controller', values)] });
+  const context = { ...CONTEXT, vehicleActions: () => true };
+  controller.sample(1 / 60, context);
+  values = { [PAD.L3]: 1, [PAD.LB]: 1, [PAD.RT]: .65 };
+  assert.equal(controller.sample(1 / 60, context).throttle, .65);
+  assert.deepEqual(controller.pollVehicleActions(), ['horn']);
+  assert.ok(!controller.poll().includes('shiftDown'));
+  controller.sample(1 / 60, context);
+  assert.deepEqual(controller.pollVehicleActions(), []);
+  values = {};
+  controller.sample(1 / 60, context);
+  values = { [PAD.LB]: 1 };
+  controller.sample(1 / 60, context);
+  assert.ok(controller.poll().includes('shiftDown'));
+  assert.deepEqual(mergePadBindings({ twoWheel: [PAD.L3] }).twoWheel, [PAD.R3]);
+});
+
 test('R336: the race reads the map: a trigger as a brake stays analog, a face button accelerates fully, the handbrake and the view follow', () => {
-  const map: PadBindings = { throttle: [PAD.LB], brake: [PAD.RT], shiftUp: [PAD.X], shiftDown: [PAD.B], camera: [PAD.SELECT], rearView: [PAD.RB], driftTap: [PAD.Y], twoWheel: [PAD.L3] };
+  const map: PadBindings = { throttle: [PAD.LB], brake: [PAD.RT], shiftUp: [PAD.X], shiftDown: [PAD.B], camera: [PAD.SELECT], rearView: [PAD.RB], driftTap: [PAD.Y], twoWheel: [PAD.R3] };
   let values: Record<number, number> = {};
   const controller = createInput({ padBindings: map, getGamepads: () => [fakePad('Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e)', values)] });
   controller.sample(1 / 60, CONTEXT);
-  values = { [PAD.LB]: 1, [PAD.RT]: 0.4, [PAD.Y]: 1, [PAD.L3]: 1 };
+  values = { [PAD.LB]: 1, [PAD.RT]: 0.4, [PAD.Y]: 1, [PAD.R3]: 1 };
   const sample = controller.sample(1 / 60, CONTEXT);
   assert.equal(sample.throttle, 1);
   assert.equal(sample.brake, 0.4, 'a trigger gives how far it is pressed');
   assert.equal(sample.handbrake, true);
-  assert.equal(sample.lean, true, 'L3 holds two wheels');
+  assert.equal(sample.lean, true, 'R3 holds two wheels');
   assert.ok(!controller.poll().includes('camera'), 'Y is the handbrake now, not the view');
   values = {};
   controller.sample(1 / 60, CONTEXT);

@@ -1,4 +1,5 @@
-import { TAXIS } from '../game';
+import { CARS, TAXIS } from '../game';
+import { vehicleDimensions } from '../content/proceduralGarage';
 
 /**
  * Per-car handling for the physics model. Every tunable of the drift director lives here so it can be tweaked
@@ -234,5 +235,17 @@ export const COMMON = {
 };
 
 export function getHandling(carId: string): HandlingConfig {
+  const vehicle = vehicleDimensions.get(carId);
+  if (vehicle) {
+    const car = CARS.find(entry => entry.id === carId);
+    const character = carId === 'f40' ? TWITCHY : BALANCED;
+    const wheelRatio = vehicle.wheelbase / character.wheelbase;
+    return {
+      ...character, wheelbase: vehicle.wheelbase,
+      mass: character.mass * wheelRatio, inertia: character.inertia * wheelRatio * wheelRatio,
+      gripAccel: carId === 'f40' ? character.gripAccel : character.gripAccel * (car?.handling ?? 1),
+      driftAccel: BALANCED.driftAccel * (car?.driftControl ?? 1),
+    };
+  }
   return HANDLING[carId] ?? HANDLING[content.cars[carId]?.base] ?? HANDLING['458'];
 }

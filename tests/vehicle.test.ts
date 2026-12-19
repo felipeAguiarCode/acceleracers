@@ -153,7 +153,7 @@ test('more wheel into the slide means a bigger angle (1.0 vs 0.3: ≥ 8° more)'
   assert.ok(high - low >= 8, `${high.toFixed(1)}° vs ${low.toFixed(1)}°`);
 });
 
-test('F40 is twitchier than the 458: it overshoots its target angle more', () => {
+test('F40 is twitchier than the Enzo: it overshoots its target angle more', () => {
   const overshoot = (car: string) => {
     const sim = scenario({ car });
     brakeDrift(sim, 0.8);
@@ -162,7 +162,7 @@ test('F40 is twitchier than the 458: it overshoots its target angle more', () =>
     sim.run(1.5, { ...IDLE, throttle: 1, steer: 0.8 });
     return (peak - sim.state.slip) * DEG;
   };
-  assert.ok(overshoot('f40') > overshoot('458') + 0.5);
+  assert.ok(overshoot('f40') > overshoot('ferrari-enzo') + 0.5);
 });
 
 test('shift flick (MT, 140 km/h, steering): Q then E in 0.3 s drifts with no speed loss and the same gear', () => {

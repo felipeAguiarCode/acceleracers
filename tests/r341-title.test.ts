@@ -80,7 +80,7 @@ test('R341: the print is the game\'s own, 1920 × 1080, made by a headless scena
   assert.deepEqual(webpSize(file), { width: 1920, height: 1080 });
   const scenario = read('development', 'headless', 'scenarios', 'title-shot.mjs');
   assert.match(scenario, /const target = join\(project, 'dist', 'assets', 'ui', 'title-drift\.webp'\);/);
-  assert.match(scenario, /extra: \{ 'rosso-quality': 'ultra' \}/);
+  assert.match(scenario, /withStorage\(game/);
   assert.match(scenario, /road: true/);
   assert.match(scenario, /body > \*:not\(#viewport\) \{ visibility: hidden !important; opacity: 0 !important; \}/);
   // The lens on the road's heading (a drifting body would swing it), a debug-only option.

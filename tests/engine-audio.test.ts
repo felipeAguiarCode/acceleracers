@@ -8,7 +8,7 @@ import { CARS } from '../src/game';
 
 const audio = new URL('../dist/assets/audio/', import.meta.url);
 
-test('each garage car, taxi and police car uses a recorded race bank and preview take', () => {
+test('each procedural car uses a recorded race bank and preview take', () => {
   const files = new Map(recordings.files.map(file => [file.id, file]));
   assert.equal(files.size, recordings.files.length);
   for (const car of CARS) {
@@ -22,9 +22,9 @@ test('each garage car, taxi and police car uses a recorded race bank and preview
     assert.equal(files.get(engineRevId(car.id))?.role, 'rev', car.id);
   }
   assert.equal(engineRecordingKey('porsche-930'), 'flat6');
-  assert.equal(engineRecordingKey('mazda-rx7-fd'), 'rotary');
-  assert.equal(engineRecordingKey('volkswagen-fusca'), 'flat4-air');
-  assert.equal(engineRecordingKey('taxi-bmw-m5'), engineRecordingKey('bmw-m5'));
+  assert.equal(engineRecordingKey('rx7-fd3s'), 'rotary');
+  assert.equal(engineRecordingKey('impreza-22b'), 'flat4');
+  assert.equal(engineRecordingKey('plymouth-superbird'), 'v8us');
   for (const id of REV_BLIPS) assert.equal(files.get(id)?.role, 'rev');
   for (const asset of files.values()) {
     assert.ok(['CC0-1.0', 'CC-BY-3.0', 'PD-self'].includes(asset.license), asset.id);

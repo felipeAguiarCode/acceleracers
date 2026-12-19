@@ -300,7 +300,7 @@ const server = http.createServer(async (req, res) => {
     if (preview && rel === 'assets/mdk/catalog.json') return json(res, shots.get(preview[1]));
     if (/^assets\/mdk\/media\/[a-f0-9]{64}\.(glb|ogg|wav|mp3)$/.test(rel))
       return await file(req, res, await mediaFile(basename(rel)));
-    if (preview || playing || rel.startsWith('assets/')) return await file(req, res, inside(dist, rel));
+    if (preview || playing || /^(assets|cars|chunks)\//.test(rel)) return await file(req, res, inside(dist, rel));
     res.writeHead(404).end();
   } catch (error) {
     if (!res.headersSent)

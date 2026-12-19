@@ -1,0 +1,48 @@
+{
+  "id": "rx7-fc3s",
+  "title": "Mazda RX-7 FC3S • 1990 • Visualizador 3D",
+  "name": "Mazda RX-7 FC3S • 1990",
+  "maker": "MAZDA",
+  "model": "RX-7",
+  "suffix": "FC3S",
+  "year": "1990 <b></b> SAVANNA <b></b> GT-X",
+  "loading": "Montando o RX-7",
+  "accent": "#f3bc57",
+  "auto": "#cc8934",
+  "flag": "radial-gradient(circle, #bc0930 0 31%, #fff 33%)",
+  "flagShape": "banner",
+  "pressed": "#f3bc57",
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor com capô aberto"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Abrir ou fechar o capô",
+      "title": "Capô (O)",
+      "icon": "<path d=\"M2 17v-5l5-1 4-5h4l6 6v5H2zM7 11 2 4\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    },
+    {
+      "id": "pop",
+      "label": "Levantar ou recolher faróis",
+      "title": "Faróis escamoteáveis (H)",
+      "icon": "<path d=\"M2 19h20m-19-3V9h9l8 7H3zM6 6l3-3 3 3M9 3v3M5.8 11.6h3.4v2H5.8z\"/>",
+      "on": true
+    }
+  ]
+}

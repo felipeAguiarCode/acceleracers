@@ -18,7 +18,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { startRace } from '../driver.mjs';
+import { withStorage } from '../driver.mjs';
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const target = join(project, 'dist', 'assets', 'ui', 'title-drift.webp');
@@ -32,11 +32,12 @@ async function save(file) {
 }
 
 export default async function titleShot(game, {
-  circuit = 'underground', rival = 'agent-nitro', car = 'ferrari-f40', bend = '6432', side = 'left', lead = '150', kmh = '170',
+  circuit = 'underground', rival = 'agent-nitro', car = 'f40', bend = '6432', side = 'left', lead = '150', kmh = '170',
   lateral = '-1.5', gap = '-14,-10,-18,-6', tries = '4', ahead = '7', up = '1.0', look = '1.2', frames = '10', every = '0', write = 'true', use,
 } = {}) {
   if (use) { await save(String(use)); return; }
-  await startRace(game, { circuit, course: 'free', extra: { 'rosso-quality': 'ultra' } });
+  await withStorage(game, { 'rosso-circuit': circuit, 'rosso-point-to-point-circuit': circuit, 'rosso-course': 'free' });
+  await game.waitFor(state => state.assetsReady, 90000);
   await game.debug('battle', { rival, car, rule: 'sp', course: 'free', distance: 'full' });
   for (let i = 0; i < 400; i++) {
     const state = await game.getState();

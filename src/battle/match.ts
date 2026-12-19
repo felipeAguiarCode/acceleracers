@@ -9,6 +9,7 @@ function withPerformance(car: CarConfig, maxSpeed: number, acceleration: number)
 
 /** Fixed duel profile, shared by both drivers and independent of the opponent or the save. */
 export function duelCar(car: CarConfig): CarConfig {
+  if (car.procedural) return car;
   const speedShare = unit((car.maxSpeed - 249) / (355 - 249));
   const powerShare = unit((car.acceleration - 29) / (55 - 29));
   const maxSpeed = 310 + 14 * speedShare;

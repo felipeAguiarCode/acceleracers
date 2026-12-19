@@ -1,4 +1,0 @@
-Subaru Impreza WRX STI (GDB) — 2006 Subaru Impreza WRX STI por iammoney45. CC BY 4.0. https://sketchfab.com/3d-models/2006-subaru-impreza-wrx-sti-d2a7a11fec074476a797fec81ac4b0e8 Aros dourados e pneus reunidos em quatro pivôs; carroceria editável e lentes independentes. Versões de jogador e de tráfego com compressão Draco.
-https://creativecommons.org/licenses/by/4.0/
-https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-107/d2a7a11fec074476a797fec81ac4b0e8.glb
-Verificado em 2026-12-12.

@@ -1,8 +1,0 @@
-Ferrari 250 GTO
-Original model: 1964 Ferrari 250 GTO by dagtholander (https://sketchfab.com/dagtholander)
-Source: https://sketchfab.com/3d-models/1964-ferrari-250-gto-849c88c65911496d92363dc2980f6f4e
-Download: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-050/849c88c65911496d92363dc2980f6f4e.glb
-License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Retrieved: 2026-12-10 (Objaverse 1.0 attribution snapshot).
-Original SHA-256: ed898e31038d0e931565c5da5a9807e6f5458077a03c75bc252857351d3d9eae
-Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Original race livery kept.

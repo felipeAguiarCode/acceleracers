@@ -1,5 +1,5 @@
 /**
- * HORNET: Gigi Lange, the motorcycle stunt rider who swapped two wheels for an amber McLaren 570S and still drives as
+ * HORNET: Gigi Lange, the motorcycle stunt rider who swapped two wheels for an amber Impreza 570S and still drives as
  * if the camera were rolling. Adrenaline junkie, quick on the trigger, sharp-tongued and cool: everything is a wasp to
  * her (the buzz in your mirror, the sting, the swarm, the hive), every pass a stunt, every crash one of her famous
  * falls, and the player her "abelhinha". She pops the car onto two wheels the moment she can. Every line of HORNET
@@ -86,7 +86,7 @@ export const LINES: RivalLines = {
     'Óculos vermelhos não são estilo. Tá, são um pouco estilo. Mas filtram o farol.',
     ['Na moto eu sentia o vento na cara.', 'Aqui eu sinto o seu medo no retrovisor. Também serve.'],
     'Faltam {left}. Dá pra contar da vez que atravessei uma vitrine de vidro falso.',
-    [['O diretor me chamava de "a doida da moto".', 'No set me chamavam de "a doida da moto".'], 'Hoje eu sou "a doida da McLaren". Evolução.'],
+    [['O diretor me chamava de "a doida da moto".', 'No set me chamavam de "a doida da moto".'], 'Hoje eu sou "a doida da Impreza". Evolução.'],
     'Minha seguradora desistiu de mim faz anos. Desde então eu corro mais leve.',
     ['Vespa tem uma vantagem sobre abelha:', 'ferroa quantas vezes quiser.', 'Pensa nisso, {player}.'],
     'Fui dublê de uma atriz com medo de bicicleta. Até o patinete era eu.',
@@ -166,7 +166,7 @@ export const LINES: RivalLines = {
     ['Olha isso, {player}.', 'Empinei igual nos tempos da moto. Duas rodas!'],
     ['{gap} na frente.', 'Hora do número de dublê: subindo em duas rodas!'],
     'Velhos hábitos de motoqueira: duas rodas no chão, duas no ar.',
-    [['Segura a câmera!', 'Grava isso!'], 'A McLaren vai sobre duas rodas agora.'],
+    [['Segura a câmera!', 'Grava isso!'], 'A Impreza vai sobre duas rodas agora.'],
     ['Faltam {left}.', 'Dá tempo de equilibrar o carro inteiro em duas rodas.'],
   ],
   // Phone: it passed the player FLAT OUT on grip (straight, power, slipstream, late braking).

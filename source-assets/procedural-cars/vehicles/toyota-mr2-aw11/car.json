@@ -1,0 +1,141 @@
+{
+  "id": "toyota-mr2-aw11",
+  "title": "Toyota MR2 AW11 • 1988 • Visualizador 3D",
+  "name": "Toyota MR2 AW11 • 1988",
+  "maker": "TOYOTA",
+  "model": "MR2",
+  "heading": "<svg viewBox=\"0 0 257 61\" aria-hidden=\"true\">\n   <g fill-rule=\"evenodd\" fill=\"white\" transform=\"translate(12 3) skewX(-12)\">\n    <path d=\"M0 53V0H23L40 33L57 0H80V53H65V14L46 53H34L15 14V53Z\"/>\n    <path d=\"M87 0H148Q163 0 163 15V21Q163 32 151 33L168 53H147L130 34H104V53H87ZM104 11V23H141Q146 23 146 18V16Q146 11 141 11Z\"/>\n    <path d=\"M170 16Q170 0 187 0H228Q244 0 244 13V20Q244 33 228 33H191Q186 33 186 38V41H244V53H169V37Q169 22 186 22H223Q228 22 228 17V16Q228 11 223 11H191Q186 11 186 16Z\"/>\n   </g></svg>",
+  "headingLabel": "MR2",
+  "year": "1988 <b></b> AW11 <b></b> G-LIMITED",
+  "loading": "Montando o MR2",
+  "accent": "#ffcf58",
+  "auto": "#c8192b",
+  "flag": "radial-gradient(circle at center, #c9123c 0 31%, white 33%)",
+  "flagShape": "banner",
+  "pressed": "#ffcf58",
+  "fonts": false,
+  "lightsLabel": "Iluminação",
+  "lightsTitle": "Acender ou apagar faróis (L)",
+  "lights": false,
+  "tools": [
+    {
+      "id": "horn",
+      "label": "Buzina",
+      "title": "Buzina (N)",
+      "icon": "<path d=\"M2 11h4l9-5v13l-9-5H2zM5 14v4a1 1 0 0 0 1 1h2l-.6-4M18 10q2 2.5 0 5m2-8q4 5.5 0 11\"/>"
+    }
+  ],
+  "editions": {
+    "label": "Configurações",
+    "buttons": [
+      {
+        "id": "street",
+        "title": "Original · Branco e prata",
+        "label": "Original",
+        "on": true
+      },
+      {
+        "id": "sport",
+        "title": "Sport · Super Red (S)",
+        "label": "Sport"
+      },
+      {
+        "id": "display",
+        "title": "Abrir portas, tampas e faróis (X)",
+        "label": "Exposição"
+      }
+    ]
+  },
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor 4A-GZE à mostra"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Abrir ou fechar a tampa do motor",
+      "title": "Tampa do 4A-GZE (O)",
+      "icon": "<path d=\"M2 17v-5l5-1 4-5h4l6 6v5H2zM8 10L3 4\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    },
+    {
+      "id": "trunk",
+      "label": "Porta-malas",
+      "title": "Porta-malas (K)",
+      "icon": "<path d=\"M8 7V4h8v3M4 7h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M7 8v11M17 8v11\"/>"
+    },
+    {
+      "id": "roof",
+      "label": "Teto T-bar",
+      "title": "Remover ou recolocar painéis T-bar (U)",
+      "icon": "<path d=\"M2 17h20M4 14l2-5h12l2 5M12 10v7M8 6l4-4 4 4\"/>"
+    },
+    {
+      "id": "pods",
+      "label": "Faróis escamoteáveis",
+      "title": "Erguer ou recolher faróis (H)",
+      "icon": "<path d=\"M2 18h20M5 18l-1-8h16l-1 8M7 12v4h10v-4zM8 6l4-4 4 4\"/>"
+    },
+    {
+      "id": "windows",
+      "label": "Subir ou baixar vidros laterais",
+      "title": "Vidros (V)",
+      "icon": "<path d=\"M2.5 17V12L10 5h10.5v12M2 20h20M14 9v7m-3-3 3 3 3-3\"/>"
+    },
+    {
+      "id": "rims",
+      "label": "Trocar entre rodas originais e esportivas",
+      "title": "Rodas prata ou grafite (W)",
+      "icon": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"7.4\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><path d=\"m12 10.3V4.6m1.65 6.9L19 9.8m-5.99 3.6 3.35 4.57m-5.37-4.57-3.35 4.57m2.71-6.47L5 9.8\"/>"
+    }
+  ],
+  "controls": [
+    {
+      "id": "mfd",
+      "title": "Ver painel (T)",
+      "label": "Ver painel",
+      "icon": "<path d=\"M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7\"/>",
+      "arrow": true
+    },
+    {
+      "id": "drive",
+      "group": [
+        {
+          "id": "left",
+          "title": "Virar à esquerda (Q) • Repita para centralizar",
+          "aria": "Virar à esquerda",
+          "toggle": true,
+          "icon": "<path d=\"M3 11a9 9 0 1 1 2 7M3 4v7h7\"/>"
+        },
+        {
+          "id": "throttle",
+          "title": "Segure para acelerar com som (A)",
+          "toggle": true,
+          "icon": "<path d=\"M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6M18.7 6a8 8 0 0 1 0 12\"/>",
+          "label": "Acelerar"
+        },
+        {
+          "id": "right",
+          "title": "Virar à direita (E) • Repita para centralizar",
+          "aria": "Virar à direita",
+          "toggle": true,
+          "icon": "<path d=\"M21 11a9 9 0 1 0-2 7m2-14v7h-7\"/>"
+        }
+      ]
+    }
+  ],
+  "controlsInHeader": true
+}

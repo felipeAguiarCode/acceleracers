@@ -1,9 +1,0 @@
-Lamborghini Diablo SV (1995)
-Lamborghini Diablo SV -95 (Free Asset) by tiedtke
-Author: https://sketchfab.com/tiedtke
-Original publication: https://sketchfab.com/3d-models/lamborghini-diablo-sv-95-free-asset-2b332bf284534c35b4ed39f31039accd
-Download: https://zenodo.org/records/10315968
-License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
-Zenodo file MD5: 1b22eadb1c701db0819cee6bf73f92ae
-
-The original wheel groups were centred on their hubs and rigged for steering and rotation. The yellow SV livery is baked into the body textures. The player and LOD meshes were simplified and Draco-compressed, and the textures converted to WebP.

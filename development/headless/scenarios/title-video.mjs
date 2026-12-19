@@ -29,7 +29,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSy
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { startRace } from '../driver.mjs';
+import { withStorage } from '../driver.mjs';
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const uiDir = join(project, 'dist', 'assets', 'ui');
@@ -199,8 +199,9 @@ export default async function titleVideo(game, {
   const outDir = game.outDir ?? join(project, 'development', 'output', 'title-video');
   if (frames) { await makeLoop(String(frames), outDir, { loop: Number(loop), slack: Number(slack), fade: Number(fade), fps: Number(fps), write }); return; }
   const cfg = { entry: Number(entry), speed: Number(speed), player: Number(player), rival: Number(rival), gap: Number(gap), ahead: Number(ahead), up: Number(up), look: Number(look) };
-  await startRace(game, { circuit: 'underground', course: 'free', extra: { 'rosso-quality': 'ultra' } });
-  await game.debug('battle', { rival: 'agent-nitro', car: 'ferrari-f40', rule: 'sp', course: 'free', distance: 'full' });
+  await withStorage(game, { 'rosso-circuit': 'underground', 'rosso-point-to-point-circuit': 'underground', 'rosso-course': 'free' });
+  await game.waitFor(state => state.assetsReady, 90000);
+  await game.debug('battle', { rival: 'agent-nitro', car: 'f40', rule: 'sp', course: 'free', distance: 'full' });
   for (let i = 0; i < 400; i++) {
     const state = await game.getState();
     if (state.loading) await game.debug('skipLoading');

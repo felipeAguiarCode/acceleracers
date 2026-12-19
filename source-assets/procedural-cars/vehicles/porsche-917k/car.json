@@ -1,0 +1,83 @@
+{
+  "id": "porsche-917k",
+  "title": "Porsche 917K Salzburg 23 • 1970 • Visualizador 3D",
+  "name": "Porsche 917K Salzburg 23 • 1970",
+  "maker": "PORSCHE",
+  "model": "917 K",
+  "suffix": "#23",
+  "year": "1970 <b></b> LE MANS <b></b> 4.5 L",
+  "loading": "Montando o 917 K",
+  "accent": "#ff3b3d",
+  "auto": "#c8192b",
+  "flag": "linear-gradient(#1b1b1c 0 33%, #ee2728 33% 66%, #ffcf32 66%)",
+  "flagShape": "banner",
+  "pressed": "#ff3b3d",
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor sem carenagem"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Colocar ou remover a carenagem traseira",
+      "title": "Carenagem traseira (O)",
+      "icon": "<path d=\"M2 17v-5l5-1 4-5h4l6 6v5H2zM8 10L3 4\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    },
+    {
+      "id": "wing",
+      "label": "Exibir ou ocultar a decoração de corrida",
+      "title": "Faixas e números (H)",
+      "icon": "<path d=\"M5 21V3m0 1c5-4 9 4 16 0v10c-7 4-11-4-16 0m5-10v9m6-8v9M5 9c5-4 9 4 16 0\"/>",
+      "on": true
+    }
+  ],
+  "controls": [
+    {
+      "id": "mfd",
+      "title": "Ver painel (T)",
+      "label": "Ver painel",
+      "icon": "<path d=\"M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7\"/>",
+      "arrow": true
+    },
+    {
+      "id": "drive",
+      "group": [
+        {
+          "id": "left",
+          "title": "Virar à esquerda (Q) • Repita para centralizar",
+          "aria": "Virar à esquerda",
+          "toggle": true,
+          "icon": "<path d=\"M3 11a9 9 0 1 1 2 7M3 4v7h7\"/>"
+        },
+        {
+          "id": "throttle",
+          "title": "Segure para acelerar com som (A)",
+          "toggle": true,
+          "icon": "<path d=\"M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6M18.7 6a8 8 0 0 1 0 12\"/>",
+          "label": "Acelerar"
+        },
+        {
+          "id": "right",
+          "title": "Virar à direita (E) • Repita para centralizar",
+          "aria": "Virar à direita",
+          "toggle": true,
+          "icon": "<path d=\"M21 11a9 9 0 1 0-2 7m2-14v7h-7\"/>"
+        }
+      ]
+    }
+  ]
+}

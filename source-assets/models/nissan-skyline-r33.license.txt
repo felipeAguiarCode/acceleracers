@@ -1,8 +1,0 @@
-Nissan Skyline GT-R (R33)
-Original model: Nissan Skyline R33 GT-R by GReddy295 (https://sketchfab.com/greddy295)
-Source: https://sketchfab.com/3d-models/nissan-skyline-r33-gt-r-9107448c53f3452888f2ccf96acc3d3f
-Download: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-065/9107448c53f3452888f2ccf96acc3d3f.glb
-License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
-Retrieved: 2026-12-10 (Objaverse 1.0 attribution snapshot).
-Original SHA-256: c58cc4badc82bfe5c119676907fd759229881a26f2d96aef9de8388dfbde9b5c
-Aligned and scaled, separated spinning wheels, simplified player and LOD models, Draco/WebP. Window and rim finish refined. Removed duplicate badges.

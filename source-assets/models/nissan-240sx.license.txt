@@ -1,8 +1,0 @@
-Nissan 240SX
-Autor: InstaSky (https://sketchfab.com/InstaSky)
-Publicação: https://sketchfab.com/3d-models/nissan-240sx-8c653e23d1d74a5991c947e8a57887a3
-Licença: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
-Arquivo original: source-assets/models/nissan-240sx.glb
-Origem do download: https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-150/8c653e23d1d74a5991c947e8a57887a3.glb
-SHA-256: 14c1ca698e6a361164460f8b75a54d1e1a14fab212da9ad498296c8380d95f7b
-Adaptações: Carroceria fastback S13 orientada para a pista, piso do expositor removido, pintura e quatro rodas articuladas. Motor e câmbio configurados conforme a ficha de 1992. Geometria Draco e texturas preparadas para os três níveis de detalhe.

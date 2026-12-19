@@ -406,3 +406,31 @@ body.mw-open { overflow: hidden; }
    of it; until R299 they sat over everything at 1% opacity, and the crash title showed through faintly. */
 .warm-ghost { position: fixed; inset: 0; z-index: 59; pointer-events: none; overflow: hidden; }
 .warm-ghost-sfx { position: absolute; inset: 0; overflow: hidden; }
+
+.vehicle-actions {
+  position: fixed;
+  z-index: 16;
+  top: 4.75rem;
+  right: .75rem;
+  max-width: min(24rem, 65vw);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .25rem;
+}
+.vehicle-actions button {
+  border: 1px solid #ffffff55;
+  border-radius: .25rem;
+  background: #10151bd9;
+  color: #fff;
+  font: inherit;
+  font-size: .75rem;
+  padding: .35rem .5rem;
+  cursor: pointer;
+}
+.vehicle-actions button:hover, .vehicle-actions button:focus-visible { border-color: #ffad3d; }
+.vehicle-actions.hidden { display: none; }
+
+.cab-vehicle-bindings { padding: .5rem; }
+.cab-vehicle-bindings summary { cursor: pointer; }
+.cab-vehicle-bindings span { display: inline-flex; align-items: center; gap: .25rem; margin: .25rem .5rem 0 0; }

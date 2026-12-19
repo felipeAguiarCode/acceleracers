@@ -7,7 +7,7 @@ interface Snapshot {
   raw: string | null;
   error: string;
 }
-const keyOf = (name: string) => 'rosso-story-v2-' + name;
+const keyOf = (name: string) => 'rosso-story-v3-' + name;
 const object = (value: unknown) => !!value && typeof value === 'object' && !Array.isArray(value);
 const count = (value: number, min = 0, max = Number.MAX_SAFE_INTEGER) => Number.isInteger(value) && value >= min && value <= max;
 export const storyId = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16).padStart(8, '0')).join('');
@@ -36,8 +36,6 @@ export function createStoryStore(storage: Storage, driver: () => string) {
     let legacyClears = 0;
     try {
       raw = storage.getItem(keyOf(driver()));
-      const legacy = Number(storage.getItem('rosso-story-v1-' + driver()));
-      legacyClears = count(legacy, 0, 9) ? legacy : 0;
       return { raw, legacyClears, campaign: raw !== null ? decode(raw) : null, error: '' };
     } catch {
       return { raw, legacyClears, campaign: null, error: 'O perfil da campanha não pôde ser lido. Você pode recuperar o backup ou reiniciar com confirmação.' };

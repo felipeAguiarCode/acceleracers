@@ -83,10 +83,10 @@ test('R251: in the race the phone is the bare handset, at the right under the ri
 
 test('paint selection lists the named palette in its own screen and preserves fixed liveries', () => {
   assert.equal(new Set(PAINTS.map(paint => paint.name)).size, PAINTS.length);
-  const fixed = CARS.find(car => car.fixedPaint);
+  const fixed = { ...CARS[0], procedural: false, fixedPaint: true };
   assert.deepEqual(paintChoices(fixed!), [null]);
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  assert.match(menu, /'maker', 'car', 'paint', 'rival'/);
+  assert.match(menu, /'maker', 'car', 'variant', 'paint', 'rival'/);
   assert.match(menu, /data-r="paintName" aria-live="polite"/);
   assert.match(menu, /host\.setView\(\{ shot: 'turntable', paint:/);
   assert.match(rule(read('src', 'styles', 'wangan.css'), '.cab-paint-swatches'), /display: flex/);

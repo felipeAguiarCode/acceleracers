@@ -1,6 +1,6 @@
 /**
  * LADY KNUCKLES: Lola Kurogane, the Don's niece and the Kurogane family's debt collector, in a fur coat, gold chains,
- * hoops and a golden knuckle-duster, behind the wheel of a brass 288 GTO. She threatens sweetly ("querido", "meu
+ * hoops and a golden knuckle-duster, behind the wheel of a brass F40. She threatens sweetly ("querido", "meu
  * bem"), laughs out loud, and turns everything into a collection: debts with interest, settling accounts, her ring,
  * a punch she never quite throws. The family's business stays vague (negócios, cobrança, acertos); she keeps the
  * family close and never misses a chance to tease cousin Shin. Every line of LADY KNUCKLES (R340): see
@@ -22,7 +22,7 @@ export const LINES: RivalLines = {
     [['Eu não fecho a porta, querido.', 'Porta fechada é coisa de amador, querido.'], 'Eu arranco ela, embrulho pra presente e mando a conta pra você.'],
     'A família tem uma regra: quem deve, paga. Você me deve uma corrida, {player}. Hoje eu vim cobrar.',
     ['Ai, que gracinha. Veio mesmo?', 'Coragem assim merece um beijinho na testa. E depois uma cobrança.'],
-    'Casaco de pele, correntes de ouro e um 288 GTO cor de latão. Eu me arrumei pra te cobrar, querido.',
+    'Casaco de pele, correntes de ouro e um F40 cor de latão. Eu me arrumei pra te cobrar, querido.',
   ],
   // The player crashed (rail or traffic): its big face in a cut-in, mocking (one line, up to 100 characters).
   crash: [
@@ -94,7 +94,7 @@ export const LINES: RivalLines = {
     [['Faltam {left}.', 'Ainda faltam {left}.'], 'Aproveita a corrida, querido. Depois vem a cobrança.'],
     'Minhas unhas custam mais que o seu para-choque. Não me faz quebrar uma.',
     ['Já cobrei um sujeito que pagou em pato de borracha.', 'Mil patinhos. A família aceitou. Tô com eles até hoje.'],
-    'Ganhei o 288 GTO do tio. Ele diz que cobradora tem que chegar com estilo!',
+    'Ganhei o F40 do tio. Ele diz que cobradora tem que chegar com estilo!',
     ['Eu sou um doce, sabia, {player}?', 'Pergunta pra quem me deve. Todo mundo responde "sim, senhora".'],
     'Acerto de contas é igual dança, meu bem. Eu conduzo, você paga.',
   ],

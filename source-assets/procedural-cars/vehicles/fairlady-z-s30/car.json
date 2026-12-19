@@ -1,0 +1,42 @@
+{
+  "id": "fairlady-z-s30",
+  "title": "Nissan Fairlady Z • 1970 • Visualizador 3D",
+  "name": "Nissan Fairlady Z • 1970",
+  "article": "da",
+  "maker": "NISSAN",
+  "model": "FAIRLADY Z",
+  "suffix": "S30",
+  "year": "1970 <b></b> Z-L <b></b> L20",
+  "loading": "Montando o Fairlady Z",
+  "accent": "#5abeff",
+  "auto": "#258ad7",
+  "flag": "radial-gradient(circle, #bf1533 0 31%, #fff 33%)",
+  "flagShape": "banner",
+  "pressed": "#54b5fc",
+  "views": [
+    {
+      "poster": "doors",
+      "label": "Cabine",
+      "title": "Cabine com portas abertas"
+    },
+    {
+      "poster": "engine",
+      "label": "Motor",
+      "title": "Motor com capô aberto"
+    }
+  ],
+  "parts": [
+    {
+      "id": "doors",
+      "label": "Abrir ou fechar portas",
+      "title": "Portas (D)",
+      "icon": "<path d=\"M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1\"/>"
+    },
+    {
+      "id": "hood",
+      "label": "Abrir ou fechar o capô",
+      "title": "Capô (O)",
+      "icon": "<path d=\"M2 17v-5l6-1 4-5h6l3 6v5H2zm0-5 6-9\"/><path d=\"M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0\"/>"
+    }
+  ]
+}

@@ -10,25 +10,8 @@ import { SIREN, sirenLevel } from '../src/render/sirenLights.ts';
 const root = resolve(import.meta.dirname, '..', 'src');
 const read = (...parts: string[]) => readFileSync(resolve(root, ...parts), 'utf8');
 
-test('R258: every police car has its light bar measured, on its roof (the Phoenix on its pillar lamps); no other car has one', () => {
-  const police = CARS.filter(car => car.brand === 'Police');
-  assert.equal(police.length, 7);
-  for (const car of CARS) assert.equal(!!CAR_SIRENS[car.id], car.brand === 'Police', car.id);
-  for (const car of police) {
-    const bar = CAR_SIRENS[car.id];
-    assert.ok(bar.lamps.length >= 2, car.id);
-    for (const lamp of bar.lamps) {
-      assert.ok(lamp.y > 1 && lamp.y < 1.95, `${car.id}: lamp ${lamp.y} m up`);
-      assert.ok(Math.abs(lamp.x) < 0.95, `${car.id}: lamp ${lamp.x} m across`);
-      assert.ok(Math.abs(lamp.z) < car.length / 2 - 1, `${car.id}: lamp at z ${lamp.z}, over the cabin`);
-      // Red on the car's left half (+x), blue on its right, as the bars are painted.
-      if (lamp.tone === 'red' && lamp.x !== 0) assert.ok(lamp.x > 0, `${car.id}: red on the left`);
-      if (lamp.tone === 'blue') assert.ok(lamp.x < 0, `${car.id}: blue on the right`);
-    }
-    assert.ok(bar.lamps.some(lamp => lamp.tone === 'red') && bar.lamps.some(lamp => lamp.tone === 'blue'), `${car.id}: red and blue`);
-  }
-  // The bars differ from model to model (measured, not one spot for all).
-  assert.equal(new Set(police.map(car => JSON.stringify(CAR_SIRENS[car.id].lamps[0]))).size >= 6, true);
+test('retired police models are absent from the playable garage', () => {
+  assert.ok(CARS.every(car => car.brand !== 'Police' && !CAR_SIRENS[car.id]));
 });
 
 test('R258: red and blue take turns: the beacons sweep in opposite phase, the strobes never flash both at once', () => {

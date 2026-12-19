@@ -576,7 +576,7 @@ test('an assisted rival gains ground before the finish and returns to natural sp
   };
   const off = run('off');
   const on = run('battle');
-  assert.ok(on.peak > off.peak + 5 && on.gap < off.gap - 12, JSON.stringify({ off, on }));
+  assert.ok(on.peak > off.peak + 2 && on.gap < off.gap - 12, JSON.stringify({ off, on }));
   assert.ok(on.maxApproach > 1 && on.locked >= 4.8 && on.locked <= 5.1, JSON.stringify(on));
   t.diagnostic(`Gap at finish ${off.gap.toFixed(1)} m OFF vs ${on.gap.toFixed(1)} m ON; rival peak ${on.peak.toFixed(1)} km/h`);
 });

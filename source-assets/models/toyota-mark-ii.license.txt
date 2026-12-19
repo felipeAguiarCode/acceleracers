@@ -1,4 +1,0 @@
-Toyota Mark II Tourer V (JZX100) — Toyota Mark II Jzx100 por own.guest. CC BY 4.0. https://sketchfab.com/3d-models/383483429d0e43378b7e049804b08fc4
-https://creativecommons.org/licenses/by/4.0/
-https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-110/383483429d0e43378b7e049804b08fc4.glb
-Malha orientada em +Z, rodas separadas com pivô nos cubos, pintura para cel shading, vidro e versões de jogador e LOD em Draco.

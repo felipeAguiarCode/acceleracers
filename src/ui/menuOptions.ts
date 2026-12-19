@@ -75,7 +75,7 @@ export const OPTION_GROUPS: (MenuText & { id: OptionGroup })[] = [
   { id: 'camera', label: 'CAMERA', jp: 'カメラ設定', icon: 'camera', hint: 'Car camera, drift camera, and camera roll in corners.' },
   { id: 'controller', label: 'CONTROLLER', jp: '操作設定', icon: 'controller', hint: 'Keyboard, controller shift buttons, and vibration.' },
   { id: 'sound', label: 'SOUND', jp: 'サウンド設定', icon: 'sound', hint: 'Control sound, the eurobeat radio, and the volume of music, cars, and effects.' },
-  { id: 'display', label: 'DISPLAY', jp: '画面設定', icon: 'display', hint: 'Graphics quality, weather, and fullscreen.' },
+  { id: 'display', label: 'DISPLAY', jp: '画面設定', icon: 'display', hint: 'Weather and fullscreen.' },
   { id: 'developer', label: 'DEVELOPER', jp: '開発者設定', icon: 'developer', hint: 'Frame rate and performance overlay.' },
 ];
 
@@ -106,7 +106,6 @@ export const OPTION_TEXT = {
   music: { label: 'MUSIC', jp: '音楽', icon: 'music', hint: 'Set the volume of the eurobeat soundtrack.' },
   cars: { label: 'CAR AUDIO', jp: '車の音', icon: 'cars', hint: 'Set the volume of engines, turbos, tires, wind, slipstream, and impacts.' },
   effects: { label: 'EFFECTS', jp: '効果音', icon: 'effects', hint: 'Set the volume of calls, phone alerts, fanfares, voices, and menus.' },
-  quality: { label: 'GRAPHICS', jp: 'グラフィック', icon: 'quality', hint: 'LOW suits integrated graphics. ULTRA keeps full detail throughout the race.' },
   weather: { label: 'CLIMA', jp: '天候', icon: 'weather', hint: 'Escolha pista seca ou chuva. O efeito é visual.' },
   fullscreen: { label: 'FULLSCREEN', jp: '全画面', icon: 'fullscreen', hint: 'Fill the entire screen.' },
   perfOverlay: { label: 'PERFORMANCE OVERLAY', jp: 'パフォーマンス', icon: 'perfOverlay', hint: 'Show frame rate, add frame timings, or open the full performance overlay with CPU, GPU, memory, resolution, and quality.' },
@@ -121,6 +120,6 @@ export const GROUP_OPTIONS: Record<OptionGroup, OptionKey[]> = {
   camera: ['carCamera', 'cinematic', 'cameraRoll'],
   controller: ['padShiftUp', 'padShiftDown', 'rumble'],
   sound: ['sound', 'radio', 'music', 'cars', 'effects'],
-  display: ['quality', 'fullscreen', 'weather'],
+  display: ['fullscreen', 'weather'],
   developer: ['perfOverlay', 'perfCorner'],
 };

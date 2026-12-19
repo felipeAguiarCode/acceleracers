@@ -239,10 +239,9 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
 
 /** Converts every mesh under `root` in place. */
 export function toonify(root: THREE.Object3D, cache: Map<THREE.Material, THREE.Material>, options: ToonOptions = {}): void {
-  root.traverse(object => {
-    if (!(object instanceof THREE.Mesh)) return;
-    object.material = Array.isArray(object.material)
-      ? object.material.map(material => toToon(material, cache, options))
-      : toToon(object.material, cache, options);
-  });
+  if (root.userData.originalVehicleSurface) return;
+  if (root instanceof THREE.Mesh) root.material = Array.isArray(root.material)
+    ? root.material.map(material => toToon(material, cache, options))
+    : toToon(root.material, cache, options);
+  for (const child of root.children) toonify(child, cache, options);
 }

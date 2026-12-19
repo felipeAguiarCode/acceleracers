@@ -47,7 +47,7 @@ let carId = base.cars[0].id,
   distance = 0;
 let seed = 73451,
   gear = 'auto',
-  quality = 'high',
+  quality = 'ultra',
   route = 'LLLL',
   garageInfo = '',
   picked = null,
@@ -357,12 +357,8 @@ async function duplicate() {
     }
   });
 }
-function isTaxi(c) {
-  return !!c.taxiBase || (doc.cars[c.id]?.base ?? c.id) === 'miami-cab';
-}
 function selectTrack(id) {
   trackId = id;
-  if (track().areas && !isTaxi(car())) carId = 'miami-cab';
 }
 function initialView(id) {
   return id === 'camera' ? 'camera' : ['track', 'traffic', 'environment'].includes(id) ? 'map' : 'garage';
@@ -438,7 +434,6 @@ function library() {
         else if (mode === 'traffic') course = item.id;
         else if (mode !== 'effects') {
           carId = item.id;
-          if (track().areas && !isTaxi(item)) trackId = base.tracks.find((t) => !t.areas).id;
           marker = '';
         }
         if (view === 'race') leaveRace(false);
@@ -741,7 +736,7 @@ function controls() {
         carId = v;
         render();
       },
-      { choices: choices(track().areas ? allCars().filter(isTaxi) : allCars()) },
+      { choices: choices(allCars()) },
     );
     field(
       work,
@@ -852,7 +847,7 @@ function controls() {
       marker = '';
       render();
     },
-    { choices: choices(track().areas ? allCars().filter(isTaxi) : allCars()) },
+    { choices: choices(allCars()) },
   );
   field(
     w,
@@ -899,7 +894,6 @@ async function testOptions() {
         ['manual', 'MT'],
       ],
     });
-    field(n, 'Qualidade', quality, (x) => (v.quality = x), { choices: ['low', 'high', 'ultra'] });
     if (track().areas) field(n, 'Rota L/R', route, (x) => (v.route = x.toUpperCase()));
     return () => v;
   });
@@ -913,6 +907,7 @@ async function testOptions() {
   }
 }
 async function run(kind) {
+  if (track().areas) { errors(Error('O modo Táxi está suspenso nesta edição.')); return; }
   stopAudio();
   race.stop();
   const token = ++pendingRace;
