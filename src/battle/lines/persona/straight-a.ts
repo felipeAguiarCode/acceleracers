@@ -1,5 +1,5 @@
 /**
- * STRAIGHT A: Shun Kagami, class representative and top student at Colégio Hamakaze, navy Trueno the colour of his
+ * STRAIGHT A: Shun Kagami, class representative and top student at Colégio Hamakaze, navy S2000 the colour of his
  * blazer. Polite, formal and a little smug: grades, report card, rules and regulations, homework, the hour he must be
  * home and the mother who checks his planner. Pushes his glasses up with one finger, panics the moment anything leaves
  * the plan and secretly loves the rush. Calls the player "colega". Every line of STRAIGHT A (R340): see
@@ -89,7 +89,7 @@ export const LINES: RivalLines = {
     ['A Kiara diz que eu levo tudo a sério demais.', 'Eu discordo. Formalmente. Por escrito.'],
     'O Ryuji grita no corredor e eu anoto. Ele grita mais. Eu anoto mais. Funciona.',
     [['Pergunta, {player}:', 'Uma pergunta, colega:'], 'você faz a lição na hora ou deixa pra última hora? Seja honesto.'],
-    'Meu Trueno é azul-marinho para combinar com o blazer. Organização é estética.',
+    'Meu S2000 é azul-marinho para combinar com o blazer. Organização é estética.',
     ['Confissão:', 'eu gosto disso. Da velocidade. Não conta pra ninguém. Muito menos pra minha mãe.'],
     'Tenho prova de química amanhã. Já estudei. Revisei. E revisei a revisão.',
     ['Hoje no colégio teve simulado.', 'Fui o primeiro a entregar. Nota máxima. Só pra você saber.'],
@@ -131,7 +131,7 @@ export const LINES: RivalLines = {
   hit: [
     ['Colega! Isso é contato proibido!', 'Regulamento, artigo quinto. Você leu? Claramente não.'],
     'Bateu em mim? Vou registrar isso por escrito. Em três vias.',
-    [['Inadmissível!', 'Isso é inadmissível!'], 'O Trueno estava limpo. Encerado. Organizado. E agora?'],
+    [['Inadmissível!', 'Isso é inadmissível!'], 'O S2000 estava limpo. Encerado. Organizado. E agora?'],
     'Se ficar marca, minha mãe vai perguntar. E eu não sei mentir bem, {player}.',
     ['Que falta de educação!', 'No colégio isso dava ocorrência na secretaria.'],
     'Advertência verbal, colega. Na próxima, vai para a diretoria.',
@@ -166,7 +166,7 @@ export const LINES: RivalLines = {
     ['{gap} na frente.', 'Margem para um teste prático: duas rodas. Para fins didáticos.'],
     'Não está proibido no regulamento. Verifiquei. Então: duas rodas, colega.',
     [['Só uma vez.', 'Só desta vez.'], 'Duas rodas. Pela ciência. Minha mãe não precisa saber.'],
-    ['Faltam {left}.', 'Tempo para um crédito extra: o Trueno sobre duas rodas!'],
+    ['Faltam {left}.', 'Tempo para um crédito extra: o S2000 sobre duas rodas!'],
     'Duas rodas no ar e eu... rindo? Representante não ri. Mas eu tô rindo, {player}!',
   ],
   // Phone: it passed the player FLAT OUT on grip (straight, power, slipstream, late braking).
@@ -190,7 +190,7 @@ export const LINES: RivalLines = {
     ['Passei em duas rodas, colega.', 'Não está no regulamento. Também não está proibido.'],
     'Inclinado, porém organizado. Assim que se passa, {player}.',
     [['Em duas rodas.', 'Sobre duas rodas.'], 'Isso vale nota extra? Deveria valer.'],
-    ['O Trueno empinado e eu passando.', 'Meu coração está em duas rodas também.'],
+    ['O S2000 empinado e eu passando.', 'Meu coração está em duas rodas também.'],
     'Duas rodas, ultrapassagem limpa, óculos no lugar. Tudo em ordem.',
   ],
   // Phone: the player passed it FLAT OUT on grip.

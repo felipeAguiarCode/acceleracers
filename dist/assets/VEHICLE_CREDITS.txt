@@ -62,3 +62,6 @@ Ford GT • 2005 — _to_import/ford-gt-projeto
 Honda NSX Type S-Zero NA2 • 1997 — _to_import/nsx-projeto
 RUF SCR • 2025 — _to_import/ruf-scr-projeto
 Mitsubishi Starion GSR-VR • 1988 — _to_import/starion-projeto
+Honda S2000 AP1 • 2002 — _to_import/honda-s2000-projeto
+Mazda MX-5 Miata NA • 1990 — _to_import/mazda-mx5-projeto
+RUF CTR Yellowbird • 1987 — _to_import/ruf-ctr-projeto

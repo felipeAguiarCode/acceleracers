@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BuiltCar, CarSpec, Paint, Part } from '../../source-assets/procedural-cars/shared/types';
 import type { CarConfig } from '../game';
-import { FACTORY_SETUP, selectedVehicleSkin, SPORT_SETUP, vehicleOptions, type VehicleAction, type VehicleSetup } from '../content/vehicleSetup';
+import { FACTORY_SETUP, hasSoftTop, selectedVehicleSkin, SPORT_SETUP, vehicleOptions, type VehicleAction, type VehicleSetup } from '../content/vehicleSetup';
 import { collectResources, emptyResources } from './dispose';
 
 interface SourceRig {
@@ -261,7 +261,11 @@ function mountSourceCar(id: string, source: SourceModule) {
         applyPaint(sport.paint);
         if (sport.lamps !== undefined) setLights(sport.lamps);
       } else if (setup.edition === 'sport' || setup.edition === 'facelift') element(setup.edition).click();
-      for (const { id: name } of vehicleOptions(id)) if (name in setup.options) setPart(name, setup.options[name]);
+      for (const { id: name } of vehicleOptions(id)) if (name in setup.options) {
+        const on = setup.options[name];
+        setPart(name, on);
+        if (name === 'roof' && hasSoftTop(id)) setPart('windows', !on);
+      }
       updateParts(0, true);
       mountWheels();
       if (setup.edition === 'display') showDisplay();

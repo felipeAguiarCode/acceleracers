@@ -121,6 +121,20 @@
       "files": []
     },
     {
+      "id": "honda-s2000-ap1",
+      "title": "Honda S2000 AP1 • 2002",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/honda-s2000-projeto",
+      "sourceRevision": "d88b66d6610a7d3f0f6dff91c570b3837da062b7ab4fb4cf19cc4c06857dad85",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Código e recursos originais integrados por um adaptador.",
+      "files": []
+    },
+    {
       "id": "impreza-22b",
       "title": "Subaru Impreza 22B STi • 1998",
       "artist": "Garagem procedural (felipeAguiarCode)",
@@ -170,6 +184,20 @@
       "alignToPositiveZYaw": 90,
       "sourceRevision": "e4f4315abe49704adc812d2bc8615c2c211c5a74",
       "modifications": "Código e recursos originais, acionados no jogo por um adaptador.",
+      "files": []
+    },
+    {
+      "id": "mazda-mx5-na",
+      "title": "Mazda MX-5 Miata NA • 1990",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/mazda-mx5-projeto",
+      "sourceRevision": "bef2c702e97882c63b6fd44452f9bd6ce3e140a468311a0ef796caaa636ad1e9",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Código e recursos originais integrados por um adaptador.",
       "files": []
     },
     {
@@ -262,6 +290,20 @@
       "alignToPositiveZYaw": 90,
       "sourceRevision": "e4f4315abe49704adc812d2bc8615c2c211c5a74",
       "modifications": "Código e recursos originais, acionados no jogo por um adaptador.",
+      "files": []
+    },
+    {
+      "id": "ruf-ctr-1987",
+      "title": "RUF CTR Yellowbird • 1987",
+      "artist": "Fonte local fornecida pelo mantenedor do Rosso Coast",
+      "sourceUrl": "",
+      "license": "Fonte fornecida pelo mantenedor do Rosso Coast",
+      "licenseUrl": "",
+      "sourceFolder": "_to_import/ruf-ctr-projeto",
+      "sourceRevision": "7e47b2d74b8c19b8ca2a10414eb4a1e7baead3a50da1b659111eb5ce82f7f0fc",
+      "forward": "-X",
+      "alignToPositiveZYaw": 90,
+      "modifications": "Código e recursos originais integrados por um adaptador.",
       "files": []
     },
     {

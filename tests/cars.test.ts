@@ -88,7 +88,7 @@ test('the best style rank of the race survives the chain being lost', () => {
 
 
 test('the garage registers every original source once and the traffic fleet stays separate', () => {
-  assert.equal(CARS.length, 31);
+  assert.equal(CARS.length, 34);
   assert.deepEqual(CARS.map(car => car.id).sort(), fs.readdirSync(SOURCE).sort());
   assert.equal(CARS[0].id, 'f40');
   assert.equal(TAXI_MODE_AVAILABLE, false);

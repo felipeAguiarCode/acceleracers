@@ -36,6 +36,9 @@ const vehicles: Vehicle[] = [
   ['nsx-na2-s-zero', 'Honda', 'NSX Type S-Zero NA2', 1997, 280, 6, 4.43, 2.53, 'v6', 8200, '#ff7711'],
   ['ruf-scr-2025', 'RUF', 'SCR', 2025, 510, 6, 4.36, 2.342, 'flat6', 8270, '#078851'],
   ['starion-gsr-vr', 'Mitsubishi', 'Starion GSR-VR', 1988, 175, 5, 4.41, 2.435, 'i4t', 6500, '#f01b24'],
+  ['honda-s2000-ap1', 'Honda', 'S2000 AP1', 2002, 240, 6, 4.12, 2.40, 'i4', 9000, '#fffcf5'],
+  ['mazda-mx5-na', 'Mazda', 'MX-5 Miata NA', 1990, 116, 5, 3.97, 2.265, 'i4', 7200, '#ff1424'],
+  ['ruf-ctr-1987', 'RUF', 'CTR Yellowbird', 1987, 469, 5, 4.29, 2.273, 'flat6', 7000, '#ffce00'],
 ];
 
 export const vehicleDimensions = new Map(vehicles.map(([id, , , , , , , wheelbase]) => [id, { wheelbase }]));
@@ -52,8 +55,9 @@ const shortNames: Record<string, string> = {
   'integra-type-r-dc2': 'INTEGRA DC2', 'countach-lp400': 'COUNTACH', 'ferrari-testarossa': 'TESTAROSSA',
   'porsche-930': '930 TURBO', 'plymouth-superbird': 'SUPERBIRD', 'lamborghini-veneno': 'VENENO',
   'celica-st205': 'CELICA GT4', 'nsx-na2-s-zero': 'NSX NA2', 'starion-gsr-vr': 'STARION',
+  'mazda-mx5-na': 'MX-5 NA', 'ruf-ctr-1987': 'CTR',
 };
-const speedTrim: Record<string, number> = { 'skyline-r34': 4, 'nsx-na1': 3, 'impreza-22b': 2 };
+const speedTrim: Record<string, number> = { 'skyline-r34': 4, 'nsx-na1': 3, 'impreza-22b': 2, 'honda-s2000-ap1': -1 };
 
 export const proceduralGarage: CarConfig[] = vehicles.map(([id, brand, name, year, powerPs, gears, length, , engineSound, redline, color], index) => {
   const maxSpeed = Math.round(310 + 14 * (powerPs - 85) / 665) + (speedTrim[id] ?? 0);

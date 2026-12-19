@@ -1,5 +1,5 @@
 /**
- * CHAMPAGNE: Kyoya Himuro, number one host of a night club, in a champagne-coloured 512 TR. Charming and gallant,
+ * CHAMPAGNE: Kyoya Himuro, number one host of a night club, in a champagne-coloured MX-5. Charming and gallant,
  * always in good taste and never sexual: florid compliments, roses, toasts, rounds on the house, the perfect hair.
  * He treats the duel as a gala night or a first date, calls the player "meu caro" or "estrela", loves a grand
  * entrance at the start and loses with a feigned elegance. Every line of CHAMPAGNE (R340): see src/battle/lines.ts

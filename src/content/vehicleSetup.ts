@@ -19,6 +19,9 @@ const skins: Record<string, VehicleSkin[]> = {
   'nsx-na2-s-zero': [originalSkin, { id: 'circuit', label: 'Circuito', color: '#fffdf4' }],
   'ruf-scr-2025': [{ ...originalSkin, label: 'Normal' }, gulf, { id: 'castrol', label: 'Castrol', color: '#fffaf0', fixedPaint: true }],
   'starion-gsr-vr': [{ ...originalSkin, label: 'Normal' }, { id: 'race', label: 'Corrida', color: '#fffaf0', fixedPaint: true }],
+  'honda-s2000-ap1': [originalSkin, gulf, { id: 'spoon', label: 'Spoon Sports', color: '#ffce00', fixedPaint: true }],
+  'mazda-mx5-na': [originalSkin, gulf, { id: 'pacman', label: 'PAC-MAN', color: '#091035', fixedPaint: true }],
+  'ruf-ctr-1987': [originalSkin, { id: 'rexy', label: 'REXY', color: '#05c963', fixedPaint: true }],
 };
 export const vehicleSkins = (id: string): readonly VehicleSkin[] => skins[id] ?? [];
 export const selectedVehicleSkin = (id: string, setup: VehicleSetup = FACTORY_SETUP) =>
@@ -53,13 +56,16 @@ const wheelCars = new Set([
   'ferrari-enzo', 'ferrari-f50', 'ferrari-testarossa', 'integra-type-r-dc2', 'lamborghini-veneno',
   'levin-ae85', 'mitsubishi-gto-1998', 'nissan-350z', 'plymouth-superbird', 'supra-mk4-a80', 'toyota-mr2-aw11',
   'celica-st205', 'ford-gt-2005', 'nsx-na2-s-zero', 'ruf-scr-2025', 'starion-gsr-vr',
+  'honda-s2000-ap1', 'mazda-mx5-na', 'ruf-ctr-1987',
 ]);
+export const hasSoftTop = (id: string) => id === 'honda-s2000-ap1' || id === 'mazda-mx5-na';
 
 export function vehicleOptions(id: string): VehicleOption[] {
   const options: VehicleOption[] = [];
   if (wingCars.has(id)) options.push({ id: 'wing', label: 'Aerofólio', initial: true });
   if (id === 'ferrari-f50') options.push({ id: 'roof', label: 'Teto rígido', initial: true });
   if (id === 'toyota-mr2-aw11') options.push({ id: 'roof', label: 'Retirar painéis T-bar', initial: false });
+  if (hasSoftTop(id)) options.push({ id: 'roof', label: 'Capota', initial: false });
   if (wheelCars.has(id)) options.push({ id: 'rims', label: 'Rodas Sport', initial: false });
   return options;
 }
@@ -67,7 +73,8 @@ export function vehicleOptions(id: string): VehicleOption[] {
 export const hasVehicleVariants = (id: string) => vehicleEditions(id).length > 1 || vehicleSkins(id).length > 1 || vehicleOptions(id).length > 0;
 
 export function vehicleOptionDefault(id: string, edition: string, option: VehicleOption, skin?: string): boolean {
-  if (option.id === 'rims' && skin && skin !== 'original' && ['celica-st205', 'nsx-na2-s-zero', 'ruf-scr-2025', 'starion-gsr-vr'].includes(id)) return true;
+  if (option.id === 'rims' && skin && skin !== 'original' && id !== 'ford-gt-2005' && wheelCars.has(id)) return true;
+  if (option.id === 'roof' && id === 'honda-s2000-ap1' && skin === 'spoon') return true;
   if (edition !== 'sport') return option.initial;
   const preset = SPORT_SETUP[id]?.parts[option.id];
   if (preset !== undefined) return preset;
@@ -90,7 +97,7 @@ export const VEHICLE_ACTIONS = {
   dashboard: { label: 'Modo do painel', key: 'KeyI', pad: 8 },
   highBeams: { label: 'Faróis altos', key: 'KeyB', pad: null },
   fogLights: { label: 'Faróis de neblina', key: 'KeyY', pad: null },
-  dayLights: { label: 'Luzes diurnas', key: 'Comma', pad: null },
+  dayLights: { label: 'Luzes de posição / diurnas', key: 'Comma', pad: null },
   engineScreen: { label: 'Grade do motor', key: 'KeyO', pad: null },
 } as const;
 export type VehicleAction = keyof typeof VEHICLE_ACTIONS;

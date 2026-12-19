@@ -221,6 +221,32 @@
       "swatch": "#12151b"
     }
   ],
+  "honda-s2000-ap1": [
+    {
+      "label": "Grand Prix White",
+      "swatch": "#fffcf5"
+    },
+    {
+      "label": "Azul meia-noite",
+      "swatch": "#2763d5"
+    },
+    {
+      "label": "New Formula Red",
+      "swatch": "#ff1325"
+    },
+    {
+      "label": "Amarelo",
+      "swatch": "#ffce00"
+    },
+    {
+      "label": "Prata metálico",
+      "swatch": "#bfc6ce"
+    },
+    {
+      "label": "Preto",
+      "swatch": "#12151b"
+    }
+  ],
   "impreza-22b": [
     {
       "label": "Sonic Blue Mica",
@@ -323,6 +349,32 @@
     {
       "label": "Preto grafite",
       "swatch": "#252529"
+    }
+  ],
+  "mazda-mx5-na": [
+    {
+      "label": "Classic Red",
+      "swatch": "#ff1424"
+    },
+    {
+      "label": "Azul meia-noite",
+      "swatch": "#2763d5"
+    },
+    {
+      "label": "Branco pérola",
+      "swatch": "#fffffd"
+    },
+    {
+      "label": "Amarelo",
+      "swatch": "#ffce00"
+    },
+    {
+      "label": "Prata metálico",
+      "swatch": "#bfc6ce"
+    },
+    {
+      "label": "Preto",
+      "swatch": "#12151b"
     }
   ],
   "mitsubishi-gto-1998": [
@@ -501,6 +553,32 @@
     {
       "label": "Black",
       "swatch": "#191b21"
+    }
+  ],
+  "ruf-ctr-1987": [
+    {
+      "label": "Amarelo Yellowbird",
+      "swatch": "#ffce00"
+    },
+    {
+      "label": "Azul meia-noite",
+      "swatch": "#2763d5"
+    },
+    {
+      "label": "Branco pérola",
+      "swatch": "#fffffd"
+    },
+    {
+      "label": "Vermelho",
+      "swatch": "#fc2033"
+    },
+    {
+      "label": "Prata metálico",
+      "swatch": "#bfc6ce"
+    },
+    {
+      "label": "Preto",
+      "swatch": "#12151b"
     }
   ],
   "ruf-scr-2025": [

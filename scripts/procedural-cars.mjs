@@ -8,6 +8,9 @@ const standalone = {
   'nsx-na2-s-zero': 'buildNsx',
   'ruf-scr-2025': 'buildScr',
   'starion-gsr-vr': 'buildStarion',
+  'honda-s2000-ap1': 'buildS2000',
+  'mazda-mx5-na': 'buildMx5',
+  'ruf-ctr-1987': 'buildCtr',
 };
 
 // The source's standalone viewer owns the page. Bind its unchanged car specification to the

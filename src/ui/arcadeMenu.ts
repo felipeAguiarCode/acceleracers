@@ -23,7 +23,7 @@ import { createStoryHub, type StoryHubHost } from './storyHub';
  * cursor moves only toggle classes and carousel slots.
  */
 import { loadSourceCar } from '../render/proceduralCar';
-import { hasVehicleVariants, vehicleEditions, vehicleOptions, vehicleOptionDefault, selectedVehicleSkin, vehicleSkins, vehicleActionIds, VEHICLE_ACTIONS, type VehicleSetup } from '../content/vehicleSetup';
+import { hasSoftTop, hasVehicleVariants, vehicleEditions, vehicleOptions, vehicleOptionDefault, selectedVehicleSkin, vehicleSkins, vehicleActionIds, VEHICLE_ACTIONS, type VehicleSetup } from '../content/vehicleSetup';
 import { editVehicleButton, editVehicleKey, normalizeVehicleControls, validVehicleButton, validVehicleKey, validVehicleModifier,
   vehiclePadFor, VEHICLE_PAD_MODIFIER, type VehicleControls } from '../vehicleControls';
 import { padButtonPair } from '../input';
@@ -1210,9 +1210,9 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       apply: index => host.setVehicleSetup(id, { ...setup, skin: skins[index].id, options: {} }),
     });
     for (const option of vehicleOptions(id)) {
-      const label = option.id === 'rims' ? 'Rodas' : option.id === 'roof' ? 'Teto' : option.label;
+      const label = option.id === 'rims' ? 'Rodas' : option.id === 'roof' && !hasSoftTop(id) ? 'Teto' : option.label;
       const choices = option.id === 'rims' ? ['Originais', 'Sport']
-        : option.id === 'roof' ? id === 'toyota-mr2-aw11' ? ['Painéis instalados', 'Painéis removidos'] : ['Aberto', 'Rígido']
+        : option.id === 'roof' ? hasSoftTop(id) ? ['Recolhida', 'Fechada'] : id === 'toyota-mr2-aw11' ? ['Painéis instalados', 'Painéis removidos'] : ['Aberto', 'Rígido']
         : ['Sem aerofólio', 'Com aerofólio'];
       groups.push({
         label, choices, icon: option.id === 'rims' ? 'rims' : option.id === 'roof' ? 'roof' : 'wing',
