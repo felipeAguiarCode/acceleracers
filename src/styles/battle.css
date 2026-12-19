@@ -337,15 +337,16 @@
 .bh-route { display: none; }
 .bh[data-rule='race'] .bh-route {
   display: block; grid-area: route; align-self: center; position: relative;
-  width: clamp(92px, 19vw, 250px); height: 4px; margin-inline: 8px;
-  background: #fff; border-radius: 2px; box-shadow: 0 0 0 1px #131820, 0 1px 3px #131820;
+  width: clamp(92px, 19vw, 250px); margin-inline: 8px; box-shadow: 0 0 0 1px #131820, 0 1px 3px #131820;
 }
+.bh-route-fill { width: var(--player-at, 0%); }
+.bh-route-checkpoints > i { transform: translateX(-50%); box-shadow: 0 0 0 1px #131820; }
 .bh-route::before, .bh-route::after {
-  content: ''; position: absolute; top: 50%; transform: translateY(-50%); box-shadow: 0 0 0 1px #131820;
+  content: ''; position: absolute; z-index: 1; top: 50%; transform: translateY(-50%); box-shadow: 0 0 0 1px #131820;
 }
 .bh-route::before { left: 0; width: 2px; height: 8px; background: white; }
 .bh-route::after { right: 0; width: 8px; height: 8px; background: conic-gradient(#141820 25%, #fff 0 50%, #141820 0 75%, #fff 0) 0 0 / 8px 8px; }
-.bh-route-pin { position: absolute; inset: 50% 0 auto; height: 0; z-index: 1; transform: translateX(var(--at, 0%)); }
+.bh-route-pin { position: absolute; inset: 50% 0 auto; height: 0; z-index: 2; transform: translateX(var(--at, 0%)); }
 .bh-route-pin b {
   position: absolute; left: 0; transform: translateX(-50%); padding: 1px 5px; border-radius: 3px;
   color: #fff; background: var(--pin); box-shadow: 0 0 0 1px #141820;
@@ -354,7 +355,7 @@
 .bh-route-pin b::after {
   content: ''; position: absolute; left: 50%; transform: translateX(-50%); border-inline: 5px solid transparent;
 }
-.bh-route-player { --pin: #075986; }
+.bh-route-player { --pin: #075986; --at: var(--player-at, 0%); }
 .bh-route-player b { top: 6px; }
 .bh-route-player b::after { bottom: 100%; border-bottom: 6px solid var(--pin); }
 .bh-route-rival { --pin: #ae2156; }
@@ -404,19 +405,50 @@
 /* R248: a big magenta R over a gold V-chevron with a diamond in its notch, pointing down at the rival (own drawing). */
 .bh-marker, .bh-edge { --rival-mark-height: clamp(66px, 10vh, 94px); transform-origin: bottom center; }
 .bh-marker svg { width: calc(var(--rival-mark-height) * .78); height: var(--rival-mark-height); overflow: visible; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .75)); }
-.bh-marker .bhm-r { font: 900 40px 'Saira', 'Barlow', sans-serif; fill: url(#bhm-r); stroke: #3d0420; stroke-width: 2.6; paint-order: stroke; stroke-linejoin: round; text-anchor: middle; dominant-baseline: middle; }
-.bh-marker .bhm-v, .bh-marker .bhm-d { fill: url(#bhm-v); stroke: #6b3300; stroke-width: 2.2; stroke-linejoin: round; }
+.bh-marker .bhm-r { font: 900 40px 'Saira', 'Barlow', sans-serif; fill: var(--marker-letter-fill); stroke: var(--marker-letter-stroke, #3d0420); stroke-width: 2.6; paint-order: stroke; stroke-linejoin: round; text-anchor: middle; dominant-baseline: middle; }
+.bh-marker .bhm-v, .bh-marker .bhm-d { fill: var(--marker-arrow-fill); stroke: #6b3300; stroke-width: 2.2; stroke-linejoin: round; }
 .bhm-glint { fill: #fff7dc; transform-origin: 19px -1px; opacity: 0; }
 .bh-marker.on .bhm-float { animation: rival-hover 1.4s ease-in-out infinite; }
 .bh-marker.on .bhm-r { transform-box: fill-box; transform-origin: center; animation: rival-r-pulse .95s ease-in-out infinite; }
 .bh-marker.on .bhm-glint { animation: rival-glint 1.4s ease-out infinite; }
 @keyframes rival-hover { 50% { transform: translateY(-4px); } }
-@keyframes rival-r-pulse { 50% { transform: scale(1.22); filter: brightness(1.35) drop-shadow(0 0 4px #ff359d); } }
+@keyframes rival-r-pulse { 50% { transform: scale(1.22); filter: brightness(1.35) drop-shadow(0 0 4px var(--marker-letter-glow, #ff359d)); } }
 @keyframes rival-glint { 0%, 45%, 100% { opacity: 0; transform: scale(.35); } 64% { opacity: 1; transform: scale(1); } 84% { opacity: 0; transform: scale(.6); } }
 @media (prefers-reduced-motion: reduce) { .bh-marker.on :is(.bhm-float, .bhm-r, .bhm-glint) { animation: none; } }
 .bh-edge small { font: 700 11px/1 'Saira', sans-serif; letter-spacing: 1px; color: #fff; text-shadow: 0 1px 3px #000; }
 .bh-edge svg { width: 24px; height: 24px; fill: var(--rival-color); stroke: #fff; stroke-width: 1.6; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); }
 .bh-edge[data-behind='1'] svg { display: none; }
+.bh-pack-cards { display: none; }
+.bh[data-pack] :is(.bh-rbox, .bh-adv, [data-k="marker"], .bh-edge, .bh-pass-sound, [data-k="routeRival"]) { display: none; }
+.bh[data-pack] .bh-pos { top: 24px; }
+.bh[data-pack] .bh-pack-cards {
+  position: absolute; top: 18px; right: max(20px, calc(50vw - 590px)); width: min(218px, 30vw);
+  display: grid; gap: 5px;
+}
+.bh-pack-card {
+  display: grid; grid-template-columns: 33px 20px minmax(0, 1fr); grid-template-rows: 16px 13px;
+  align-items: center; column-gap: 6px; padding: 4px 7px;
+  background: linear-gradient(105deg, #121a29ef, #141c2ad4); border-right: 2px solid var(--pack-color);
+  box-shadow: 0 2px 7px #10182180; color: #f3f7ff;
+}
+.bh-pack-card .face-box { grid-row: span 2; min-width: 0; --face: var(--pack-color); }
+.bh-pack-card .face-portrait { width: 30px; border: 1px solid var(--pack-color); border-radius: 3px; }
+.bh-pack-card > b { grid-row: span 2; color: var(--pack-color); font: 900 italic 12px/1 'Saira', sans-serif; }
+.bh-pack-card > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 11px/1 'Saira', sans-serif; }
+.bh-pack-card > small { grid-column: 3; color: #e0ebf8; font: 700 10px/1 'Saira', sans-serif; }
+.bh-pack-pins .bh-route-pin { --pin: var(--pack-color); }
+.bh-pack-pins .bh-route-pin b { bottom: calc(4px + var(--stagger)); padding: 0 3px; color: #111827; font-size: 10px; line-height: 12px; }
+.bh-pack-pins .bh-route-pin b::after { border-inline-width: 3px; border-top-width: 4px; }
+.bh-pack-marker {
+  --marker-letter: var(--pack-color);
+  --marker-letter-light: color-mix(in srgb, var(--pack-color) 18%, white);
+  --marker-letter-mid: color-mix(in srgb, var(--pack-color) 80%, #140d1b);
+  --marker-letter-dark: color-mix(in srgb, var(--pack-color) 48%, #140d1b);
+  --marker-letter-stroke: color-mix(in srgb, var(--pack-color) 26%, #140d1b);
+  --marker-letter-glow: var(--pack-color);
+}
+.bh-pack-marker.on[data-offscreen] { opacity: .72; }
+.br-head.br-pack-head { display: flex; justify-content: center; }
 
 .bh-pass-sound { position: absolute; inset: 0; pointer-events: none; }
 .bh-pass-sound b {

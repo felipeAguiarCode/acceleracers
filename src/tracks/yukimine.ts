@@ -5,7 +5,8 @@ import { gradeElevation, pieceHeading, piecesLength, stagesByLength, type Piece 
 const approaches: readonly Piece[][] = [
   [[440, 245, 48], [175, 180, -89], [120, 95, 128], [170, 130, -99], [190, 240, 52], [140, 105, -75]],
   [[220, 85, 160], [225, 92, -172], [235, 90, 168], [230, 96, -164], [190, 210, 34], [100, 138, -63]],
-  [[160, 140, 72], [125, 150, -83], [170, 190, 56], [120, 125, 83], [175, 110, -122], [140, 180, 62]],
+  // Broad reversals beyond Ginrei Tunnel leave braking room in the snow.
+  [[160, 140, 72], [125, 150, -83], [170, 190, 56], [65, 66, 160], [72, 71, -160], [102.25, 130, -39], [140, 180, 62]],
   [[175, 200, -71], [240, 270, 45], [175, 120, 97], [190, 175, -125], [300, 300, 34], [650, 390, 0]],
 ];
 const stages = stagesByLength([
@@ -25,7 +26,7 @@ export const YUKIMINE: CircuitConfig = {
   jp: '雪峰峠',
   tag: 'WINTER DOWNHILL · 雪',
   place: 'MOUNTAINS · JAPAN',
-  text: 'Descend through steady snowfall, four switchbacks and a forest of snow-laden firs into Kogarashi Valley.',
+  text: 'Descend through steady snowfall, six switchbacks and a forest of snow-laden firs into Kogarashi Valley.',
   accent: '#9bd1ef',
   stages, profile,
   track: () => (track ??= createTrack({
@@ -36,7 +37,7 @@ export const YUKIMINE: CircuitConfig = {
   })),
   lanes: [-3.75, 0, 3.75],
   trafficScale: 0,
-  timeScale: { start: 1.08, bonus: 1.35 },
+  timeScale: { start: 1.08, bonus: 1.38 },
   defaultTime: 'day',
   startBanner: ['YUKIMINE TOUGE', 'WINTER DESCENT · 雪峰峠'],
   finishBanner: ['GOAL', 'KOGARASHI VALLEY · 木枯らし谷'],

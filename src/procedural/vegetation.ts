@@ -5,6 +5,7 @@ import { reflectRoadside } from '../render/roadSurface';
 import { getRoadSample, sceneryPoint } from '../track';
 import { hash } from '../world/common';
 import { plantAtlas, type Species } from './vegetationAtlas';
+import { MOUNTAIN_BANKS, MOUNTAIN_SCENERY, type MountainDepth } from './mountainDepth';
 
 const TILE = 120;
 type SpeciesStyle = { width: number; low?: boolean };
@@ -98,7 +99,7 @@ function visible(parent: THREE.Object3D): boolean {
   return true;
 }
 
-export function createVegetation(root: THREE.Group, low: boolean, inspect: boolean) {
+export function createVegetation(root: THREE.Group, low: boolean, inspect: boolean, mountainDepth?: MountainDepth) {
   const cells = new Map<string, Tile[]>();
   const kinds = [new Set<Species>(), new Set<Species>()];
   root.traverse(parent => {
@@ -136,7 +137,7 @@ export function createVegetation(root: THREE.Group, low: boolean, inspect: boole
         name: group ? 'Procedural undergrowth' : 'Procedural canopy',
         map: atlas.texture, color: '#ffffff', vertexColors: true, side: THREE.DoubleSide, alphaTest: .43,
       });
-      mat.customProgramCacheKey = () => 'rosso-vegetation';
+      mat.customProgramCacheKey = () => mountainDepth ? 'rosso-vegetation-mountain-depth' : 'rosso-vegetation';
       mat.onBeforeCompile = shader => {
         shader.uniforms.vegetationTime = clock;
         shader.uniforms.vegetationWet = wet;
@@ -176,6 +177,27 @@ export function createVegetation(root: THREE.Group, low: boolean, inspect: boole
             diffuseColor.rgb = mix(diffuseColor.rgb, vegetationAir, mist);
           }
         `);
+        if (mountainDepth) {
+          Object.assign(shader.uniforms, mountainDepth.uniforms);
+          shader.vertexShader = `
+            varying float vMountainBank;
+            uniform vec2 mountainDepthStrength;
+            ${MOUNTAIN_BANKS}
+          ` + shader.vertexShader.replace('#include <project_vertex>', `
+            #include <project_vertex>
+            vMountainBank = mountainDepthStrength.x > 0. ? mountainBanks(vegetationShape.xy) : 0.;
+          `);
+          shader.fragmentShader = `
+            varying float vMountainBank;
+            ${MOUNTAIN_SCENERY}
+          ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
+            #ifdef USE_FOG
+              if (mountainDepthStrength.y > 0. && vFogDepth > 18.)
+                outgoingLight = mountainScenery(outgoingLight, vFogDepth, vVegetationHeight, vMountainBank);
+            #endif
+            #include <opaque_fragment>
+          `);
+        }
       };
       materials[group] = mat;
     }

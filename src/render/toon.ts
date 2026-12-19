@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { DRY_ASPHALT_FRAGMENT, DRY_ASPHALT_VERTEX } from '../procedural/asphalt';
+import { applyMountainTerrain } from '../procedural/mountainDepth';
 import { addCarSurface } from './carSurface';
 import type { VehicleReflections } from './vehicleReflections';
 import { ROAD_ALBEDO, ROAD_FRAGMENT, ROAD_VERTEX, type RoadSurfaceRenderer } from './roadSurface';
@@ -230,6 +231,7 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
       `);
     };
   }
+  applyMountainTerrain(source, toon);
   cache.set(source, toon);
   cache.set(toon, toon);
   return toon;

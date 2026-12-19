@@ -26,6 +26,7 @@ export function winterTheme(): WorldTheme {
     models: [],
     kerbs: false,
     solidCentre: true,
+    mountainDepth: ['massif', 'terrain'],
     shoulderMaterial: 'winterShoulder',
     lamps: { spacing: 83, layout: 'alternate', lateralExtra: .35 },
     materials: () => ({

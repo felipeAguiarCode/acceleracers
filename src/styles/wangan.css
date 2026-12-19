@@ -626,7 +626,6 @@
 .cab-root .cab-start > * { transform: none; }
 .cab-root .cab-start.selected { color: #fff; background: var(--wm-red-gel); box-shadow: 0 0 0 calc(var(--u) * .3) #fff, var(--wm-glow); }
 .cab-root .cab-start.selected b { text-shadow: 0 calc(var(--u) * .3) 0 #5a0410; }
-.cab-root .cab-start.selected small { color: rgba(255, 255, 255, .9); }
 .cab-root .cab-start.selected::before { content: none; }
 .cab-root .cab-start:active { transform: none; }
 
@@ -961,6 +960,118 @@ body:has(#pause-overlay:not(.hidden)) :is(#hud, #sfx-layer, #race-banner, #notif
 .cab-root .cab-setup-rows .cab-setup-row.cab-transmission,
 .cab-root .cab-transmission .cab-choice { background: transparent; border: 0; box-shadow: none; }
 .cab-root .cab-setup-row.cab-transmission::before, .cab-root .cab-setup-row.cab-transmission::after { content: none; }
+.cab-root .cab-transmission button.cab-shift-choice {
+  --shift-light: #7aeeff;
+  --shift-halo: color-mix(in srgb, var(--shift-light) 27%, transparent);
+  isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center;
+  gap: calc(var(--u) * 1.6); min-width: 0; min-height: calc(var(--u) * 22);
+  padding: calc(var(--u) * 1.4) calc(var(--u) * 2.6); text-align: left;
+  border: 1px solid #96a4b2; border-radius: calc(var(--u) * .9); color: #e8eff7;
+  background: linear-gradient(145deg, #303a49, #101821 54%, #0a1019);
+  box-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 2) #0008, inset 0 1px #fff3;
+  transition: translate .17s, border-color .17s, box-shadow .17s;
+}
+.cab-root .cab-transmission .cab-shift-choice[data-choice="manual"] { --shift-light: #ffd06d; }
+.cab-root .cab-transmission .cab-shift-choice::before,
+.cab-root .cab-transmission .cab-shift-choice::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+.cab-root .cab-transmission .cab-shift-choice::before {
+  inset: 0; border-radius: inherit;
+  background: repeating-linear-gradient(124deg, transparent 0 10px, #c9dfff12 11px 12px, transparent 13px 17px);
+  -webkit-mask-image: linear-gradient(120deg, #000, transparent 44%);
+  mask-image: linear-gradient(120deg, #000, transparent 44%);
+}
+.cab-root .cab-transmission .cab-shift-choice::after {
+  inset: auto calc(var(--u) * 2.6) 0; height: max(2px, calc(var(--u) * .35));
+  background: linear-gradient(90deg, var(--shift-light), var(--shift-halo) 70%, transparent);
+  transform: scaleX(.3); transform-origin: left; opacity: .6; transition: transform .22s, opacity .22s;
+}
+.cab-root .cab-transmission .cab-shift-choice:is(.on, :hover, :focus-visible) { border-color: var(--shift-light); }
+.cab-root .cab-transmission .cab-shift-choice:is(.on, :hover, :focus-visible)::after { transform: scaleX(1); opacity: 1; }
+.cab-root .cab-transmission.selected button.cab-shift-choice.on {
+  translate: 0 calc(var(--u) * -.45); color: #fff;
+  background: radial-gradient(ellipse at 3% 4%, #e6485e, transparent 62%), linear-gradient(126deg, #8a1834, #2d1425 56%, #141623);
+  box-shadow: 0 0 0 1px #fff9, 0 0 calc(var(--u) * 3.2) #ff314c75, inset 0 1px #fff8;
+}
+.cab-root .cab-transmission .cab-shift-choice:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.cab-root .cab-transmission .cab-shift-choice:active { translate: 0 1px; }
+.cab-shift-label { align-self: center; text-shadow: 0 2px 2px #070a11; }
+.cab-root .cab-transmission .cab-shift-label b { display: block; font-size: clamp(21px, calc(var(--u) * 8), 108px); letter-spacing: -.06em; }
+.cab-root .cab-transmission .cab-shift-label small {
+  margin-top: calc(var(--u) * .8); color: var(--shift-light);
+  font-size: clamp(8px, calc(var(--u) * 1.9), 26px); letter-spacing: .13em;
+}
+.cab-root .cab-transmission .cab-shift-choice > .cab-shift-art {
+  position: relative; display: block; height: calc(var(--u) * 17); border: 1px solid #8994a168; border-radius: calc(var(--u) * 1.4);
+  overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0, #75839755, transparent 70%), linear-gradient(160deg, #161e2b, #303945 46%, #121824);
+  box-shadow: 0 0 0 max(2px, calc(var(--u) * .35)) #070b13aa, inset 0 1px #fff4, inset 0 -2px #080c13;
+}
+.cab-shift-art i { font-style: normal; }
+.cab-at-gears, .cab-mt-gears {
+  position: absolute; display: grid; place-items: center; color: #f1f4fa;
+  font: 800 clamp(8px, calc(var(--u) * 1.7), 24px)/1 var(--cab-display); text-shadow: 0 1px 2px #04080d;
+}
+.cab-at-gears { inset: 11% 61% 11% 13%; grid-template-rows: repeat(4, 1fr); }
+.cab-at-gears i:last-child { color: var(--shift-light); }
+.cab-mt-gears { inset: 0 9.5%; grid-template: 17% 17% / repeat(3, 1fr); align-content: space-between; }
+.cab-at-slot, .cab-mt-slots i, .cab-mt-slots::before {
+  position: absolute; border-radius: 100px; background: #060b12; box-shadow: 0 0 0 1px #717f8d, inset 0 2px 3px #000, 0 2px #ffffff38;
+}
+.cab-at-slot { inset: 14% 29% 14% 57%; }
+.cab-mt-slots i { top: 25%; bottom: 25%; width: 6%; }
+.cab-mt-slots i:nth-child(1) { left: 20%; }
+.cab-mt-slots i:nth-child(2) { left: 47%; }
+.cab-mt-slots i:nth-child(3) { left: 74%; }
+.cab-mt-slots::before { content: ''; inset: 46% 23% 46%; }
+.cab-at-shift, .cab-mt-shift { position: absolute; inset: 0; }
+.cab-at-shift { transform: translateY(58.5%); }
+.cab-at-shift i, .cab-mt-shift i {
+  position: absolute; translate: -50% -50%; border: 1px solid #bbc7d4; color: var(--shift-light);
+  box-shadow: 0 2px 4px #000d, inset 0 1px #fff8, inset 0 -2px #090e15, 0 0 7px var(--shift-halo);
+}
+.cab-at-shift i {
+  top: 20.75%; left: 64%; width: 30%; height: 14%; border-radius: 4px;
+  background: linear-gradient(#667181, #141a26 58% 82%, #414c5c);
+}
+.cab-mt-shift i {
+  top: 50%; left: 50%; width: 23%; max-width: calc(var(--u) * 3.8); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(ellipse at 35% 23%, #dbe6f5, #7d8999 24%, #3b4452 48%, #111926 77%);
+}
+.cab-at-shift i::after, .cab-mt-shift i::after {
+  content: ''; position: absolute; inset: 43% 21%; border-radius: 2px; background: currentColor; box-shadow: 0 0 5px currentColor;
+}
+.cab-shift-choice:is(.on, :hover, :focus-visible) .cab-at-shift { animation: cab-auto-shift 3.2s infinite; }
+.cab-shift-choice:is(.on, :hover, :focus-visible) .cab-mt-shift { animation: cab-manual-shift 4.2s infinite; }
+@keyframes cab-auto-shift {
+  0%, 16%, 100% { transform: translateY(0); }
+  23%, 32% { transform: translateY(19.5%); }
+  39%, 48% { transform: translateY(39%); }
+  56%, 85% { transform: translateY(58.5%); }
+}
+/* X changes at the centre of the gate. Keep the knob in each gear long enough to see it engage. */
+@keyframes cab-manual-shift {
+  0%, 100% { transform: translate(0, 0); }
+  5% { transform: translate(-27%, 0); }
+  10%, 19% { transform: translate(-27%, -25%); }
+  25%, 34% { transform: translate(-27%, 25%); }
+  38% { transform: translate(-27%, 0); }
+  42% { transform: translate(0, 0); }
+  46%, 55% { transform: translate(0, -25%); }
+  61%, 69% { transform: translate(0, 25%); }
+  73% { transform: translate(0, 0); }
+  77% { transform: translate(27%, 0); }
+  81%, 87% { transform: translate(27%, -25%); }
+  91%, 94% { transform: translate(27%, 25%); }
+  97% { transform: translate(27%, 0); }
+}
+@media (max-aspect-ratio: 1/1) {
+  .cab-root .cab-transmission .cab-shift-choice { grid-template-columns: 1fr; text-align: center; }
+  .cab-root .cab-transmission .cab-shift-art { width: min(100%, calc(var(--u) * 23)); margin-inline: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cab-root .cab-transmission .cab-shift-choice, .cab-root .cab-transmission .cab-shift-choice::after { transition: none; }
+  .cab-shift-choice:is(.on, :hover, :focus-visible) :is(.cab-at-shift, .cab-mt-shift) { animation: none; }
+}
 
 /* The black film sits between the race photograph and the cabinet controls. */
 .cab-root .cab-bg { margin: 0; }

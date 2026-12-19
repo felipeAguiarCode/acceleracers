@@ -418,7 +418,7 @@ export function createSfx(kit: SynthKit, library: AudioLibrary, output: AudioNod
             playSample('sfx-crash-2', { volume: .18 + severity * .20, rate: 1.15 - severity * .11, pan: side * .45 });
             break;
           }
-          if (event.kind === 'car' && severity < .85) {
+          if (event.kind === 'car') {
             const target = side < 0 ? railSides.left : railSides.right;
             playSample('sfx-crash-2', { volume: .32 * severity, duration: .40, rate: 1.18, pan: side * .4 });
             playNoise(kit, target, now, .12, .18 * severity, 1700, 'bandpass', 520, 1.1);

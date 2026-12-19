@@ -134,6 +134,7 @@ export interface DuelModel {
   step(states: GameState[], traffic: TrafficState, inputs: GameInput[], dt?: number, rivalRecovery?: RivalRecovery): DuelStep;
   /** Move one car to its state's pose (the rival out of view ahead), leaving the others as they are. */
   place(index: number, state: GameState): void;
+  retire?(index: number): void;
   debug(index: number): PhysicsDebug;
   trafficPool(logical: number): TrafficPoolReport | null;
   dispose(): void;
@@ -228,8 +229,8 @@ function createCarWorld(R: Rapier, track: Track) {
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const rigs: CarRig[] = [];
   const rigByCollider = new Map<number, CarRig>();
-  let pairCooldown = 0;
-  let touchingPair: [CarRig, CarRig] | null = null;
+  const carPairs = new Map<string, { pair: [CarRig, CarRig]; touching: boolean; started: boolean; cooldown: number }>();
+  const retired = new Set<number>();
   /** R338: the driven cars this step (a wreck's contacts come back only once it is clear of them). */
   let driven: readonly GameState[] = [];
 
@@ -777,15 +778,24 @@ function createCarWorld(R: Rapier, track: Track) {
   }
 
   /** The solver's contacts, sorted to the cars: rails touched, traffic hit, the other car hit. */
-  function drainContacts(dt: number): boolean {
-    pairCooldown = Math.max(0, pairCooldown - dt);
-    let pairStarted = false;
+  function drainContacts(dt: number): void {
+    for (const [key, contact] of carPairs) {
+      contact.cooldown = Math.max(0, contact.cooldown - dt);
+      contact.started = false;
+      if (!contact.touching && contact.cooldown === 0) carPairs.delete(key);
+    }
     queue.drainCollisionEvents((first, second, started) => {
       const one = rigByCollider.get(first);
       const two = rigByCollider.get(second);
       if (one && two) {
-        touchingPair = started ? (one.index < two.index ? [one, two] : [two, one]) : null;
-        pairStarted = started;
+        if (retired.has(one.index) || retired.has(two.index)) return;
+        const pair: [CarRig, CarRig] = one.index < two.index ? [one, two] : [two, one];
+        const key = `${pair[0].index}:${pair[1].index}`;
+        const contact = carPairs.get(key);
+        if (contact) {
+          contact.touching = started;
+          contact.started = started;
+        } else if (started) carPairs.set(key, { pair, touching: true, started: true, cooldown: 0 });
         return;
       }
       const rig = one ?? two;
@@ -807,7 +817,6 @@ function createCarWorld(R: Rapier, track: Track) {
         if (rig.index === 0) playerTrafficContacts.add(rig.trafficHit.car.index);
       }
     });
-    return pairStarted;
   }
 
   /** Resolve the tangential speed once, using the pre-contact approach and the solver's outgoing speed. */
@@ -1046,42 +1055,44 @@ function createCarWorld(R: Rapier, track: Track) {
     // Where each car was touched, in its own frame (R338: the body jolt).
     a.carScrape = localContact(one.body, x, z);
     b.carScrape = localContact(two.body, x, z);
-    if (!started || pairCooldown > 0) return null;
-    pairCooldown = CAR_CONTACT_COOLDOWN;
+    if (!started) return null;
     track.sampleInto((a.distance + b.distance) / 2, flat);
     const result = contactBlame(
       { vx: one.before.x, vz: one.before.z, distance: a.distance, steer: a.steering },
       { vx: two.before.x, vz: two.before.z, distance: b.distance, steer: b.steering },
       pb.x - pa.x, pb.z - pa.z, flat.heading,
     );
-    one.carHit = { severity: result.severity, blame: result.blame[0], contact: a.carScrape };
-    two.carHit = { severity: result.severity, blame: result.blame[1], contact: b.carScrape };
+    if (!one.carHit || one.carHit.severity < result.severity) one.carHit = { severity: result.severity, blame: result.blame[0], contact: a.carScrape };
+    if (!two.carHit || two.carHit.severity < result.severity) two.carHit = { severity: result.severity, blame: result.blame[1], contact: b.carScrape };
     return { a: one.index, b: two.index, x, z, closing: result.closing, severity: result.severity, blame: result.blame };
   }
 
   /** One fixed step of every car, the traffic and the solver. */
   function stepAll(states: GameState[], traffic: TrafficState, inputs: GameInput[], dt: number, rivalRecovery?: RivalRecovery): DuelStep {
     const count = states.length;
+    const active = retired.size ? states.filter((_, i) => !retired.has(i)) : states;
     const events: GameEvent[][] = states.map(() => []);
     const playerBefore = { distance: states[0].distance, lateral: states[0].lateral };
     for (let i = 0; i < count; i++) if (!rigAt(i).body) resetCar(rigs[i], states[i]);
     let anyRunning = false;
     for (let i = 0; i < count; i++) {
+      if (retired.has(i)) continue;
       states[i].carScrape = undefined;
-      const wakes = count > 1 ? states.filter((_, j) => j !== i).map(wakeOf) : [];
+      const wakes = count > 1 ? active.filter(other => other !== states[i]).map(wakeOf) : [];
       if (preStep(rigs[i], states[i], inputs[i], dt, traffic, wakes)) anyRunning = true;
     }
     if (!anyRunning) return { events, contacts: [] };
 
     // Traffic (kinematic) and near-misses; the solver handles their contacts. In a duel it lives around both cars.
-    const span = count > 1 ? { behind: Math.min(...states.map(s => s.distance)), ahead: Math.max(...states.map(s => s.distance)) } : undefined;
+    const span = count > 1 ? { behind: Math.min(...active.map(s => s.distance)), ahead: Math.max(...active.map(s => s.distance)) } : undefined;
     const updateStart = now();
-    driven = states;
-    const trafficEvents = stepTraffic(traffic, states[0], rigs[0].start?.dt ?? dt, false, span, states);
+    driven = active;
+    const trafficEvents = stepTraffic(traffic, states[0], rigs[0].start?.dt ?? dt, false, span, active);
     pool?.noteUpdate(now() - updateStart);
-    updateTrafficBodies(traffic, states, rigs[0].start?.dt ?? dt, false);
-    updateRailWindow(states.map(s => s.distance));
+    updateTrafficBodies(traffic, active, rigs[0].start?.dt ?? dt, false);
+    updateRailWindow(active.map(s => s.distance));
     for (let i = 0; i < count; i++) {
+      if (retired.has(i)) continue;
       if (track.multilevel) {
         const body = rigs[i].body!, p = body.translation();
         const y = BODY_Y + track.elevation(states[i].distance);
@@ -1094,15 +1105,19 @@ function createCarWorld(R: Rapier, track: Track) {
     world.step(queue);
 
     playerTrafficContacts.clear();
-    const pairStarted = drainContacts(rigs[0].start?.dt ?? dt);
+    drainContacts(rigs[0].start?.dt ?? dt);
     const contacts: CarContact[] = [];
-    if (touchingPair) {
-      const contact = resolveCarContact(touchingPair, states, pairStarted);
-      if (contact) contacts.push(contact);
+    for (const pair of carPairs.values()) if (pair.touching) {
+      const contact = resolveCarContact(pair.pair, states, pair.started && pair.cooldown === 0);
+      if (contact) {
+        pair.cooldown = CAR_CONTACT_COOLDOWN;
+        contacts.push(contact);
+      }
     }
     if (rigs[0].start) rigs[0].start.events.push(...trafficEvents);
     for (let i = 0; i < count; i++) {
-      const others = states.filter((_, j) => j !== i);
+      if (retired.has(i)) continue;
+      const others = active.filter(other => other !== states[i]);
       events[i] = postStep(rigs[i], states[i], traffic, others, i === 1 ? rivalRecovery : undefined);
     }
     stepAirScrapes(traffic, states[0], playerBefore, PLAYER_HALF_WIDTH * rigs[0].appliedWidth,
@@ -1115,17 +1130,27 @@ function createCarWorld(R: Rapier, track: Track) {
     states.forEach((state, index) => resetCar(rigAt(index), state, options[index]?.courseOffset ?? 0));
     driven = states;
     updateTrafficBodies(traffic, states, 0, true);
-    pairCooldown = 0;
-    touchingPair = null;
+    carPairs.clear();
+    for (const index of retired) rigs[index]?.body?.setEnabled(true);
+    retired.clear();
     updateRailWindow(states.map(state => state.distance));
     states.forEach((state, index) => readTelemetry(rigs[index], state));
   }
 
   /** Put one car back at its state's pose (a teleport), the others untouched. */
   function placeOne(index: number, state: GameState): void {
-    touchingPair = null;
+    clearPairs(index);
     resetCar(rigAt(index), state, 0);
     readTelemetry(rigs[index], state);
+  }
+  function clearPairs(index: number): void {
+    for (const [key, contact] of carPairs) if (contact.pair.some(rig => rig.index === index)) carPairs.delete(key);
+  }
+
+  function retire(index: number): void {
+    retired.add(index);
+    clearPairs(index);
+    rigs[index]?.body?.setEnabled(false);
   }
 
   function debugOf(index: number): PhysicsDebug {
@@ -1144,7 +1169,7 @@ function createCarWorld(R: Rapier, track: Track) {
   }
 
   return {
-    world, stepAll, resetAll, placeOne, debugOf, trafficPoolReport,
+    world, stepAll, resetAll, placeOne, retire, debugOf, trafficPoolReport,
     dispose() { pool = null; poolBodies.clear(); queue.free(); world.free(); },
   };
 }
@@ -1176,6 +1201,7 @@ export function createDuelModel(R: Rapier, track: Track = ROSSO_TRACK): DuelMode
     reset: (states, traffic, options) => core.resetAll(states, traffic, options),
     step: (states, traffic, inputs, dt = PHYSICS_STEP, recovery) => core.stepAll(states, traffic, inputs, dt, recovery),
     place: (index, state) => core.placeOne(index, state),
+    retire: index => core.retire(index),
     debug: index => core.debugOf(index),
     trafficPool: logical => core.trafficPoolReport(logical),
     dispose: () => core.dispose(),

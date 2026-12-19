@@ -12,7 +12,7 @@ export default async function duelScreens(game, { rule = 'race', rival = 'agent-
   await game.waitFor(s => s.assetsReady && !s.mobileWarning, 90000);
   await game.debug('menus', 'setup');
   await game.press('Digit1');
-  await game.evaluate("document.querySelector('.cab-start').click()");
+  await game.evaluate("document.querySelector('.cab-shift-choice.on').click()");
   await game.waitFor(s => s.loading, 20000);
   assert.equal(await game.evaluate("document.querySelector('.lr-root') === null"), true);
   // Read the plates while they are on screen even if writing the screenshot takes several seconds.

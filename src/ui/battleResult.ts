@@ -14,6 +14,7 @@ export interface BattleResultDriver { id: string; name: string; nick: string; co
 
 export interface BattleResultData {
   win: boolean;
+  packPlace?: number;
   reason: BattleReason;
   rule: import('../battle/rules').BattleRule;
   player: BattleResultDriver;
@@ -114,7 +115,8 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
       root.classList.remove('hidden');
       const splash = document.createElement('div');
       splash.className = 'br-splash';
-      splash.innerHTML = `${data.win ? 'YOU WIN' : 'YOU LOSE'}<small>${reasonText(data.reason, data.win)}</small>`;
+      const placement = data.packPlace === undefined ? '' : `${data.packPlace}º LUGAR`;
+      splash.innerHTML = `${placement || (data.win ? 'YOU WIN' : 'YOU LOSE')}<small>${placement ? 'POINT-TO-POINT 4' : reasonText(data.reason, data.win)}</small>`;
       root.append(splash);
       window.setTimeout(async () => {
         if (run !== token) return;
@@ -136,8 +138,10 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
         (data.win ? right : left).classList.add('loser');
         const title = document.createElement('div');
         title.className = 'br-title';
-        title.innerHTML = `<b>${data.win ? 'VICTORY' : 'DEFEAT'}</b><small>${data.rule === 'laps' ? 'RACE · 3 LAPS' : data.rule === 'sp' ? 'OUTRUN' : 'POINT-TO-POINT'} · ${reasonText(data.reason, data.win)}</small>`;
-        head.append(left, title, right);
+        const mode = data.rule === 'laps' ? 'RACE · 3 LAPS' : data.rule === 'sp' ? 'OUTRUN' : 'POINT-TO-POINT';
+        title.innerHTML = `<b>${placement || (data.win ? 'VICTORY' : 'DEFEAT')}</b><small>${placement ? 'POINT-TO-POINT 4' : `${mode} · ${reasonText(data.reason, data.win)}`}</small>`;
+        if (placement) { head.classList.add('br-pack-head'); head.append(title); }
+        else head.append(left, title, right);
         const stats = document.createElement('div');
         stats.className = 'br-stats';
         const row = (a: string, label: string, b: string) => `<b>${a}</b><span>${label}</span><b>${b}</b>`;
@@ -145,8 +149,8 @@ export function createBattleResult(root: HTMLElement, actions: BattleResultActio
         const single = (label: string, value: string) => `<p class="br-single"><span>${label}</span><b>${value}</b></p>`;
         stats.innerHTML = [
           data.rule === 'sp' ? row(`${Math.round(data.sp[0] * 100)}%`, 'FINAL SP', `${Math.round(data.sp[1] * 100)}%`) : '',
-          row(`${Math.round(data.maxLead[0])} m`, 'LONGEST LEAD', `${Math.round(data.maxLead[1])} m`),
-          row(String(data.hits[0]), 'CRASHES', String(data.hits[1])),
+          placement ? '' : row(`${Math.round(data.maxLead[0])} m`, 'LONGEST LEAD', `${Math.round(data.maxLead[1])} m`),
+          placement ? '' : row(String(data.hits[0]), 'CRASHES', String(data.hits[1])),
           single('CONTACTS', String(data.contacts)),
           single('DRIFT POINTS', `${Math.round(data.driftPoints).toLocaleString('en-US')} pts · ${data.drifts} ${data.drifts === 1 ? 'drift' : 'drifts'}`),
           single('BEST DRIFT', `${Math.round(data.bestDrift).toLocaleString('en-US')} pts`),

@@ -678,10 +678,6 @@ body:not(.racing) .topbar { display: none; }
 .cab-setup-body .cab-setup-rows { position: relative; z-index: 2; }
 .cab-setup-body .cab-transmission { display: block; padding: 0; border: 0; background: transparent; box-shadow: none; }
 .cab-transmission .cab-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 3); }
-.cab-transmission .cab-choice button { min-height: calc(var(--u) * 22); }
-.cab-transmission .cab-choice button b { font-size: calc(var(--u) * 10); }
-.cab-transmission .cab-choice button small { font-size: calc(var(--u) * 2); }
-.cab-transmission .cab-choice button.on { color: var(--setup-ink); background: var(--cab-sel); text-shadow: none; }
 .cab-setup-body .cab-watermark { right: calc(var(--u) * -1); bottom: calc(var(--u) * 9); font-size: calc(var(--u) * 17); line-height: .8; font-stretch: 115%; -webkit-text-stroke: 1px rgba(120, 200, 255, .12); animation: cab-watermark-in .8s var(--cab-ease) both; pointer-events: none; }
 .cab-summary { display: grid; justify-items: center; gap: calc(var(--u) * .6); animation: cab-fade-up .4s var(--cab-ease) .1s both; }
 .cab-summary span { font: 800 calc(var(--u) * 1.4) / 1 var(--cab-display); letter-spacing: .3em; color: #ffe066; }
@@ -739,13 +735,9 @@ body:not(.racing) .topbar { display: none; }
 .cab-start.cab-arrive { animation: cab-start-in .45s var(--cab-ease) .34s both, cab-arrive .24s ease-out; }
 .cab-start > * { transform: skewX(12deg); }
 .cab-start b { font: italic 900 calc(var(--u) * 5) / 1 var(--cab-display); font-stretch: 120%; letter-spacing: .14em; text-shadow: 0 calc(var(--u) * .3) 0 #5a0410; }
-.cab-start small { font: 800 calc(var(--u) * 1.2) / 1 var(--cab-display); letter-spacing: .26em; color: rgba(255, 255, 255, .85); }
 .cab-start.selected { background: var(--cab-sel); color: var(--setup-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 0 calc(var(--u) * 3.4) rgba(255, 176, 0, .75); }
 .cab-start.selected::before { border-color: #fff; border-width: calc(var(--u) * .3); inset: calc(var(--u) * -.35); }
 .cab-start.selected b { text-shadow: 0 1px 0 rgba(255, 255, 255, .6); }
-.cab-start.selected small { color: rgba(6, 24, 70, .75); }
-.cab-start.coin b { font-size: calc(var(--u) * 3.8); }
-.cab-start.coin.selected b { animation: cab-blink .6s steps(1) infinite; }
 .cab-start.cab-decide, .cab-setup-row.cab-decide { animation: cab-decide .26s steps(1) both; }
 
 /* ---------- circuit and course select: R310, in wangan.css (picture cards on top, the map and the facts under them) ---------- */

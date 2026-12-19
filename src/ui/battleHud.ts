@@ -18,7 +18,7 @@
  * - REMAIN DISTANCE at the bottom left, in seven segments, over the gearbox and the map (OUTRUN).
  * - POINT-TO-POINT (R300), in the spirit of the highway arcade machines with an own drawing: the player's position
  *   in the duel at the top left (1/2 or 2/2 in big slanted numerals, following the lead with the rules' 0.5 m
- *   tolerance), both cars on a white course line, the player's distance to the goal and TOTAL TIME under them; at the top
+ *   tolerance), both cars on a course line divided by checkpoints, the player's distance to the goal and TOTAL TIME under them; at the top
  *   right, over the rival's box, the ADVANTAGE in metres (▲ ahead, ▼ behind). No SP bars, no tug of war, and no
  *   REMAIN DISTANCE at the bottom (the distance shows once).
  * - The top (R250): two thin bars, the player's from the left up to "SP" in the middle and the rival's from there to
@@ -31,16 +31,20 @@
  * The race HUD hides its TIME, missions, checkpoints, stage line and score while this is on (`data-game`).
  */
 import { raceLap, RACE_LAPS } from '../tracks/closedCircuit';
+import { STAGES, TOTAL_DISTANCE } from '../stages';
 import { BATTLE, spShare, type BattleRule, type BattleState } from '../battle/rules';
 import { faceBox, setFaceExpression } from '../battle/faces';
 import { MOOD_STYLE, type AnimeSting, type BoxVfx, type MoodView } from '../battle/mood';
 import type { PhaseState } from '../battle/phase';
 import type { PassStyle } from '../battle/talk';
 import { createRivalPhone, createTauntCutIn, type PhoneSound, type TalkSpeaker } from './rivalTalk';
+import { routeCheckpoints } from './routeProgress';
+import { PACK_COLORS, type PackRace } from '../battle/packRace';
 
 /** The rival box's nick: 21px in battle.css, and the smallest a long one may shrink to (R340). */
 const NICK_BASE_PX = 21;
 const NICK_MIN_PX = 14;
+const MARKER_STAGGER = [0, -1, 1, -2, 2];
 const PASS_WORDS: Record<PassStyle, readonly string[]> = {
   speed: ['ビュン', 'ズバッ', 'ゴォッ', 'シュン'],
   drift: ['ギャッ', 'ギュルッ', 'ザザッ'],
@@ -67,10 +71,11 @@ export interface BattleHudView {
   /** Metres to the actual finish while both cars drive up to the start line. */
   approachLeft?: number;
   marker: RivalMarker | null;
+  pack?: { race: PackRace | null; rivals: readonly { distance: number; gap: number; marker: RivalMarker | null }[] };
 }
 
 export interface BattleHud {
-  show(rule: BattleRule, player: BattleHudDriver, rival: BattleHudDriver): void;
+  show(rule: BattleRule, player: BattleHudDriver, rival: BattleHudDriver, courseStart: number, pack?: readonly BattleHudDriver[]): void;
   hide(): void;
   update(view: BattleHudView, dt: number): void;
   rivalPass(style: PassStyle, side: 'left' | 'right'): void;
@@ -148,6 +153,20 @@ const VFX_ART: Record<BoxVfx, string> = {
 };
 const VFX_TIME: Record<BoxVfx, number> = { impact: 650, crack: 1500, glitch: 900, bolt: 750, sparkle: 1300, ghost: 750, speedlines: 1100, halftone: 950, wind: 1000, gloom: 1700 };
 
+function rivalMarkerArt(suffix = ''): string {
+  return `<svg viewBox="0 -12 64 86" aria-hidden="true" style="--marker-letter-fill:url(#bhm-r${suffix});--marker-arrow-fill:url(#bhm-v${suffix})">
+    <defs><linearGradient id="bhm-r${suffix}" x2="0" y2="1"><stop stop-color="var(--marker-letter-light, #fff0ff)"/><stop offset=".42" stop-color="var(--marker-letter, #ff65ad)"/><stop offset=".56" stop-color="var(--marker-letter-mid, #e42275)"/><stop offset="1" stop-color="var(--marker-letter-dark, #8c124f)"/></linearGradient>
+    <linearGradient id="bhm-v${suffix}" x2="0" y2="1"><stop stop-color="#fff6b1"/><stop offset=".5" stop-color="#ffcf36"/><stop offset="1" stop-color="#de7900"/></linearGradient></defs>
+    <g class="bhm-float"><text class="bhm-r" x="32" y="21">R</text>
+      <path class="bhm-v" d="M3 35h13l16 17 16-17h13L32 69z"/><path class="bhm-d" d="M32 33l9 9-9 9-9-9z"/>
+      <path class="bhm-glint" d="m19 -10 2.4 6.4L30 -1l-8.6 2.2L19 8l-2.2-6.8L8 -1l8.8-2.6z"/>
+    </g></svg>`;
+}
+
+function rivalMarkerScale(distance: number): number {
+  return Math.max(.82, Math.min(1, 85 / Math.max(1, Math.abs(distance))));
+}
+
 export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): BattleHud {
   const root = document.createElement('div');
   root.className = 'bh hidden';
@@ -169,22 +188,20 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
     <div class="bh-remain"><small>REMAIN DISTANCE</small><div class="bh-seg"><span class="bh-ghost">88.8</span><span data-k="remain">!0.0</span></div><em>km</em></div>
     <div class="bh-pos" data-k="pos">
       <div class="bh-pos-rank" data-k="posRank"><b data-k="posValue">-</b><span>/2</span></div>
-      <div class="bh-route" role="group" aria-label="Posições no trajeto">
+      <div class="bh-route" data-k="duelRoute" role="group" aria-label="Posições no trajeto">
+        <span class="bh-route-fill" aria-hidden="true"></span>
+        <span class="bh-route-checkpoints" data-k="duelCheckpoints" aria-hidden="true"></span>
         <span class="bh-route-pin bh-route-rival" data-k="routeRival" aria-label="Rival"><b>R</b></span>
+        <span data-k="packPins" class="bh-pack-pins"></span>
         <span class="bh-route-pin bh-route-player" data-k="routePlayer" aria-label="Jogador 1"><b>P1</b></span>
       </div>
       <div class="bh-pos-km"><i data-k="posBar"></i><div class="bh-seg"><span class="bh-ghost">88.8</span><span data-k="posKm">!0.0</span></div><em data-k="posUnit">km</em></div>
       <div class="bh-pos-time"><small>TOTAL TIME</small><b data-k="posTime">0'00"00</b></div>
     </div>
     <div class="bh-adv" data-k="adv"><small>ADVANTAGE</small><b data-k="advArrow"></b><div class="bh-seg"><span class="bh-ghost">888</span><span data-k="advValue">!!0</span></div><em>m</em></div>
-    <div class="bh-marker" data-k="marker"><svg viewBox="0 -12 64 86" aria-hidden="true">
-      <defs><linearGradient id="bhm-r" x2="0" y2="1"><stop stop-color="#fff0ff"/><stop offset=".42" stop-color="#ff65ad"/><stop offset=".56" stop-color="#e42275"/><stop offset="1" stop-color="#8c124f"/></linearGradient>
-      <linearGradient id="bhm-v" x2="0" y2="1"><stop stop-color="#fff6b1"/><stop offset=".5" stop-color="#ffcf36"/><stop offset="1" stop-color="#de7900"/></linearGradient></defs>
-      <g class="bhm-float"><text class="bhm-r" x="32" y="21">R</text>
-        <path class="bhm-v" d="M3 35h13l16 17 16-17h13L32 69z"/><path class="bhm-d" d="M32 33l9 9-9 9-9-9z"/>
-        <path class="bhm-glint" d="m19 -10 2.4 6.4L30 -1l-8.6 2.2L19 8l-2.2-6.8L8 -1l8.8-2.6z"/>
-      </g></svg></div>
+    <div class="bh-marker" data-k="marker">${rivalMarkerArt()}</div>
     <div class="bh-edge" data-k="edge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 16H3z"/></svg><small data-k="edgeDistance"></small></div>
+    <div class="bh-pack-cards" data-k="packCards"></div><div data-k="packMarkers" aria-hidden="true"></div>
     <div class="bh-pass-sound" data-k="passSound" aria-hidden="true"></div>
     <div class="bh-pops" data-k="pops"></div>`;
   hud.append(root);
@@ -200,6 +217,7 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
   const el = Object.fromEntries(Array.from(root.querySelectorAll<HTMLElement>('[data-k]')).map(node => [node.dataset.k!, node])) as Record<string, HTMLElement>;
   let rule: BattleRule = 'sp';
   let rivalPassCount = 0;
+  let packSlots: { gap: HTMLElement; marker: HTMLElement; pin: HTMLElement }[] = [];
   let rivalFace: HTMLElement | null = null;
   let moodChanges = -1;
   let moodTier = '';
@@ -233,6 +251,75 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(fitNick).observe(el.rboxNick);
   /** A custom property written only when it changes (R293). */
   const setVar = (node: HTMLElement, name: string, value: string) => { if (node.style.getPropertyValue(name) !== value) node.style.setProperty(name, value); };
+  function showPack(drivers: readonly BattleHudDriver[]): void {
+    el.packCards.replaceChildren();
+    el.packPins.replaceChildren();
+    el.packMarkers.replaceChildren();
+    root.toggleAttribute('data-pack', drivers.length > 0);
+    el.posRank.querySelector('span')!.textContent = drivers.length ? '/4' : '/2';
+    packSlots = drivers.map((driver, i) => {
+      const badge = `R${i + 1}`;
+      const card = document.createElement('div');
+      card.className = 'bh-pack-card';
+      const nick = document.createElement('strong');
+      nick.textContent = driver.nick ?? driver.name;
+      const gap = document.createElement('small');
+      const marker = document.createElement('div');
+      marker.className = 'bh-marker bh-pack-marker';
+      marker.innerHTML = rivalMarkerArt(`-pack-${i}`);
+      const pin = document.createElement('span');
+      pin.className = 'bh-route-pin bh-route-rival';
+      const label = document.createElement('b');
+      label.textContent = badge;
+      const number = document.createElement('b');
+      number.textContent = badge;
+      pin.append(label);
+      card.append(faceBox(driver.id, driver.name, { size: 'sm', side: 'rival', label: false }), number, nick, gap);
+      for (const node of [card, marker, pin]) node.style.setProperty('--pack-color', PACK_COLORS[i]);
+      pin.style.setProperty('--stagger', `${i * 14}px`);
+      el.packCards.append(card);
+      el.packMarkers.append(marker);
+      el.packPins.append(pin);
+      return { gap, marker, pin };
+    });
+  }
+
+  function updatePack(view: NonNullable<BattleHudView['pack']>, battle: BattleState | null): void {
+    const rank = view.race ? String(view.race.place ?? view.race.order.indexOf(0) + 1) : '-';
+    text('posValue', rank);
+    if (el.posRank.dataset.pos !== rank) el.posRank.dataset.pos = rank;
+    if (battle) text('posKm', kmText(Math.max(0, battle.finish - battle.previous[0]) / 1000));
+    const labels: { x: number; y: number }[] = [];
+    const height = Math.max(66, Math.min(94, innerHeight * .1));
+    const spacing = height + 4;
+    const inset = Math.ceil(height * .39) + 4;
+    const clampY = (y: number) => Math.max(height, Math.min(innerHeight - 22, y));
+    for (const [i, { gap, marker, pin }] of packSlots.entries()) {
+      const rival = view.rivals[i];
+      const finished = view.race?.finishedAt[i + 1] != null;
+      const value = finished ? 'CHEGOU' : `${rival.gap > .5 ? '+' : rival.gap < -.5 ? '−' : ''}${Math.round(Math.abs(rival.gap))} m`;
+      if (gap.textContent !== value) gap.textContent = value;
+      const progress = battle && battle.length > 0 ? Math.max(0, Math.min(100, (rival.distance - battle.start) / battle.length * 100)) : 0;
+      setVar(pin, '--at', `${progress.toFixed(1)}%`);
+      const point = rival.marker;
+      marker.classList.toggle('on', !!point);
+      marker.toggleAttribute('data-offscreen', !!point && !point.onScreen);
+      if (point) {
+        const x = point.onScreen ? Math.max(inset, Math.min(innerWidth - inset, point.x * innerWidth)) : point.x < .5 ? inset : innerWidth - inset;
+        const targetY = (point.onScreen ? point.y : Math.max(.28, Math.min(.76, point.y))) * innerHeight;
+        let y = clampY(targetY);
+        for (const step of MARKER_STAGGER) {
+          const candidate = clampY(targetY + step * spacing);
+          if (labels.every(label => Math.abs(x - label.x) >= height * .78 || Math.abs(candidate - label.y) >= spacing)) {
+            y = candidate;
+            break;
+          }
+        }
+        labels.push({ x, y });
+        marker.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%) scale(${rivalMarkerScale(point.distance).toFixed(3)})`;
+      }
+    }
+  }
   /** A reaction's effect over the portrait (R234); afterimages copy the face as it is. */
   const showVfx = (kind: BoxVfx) => {
     const node = document.createElement('i');
@@ -268,8 +355,10 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
     // The rules' leader already changes only past 0.5 m, so the position does not flicker side by side.
     const position = battle && duel ? (battle.leader === 0 ? '1' : '2')
       : view.approachLeft !== undefined ? (view.gap > .5 ? '2' : '1') : '-';
-    text('posValue', position);
-    if (el.posRank.dataset.pos !== position) el.posRank.dataset.pos = position;
+    if (!view.pack) {
+      text('posValue', position);
+      if (el.posRank.dataset.pos !== position) el.posRank.dataset.pos = position;
+    }
     const left = battle ? Math.max(0, battle.remain + Math.max(0, battle.gap)) : view.approachLeft ?? null;
     if (rule === 'laps') {
       const lap = battle ? raceLap(battle.previous[0] - battle.start, battle.length / RACE_LAPS) : 1;
@@ -277,7 +366,7 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
       text('posUnit', lap === RACE_LAPS ? 'FINAL LAP' : 'LAP');
       setVar(el.posBar, '--left', battle && battle.length > 0 ? Math.min(1, (left ?? 0) / battle.length).toFixed(3) : '1');
     } else {
-      setVar(el.routePlayer, '--at', courseMarker(battle, 0));
+      setVar(el.duelRoute, '--player-at', courseMarker(battle, 0));
       setVar(el.routeRival, '--at', courseMarker(battle, 1));
       text('posKm', kmText(left === null ? null : left / 1000));
       text('posUnit', 'km');
@@ -290,11 +379,15 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
   };
 
   const hudApi: BattleHud = {
-    show(nextRule, player, rival) {
+    show(nextRule, player, rival, courseStart, pack) {
       rule = nextRule;
       hud.dataset.game = 'battle';
       root.classList.remove('hidden');
       root.dataset.rule = nextRule;
+      showPack(pack ?? []);
+      el.duelCheckpoints.innerHTML = nextRule === 'race' ? routeCheckpoints(STAGES, courseStart, TOTAL_DISTANCE) : '';
+      setVar(el.duelRoute, '--player-at', '0%');
+      setVar(el.routeRival, '--at', '0%');
       const big = faceBox(rival.id, rival.name, { size: 'xl', side: 'rival', label: false, expression: 'smirk' });
       vfxLayer.replaceChildren();
       el.rboxFx.replaceChildren(ambience, big, vfxLayer);
@@ -342,8 +435,8 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
       word.addEventListener('animationend', () => word.remove(), { once: true });
       el.passSound.replaceChildren(word);
     },
-    taunt(line, expression, seconds) { cutIn.show(speaker, line, expression, seconds); },
-    phone(messages) { phone.show(messages, speaker.color); },
+    taunt(line, expression, seconds) { if (!packSlots.length) cutIn.show(speaker, line, expression, seconds); },
+    phone(messages) { if (!packSlots.length) phone.show(messages, speaker.color); },
     talk(dt) { cutIn.update(dt); phone.update(dt); },
     get talking() { return { taunt: cutIn.showing ? cutIn.line : null, phone: phone.showing ? phone.landed : null }; },
     update(view, _dt) {
@@ -363,6 +456,7 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
       text('remain', kmText(remain));
       if (rule !== 'sp') pointToPoint(view);
       root.classList.toggle('final', !!battle?.finalStretch);
+      if (view.pack) { updatePack(view.pack, battle); return; }
       // Keep the same R during an overtake and when the rival leaves the camera's field of view.
       const marker = view.marker;
       const distance = marker?.distance ?? view.gap;
@@ -372,7 +466,7 @@ export function createBattleHud(hud: HTMLElement, sounds?: BattleHudSounds): Bat
       if (!marker?.onScreen && behind) x = .24 + .12 * x;
       const y = marker?.onScreen ? marker.y : behind ? .79 : .25;
       const anchor = `translate(clamp(42px, ${(x * 100).toFixed(2)}vw, calc(100vw - 42px)), clamp(var(--rival-mark-height), ${(y * 100).toFixed(2)}vh, calc(100vh - 44px)))`;
-      const scale = Math.max(.82, Math.min(1, 85 / Math.max(1, Math.abs(distance))));
+      const scale = rivalMarkerScale(distance);
       el.marker.classList.add('on');
       el.marker.style.transform = `${anchor} translate(-50%, -100%) scale(${scale.toFixed(3)})`;
       el.edge.classList.toggle('on', !marker?.onScreen);

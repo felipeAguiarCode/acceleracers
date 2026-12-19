@@ -97,9 +97,9 @@ test('R287: the bridge style lays circular areas and main spans on every stage, 
 test('the speed envelope matches the run the Hanafubuki clocks were set from, and the clock suggestions give its clocks back', () => {
   const sakura = getCircuit('sakura');
   const estimate = speedEnvelope(sakura.track(), sakura.stages, ENVELOPE, 1);
-  // R276: about 311 s (77 / 90 / 74 / 71 s a stage).
-  assert.ok(Math.abs(estimate.total - 311) < 8, `estimate ${estimate.total} s`);
-  for (const [k, expected] of [77, 90, 74, 71].entries()) assert.ok(Math.abs(estimate.stages[k] - expected) < 4, `stage ${k + 1}: ${estimate.stages[k]} s`);
+  // The paired hairpins add braking and acceleration time on the ridge and the last descent.
+  assert.ok(Math.abs(estimate.total - 322) < 8, `estimate ${estimate.total} s`);
+  for (const [k, expected] of [81, 90, 74, 78].entries()) assert.ok(Math.abs(estimate.stages[k] - expected) < 4, `stage ${k + 1}: ${estimate.stages[k]} s`);
   // With its own estimate, the suggestions are the pass's own course clocks (to rounding).
   const suggested = suggestClocks(estimate.stages, 'mountain');
   for (const course of circuitCourses(sakura)) {

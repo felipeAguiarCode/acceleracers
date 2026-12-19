@@ -245,6 +245,7 @@ export const KUROTAKE_THEME: WorldTheme = {
   lamps: { spacing: 115, layout: 'alternate' },
   kerbs: false,
   solidCentre: true,
+  mountainDepth: ['forestFloor', 'forestRock', 'forestMountain'],
   shoulderMaterial: 'forestShoulder',
   materials() {
     const floor = textured('forest_leaves_02', '#a7b09e', 0.94);

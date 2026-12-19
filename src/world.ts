@@ -9,6 +9,7 @@ import { addMaterial, collectResources, disposeResources } from './render/dispos
 import { createRoadsideDetails } from './procedural/roadsideDetails';
 import { directionSign, warningSign } from './procedural/roadSigns';
 import { createVegetation, vegetationSpecies } from './procedural/vegetation';
+import { createMountainDepth, registerMountainTerrain, type MountainDepth } from './procedural/mountainDepth';
 import { createProceduralScenery, usesProceduralScenery } from './procedural/proceduralScenery';
 import { placeVegetation } from './procedural/vegetationPlacement';
 import { EDGE_LINE_OFFSET, RAIL_OFFSET, ROAD_HALF_WIDTH, ROSSO_TRACK, SHOULDER_HALF_WIDTH, TOTAL_LENGTH, getRoadSample, sceneryPoint, setActiveTrack, type RoadSample } from './track';
@@ -97,6 +98,7 @@ export interface RaceWorld {
   readonly root: THREE.Group;
   restockTaxiStops(): void;
   readonly wildlife: ReturnType<typeof createTaxiWildlife> | null;
+  readonly mountainDepth?: MountainDepth;
   ready: Promise<void>;
   update(distance: number, elapsed: number, racing?: boolean, syncScenery?: boolean): void;
   /** Time of day: sea colours and glitter, street lamps on/off, lit windows. */
@@ -495,6 +497,8 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     ...tunnelMaterials(circuit),
     ...theme.materials(),
   };
+  const mountainDepth = theme.mountainDepth ? createMountainDepth() : undefined;
+  if (mountainDepth) for (const name of theme.mountainDepth ?? []) registerMountainTerrain(materials[name], mountainDepth);
   const amber = [materials.postReflector, ...(mountainLamps ? [materials.reflector] : [])];
   const white = [materials.postReflectorWhite, ...(mountainLamps ? [materials.reflectorWhite] : [])];
   for (const marker of [...amber, ...white, materials.tunnelCatEye]) {
@@ -689,7 +693,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   const inspect = typeof location !== 'undefined' && location.pathname.startsWith('/preview/');
   placedProps(chunks, edit, inspect);
   placeVegetation(circuit, themeId, chunks, clearance, theme.canopies, edit, inspect);
-  const vegetation = createVegetation(root, quality === 'low', inspect);
+  const vegetation = createVegetation(root, quality === 'low', inspect, mountainDepth);
   const proceduralScenery = createProceduralScenery(root, circuit, chunks, clearance, edit, inspect);
   const sceneryFocus = new THREE.Vector3();
   const fixtures = indexSceneryLights(root, materials, mountainLamps);
@@ -729,6 +733,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
       }
     },
     wildlife,
+    mountainDepth,
     ready,
     vegetationStats: vegetation.stats,
     sceneryStats: proceduralScenery.stats,

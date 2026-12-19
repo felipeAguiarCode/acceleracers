@@ -51,7 +51,7 @@ import { createLightTrails, LIGHT_TRAILS } from './render/lightTrails';
 import { breeze, createPetals } from './procedural/petals';
 import { createPetalShed } from './procedural/petalShed';
 import { createPetalCarpet, type CarpetCar } from './procedural/petalCarpet';
-import { frameRollingIntro, type RollingShot } from './render/rollingIntroCamera';
+import { framePackIntro, frameRollingIntro, type PackShot, type RollingShot } from './render/rollingIntroCamera';
 import { DEFAULT_TIME_OF_DAY, SKY_SUN, createAtmosphere, getDayPhase, type Atmosphere, type LightingChoice, type TimeOfDay } from './render/atmosphere';
 import { createSkyDome, type SkyState } from './render/skyDome';
 import { createTurntableStudio } from './render/turntableStudio';
@@ -92,6 +92,8 @@ export interface RenderExtras {
   rearView?: boolean;
   outrun?: boolean;
   rival?: RivalView | null;
+  packRivals?: readonly (RivalView | null)[];
+  packShot?: PackShot;
   arrival?: ArrivalView | null;
   /** The rival's moving introduction before the driving countdown. */
   rollingShot?: RollingShot;
@@ -121,6 +123,8 @@ export interface RaceRenderer {
    * wheels. null removes it (back to the menus).
    */
   setRival(id: string | null, paint: string | null): Promise<void>;
+  setPackRivals(cars: readonly { id: string; paint: string | null }[]): Promise<void>;
+  packMarkers(): (RivalScreen | null)[];
   /** Visual reactions to the rival's events (smoke bursts, sparks, rail hits, two-wheel landings). */
   handleRivalEvents(events: GameEvent[]): void;
   /** The rival flashes its headlights twice (pulling up at the start line, R212). */
@@ -194,6 +198,8 @@ export interface RaceRenderer {
   debugView(view: { ahead: number; up: number; left: number; lookAhead?: number; lookLeft?: number; lookUp?: number; dir?: [number, number, number]; road?: boolean; rail?: { lateral: number; lookLateral: number } } | null): void;
   /** Tests only: what the sky dome shows now (R283). */
   debugSky(): SkyState;
+  /** Tests only: compare the mountain depth treatment against the same scene. */
+  debugMountainDepth(enabled: boolean): void;
   /** Tests only (R293 profiling): the three.js renderer, scene and camera themselves. */
   debugThree(): { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera };
   debugRoadAudit(from: number, to: number, step: number, playerDistance: number, elapsed: number): ReturnType<typeof auditRoad>;
@@ -665,6 +671,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   const wheelSpray = createWheelSpray(scene);
   const reducedRainMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let raceWeather: RaceWeather = 'dry';
+  let mountainDepthEnabled = true;
   let coneDisplay: ReturnType<typeof createConeDisplay> | null = null;
   scene.background = new THREE.Color('#aad5de');
   scene.fog = new THREE.Fog('#b5d5d5', 240, 1450);
@@ -988,6 +995,27 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   rivalHeadlight.name = 'rival-headlight';
   scene.add(rivalHeadlight, rivalHeadlight.target);
   const rivalScreenPoint = new THREE.Vector3();
+  const packVisuals: { group: THREE.Group; template: THREE.Group | undefined; wheels: WheelNode[]; angle: number; distance: number; lamps: THREE.Sprite[] }[] = [];
+  let packLoad = 0;
+  function clearPack(): void {
+    for (const { group } of packVisuals) {
+      group.removeFromParent();
+      disposeShadowProxy(group);
+      for (const material of collectResources(group).materials) material.dispose();
+    }
+    packVisuals.length = 0;
+  }
+
+  function projectRival(position: THREE.Vector3, distance: number): RivalScreen {
+    rivalScreenPoint.copy(position);
+    rivalScreenPoint.y += 1.9;
+    rivalCameraPoint.copy(rivalScreenPoint).applyMatrix4(camera.matrixWorldInverse);
+    const front = rivalCameraPoint.z < 0;
+    rivalScreenPoint.project(camera);
+    const x = (front ? rivalScreenPoint.x + 1 : 1 - rivalScreenPoint.x) / 2;
+    const y = (1 - rivalScreenPoint.y) / 2;
+    return { x, y, onScreen: front && x >= .02 && x <= .98 && y >= .04 && y <= .98, distance: distance - previousPlayerDistance };
+  }
   const rivalCameraPoint = new THREE.Vector3();
   /** Player headlight flash: seconds into the double flash (−1 none). */
   /** The rival's headlight flash: seconds into it, −1 when off. */
@@ -2211,7 +2239,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   function releaseHiRes(keep: Set<string>): void {
     let released = false;
     for (const [id, template] of [...templates]) {
-      if (keep.has(id) || template === shownTemplate || template === rivalTemplate || id === duelRival?.id || id === rivalLoading) continue;
+      if (keep.has(id) || template === shownTemplate || template === rivalTemplate || id === duelRival?.id || id === rivalLoading
+        || packVisuals.some(car => car.template === template)) continue;
       templates.delete(id);
       hiRes.delete(id);
       warmedCars.delete(template);
@@ -2743,7 +2772,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   const TUNNEL_LIGHT = { hemi: 0.5, key: 0.9, environment: 0.55, warm: new THREE.Color('#ffb070'), warmShare: 0.45 };
   const tunnelFog = new THREE.Color();
 
-  function applyAtmosphere(atmo: Atmosphere, time: number, inTunnel: number, distance: number, mode: ViewMode, heading: number, palette: EnvironmentEdit | undefined, rainExposure: number): { direction: THREE.Vector3; amount: number } {
+  function applyAtmosphere(atmo: Atmosphere, time: number, inTunnel: number, distance: number, mode: ViewMode, pose: RoadSample, palette: EnvironmentEdit | undefined, rainExposure: number): { direction: THREE.Vector3; amount: number } {
     // Each circuit's own night sky, stage by stage (R283).
     let weather = mode === 'race' || mode === 'countdown' || mode === 'paused' || mode === 'result'
       ? CIRCUIT.heartRoad?.weather(distance) : undefined;
@@ -2753,10 +2782,14 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       const stage = CIRCUIT.stages[index];
       if (stage && schedule[index]) weather = stageWeather(schedule[index]!, schedule[index+1] ?? undefined, index, distance-stage.start, stage.end-stage.start);
     }
+    const depth = world?.mountainDepth;
+    const depthStrength = depth && mountainDepthEnabled && raceWeather === 'dry' && sky.mesh.visible && mode !== 'garage'
+      ? 1 - THREE.MathUtils.smoothstep(inTunnel, .06, .82) : 0;
     if (sky.mesh.visible && world) {
-      sky.apply(world.circuit, distance, atmo, time, inTunnel, weather, heading, palette, rainExposure);
+      sky.apply(world.circuit, distance, atmo, time, inTunnel, weather, pose.heading, palette, rainExposure, depthStrength, pose.position.y);
       atmo.waterSky = sky.reflection;
     } else atmo.waterSky = undefined;
+    depth?.update(pose, atmo, depthStrength);
     atmo.lamps = Math.max(atmo.lamps, sky.eclipse * 0.8);
     const fog = scene.fog as THREE.Fog;
     fog.color.copy(atmo.fog);
@@ -2905,8 +2938,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       for (const event of events) {
         if (event.type === 'collision') {
           const severity = event.severity ?? 1;
-          rivalJolt.kick(event.contact, event.kind === 'car' ? severity * 0.7 : severity);
-          rivalBursts.push({ kind: event.kind === 'wall' && !event.obstacle ? 'wall' : 'crash', amount: 22 + Math.round(severity * 30), severity, contact: event.contact, other: event.other });
+          const contact = event.kind === 'car';
+          rivalJolt.kick(event.contact, contact ? severity * 0.7 : severity);
+          rivalBursts.push({ kind: contact || event.kind === 'wall' && !event.obstacle ? 'wall' : 'crash',
+            amount: contact ? 15 + Math.round(severity * 24) : 22 + Math.round(severity * 30), severity, contact: event.contact, other: event.other });
         } else if (event.type === 'drift-start' || event.type === 'drift-transfer') {
           rivalBursts.push({ kind: 'smoke', amount: event.type === 'drift-start' ? 14 : 20 });
         } else if (event.type === 'two-wheel-land') {
@@ -2923,27 +2958,59 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       }
     },
     flashRival() { flashClock = 0; },
+    async setPackRivals(cars) {
+      const request = ++packLoad;
+      clearPack();
+      if (!cars.length) return;
+      const specs = cars.map(({ id, paint }) => ({ car: CARS.find(entry => entry.id === id) ?? CARS[0], paint }));
+      await Promise.all(specs.map(async ({ car }) => {
+        if (lodTemplates.has(car.id)) return;
+        await loadLod(car).catch(() => loadHiRes(car));
+      }));
+      if (disposed || request !== packLoad) return;
+      for (const { car, paint } of specs) {
+        const template = lodTemplates.get(car.id) ?? templates.get(car.id) ?? lodTemplates.get(CARS[0].id) ?? templates.get(CARS[0].id);
+        const group = new THREE.Group();
+        group.visible = false;
+        scene.add(group);
+        const wheels: WheelNode[] = [];
+        if (template) {
+          const model = template.clone(true);
+          setModelMaterials(model, car, paint ?? car.color, true);
+          toonify(model, new Map(), toonOptions);
+          wheels.push(...findWheels(model));
+          group.add(model);
+          attachShadowProxy(model);
+        }
+        const lamp = headLamp(car.id, car.length);
+        const lamps: THREE.Sprite[] = [];
+        for (const side of [-1, 1]) {
+          const front = lampSprite(LIGHTS.head, .53, group, glowTexture);
+          front.position.set(side * lamp[0], lamp[1], lamp[2] + HEAD_GLOW_AHEAD);
+          const rear = lampSprite(LIGHTS.tail, .53, group, rearGlowTexture);
+          rear.position.set(side * .62, .61, -car.length / 2 + .06);
+          lamps.push(front, rear);
+        }
+        packVisuals.push({ group, template, wheels, angle: 0, distance: 0, lamps });
+      }
+    },
     rivalMarker() {
       if (!duelRival || !duelFrame || !rivalGroup.visible) return null;
-      rivalScreenPoint.copy(rivalGroup.position);
-      rivalScreenPoint.y += 1.9;
-      rivalCameraPoint.copy(rivalScreenPoint).applyMatrix4(camera.matrixWorldInverse);
-      const front = rivalCameraPoint.z < 0;
-      rivalScreenPoint.project(camera);
-      let x = (rivalScreenPoint.x + 1) / 2;
-      const y = (1 - rivalScreenPoint.y) / 2;
-      // Behind the lens the projection mirrors: flip it so the edge arrow points to the right side.
-      if (!front) x = 1 - x;
-      const onScreen = front && x >= 0.02 && x <= 0.98 && y >= 0.04 && y <= 0.98;
-      return { x, y, onScreen, distance: duelFrame.state.distance - previousPlayerDistance };
+      return projectRival(rivalGroup.position, duelFrame.state.distance);
+    },
+    packMarkers() {
+      return [duelFrame && rivalGroup.visible ? projectRival(rivalGroup.position, duelFrame.state.distance) : null,
+        ...packVisuals.map(({ group, distance }) => group.visible ? projectRival(group.position, distance) : null)];
     },
     handleEvents(events) {
       for (const event of events) {
         if (event.type === 'collision') {
           const severity = event.severity ?? 1;
           const strength = event.kind === 'car' ? severity * 0.7 : severity;
-          rig.addContact(event.contact, strength);
-          rig.addShake(Math.min(1.4, strength) * (event.kind === 'traffic' ? 0.35 : event.kind === 'wall' ? 0.27 : 0.14));
+          if (event.kind !== 'car') {
+            rig.addContact(event.contact, strength);
+            rig.addShake(Math.min(1.4, strength) * (event.kind === 'traffic' ? 0.35 : event.kind === 'wall' ? 0.27 : 0.14));
+          }
           jolt.kick(event.contact, strength);
           if (event.kind === 'traffic') {
             // A hard hit from the front leaves the hood smoking for a few seconds.
@@ -2952,7 +3019,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
               hoodSmoke = Math.max(hoodSmoke, hoodSmokeFull);
             }
           }
-          pendingBursts.push({ kind: event.kind === 'wall' && !event.obstacle ? 'wall' : 'crash', amount: 22 + Math.round(severity * 30), severity, contact: event.contact, other: event.other });
+          pendingBursts.push({ kind: event.kind === 'car' || event.kind === 'wall' && !event.obstacle ? 'wall' : 'crash', amount: 22 + Math.round(severity * 30), severity, contact: event.contact, other: event.other });
         }
         else if (event.type === 'wreck-land' || event.type === 'wreck-rail' || event.type === 'wreck-hit') wreckFx.handle(event);
         else if (event.type === 'drift-start' || event.type === 'drift-transfer') {
@@ -3084,10 +3151,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       const lookingBack = mode === 'race' && !crash && !debugCamera && extras?.rearView;
       if (mode !== 'paused' || nativeFov === undefined) {
         carGroup.visible = mode === 'garage' || mode === 'result' || versus || mode === 'arrival'
-          || !!extras?.rollingShot || extras?.pickupLine !== undefined || lookingBack === true || !preset.mounted || !!extras?.showCameraCar || !!mount?.position.some(v => Math.abs(v) > 0.1);
+          || !!extras?.rollingShot || !!extras?.packShot || extras?.pickupLine !== undefined || lookingBack === true || !preset.mounted || !!extras?.showCameraCar || !!mount?.position.some(v => Math.abs(v) > 0.1);
       }
       // Staged shots run before the traffic simulation starts. Keep parked traffic out of their lanes.
-      drawTraffic(traffic, menu || extras?.rollingShot ? -1e6 : distance, mode === 'race' ? alpha : 1);
+      drawTraffic(traffic, menu || extras?.rollingShot || extras?.packShot ? -1e6 : distance, mode === 'race' ? alpha : 1);
       // R338: the wrecks' sparks, smoke, dust and fragments (none while paused: dt 0).
       if (mode === 'race' || mode === 'result') wreckFx.update(traffic, mode === 'race' ? alpha : 1, mode === 'race' ? dt : 0, distance, trafficPoses, trafficPaints, amount => rig.addShake(amount));
       const environment = content.environment[CIRCUIT.id];
@@ -3096,7 +3163,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       // Studio colours and exposure were authored for the circuit's own time of day.
       const palette = timeChoice === circuitTime ? environment : undefined;
       const dayPhase = getDayPhase(timeChoice, distance, TOTAL_DISTANCE);
-      const intro = mode === 'arrival' || versus || mode === 'countdown' || !!extras?.rollingShot || extras?.pickupLine !== undefined;
+      const intro = mode === 'arrival' || versus || mode === 'countdown' || !!extras?.rollingShot || !!extras?.packShot || extras?.pickupLine !== undefined;
       const introNight = intro ? dayPhase.night : 0;
       atmosphereNow = atmosphere.get(dayPhase);
       applyEnvironment(atmosphereNow, palette);
@@ -3153,6 +3220,19 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         } else hideDuelRival(dt);
       }
       arrivalView = mode === 'arrival' ? extras?.arrival ?? null : null;
+      for (const [i, visual] of packVisuals.entries()) {
+        const frame = extras?.packRivals?.[i];
+        visual.group.visible = mode !== 'garage' && !!frame;
+        if (!frame) continue;
+        const s = frame.state;
+        const sample = getRoadSample(s.distance);
+        visual.distance = s.distance;
+        roadPoint(sample, s.lateral, visual.group.position);
+        visual.group.position.y += .045;
+        visual.group.rotation.set(-Math.asin(sample.forward.y), sample.heading + s.yawOffset, 0, 'YXZ');
+        visual.angle = spinWheels(visual.wheels, visual.angle, s.speed, s.steering, s.drifting, dt);
+        for (const [j, lamp] of visual.lamps.entries()) lamp.material.opacity = j % 2 ? Math.max(introNight * .55, frame.brake * .9) : introNight * .8;
+      }
       versusClock = mode === 'versus' && lastMode === 'versus' ? versusClock + dt : 0;
       // The VS screen opens on a clear frame: the smoke of the rival's sliding stop (when the arrival is skipped at
       // its densest) would fog the two tails the camera sits behind. The tyre marks stay on the road.
@@ -3222,6 +3302,16 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         }
         frameRollingIntro(camera, extras.rollingShot, state, duelFrame.state, carGroup.position, rivalGroup.position);
       }
+      if (extras?.packShot && !debugCamera) {
+        if (nativeFov === undefined) {
+          nativeCamera.position.copy(camera.position);
+          nativeCamera.quaternion.copy(camera.quaternion);
+          nativeFov = camera.fov;
+        }
+        const group = packVisuals.filter(entry => entry.group.visible).map(entry => entry.group.position);
+        if (rivalGroup.visible) group.unshift(rivalGroup.position);
+        framePackIntro(camera, extras.packShot, state, carGroup.position, group);
+      }
       if (extras?.pickupLine !== undefined && !debugCamera) {
         roadPoint(getRoadSample(extras.pickupLine + 6), 4.7, camera.position);
         camera.position.y += 1.65;
@@ -3254,7 +3344,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         else camera.lookAt(carGroup.position.x + forwardX * look + forwardZ * aside, carGroup.position.y + 0.6 + (debugCamera.lookUp ?? 0), carGroup.position.z + forwardZ * look - forwardX * aside);
       }
       sky.mesh.position.copy(camera.position);
-      const glare = applyAtmosphere(atmosphereNow, time, inTunnel, distance, mode, pose.heading, palette, exposure);
+      const glare = applyAtmosphere(atmosphereNow, time, inTunnel, distance, mode, pose, palette, exposure);
       updateSun(pose, studioOn ? STUDIO_KEY_DIRECTION : keyDirection, garage);
       // The studio's own light (R311): a cool grey fill from the ceiling and a dark floor bounce, whatever the hour
       // (the parking bay too, R332).
@@ -3459,6 +3549,8 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       // The loading UI continues animating while the GPU finishes the race's own queues.
       warmingRace = true;
       const target = renderer.getRenderTarget();
+      const packVisibility = packVisuals.map(({ group }) => group.visible);
+      for (const { group } of packVisuals) group.visible = true;
       try {
         let compile: Promise<unknown>;
         try {
@@ -3481,7 +3573,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
               await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
           } finally { gl.deleteSync(fence); }
         }
-      } finally { warmingRace = false; }
+      } finally {
+        packVisibility.forEach((visible, index) => { if (packVisuals[index]) packVisuals[index].group.visible = visible; });
+        warmingRace = false;
+      }
     },
     resetTaxiWildlife(random) { world?.wildlife?.reset(random); },
     wildlifeStats() { return world?.wildlife?.debug() ?? null; },
@@ -3587,6 +3682,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     resetView,
     debugView(view) { debugCamera = view; },
     debugSky() { return sky.state(); },
+    debugMountainDepth(enabled) { mountainDepthEnabled = enabled; },
     debugFirstUse() {
       if (!firstUse) firstUse = [];
       watchFirstUse();
@@ -3656,6 +3752,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       disposed = true;
       coneDisplay?.dispose();
       world?.dispose();
+      clearPack();
       impact.dispose();
       exhaust.dispose();
       rivalExhaust.dispose();

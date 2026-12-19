@@ -193,7 +193,7 @@ export async function waitForRaceStart(game) {
 
 /**
  * From the title to a race on `circuit` (free run by default): insert a coin, confirm through the menus to the setup,
- * START, skip the loading screen (tests only), wait for the race. Returns the state at the green light.
+ * confirm the transmission, skip the loading screen (tests only) and wait for the green light.
  */
 export async function startRace(game, { circuit = 'coast', course = 'free', gameType = 'challenge', driver = 'TESTE', extra = {} } = {}) {
   await game.sleep(1000);
@@ -208,8 +208,6 @@ export async function startRace(game, { circuit = 'coast', course = 'free', game
     await game.press('Enter', screen === 'maker' ? 2800 : 2200);
   }
   if (await game.screen() !== 'setup') throw new Error(`did not reach the setup screen (at ${await game.screen()})`);
-  // The setup's last row is START.
-  await game.press('ArrowUp', 400);
   await game.press('Enter', 100);
   for (let i = 0; i < 300; i++) {
     const state = await game.getState();

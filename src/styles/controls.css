@@ -29,7 +29,6 @@
 .ld-root.leaving { opacity: 0; pointer-events: none; }
 
 .ld-frame {
-  position: relative;
   width: min(1550px, 96vw);
   height: min(840px, 92vh);
   display: grid;
@@ -37,19 +36,6 @@
   gap: clamp(6px, 1.4vh, 14px);
   padding: clamp(14px, 3vh, 28px) clamp(18px, 3vw, 40px);
 }
-/* Thin cabinet corners. */
-.ld-frame::before,
-.ld-frame::after {
-  content: '';
-  position: absolute;
-  width: 46px;
-  height: 46px;
-  border: 2px solid var(--ld-hot);
-  opacity: .7;
-  pointer-events: none;
-}
-.ld-frame::before { top: 0; left: 0; border-right: 0; border-bottom: 0; }
-.ld-frame::after { right: 0; bottom: 0; border-left: 0; border-top: 0; }
 
 .ld-head {
   position: relative;
@@ -221,23 +207,31 @@
   transform: skewX(-12deg);
 }
 
-.ld-foot { grid-area: progress; display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; }
+.ld-foot {
+  grid-area: progress; justify-self: end; width: min(100%, 460px);
+  display: grid; grid-template-columns: 1fr auto; gap: clamp(10px, 1.6vw, 21px); align-items: start;
+}
 .ld-progress { display: grid; gap: 5px; min-width: 0; }
 .ld-status { color: var(--ld-dim); font-size: clamp(10px, 1.6vh, 13px); letter-spacing: .12em; text-transform: uppercase; }
 .ld-bar {
-  height: 12px;
-  border: 1px solid #b2c2ce68;
-  padding: 2px;
-  transform: skewX(-18deg);
+  --ld-gap: clamp(4px, .8vw, 9px);
+  position: relative;
+  height: clamp(12px, 2vh, 19px);
+  transform: skewX(-23deg);
+  background: linear-gradient(180deg, #758b5480 0 1px, #394839 1px, #19241c 62%, #242e27);
+  mask-image: repeating-linear-gradient(90deg, #000 0 calc(33.3333% - var(--ld-gap)), transparent calc(33.3333% - var(--ld-gap)) 33.3333%);
 }
-.ld-bar span {
-  display: block;
-  height: 100%;
-  transform-origin: left center;
-  transform: scaleX(0);
-  background: repeating-linear-gradient(90deg, #ffcd6b 0 12px, #f88b43 12px 15px, transparent 15px 18px);
+.ld-bar i {
+  position: absolute; inset: 0;
+  clip-path: inset(0 calc(100% - var(--ld-progress, 0%)) 0 0);
+  background:
+    linear-gradient(180deg, #f5ffd7 0 1px, #ecff944d 1px, transparent 42%, #1c610c85 88%, #142d1680),
+    linear-gradient(90deg, #69bf2d, #b0ed34 60%, #e7ff80);
 }
-.ld-percent { min-width: 52px; text-align: right; font-size: 18px; font-style: italic; font-weight: 800; color: var(--ld-hot); font-variant-numeric: tabular-nums; }
+.ld-percent {
+  min-width: 3.2ch; line-height: 1; text-align: right; font-size: clamp(14px, 2.4vh, 23px);
+  font-style: italic; font-weight: 800; color: #d5fd93; font-variant-numeric: tabular-nums;
+}
 
 @keyframes ld-blink { 50% { opacity: .74; } }
 

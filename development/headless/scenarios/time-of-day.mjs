@@ -75,7 +75,6 @@ export default async function timeOfDay(game, { circuits = Object.keys(locations
   await game.debug('coin');
   await game.press('Enter');
   await waitScreen('setup');
-  await game.press('ArrowUp');
   await game.press('Enter');
   await game.waitFor(s => s.loading || s.mode === 'countdown' || s.mode === 'race', 90000);
   await game.debug('skipLoading');

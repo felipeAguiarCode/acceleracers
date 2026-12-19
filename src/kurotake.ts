@@ -13,16 +13,16 @@ const LENGTH = STAGES.at(-1)!.end;
 
 /** Touge generator seed 28, with five 3,800 m stages. The first straight begins 300 m before the start line. */
 const PIECES: readonly Piece[] = [
-  // Stage 1 (0–3800): lead, sBend, esses, hairpin, esses, esses, wavy, hairpin.
+  // Stage 1 (0–3800): esses and an isolated hairpin lead into two switchbacks near the end of the summit.
   [465, 287, -20], [50, 129, 65], [30, 124, -58], [45, 98, 62], [50, 139, -74], [30, 117, 83], [90, 63, -166], [30, 102, 89],
-  [35, 123, -89], [45, 117, 80], [55, 127, -73], [45, 136, 82], [60, 105, -89], [55, 118, 86], [55, 156, -38], [45, 158, 43],
-  [50, 144, -33], [40, 151, 43], [120, 53, 151],
-  // Stage 2 (3800–7600): esses, sBend, ladder, sweeper, sweeper, hairpin, sweeper.
-  [45, 133, -71], [40, 127, 75], [40, 102, -72], [60, 100, 73], [35, 121, -82], [70, 166, 70], [40, 166, -64], [120, 47, 171],
+  [35, 123, -89], [45, 117, 80], [55, 127, -73], [45, 136, 82], [60, 105, -89],
+  [105, 57, 160], [72, 62, -160], [46, 130, 58], [40, 151, 43], [120, 53, 151],
+  // Stage 2 (3800–7600): switchbacks above the cedars, a flowing traverse, then the steep ladder and tunnel.
+  [155, 48, -160], [72, 53, 160], [38, 110, 48], [46, 115, -43], [35, 121, -82], [70, 166, 70], [40, 166, -64], [120, 47, 171],
   [125, 51, -175], [115, 47, 170], [115, 46, -171], [140, 350, -48], [130, 280, -32], [85, 48, 161], [115, 326, -34],
-  // Stage 3 (7600–11400): sBend, lobe, chicane, wavy, wavy, doubleHairpin, sBend, sBend, sBend.
-  [45, 131, -61], [35, 156, 60], [290, 209, -78], [40, 73, -33], [15, 84, 35], [50, 150, -31], [45, 146, 44], [55, 147, -47],
-  [45, 156, 31], [45, 150, 36], [45, 142, -45], [40, 160, 33], [60, 147, -39], [85, 62, 103], [50, 61, 99], [70, 127, -58],
+  // Stage 3 (7600–11400): a long lobe, the ridge switchbacks, a double hairpin and flowing esses.
+  [45, 131, -61], [35, 156, 60], [290, 209, -78], [40, 73, -33], [15, 84, 35], [50, 150, -31],
+  [155, 48, 160], [72, 53, -160], [206, 130, 19], [40, 160, 33], [60, 147, -39], [85, 62, 103], [50, 61, 99], [70, 127, -58],
   [55, 145, 62], [60, 115, -75], [35, 137, 83], [65, 157, -65], [50, 144, 74],
   // Stage 4 (11400–15200): esses, lobe, ladder, hairpin, sweeper, esses.
   [30, 117, -77], [60, 110, 72], [35, 132, -89], [235, 244, -64], [105, 47, -170], [110, 52, 171], [115, 49, -171], [120, 47, 169],
@@ -70,7 +70,7 @@ let track: Track | undefined;
 export const KUROTAKE: CircuitConfig = {
   id: 'kurotake', name: 'KUROTAKE DOWNHILL', jp: '黒竹峠ダウンヒル',
   tag: 'FOREST DOWNHILL · 峠', place: 'KUROTAKE · JAPAN', accent: '#85d8a9',
-  text: 'A 19 km night descent under dense cedars. Link fast S-bends, brake for tight switchbacks, and follow the fern-lined ravine into the valley.',
+  text: 'A 19 km descent under dense cedars. Link fast S-bends and switchbacks through Fox Ridge, Fern Ravine and Runoff Valley.',
   stages: STAGES,
   profile: { roadHalfWidth: 6.6, shoulderHalfWidth: 7.35, edgeLineOffset: 6.25, railOffset: 7.88, length: LENGTH, gradeShare: 1 },
   lanes: [-3.25, 3.25],
@@ -81,15 +81,15 @@ export const KUROTAKE: CircuitConfig = {
   trafficScale: 0, timeScale: { start: 1, bonus: 1 }, defaultTime: 'day',
   courses: {
     free: { name: 'CEDAR PRACTICE', jp: '練習走行', tag: 'FREE RUN · 練習', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
-      text: 'Learn the braking points and link the forest bends with a generous clock.', time: { start: 187, bonus: 170 } },
+      text: 'Learn the braking points and link the forest bends with a generous clock.', time: { start: 197, bonus: 174 } },
     easy: { name: 'FOREST DESCENT', jp: '森の下り', tag: 'BEGINNER · 初級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
-      text: 'Build speed through the first S-bends and leave room for the cedar switchbacks.', time: { start: 162, bonus: 145 } },
+      text: 'Build speed through the first S-bends and leave room for the cedar switchbacks.', time: { start: 171, bonus: 149 } },
     normal: { name: 'RIDGE ATTACK', jp: '峠アタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
-      text: 'Keep your drifts connected through Fox Ridge and carry speed into the ravine.', time: { start: 152, bonus: 136 } },
+      text: 'Keep your drifts connected through Fox Ridge and carry speed into the ravine.', time: { start: 160, bonus: 140 } },
     hard: { name: 'RAVINE RUN', jp: '夜の峠', tag: 'ADVANCED · 上級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
-      text: 'Brake late enough to keep the clock and early enough to clear the hairpins.', time: { start: 141, bonus: 125 } },
+      text: 'Brake late enough to keep the clock and early enough to clear the hairpins.', time: { start: 149, bonus: 128 } },
     expert: { name: 'KUROTAKE LIMIT', jp: '限界ダウンヒル', tag: 'EXPERT · 超級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
-      text: 'The tightest clock on the full descent. Make every drift exit count.', time: { start: 131, bonus: 114 } },
+      text: 'The tightest clock on the full descent. Make every drift exit count.', time: { start: 138, bonus: 117 } },
   },
   startBanner: ['KUROTAKE DOWNHILL', 'SUMMIT ROAD'], finishBanner: ['GOAL', 'RUNOFF VALLEY'],
   previewShare: [0.035, 0.251, 0.477, 0.675, 0.874],

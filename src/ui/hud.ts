@@ -26,6 +26,7 @@ import { getRoadSample, ROSSO_TRACK, createFlatSample } from '../track';
 import type { CurveWarning, WarningShape } from '../curveWarnings';
 import { STYLE_RANKS, chainTimeLeft, chainTotal, styleProgress, type SkillChain, type SkillEvent } from '../skills';
 import { carMeter, limiterRpm, stepNeedle, sweepShare, type CarMeter, type MeterStyle, type MeterType, type Needle } from './meters';
+import { routeCheckpoints } from './routeProgress';
 
 export interface RaceHud {
   /** Builds the gauges for this car: its own meter (style, speedometer scale, tachometer scale and red zone). */
@@ -107,7 +108,7 @@ const formatPoints = (value: number) => Math.round(value).toLocaleString('en-US'
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** Checkpoint ticks on the route bar (the stages of the selected circuit). */
-const stageMarkers = () => STAGES.slice(1).map(stage => `<i style="left:${(stage.start / TOTAL_DISTANCE * 100).toFixed(3)}%"></i>`).join('');
+const stageMarkers = () => routeCheckpoints(STAGES, 0, TOTAL_DISTANCE);
 
 const MARKUP = `
   <div class="rh-stage">

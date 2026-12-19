@@ -37,7 +37,7 @@ export function createCreditBox(initial = 0): CreditBox {
 /** The cabinet's single coin box, shared by the menus, the result screen and the race start. */
 export const credits = createCreditBox();
 
-/** The cabinet's rate, as the title, the setup and the result print it: "1 COIN · 1 CREDIT" since R352. */
+/** The cabinet's rate, as the title and the result print it: "1 COIN · 1 CREDIT" since R352. */
 export const coinRate = (separator = ' · ') => `1 COIN${separator}${COIN_CREDITS} CREDIT${COIN_CREDITS === 1 ? '' : 'S'}`;
 
 /** Two-digit credit readout ("CREDIT 03"). */

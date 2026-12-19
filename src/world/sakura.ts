@@ -367,6 +367,7 @@ export const SAKURA_THEME: WorldTheme = {
   reflectors: false,
   kerbs: false,
   solidCentre: true,
+  mountainDepth: ['massif', 'terrain'],
   shoulderMaterial: 'gravel',
   petals: true,
   materials: () => {

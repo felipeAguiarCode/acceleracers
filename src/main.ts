@@ -21,12 +21,13 @@ import { PAD, PAD_BINDABLE, assignPadButton, createInput, keyLabel, loadBindings
 import { browserGamepads, isWheelDevice, loadRacingWheel } from './racingWheel';
 import { showWheelSetup } from './ui/wheelSetup';
 import { createPauseMenu, type MenuEdge, type PauseInfo } from './ui/pauseMenu';
-import { DRIVER_NAME_KEY, GAME_LABEL, circuitTimeShot, createArcadeMenu, isDuelGame, licenseClass, type ArcadeMenu, type GameType, type MenuScreen } from './ui/arcadeMenu';
+import { DRIVER_NAME_KEY, GAME_LABEL, circuitTimeShot, createArcadeMenu, isDuelGame, isPointRaceGame, licenseClass, type ArcadeMenu, type GameType, type MenuScreen } from './ui/arcadeMenu';
 import { CALL_AT, PICKUP_SECONDS, SMS_AT } from './taxiTrip';
 import { createTaxiRush, taxiFrame, type TaxiEvent } from './taxiRush';
 import { taxiRatingText } from './ui/taxiStars';
 import { ROAD_OBSTACLES } from './obstacles';
 import { BATTLE_DISTANCES, DISTANCE_METERS, ROLLING_START, createBattleSession, gridLanes, placeOnGrid, type BattleDistance, type BattleSession, type BattleStepResult } from './battle/session';
+import { drawPack, PACK_INTRO_SECONDS } from './battle/packRace';
 import { rollingIntroAt } from './render/rollingIntroCamera';
 import { ARRIVAL, VERSUS_ROLL, arrivalPose, launchSpread, rivalLaunchPedal, rivalLaunchShare, versusRoll, type ArrivalShot } from './battle/arrival';
 import { createRivalCard, rollingIntroSoundsAt } from './ui/rivalCard';
@@ -335,7 +336,7 @@ hud.setStyleVisible(styleRankVisible);
 const startLights = createStartLights(getElement('hud'));
 
 // ---------- OUTRUN / POINT-TO-POINT (R204–R211) ----------
-const parseGameType = (value: string): GameType => (value === 'sp' || value === 'race' || value === 'heart' || value === 'laps' ? value : 'challenge');
+const parseGameType = (value: string): GameType => (value === 'sp' || value === 'race' || value === 'race4' || value === 'heart' || value === 'laps' ? value : 'challenge');
 let storyEpisode: StoryEpisode | null = null;
 let storyRadioIndex = 0;
 const storyStore = createStoryStore(localStorage, () => driverName());
@@ -358,7 +359,7 @@ const handicap = parseHandicap(getSaved('rosso-handicap', ''));
 const boostShadow = DEBUG && new URLSearchParams(location.search).has('boostShadow');
 const savedDistance = getSaved('rosso-battle-distance', 'medium');
 let outrunDistance: BattleDistance = (BATTLE_DISTANCES as readonly string[]).includes(savedDistance) ? savedDistance as BattleDistance : 'medium';
-const defaultBattleDistance = (game: GameType): BattleDistance => game === 'race' ? 'full' : outrunDistance;
+const defaultBattleDistance = (game: GameType): BattleDistance => isPointRaceGame(game) ? 'full' : outrunDistance;
 let battleDistance = defaultBattleDistance(gameType);
 /** Rivals beaten (the WIN stamps; all of them bring out the masked drivers, both of those their leader). Stamps of the
  * first roster (R211) carry over to who took each place (R213). */
@@ -388,6 +389,9 @@ let titleCover = true;
 let sceneCovered = false;
 const rivalPrevious = { distance: 0, lateral: 0, slip: 0, yawOffset: 0, steering: 0, speed: 0 };
 let rivalRenderState: GameState | null = null;
+const extraRivalPrevious: GameState[] = [];
+const extraRivalRender: GameState[] = [];
+let packIntroIndex = -1;
 let battleFinished = false;
 let leadCalloutAt = 0;
 /** The rival's face in the duel (R213): its mood, the events of the fixed steps since the last frame, the last view. */
@@ -474,18 +478,17 @@ let crashCooldown = 0;
 let crashSeed = 0;
 let crashOther: number | null = null;
 let crashSide = 0;
-let crashRival = false;
 function startCrash(event: GameEvent): void {
+  if (event.kind === 'car') return;
   const severity = event.severity ?? 1;
-  const threshold = event.kind === 'wall' && !event.obstacle ? .85 : event.kind === 'car' ? 1.0 : .74;
+  const threshold = event.kind === 'wall' && !event.obstacle ? .85 : .74;
   if (!event.kind || severity < threshold || (event.speed ?? 0) < CRASH_CAM.minSpeed || crashLeft > 0 || crashCooldown > 0 || mode !== 'race') return;
   crashLeft = CRASH_CAM.seconds;
   crashCooldown = CRASH_CAM.seconds + CRASH_CAM.cooldown;
   crashSeed = Math.random();
   crashOther = event.other ?? null;
-  crashRival = event.kind === 'car';
   crashSide = event.kind === 'wall' && !event.obstacle ? -Math.sign(event.contact?.right || state.lateral) : 0;
-  renderer.setCrash({ seed: crashSeed, other: crashOther, side: crashSide, rival: crashRival, progress: 0, contact: event.contact });
+  renderer.setCrash({ seed: crashSeed, other: crashOther, side: crashSide, rival: false, progress: 0, contact: event.contact });
   crashOverlay.show(event.speed ?? 0);
   audio.setSlowMotion(1);
   document.body.classList.add('crash-shot');
@@ -800,7 +803,7 @@ function showLoading(course: CourseConfig, duel?: string, heart = false): void {
     vehiclePhoto: `assets/ui/modes/${storyRun ? 'mode-story' : `game-${gameType}`}.webp`,
     course: CIRCUIT.lapLength && duel ? `${duel} · 3 LAPS` : duel ? `${course.name} · ${duel}` : heart ? `${course.name} · TAXI RUSH` : course.name,
     car: `${car.brand.toUpperCase()} ${car.name.toUpperCase()} · ${transmission === 'manual' ? 'MT' : 'AT'}`,
-    tip: duel && gameType === 'race' ? 'Você já entra em velocidade. Acompanhe o rival e procure espaço para ultrapassar.'
+    tip: duel && isPointRaceGame(gameType) ? 'Você já entra em velocidade. Procure espaço para ultrapassar.'
       : duel ? 'Hold your revs in the PERFECT zone until green. Your rival is aiming for a perfect launch too.'
       : heart ? 'Watch the phone for passenger requests. Earn up to five stars at each checkpoint.'
       : tips[loadingTip++ % tips.length],
@@ -841,9 +844,10 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   const heartRun = gameType === 'heart';
   const originalRival = rivalById(rivalChoice);
   const profile = storyEpisode?.car ? { ...originalRival, carId: storyEpisode.car, paint: null } : originalRival;
+  const packProfiles = battleRun && gameType === 'race4' ? drawPack(profile) : null;
   showLoading(course, battleRun ? GAME_LABEL[gameType] : undefined, heartRun);
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  const facesReady = battleRun ? preloadFaces(profile.id) : heartRun ? hud.prepareHeartPhone() : Promise.resolve();
+  const facesReady = battleRun ? Promise.all((packProfiles ?? [profile]).map(entry => preloadFaces(entry.id))) : heartRun ? hud.prepareHeartPhone() : Promise.resolve();
   try {
     simulation.setTrack(ROSSO_TRACK);
     await Promise.all([
@@ -873,7 +877,7 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   if (battleRun) state.car = duelCar(state.car);
   const grid = content.tracks[CIRCUIT.id]?.grid;
   if (grid) {
-    state.distance = state.courseStart = gameType === 'race' ? 0 : grid.distance;
+    state.distance = state.courseStart = isPointRaceGame(gameType) ? 0 : grid.distance;
     state.lateral = grid.solo;
   }
   taxiRush = heartRun ? createTaxiRush({
@@ -884,34 +888,43 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
     seed: previewSeed ?? Math.floor(Math.random() * 330),
   }) : null;
   let rival: GameState | null = null;
+  const makeRival = (entry: RivalProfile, index: number) => {
+    const car = duelRivalCar(rivalCar(entry), state.car);
+    return createGame(entry.carId, entry.transmission, (state.rngState ^ 0x5bd1e995 ^ index * 8191) >>> 0, 0, circuitTime(CIRCUIT, course.time), noTraffic, { ...run, rules: 'ai', car });
+  };
+  const extras = packProfiles?.slice(1).map((entry, i) => ({ profile: entry, state: makeRival(entry, i + 1), handling: getHandling(entry.carId) })) ?? [];
   if (battleRun) {
-    const car = duelRivalCar(rivalCar(profile), state.car);
-    rival = createGame(profile.carId, profile.transmission, (state.rngState ^ 0x5bd1e995) >>> 0, 0, circuitTime(CIRCUIT, course.time), noTraffic, { ...run, rules: 'ai', car });
+    rival = makeRival(profile, 0);
     // R212: both cars stopped side by side at the start line, in two neighbouring lanes of our way.
     placeOnGrid(state, rival, grid ?? gridLanes(LANES, oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined)));
     rival.rpm = LAUNCH.idle;
+    for (const [i, entry] of extras.entries()) {
+      entry.state.distance = state.distance - 10 * (i + 1);
+      entry.state.lateral = rival.lateral;
+    }
   }
   applyCourseTraffic(course, state.rngState, state.distance);
   const duel = battleRun ? simulation.duel() : null;
   if (duel && rival) {
-    duel.reset([state, rival], traffic);
+    duel.reset([state, rival, ...extras.map(entry => entry.state)], traffic);
     session = createBattleSession(duel, state, rival, traffic, ROSSO_TRACK, getHandling(profile.carId), {
-      rule: gameType === 'laps' ? 'laps' : gameType === 'race' ? 'race' : 'sp', distance: battleDistance,
+      rule: gameType === 'laps' ? 'laps' : isPointRaceGame(gameType) ? 'race' : 'sp', distance: battleDistance,
       rival: profile, boost: boostShadow ? 'shadow' : battleBoost ? 'battle' : 'off', handicap,
       oncoming: oncomingLanesOf(trafficFor(course)).map(index => LANES[index]).filter(lane => lane !== undefined), seed: state.rngState,
+      pack: packProfiles ? { others: extras, lanes: LANES } : undefined,
     });
     battleFinished = false;
     captureRivalPose();
     // The rival's faces (R213): its mood engine, the expressions its sheet has, all of them decoded while loading.
-    const mood = createMood(profile.temper, (state.rngState ^ 0x2545f491) >>> 0);
+    const mood = packProfiles ? null : createMood(profile.temper, (state.rngState ^ 0x2545f491) >>> 0);
     rivalMood = mood;
     moodSting = -1;
     moodEvents.length = 0;
     moodView = null;
-    rivalTalk = createTalk(profile.id, (state.rngState ^ 0x6d2b79f5) >>> 0, storyRun ? createTalkMemory() : talkMemory, driverName());
+    rivalTalk = packProfiles ? null : createTalk(profile.id, (state.rngState ^ 0x6d2b79f5) >>> 0, storyRun ? createTalkMemory() : talkMemory, driverName());
     talkEvents.length = 0;
     rivalShowing = false;
-    void faceExpressions(profile.id).then(list => { if (list.length) mood.available = new Set(list); });
+    if (mood) void faceExpressions(profile.id).then(list => { if (list.length) mood.available = new Set(list); });
   } else simulation.reset(state, traffic);
   capturePreviousPose();
   interpolationAlpha = 1;
@@ -934,12 +947,12 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   curveWarnings.reset();
   hud.reset();
   hud.setCar(state);
-  if (session) battleHud.show(session.setup.rule, playerDriver(), rivalDriver(session.setup.rival));
+  if (session) battleHud.show(session.setup.rule, playerDriver(), rivalDriver(session.setup.rival), state.courseStart, packProfiles?.map(rivalDriver));
   // R293: the overlays a race can open with, drawn once now (invisibly): their first time costs a long frame.
   stopWarmOverlays();
   const taxiRoad = heartRun ? CIRCUIT.heartRoad : undefined;
   const firstFork = taxiRoad?.upcoming();
-  stopWarmOverlays = warmOverlays(state.car, session ? rivalSpeaker() : null, firstFork ? taxiRoad?.options(firstFork) : undefined);
+  stopWarmOverlays = warmOverlays(state.car, session && !session.pack ? rivalSpeaker() : null, firstFork ? taxiRoad?.options(firstFork) : undefined);
   driftCaller.reset();
   driftCallView.clear();
   battleCaller.reset();
@@ -947,7 +960,10 @@ async function startRace(requested = lastCourse, paidStart = false): Promise<voi
   audio.newRace();
   audio.start().then(() => { setSound(soundPreferred); audio.playUi('start'); }).catch(() => setSound(false));
   try {
-    const modelsReady = (session ? renderer.setRival(profile.carId, rivalPaint(profile)) : Promise.resolve())
+    const modelsReady = (session ? Promise.all([
+      renderer.setRival(profile.carId, rivalPaint(profile)),
+      renderer.setPackRivals(extras.map(({ profile: entry }) => ({ id: entry.carId, paint: rivalPaint(entry) }))),
+    ]) : Promise.resolve())
       .then(() => loading.stepDone('car'));
     const soundReady = Promise.all([
       audio.prepareCar(selectedCar),
@@ -1143,6 +1159,8 @@ function clearBattle(): void {
   rivalTalk = null;
   talkEvents.length = 0;
   rivalRenderState = null;
+  extraRivalPrevious.length = 0;
+  extraRivalRender.length = 0;
   battleFinished = false;
   arrivalState = null;
   rivalCard.hide();
@@ -1150,6 +1168,7 @@ function clearBattle(): void {
   battleResult?.hide();
   battleHud.hide();
   void renderer.setRival(null, null);
+  void renderer.setPackRivals([]);
   void audio.prepareRival(null);
 }
 
@@ -1162,6 +1181,21 @@ function captureRivalPose(): void {
   rivalPrevious.yawOffset = rival.yawOffset;
   rivalPrevious.steering = rival.steering;
   rivalPrevious.speed = rival.speed;
+  session.pack?.rivals.slice(1).forEach(({ state: extra }, i) => {
+    extraRivalPrevious[i] = Object.assign(extraRivalPrevious[i] ?? { ...extra }, extra);
+  });
+}
+
+function getExtraRivalViews(alpha: number): (RivalView | null)[] | undefined {
+  return session?.pack?.rivals.slice(1).map(({ state: extra, input: pedals, retired }, i) => {
+    if (retired) return null;
+    const previous = extraRivalPrevious[i] ?? extra;
+    const view = extraRivalRender[i] = Object.assign(extraRivalRender[i] ?? { ...extra }, extra);
+    for (const key of ['distance', 'lateral', 'slip', 'yawOffset', 'steering', 'speed'] as const) {
+      view[key] = previous[key] + (extra[key] - previous[key]) * alpha;
+    }
+    return { state: view, brake: pedals.brake, throttle: pedals.throttle };
+  });
 }
 
 /** The rival between the last two fixed steps, as the player is (getRenderState). */
@@ -1355,6 +1389,15 @@ function endArrival(): void {
 /** The rival texts during the tracking shot. The last bubble stays up to be read before the countdown. */
 function beginRollingStart(): void {
   storyRadioIndex = 0;
+  if (session?.pack) {
+    arrivalLines = [];
+    rollingTalkEnd = PACK_INTRO_SECONDS;
+    packIntroIndex++;
+    startTime = 0;
+    setHidden('hud', true);
+    setHidden('touch-controls', true);
+    return;
+  }
   if (storyEpisode && storyRun) {
     const { run, campaign } = storyRun;
     const intro = !run.first ? 'Já conhecemos esta chegada. Vamos descobrir o que muda hoje.'
@@ -1456,9 +1499,7 @@ function beginStartLights(): void {
   interpolationAlpha = 1;
 }
 
-/** Phase and duel events of one fixed step: HUD calls and sounds; the end of the duel. */
-function processBattleStep(result: BattleStepResult): void {
-  if (!session) return;
+function processDuelReactions(result: BattleStepResult, session: BattleSession): void {
   // What the rival's face reacts to (R213): crashes and contacts of both cars, passes, SP, the stretch, the outcome.
   for (const [car, events] of [[0, result.player], [1, result.rival]] as const) {
     for (const event of events) {
@@ -1502,6 +1543,12 @@ function processBattleStep(result: BattleStepResult): void {
     else if (event.type === 'final-stretch') { moodEvents.push({ type: 'final-stretch' }); talkEvents.push({ type: 'final' }); }
     else if (event.type === 'outcome') { moodEvents.push({ type: 'outcome', winner: event.winner }); talkEvents.push({ type: 'outcome' }); }
   }
+}
+
+/** Phase and duel events of one fixed step: HUD calls and sounds; the end of the duel. */
+function processBattleStep(result: BattleStepResult): void {
+  if (!session) return;
+  if (!session.pack) processDuelReactions(result, session);
   for (const event of result.phase) if (event.type === 'result-ready') finishBattle();
   const now = performance.now();
   for (const event of result.battle) {
@@ -1537,6 +1584,7 @@ function finishBattle(): void {
   sfx.clear();
   const profile = session.setup.rival;
   const win = outcome.winner === 0;
+  const packPlace = session.pack?.race?.place ?? undefined;
   let unlock: string | undefined;
   if (win && !storyRun) {
     rivalWins.add(profile.id);
@@ -1563,7 +1611,7 @@ function finishBattle(): void {
       unlock = 'O resultado está pendente. Confirme para tentar gravá-lo novamente.';
     }
   } else said = rivalTalk ? sayLine(rivalTalk, win ? 'lost' : 'won') : undefined;
-  if (!win && !storyRun) {
+  if (!win && !storyRun && packPlace === undefined) {
     // A lost duel (R337): the arcade CONTINUE? count, the rival mocking under it; CONTINUE runs the same duel again.
     continueScreen.show({
       kind: 'duel',
@@ -1575,7 +1623,7 @@ function finishBattle(): void {
   }
   if (win && storySaved) audio.playBattle('win');
   battleResult.show({
-    story: !!storyRun, win: win && storySaved, reason: outcome.reason, rule: session.setup.rule,
+    story: !!storyRun, win: win && storySaved, reason: outcome.reason, rule: session.setup.rule, packPlace,
     player: { id: 'player', name: driverName(), nick: driverName(), color: '#ff8a1e' },
     rival: { id: profile.id, name: profile.name, nick: profile.nick, color: rivalAccent(profile), nickJp: profile.nickJp },
     rivalLine: said, rivalFace: talkFace(profile.temper, win ? 'lost' : 'won'),
@@ -1659,13 +1707,14 @@ function processEvents(events: GameEvent[]): void {
     else if (event.type === 'near-miss') sfx.trigger('nearmiss', state.driftDirection ? -state.driftDirection : undefined);
     else if (event.type === 'air-scrape') speedLines.rush((event.contact?.right ?? 1) * (controls.rearView ? -1 : 1), event.severity ?? 0.5);
     if (event.type === 'collision') {
+      if (event.kind === 'car') continue;
       startCrash(event);
       collisionExpires = performance.now() + 190;
       const side = Math.sign(event.contact?.right ?? state.lateral) || 1;
       if (event.kind === 'wall') impactBeat(event.severity ?? 1, side);
       if ((event.severity ?? 1) >= 0.6) sfx.trigger('crash', event.kind === 'wall' ? side : undefined);
       getElement('collision-flash').style.opacity = event.kind === 'traffic' ? '.65' : '.22';
-      if (!skillChain.active) hud.note(event.kind === 'traffic' ? 'TRAFFIC COLLISION' : event.kind === 'car' ? 'RIVAL CONTACT' : event.obstacle ? 'TRAIN CAR HIT' : CIRCUIT.wallNote ?? 'GUARDRAIL HIT', 'bad');
+      if (!skillChain.active) hud.note(event.kind === 'traffic' ? 'TRAFFIC COLLISION' : event.obstacle ? 'TRAIN CAR HIT' : CIRCUIT.wallNote ?? 'GUARDRAIL HIT', 'bad');
     } else if (event.type === 'challenge-complete') {
       hud.flashChallenge();
       hud.note('MISSION COMPLETE · +4 s', 'good');
@@ -2144,7 +2193,7 @@ function animate(timestamp: number): void {
     if (crashLeft > 0) {
       crashLeft = Math.max(0, crashLeft - dt);
       if (crashLeft === 0) endCrash();
-      else renderer.setCrash({ seed: crashSeed, other: crashOther, side: crashSide, rival: crashRival, progress: 1 - crashLeft / CRASH_CAM.seconds });
+      else renderer.setCrash({ seed: crashSeed, other: crashOther, side: crashSide, rival: false, progress: 1 - crashLeft / CRASH_CAM.seconds });
     }
     const slow = crashLeft > 0 ? CRASH_CAM.timeScale : performance.now() < impactSlowUntil ? IMPACT_SLOW.scale : 1;
     const own = debugDrive ?? input;
@@ -2215,9 +2264,9 @@ function animate(timestamp: number): void {
   const arriving = mode === 'arrival' && arrivalState ? arrivalState : mode === 'versus' && versusRival ? versusRival : null;
   const rolling = mode === 'versus' && versusPlayer ? versusPlayer : null;
   const rivalPedals = mode === 'arrival' && arrivalState ? arrivalInput : rivalInput;
-  const rivalView: RivalView | null = session ? {
+  const rivalView: RivalView | null = session && !session.pack?.rivals[0].retired ? {
     state: arriving ?? getRivalRenderState(mode === 'race' || mode === 'paused' ? interpolationAlpha : 1),
-    brake: rivalPedals.brake, throttle: rivalPedals.throttle,
+    brake: rivalPedals.brake, throttle: session.pack?.rivals[0].input.throttle ?? rivalPedals.throttle,
   } : null;
   // The speed lines are drawn inside the game's frame (R293): their triangles are built before it.
   speedLines.render(mode === 'paused' ? 0 : dt, { speedKmh: view.speed, drifting: state.drifting, twoWheel: leanAmount(state.twoWheel), draft: state.draft, tunnel: tunnelRushAt(state.distance), active: mode === 'race' && crashLeft === 0 });
@@ -2228,7 +2277,10 @@ function animate(timestamp: number): void {
     rearView: controls.rearView,
     outrun: gameType === 'sp',
     rival: rivalView, arrival: mode === 'arrival' && arrivalState ? { shot: arrivalShot } : null,
-    rollingShot: !raceLoading && session?.setup.rule === 'race' && (mode === 'countdown' || (mode === 'paused' && pausedMode === 'countdown')) && startTime < rollingTalkEnd
+    packRivals: getExtraRivalViews(mode === 'race' || mode === 'paused' ? interpolationAlpha : 1),
+    packShot: !raceLoading && session?.pack && (mode === 'countdown' || (mode === 'paused' && pausedMode === 'countdown')) && startTime < rollingTalkEnd
+      ? { variant: packIntroIndex % 3, progress: startTime / rollingTalkEnd } : undefined,
+    rollingShot: !raceLoading && !session?.pack && session?.setup.rule === 'race' && (mode === 'countdown' || (mode === 'paused' && pausedMode === 'countdown')) && startTime < rollingTalkEnd
       ? { ...rollingFraming, time: startTime, passIn: rollingTalkEnd - ROLLING_START.pass - startTime } : undefined,
     pickupLine: pickup ? state.distance : undefined, taxiCones: taxiRush?.cones,
     wildlifeCue: audio.playWildlifeSplash,
@@ -2293,7 +2345,10 @@ function animate(timestamp: number): void {
   if (session && mode !== 'result') battleHud.talk(mode === 'race' && crashLeft === 0 ? dt : 0);
   if (session && mode !== 'result') {
     const approachLeft = session.setup.rule === 'race' && !session.battle ? pointToPointLength(state.courseStart) + state.courseStart - state.distance : undefined;
-    battleHud.update({ battle: session.battle, phase: session.phase, gap: session.rival.distance - state.distance, approachLeft, marker: renderer.rivalMarker() }, dt);
+    const pack = session.pack;
+    const markers = pack ? renderer.packMarkers() : [];
+    battleHud.update({ battle: session.battle, phase: session.phase, gap: session.rival.distance - state.distance, approachLeft, marker: renderer.rivalMarker(),
+      pack: pack ? { race: pack.race, rivals: pack.rivals.map(({ state: car }, i) => ({ distance: car.distance, gap: car.distance - state.distance, marker: markers[i] ?? null })) } : undefined }, dt);
     if (moodView) battleHud.mood(moodView);
   }
   sfx.update();
@@ -2636,7 +2691,7 @@ menu = createArcadeMenu(garageRoot, {
   battleDistance: {
     get: () => battleDistance,
     set: value => {
-      battleDistance = gameType === 'race' ? 'full' : value;
+      battleDistance = isPointRaceGame(gameType) ? 'full' : value;
       if (gameType === 'sp') { outrunDistance = value; setSaved('rosso-battle-distance', value); }
     },
   },
@@ -2765,12 +2820,12 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
    * resolves once loaded (the loading screen, the rival's arrival and the VS screen still run: skipLoading(),
    * battleSkipArrival(), battleSkipVersus()).
    */
-  async battle(options: { rival?: string; rule?: 'sp' | 'race'; distance?: BattleDistance; car?: string; course?: string } = {}) {
+  async battle(options: { rival?: string; rule?: 'sp' | 'race' | 'race4'; distance?: BattleDistance; car?: string; course?: string } = {}) {
     if (!leaveStoryRace()) return;
-    gameType = options.rule === 'race' ? 'race' : 'sp';
+    gameType = options.rule ?? 'sp';
     if (options.car) await setCar(options.car);
     if (options.rival) rivalChoice = rivalById(options.rival).id;
-    battleDistance = gameType === 'race' ? 'full' : options.distance ?? defaultBattleDistance(gameType);
+    battleDistance = isPointRaceGame(gameType) ? 'full' : options.distance ?? defaultBattleDistance(gameType);
     if (circuitForMode(CIRCUIT.id, circuitGroup(gameType)) !== CIRCUIT) {
       if (mode !== 'garage') returnToGarage();
       setCircuit(savedCircuit(circuitGroup(gameType)));
@@ -2841,6 +2896,24 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   },
   /** Put the rival `gap` metres ahead of the player (negative: behind), at the player's speed. */
   setGap(gap: number) { if (session) { session.setGap(gap); captureRivalPose(); } },
+  packState() {
+    const pack = session?.pack;
+    return pack ? {
+      variant: packIntroIndex % 3, opening: mode === 'countdown' && !raceLoading && startTime < rollingTalkEnd,
+      rivals: pack.rivals.map(({ profile, state: car, retired }) => ({ id: profile.id, distance: car.distance, speed: car.speed, retired })),
+      race: pack.race, outcome: session?.battle?.outcome, contacts: session?.battle?.contacts,
+    } : null;
+  },
+  packPlaceRival(slot: number, distance: number, speed = 0, lateral?: number) {
+    const entry = session?.pack?.rivals[slot];
+    if (!entry || entry.retired || mode !== 'race') return;
+    entry.state.distance = distance;
+    entry.state.speed = speed;
+    entry.state.yawOffset = 0;
+    if (lateral !== undefined) entry.state.lateral = lateral;
+    simulation.duel()?.place(slot + 1, entry.state);
+    captureRivalPose();
+  },
   /**
    * R342: drive the cars from a script (the title video): the player's inputs replace the keyboard and pad, the rival's
    * its AI (a duel only); null gives each back. The rules, the drift director and the physics run as in play.
@@ -3080,6 +3153,7 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   },
   /** The sky dome's current values (R283): circuit look, moon, flash. */
   sky() { return renderer.debugSky(); },
+  mountainDepth(enabled: boolean) { renderer.debugMountainDepth(enabled); },
   /** Set the race lighting for in-game stills without reloading the circuit. */
   lighting(time: LightingChoice) { renderer.setLightingOverride(time); },
   weather(value: RaceWeather) { weatherSetting.set(value); },

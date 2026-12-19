@@ -150,8 +150,8 @@ export interface StyleSpec {
 export interface Envelope { lateral: number; top: number; accel: number; brake: number }
 
 /**
- * Calibrated on the Hanafubuki pass: its clocks were set from a run of about 311 s for the 12.9 km (77 / 90 / 74 / 71 s
- * a stage, R276); this envelope gives 315 s there (78 / 90 / 74 / 72 s). `tests/track-generator.test.ts` keeps it close.
+ * Calibrated on the Hanafubuki pass: the extra switchbacks bring its 12.9 km speed-envelope run to about 322 s
+ * (81 / 90 / 74 / 78 s a stage). `tests/track-generator.test.ts` keeps it close.
  */
 export const ENVELOPE: Envelope = { lateral: 12, top: 62, accel: 7.2, brake: 10 };
 

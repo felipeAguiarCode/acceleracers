@@ -40,7 +40,8 @@ test('R253: every car has its own measured headlamp point, on the front of its m
 test('R253: the glows, the spot lamp and the beams use the car\'s lamps, for the player and the rival', () => {
   const renderer = read('src', 'renderer.ts');
   assert.ok(!renderer.includes('0.66, 0.68, half + 0.1'), 'no shared fixed head glow point left');
-  assert.equal(renderer.match(/headLamp\(car\.id, car\.length\)/g)?.length, 2, 'player and rival');
+  assert.equal(renderer.match(/headLamp\(car\.id, car\.length\)/g)?.length, 3, 'player, duel rival and pack rivals');
+  assert.match(renderer, /front\.position\.set\(side \* lamp\[0\], lamp\[1\], lamp\[2\]/);
   assert.match(renderer, /headGlows\.forEach\(\(sprite, index\) => sprite\.position\.set\(\(index \? 1 : -1\) \* lamp\[0\], lamp\[1\], lamp\[2\]/);
   assert.match(renderer, /rivalHeadGlows\.forEach\(\(sprite, index\) => sprite\.position\.set\(\(index \? 1 : -1\) \* lamp\[0\], lamp\[1\], lamp\[2\]/);
   assert.match(renderer, /headlight\.position\.set\(0, lamp\[1\], half \+ 0\.2\)/);

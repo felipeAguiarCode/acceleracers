@@ -5,7 +5,7 @@
  * buttons follow the player's bindings.
  *
  * It cannot be skipped (R196): it stays until everything is preloaded (circuit, car, shader compilation, engine
- * sounds) and for at least `LOADING.minimum` seconds, so the controls can be read, then it goes on by itself. The
+ * sounds) and for at least `LOADING.minimum` seconds, so the controls can be read, then it goes on by itself.
  * The current preload stage and the progress bar sit beneath the guide.
  */
 import { keyLabel, type Bindings, type Device, type PadBindings, type PadStyle } from '../input';
@@ -121,8 +121,12 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
     const goal = ready ? Math.min(time, 1) : Math.min(0.92, Math.min(time, 0.25 + steps * 0.67));
     progress += (Math.max(goal, progress) - progress) * 0.12;
     if (ready && t >= LOADING.minimum) progress = 1;
-    if (bar) bar.style.transform = `scaleX(${progress.toFixed(3)})`;
-    if (percent) percent.textContent = `${Math.round(progress * 100)}%`;
+    if (bar) bar.style.setProperty('--ld-progress', `${(progress * 100).toFixed(1)}%`);
+    const value = String(Math.round(progress * 100));
+    if (percent && percent.textContent !== `${value}%`) {
+      percent.textContent = `${value}%`;
+      bar?.setAttribute('aria-valuenow', value);
+    }
     element.classList.toggle('loaded', ready);
     if (ready && t >= LOADING.minimum) { finish(); return; }
     frame = requestAnimationFrame(tick);
@@ -185,8 +189,11 @@ export function createLoadingScreen(parent: HTMLElement = document.body): Loadin
           <section class="ld-controls"></section>
           <p class="ld-tip"><b>TIP</b>${escape(content.tip)}</p>
           <footer class="ld-foot">
-            <div class="ld-progress"><div class="ld-bar"><span data-bar></span></div><span class="ld-status" data-status></span></div>
-            <span class="ld-percent" data-percent>0%</span>
+            <div class="ld-progress">
+              <div class="ld-bar" role="progressbar" aria-label="Carregamento da corrida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-bar><i></i></div>
+              <span class="ld-status" data-status></span>
+            </div>
+            <span class="ld-percent" data-percent aria-hidden="true">0%</span>
           </footer>
         </div>`;
       const carArt = element.querySelector<HTMLImageElement>('.ld-car-art')!;

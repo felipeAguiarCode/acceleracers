@@ -74,6 +74,33 @@ test('the touge runs downhill on a narrow two-lane road; Miami keeps four lanes'
   assert.equal(CIRCUITS.find(circuit => circuit.id === 'miami')!.lanes.length, 4);
 });
 
+test('the new mountain switchbacks reverse direction twice outside the tunnel approaches', () => {
+  const routes = {
+    touge: [[4820, 5450]],
+    sakura: [[930, 1490], [10090, 10590]],
+    kurotake: [[2860, 3290], [4014, 4400], [9020, 9400]],
+    yukimine: [[6125, 6605]],
+  } as const;
+  for (const [id, pairs] of Object.entries(routes)) {
+    const circuit = CIRCUITS.find(entry => entry.id === id)!;
+    const track = circuit.track();
+    for (const [start, end] of pairs) {
+      const label = `${id} at ${start} m`;
+      assert.ok(circuit.tunnels.every(tunnel => end <= tunnel.start - 32 || start >= tunnel.end + 32), label);
+      const bends: number[] = [];
+      for (let s = start; s < end; s += 2) {
+        const turn = track.curvature(s) * 2;
+        if (Math.abs(turn) < 0.002) continue;
+        if (Math.sign(bends.at(-1) ?? 0) === Math.sign(turn)) bends[bends.length - 1] += turn;
+        else bends.push(turn);
+      }
+      const hairpins = bends.filter(turn => Math.abs(turn) >= 2.5);
+      assert.equal(hairpins.length, 2, label);
+      assert.ok(hairpins[0] * hairpins[1] < 0, label);
+    }
+  }
+});
+
 test('selecting a circuit swaps the stages, track, road width and lanes everyone reads', () => {
   try {
     selectCircuit('touge');

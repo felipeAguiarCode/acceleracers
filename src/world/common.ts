@@ -79,6 +79,8 @@ export interface WorldTheme {
   kerbs: boolean;
   /** The centre line is always the solid double yellow (no overtaking on a mountain pass). */
   solidCentre?: boolean;
+  /** Terrain materials that join the low forest mist and distant ridge palette. */
+  mountainDepth?: readonly string[];
   /**
    * Lane dashes, edge lines and the two-way centre lines on the road (default true). false: a road that is not asphalt
    * (R358, the Ghost Line runs on a railway track bed: its tracks mark the lanes).

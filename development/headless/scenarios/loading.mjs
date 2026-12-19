@@ -1,4 +1,4 @@
-// loading (R299): the NOW LOADING screen from the setup's START until it leaves, without skipping it. Takes a
+// loading (R299): the NOW LOADING screen from transmission confirmation until it leaves, without skipping it. Takes a
 // screenshot every --every ms and, at each one, lists what is drawn over the loading screen and the screen's own
 // opacity. While the R293 warm-up overlays (.warm-ghost) are in the page, it also takes the same frame with them
 // hidden and counts the pixels that differ between the two (header and progress bar left out: they animate), so a
@@ -8,7 +8,7 @@
 import sharp from 'sharp';
 import { withStorage } from '../driver.mjs';
 
-/** From the page to the setup's START, pressed: the NOW LOADING opens right after (used by the warm scenario too). */
+/** Confirm the transmission to open NOW LOADING (used by the warm scenario too). */
 export async function pressStart(game, { circuit = 'coast', course = 'free', gameType = 'challenge', before } = {}) {
   await game.sleep(1000);
   await withStorage(game, { 'rosso-circuit': circuit, 'rosso-course': course, 'rosso-driver-name': 'TESTE', 'rosso-game-type': gameType });
@@ -22,8 +22,6 @@ export async function pressStart(game, { circuit = 'coast', course = 'free', gam
     await game.press('Enter', screen === 'maker' ? 2800 : 2200);
   }
   if (await game.screen() !== 'setup') throw new Error(`did not reach the setup screen (at ${await game.screen()})`);
-  // Transmission Select has two rows in every game mode.
-  await game.press('ArrowDown', 350);
   if (before) await before();
   await game.press('Enter', 0);
 }

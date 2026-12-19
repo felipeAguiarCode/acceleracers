@@ -52,8 +52,9 @@ import {
 
 export type MenuScreen = 'title' | 'license' | 'story' | 'mode' | 'arcade' | 'track' | 'time' | 'weather' | 'course' | 'maker' | 'car' | 'paint' | 'rival' | 'duel-settings' | 'setup' | 'options' | 'controls';
 /** What ARCADE plays (R204): the run against the clock, or a 1x1 duel by SP or to the line. */
-export type GameType = 'challenge' | 'sp' | 'race' | 'heart' | 'laps';
-export const isDuelGame = (type: GameType): boolean => type === 'sp' || type === 'race' || type === 'laps';
+export type GameType = 'challenge' | 'sp' | 'race' | 'race4' | 'heart' | 'laps';
+export const isPointRaceGame = (type: GameType): boolean => type === 'race' || type === 'race4';
+export const isDuelGame = (type: GameType): boolean => type === 'sp' || isPointRaceGame(type) || type === 'laps';
 
 interface Setting<T> { get(): T; set(value: T): void }
 
@@ -214,6 +215,7 @@ const GAMES: readonly { id: GameType; text: string }[] = [
   { id: 'challenge', text: 'Ganhe tempo nos checkpoints e vença o relógio.' },
   { id: 'sp', text: 'Abra vantagem e esgote o SP do rival.' },
   { id: 'race', text: 'Chegue antes do rival ao fim do percurso.' },
+  { id: 'race4', text: 'Dispute a chegada contra três rivais.' },
   { id: 'laps', text: 'Dispute três voltas em um circuito fechado.' },
   { id: 'heart', text: 'Leve passageiros e conquiste cinco estrelas.' },
 ];
@@ -228,7 +230,7 @@ const DISTANCE_TEXT: Record<BattleDistance, { label: string; note: string }> = {
  * What the player reads; the ids stay (R298: race → POINT-TO-POINT; R302: sp → OUTRUN, called SP battle until then;
  * R308: challenge → TIME ATTACK).
  */
-export const GAME_LABEL: Record<GameType, string> = { challenge: 'TIME ATTACK', sp: 'OUTRUN', race: 'POINT-TO-POINT', heart: 'TAXI RUSH', laps: 'RACE' };
+export const GAME_LABEL: Record<GameType, string> = { challenge: 'TIME ATTACK', sp: 'OUTRUN', race: 'POINT-TO-POINT', race4: 'POINT-TO-POINT 4', heart: 'TAXI RUSH', laps: 'RACE' };
 
 const STEPS: readonly MenuScreen[] = [
   'mode', 'arcade', 'maker', 'car', 'paint', 'rival', 'track', 'time', 'weather', 'course', 'duel-settings', 'setup',
@@ -451,8 +453,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
   let rivalPoseTimer = 0;
   const rivalList = () => ALL_RIVALS;
-  const startRow = 1;
   const duelNextRow = 1;
+  let transmissionChoice = host.getTransmission();
   let drawnMap = -1;
   let built: MenuScreen | null = null;
   let wheelAt = 0;
@@ -532,7 +534,8 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       : screen === 'time' ? [hint(key(glyph.lr), 'HORÁRIO')]
       : screen === 'weather' ? [hint(key(glyph.lr), 'CLIMA')]
       : screen === 'story' ? [hint(key(glyph.dirs), 'SELECIONAR'), hint(key(glyph.tabs[0]) + key(glyph.tabs[1]), story.browsing ? 'EPISÓDIO' : 'DETALHES')]
-      : screen === 'setup' || screen === 'duel-settings' || screen === 'options' ? [hint(key(glyph.ud), 'ITEM'), hint(key(glyph.lr), 'CHANGE')]
+      : screen === 'setup' ? [hint(key(glyph.lr), 'CÂMBIO')]
+      : screen === 'duel-settings' || screen === 'options' ? [hint(key(glyph.ud), 'ITEM'), hint(key(glyph.lr), 'CHANGE')]
       : screen === 'controls' ? [hint(key(glyph.dirs), 'ITEM'), hint(key(glyph.tabs[0]) + key(glyph.tabs[1]), 'APARELHO'), ...(style === 'keyboard' ? [hint(key('DEL'), 'LIMPAR')] : [])]
       : onCockpit() ? [hint(key(glyph.lr), 'VOLANTE')]
       : [hint(key(glyph.dirs), 'SELECIONAR')];
@@ -574,7 +577,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     switch (screen) {
       case 'course': choice = courseIndex; break;
       case 'duel-settings': choice = host.battleDistance.get(); break;
-      case 'setup': choice = host.getTransmission(); break;
+      case 'setup': choice = transmissionChoice; break;
       case 'options': choice = optionsGroup; break;
     }
     const selection = screen + '/' + choice;
@@ -1235,17 +1238,31 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     goTo(nextArcadeStep());
   }
 
+  function transmissionButton(transmission: Transmission): string {
+    const manual = transmission === 'manual';
+    const name = manual ? 'MANUAL' : 'AUTOMATIC';
+    const selector = manual
+      ? `<span class="cab-mt-slots"><i></i><i></i><i></i></span>
+        <span class="cab-mt-gears"><i>1</i><i>3</i><i>5</i><i>2</i><i>4</i><i>6</i></span>
+        <span class="cab-mt-shift"><i></i></span>`
+      : `<span class="cab-at-gears"><i>P</i><i>R</i><i>N</i><i>D</i></span>
+        <span class="cab-at-slot"></span><span class="cab-at-shift"><i></i></span>`;
+    return `<button type="button" class="cab-shift-choice" data-choice="${transmission}" aria-label="${name}">
+      <span class="cab-shift-label"><b>${manual ? 'MT' : 'AT'}</b><small>${name}</small></span>
+      <span class="cab-shift-art" aria-hidden="true">${selector}</span>
+    </button>`;
+  }
+
   function buildSetup(): string {
     const car = currentCar();
     const battle = isBattle();
     const rival = battle ? rivalById(host.rival.get()) : null;
     return frame(`
-      <div class="cab-summary"><span>${escape(CIRCUIT.name)} · ${host.gameType.get() === 'laps' ? '3 LAPS' : escape(circuitCourses()[courseIndex].name)}${rival ? ` · ${GAME_LABEL[host.gameType.get()]} VS ${escape(rival.nick)}` : host.gameType.get() === 'heart' ? ' · TAXI RUSH' : ''} · ${weatherLabel(host.weather.get(), CIRCUIT.snowfall)}</span><b>${escape(car.brand.toUpperCase())} ${escape(car.name.toUpperCase())}</b></div>
+      <div class="cab-summary"><span>${escape(CIRCUIT.name)} · ${host.gameType.get() === 'laps' ? '3 LAPS' : escape(circuitCourses()[courseIndex].name)}${rival ? ` · ${GAME_LABEL[host.gameType.get()]} VS ${escape(rival.nick)}${host.gameType.get() === 'race4' ? ' + 2' : ''}` : host.gameType.get() === 'heart' ? ' · TAXI RUSH' : ''} · ${weatherLabel(host.weather.get(), CIRCUIT.snowfall)}</span><b>${escape(car.brand.toUpperCase())} ${escape(car.name.toUpperCase())}</b></div>
       <div class="cab-setup-rows">
-        <div class="cab-setup-row cab-transmission" data-row="0" style="--i:0">
-          <div class="cab-choice"><button data-choice="auto"><b>AT</b><small>AUTOMATIC</small></button><button data-choice="manual"><b>MT</b><small>MANUAL</small></button></div>
+        <div class="cab-setup-row cab-transmission selected">
+          <div class="cab-choice">${transmissionButton('auto')}${transmissionButton('manual')}</div>
         </div>
-        <button type="button" class="cab-start" data-row="${startRow}" style="--i:${startRow}"><b data-r="startLabel">START</b><small data-r="startNote">${escape(CIRCUIT.name)}</small></button>
       </div>${steeringWheelHtml()}`, 'cab-setup-body cab-wheel-body');
   }
 
@@ -1696,16 +1713,18 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         if (slot === 0) confirm(); else move(slot < 0 ? 'left' : 'right');
       });
     }
-    if (screen === 'setup' || screen === 'duel-settings') {
-      // Pick the transmission or a duel setting directly.
+    if (screen === 'setup') {
+      for (const button of qa('.cab-shift-choice')) {
+        button.addEventListener('click', () => confirmTransmission(button.dataset.choice as Transmission));
+      }
+    }
+    if (screen === 'duel-settings') {
       for (const button of qa('[data-choice]')) button.addEventListener('click', event => {
         event.stopPropagation();
         if (locked) return;
-        const choice = button.dataset.choice!;
-        const set = button.dataset.set;
-        row = Number((button.closest<HTMLElement>('[data-row]'))?.dataset.row ?? 0);
-        if (!set && host.getTransmission() !== choice) { host.setTransmission(choice as Transmission); turnWheel(choice === 'auto' ? -1 : 1); host.playUi('change'); }
-        if (set === 'distance' && host.battleDistance.get() !== choice) { host.battleDistance.set(choice as BattleDistance); host.playUi('change'); }
+        const choice = button.dataset.choice as BattleDistance;
+        row = 0;
+        if (host.battleDistance.get() !== choice) { host.battleDistance.set(choice); host.playUi('change'); }
         render();
       });
     }
@@ -1893,17 +1912,12 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       renderPaint();
     } else if (screen === 'setup' || screen === 'duel-settings') {
       qa('[data-row]').forEach(item => item.classList.toggle('selected', Number(item.dataset.row) === row));
-      const trans = host.getTransmission();
+      const choice = screen === 'setup' ? transmissionChoice : host.battleDistance.get();
       qa('[data-choice]').forEach(button => {
-        const choice = button.dataset.choice;
-        const set = button.dataset.set;
-        const selected = set === 'distance' ? choice === host.battleDistance.get() : choice === trans;
+        const selected = button.dataset.choice === choice;
         button.classList.toggle('on', selected);
         button.setAttribute('aria-pressed', String(selected));
       });
-      setText('startLabel', credits.count ? 'START' : 'INSERT COIN');
-      setText('startNote', credits.count ? `${CIRCUIT.name} · ${creditLabel(credits.count)}` : coinRate());
-      if (screen === 'setup') q('.cab-start')?.classList.toggle('coin', credits.count === 0);
       flashSelected('.cab-setup-body .selected');
     } else if (screen === 'controls') {
       renderControls();
@@ -1985,6 +1999,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     built = null;
     cursor = 0;
     row = 0;
+    if (next === 'setup') transmissionChoice = host.getTransmission();
     optionsGroup = -1;
     if (next === 'car') { maker = currentCar().brand; makerIndex = makers().indexOf(currentCar().brand); }
     if (next === 'paint') {
@@ -2042,7 +2057,24 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
 
   function startRace(): void {
+    host.setTransmission(transmissionChoice);
     host.start(circuitCourses()[courseIndex].id);
+  }
+
+  function selectTransmission(next: Transmission): void {
+    if (transmissionChoice === next) return;
+    transmissionChoice = next;
+    turnWheel(next === 'auto' ? -1 : 1);
+    host.playUi('change');
+    render();
+  }
+
+  function confirmTransmission(next: Transmission): void {
+    if (locked) return;
+    selectTransmission(next);
+    if (!credits.count) { insertCoin(); return; }
+    host.playUi('confirm');
+    decide('.cab-shift-choice.on', startRace);
   }
 
   function confirm(): void {
@@ -2104,12 +2136,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
         if (row === duelNextRow) { host.playUi('confirm'); decide('.cab-start', () => goTo('setup')); return; }
         host.playUi('confirm'); row += 1; render(); return;
       case 'setup':
-        if (row === startRow) {
-          if (!credits.count) { insertCoin(); return; }
-          decide('.cab-start', startRace);
-          return;
-        }
-        host.playUi('confirm'); row += 1; render(); return;
+        confirmTransmission(transmissionChoice); return;
       case 'controls': ctlConfirm(); return;
       case 'options':
         // BACK: up one level (group → groups → MODE SELECT). A group opens with ENTER; a setting changes.
@@ -2136,14 +2163,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   }
 
   function change(direction: number): void {
-    if (screen === 'setup') {
-      if (row !== 0) return;
-      const transmission = direction < 0 ? 'auto' : 'manual';
-      if (host.getTransmission() === transmission) return;
-      host.setTransmission(transmission);
-      turnWheel(direction);
-      host.playUi('change');
-    } else if (screen === 'duel-settings') {
+    if (screen === 'duel-settings') {
       if (row !== 0) return;
       host.battleDistance.set(BATTLE_DISTANCES[(BATTLE_DISTANCES.indexOf(host.battleDistance.get()) + direction + BATTLE_DISTANCES.length) % BATTLE_DISTANCES.length]);
       host.playUi('change');
@@ -2220,8 +2240,11 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     } else if (screen === 'paint') {
       if (!vertical) selectPaint(cursor + step);
       return;
-    } else if (screen === 'setup' || screen === 'duel-settings' || screen === 'options') {
-      const rows = screen === 'setup' ? startRow + 1 : screen === 'duel-settings' ? duelNextRow + 1 : optionCount() + 1;
+    } else if (screen === 'setup') {
+      if (!vertical) selectTransmission(step < 0 ? 'auto' : 'manual');
+      return;
+    } else if (screen === 'duel-settings' || screen === 'options') {
+      const rows = screen === 'duel-settings' ? duelNextRow + 1 : optionCount() + 1;
       if (vertical) row = (row + step + rows) % rows;
       else { change(step); return; }
     } else return;

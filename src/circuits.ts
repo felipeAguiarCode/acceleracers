@@ -125,8 +125,8 @@ const TOUGE_PIECES: readonly Piece[] = [
   [420, 240, 38], [70, 170, -62], [60, 140, 66], [90, 120, -78], [100, 72, 160], [120, 200, -46], [70, 130, 58], [90, 95, -92],
   // Stage 2: switchbacks down the face of the mountain.
   [110, 64, 172], [140, 68, -176], [130, 62, 174], [150, 66, -170], [90, 150, 36], [110, 64, -168], [120, 70, 165],
-  // Stage 3: birch forest S-bends.
-  [80, 120, 68], [40, 110, -74], [50, 140, 62], [60, 100, -86], [90, 180, 48], [70, 95, -88], [60, 130, 70], [80, 160, -55],
+  // Stage 3: birch forest S-bends and two broad switchbacks after Shirakaba Tunnel.
+  [80, 120, 68], [40, 110, -74], [50, 140, 62], [65, 81, -160], [155, 86, 160], [72, 130, -56], [80, 160, -55],
   // Stage 4: down to the lake: fast sweepers, a last hairpin and the finish straight.
   [100, 260, 42], [120, 300, -48], [150, 82, 150], [160, 220, -44], [120, 240, 30], [140, 180, -36],
 ];
@@ -141,27 +141,27 @@ const TOUGE_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
   free: {
     name: 'MOONLIGHT PRACTICE', jp: '月夜の練習走行', tag: 'FREE RUN · 練習', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
     text: 'An empty mountain road and a generous clock. Learn the hairpins, pick your braking points, and practice drifting downhill.',
-    time: { start: 120, bonus: 90 },
+    time: { start: 120, bonus: 92 },
   },
   easy: {
     name: 'FIRST DESCENT', jp: 'はじめての下り', tag: 'BEGINNER · 初級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
     text: 'Your first descent gives you time to learn when to brake, rotate the car, and exit each corner cleanly.',
-    time: { start: 104, bonus: 78 },
+    time: { start: 104, bonus: 79 },
   },
   normal: {
     name: 'TOUGE ATTACK', jp: '峠アタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
     text: 'The clock gets tighter. Hairpin Alley rewards a clean entry and a drift all the way out.',
-    time: { start: 98, bonus: 72 },
+    time: { start: 98, bonus: 73 },
   },
   hard: {
     name: 'NIGHT DOWNHILL', jp: '夜のダウンヒル', tag: 'ADVANCED · 上級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
     text: 'Time is tight. Drift clear of the guardrails and get back on the throttle early on the forest straights.',
-    time: { start: 90, bonus: 66 },
+    time: { start: 90, bonus: 67 },
   },
   expert: {
     name: 'GENKAI DOWNHILL', jp: '限界ダウンヒル', tag: 'EXPERT · 超級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
     text: 'One mistake can cost the run. Learn the descent from the summit to the lake.',
-    time: { start: 84, bonus: 61 },
+    time: { start: 84, bonus: 62 },
   },
 };
 
@@ -199,8 +199,8 @@ export const SAKURA_LANES: readonly number[] = [-5.25, -1.75, 1.75, 5.25];
 
 /** The pass, as built (the first straight runs 300 m before the start line). */
 const SAKURA_PIECES: readonly Piece[] = [
-  // Stage 1 (0–3000): along the ridge, S-bends weaving over the crest, sweepers, and the first hairpin off its end.
-  [470, 320, 16], [60, 160, -55], [30, 120, 70], [35, 115, -78], [30, 130, 64], [80, 240, -34], [40, 100, 86], [30, 95, -92],
+  // Stage 1 (0–3000): along the ridge, two broad switchbacks, and a tight hairpin off its end.
+  [470, 320, 16], [60, 160, -55], [30, 120, 70], [35, 115, -78], [105, 81, 160], [72, 86, -160], [72, 130, 24],
   [90, 260, 22], [60, 170, -50], [40, 140, 62], [100, 300, -22], [50, 125, 40], [90, 54, 130],
   // Stage 2 (3000–6300): the traverse down the face, five hairpins zig-zagging down it, the sweepers out of them.
   [260, 220, -36], [60, 170, 50], [50, 150, -56], [60, 200, 46],
@@ -209,8 +209,8 @@ const SAKURA_PIECES: readonly Piece[] = [
   // Stage 3 (6300–9500): the long lobe, the wavy run, the double hairpin and the sweepers back across the slope.
   [300, 230, 80], [60, 260, -30], [60, 150, 50], [40, 140, -55], [50, 160, 46], [40, 145, -40], [40, 230, 30], [80, 64, 100], [60, 62, 95],
   [110, 170, -64], [70, 150, -60], [80, 170, 44], [70, 130, -60], [90, 240, 30], [60, 120, -40],
-  // Stage 4 (9500–12900): the last face: sweepers, the loop at its foot, the run out to the valley and the finish.
-  [170, 280, 30], [90, 230, -44], [100, 170, 50], [70, 140, -60], [80, 120, 72], [90, 200, -40], [80, 80, -125], [80, 115, 58],
+  // Stage 4 (9500–12900): switchbacks down the last face, the loop at its foot, and the run out to the valley.
+  [170, 280, 30], [90, 230, -44], [155, 70, 160], [72, 75, -160], [244, 130, 22], [80, 80, -125], [80, 115, 58],
   [80, 150, -50], [90, 260, 36], [100, 180, -40], [100, 300, 28], [200, 400, -20],
 ];
 
@@ -250,35 +250,35 @@ export function sakuraElevation(distance: number): number {
 
 /**
  * The pass's five runs (no traffic: a drift downhill like the moon-viewing pass), the clock tightening by level. Set
- * from a speed-envelope run of the course (about 311 s for the 12.9 km at a 12 m/s² cornering budget: 77 / 90 / 74 /
- * 71 s a stage) with the same margins as the moon-viewing pass level by level: from 1.7× that time over the whole run
+ * from a speed-envelope run of the course (about 322 s for the 12.9 km at a 12 m/s² cornering budget: 81 / 90 / 74 /
+ * 78 s a stage) with the same margins as the moon-viewing pass level by level: from 1.7× that time over the whole run
  * on the free run to 1.17× on the expert one, the first stage a little roomier (the start covers it alone).
  */
 const SAKURA_COURSES: Partial<Record<CourseConfig['id'], CourseVariant>> = {
   free: {
     name: 'PETAL PRACTICE', jp: '花びらの練習走行', tag: 'FREE RUN · 練習', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
     text: 'An empty mountain road with time to learn the bumps, switchbacks, and blind crests beneath the cherry trees.',
-    time: { start: 174, bonus: 138 },
+    time: { start: 179, bonus: 141 },
   },
   easy: {
     name: 'FIRST BLOSSOM', jp: 'はじめての桜', tag: 'BEGINNER · 初級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
     text: 'Take time to learn where to brake before the drops and how to settle the car over uneven pavement.',
-    time: { start: 151, bonus: 118 },
+    time: { start: 156, bonus: 120 },
   },
   normal: {
     name: 'SAKURA ATTACK', jp: '桜アタック', tag: 'INTERMEDIATE · 中級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
     text: 'The clock gets tighter. Enter Tsuzura’s five hairpins cleanly and hold your drift through Yozakura’s loop.',
-    time: { start: 141, bonus: 110 },
+    time: { start: 145, bonus: 112 },
   },
   hard: {
     name: 'YOZAKURA DOWNHILL', jp: '夜桜ダウンヒル', tag: 'ADVANCED · 上級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
     text: 'Drift downhill with room to spare at the rails and carry speed over the blind crests.',
-    time: { start: 132, bonus: 101 },
+    time: { start: 136, bonus: 103 },
   },
   expert: {
     name: 'HANAFUBUKI LIMIT', jp: '花吹雪リミット', tag: 'EXPERT · 超級', flowLabel: 'DOWNHILL', densityLabel: 'ZERO',
     text: 'Race a tight clock from Mount Kasumi to the valley through a shower of petals.',
-    time: { start: 122, bonus: 93 },
+    time: { start: 126, bonus: 95 },
   },
 };
 
@@ -698,7 +698,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
   },
   {
     id: 'touge', name: 'TSUKIMI TOUGE', jp: '月見峠ダウンヒル', tag: 'DOWNHILL · 峠', place: 'MOUNTAINS · JAPAN', accent: '#ffe14d',
-    text: 'A narrow, uneven mountain descent with two-way traffic and five back-to-back hairpins.',
+    text: 'A narrow mountain descent with five numbered hairpins and broad switchbacks through the birch forest.',
     stages: TOUGE_STAGES, profile: TOUGE_PROFILE, lanes: [-2.7, 2.7],
     track: lazyTrack(() => createTrack({
       heading: pieceHeading(-300, TOUGE_LENGTH + 900, TOUGE_PIECES, 30),
@@ -863,7 +863,7 @@ const POINT_TO_POINT_CIRCUITS = OPEN_CIRCUITS.map(circuit => {
   const length = Math.round(circuit.profile.length * scale);
   return {
     ...circuit,
-    text: 'Three lanes from Tsukimi Summit to Lake Mizuumi, with long approaches into the five hairpins.',
+    text: 'Three lanes from Tsukimi Summit to Lake Mizuumi, with longer approaches into the hairpins and forest switchbacks.',
     profile: { ...circuit.profile, length },
     stages: stagesByLength(circuit.stages.map(s => [s.id, s.name, s.jp, Math.round(s.length * scale)])),
     tunnels: circuit.tunnels.map(t => ({ ...t, start: t.start * scale, end: t.end * scale })),
@@ -878,7 +878,7 @@ const POINT_TO_POINT_CIRCUITS = OPEN_CIRCUITS.map(circuit => {
 const LAP_CIRCUITS = CIRCUITS.filter(circuit => circuit.lapLength);
 
 export type CircuitGroup = boolean | 'laps' | 'race';
-export const circuitGroup = (game: string): CircuitGroup => game === 'race' || game === 'laps' ? game : game === 'heart';
+export const circuitGroup = (game: string): CircuitGroup => game === 'race4' ? 'race' : game === 'race' || game === 'laps' ? game : game === 'heart';
 
 export function circuitsForMode(group: CircuitGroup): readonly CircuitConfig[] {
   if (group === 'race') return POINT_TO_POINT_CIRCUITS;

@@ -52,19 +52,21 @@ test('R250/R255: two thin SP bars on the top line, the counter in the gap betwee
   assert.match(css, /\.bh\[data-rule='race'\] \.bh-top, \.bh\[data-rule='race'\] \.bh-remain \{ display: none; \}/);
 });
 
-test('R248: the marker over the rival is a big R over a gold V-chevron with a diamond, own drawing', () => {
+test('R248: both Point-to-Point modes share the rival marker with a gold V-chevron and diamond', () => {
   const hud = read('src', 'ui', 'battleHud.ts');
-  const marker = /<div class="bh-marker" data-k="marker">([\s\S]*?)<\/div>/.exec(hud)?.[1] ?? '';
+  const marker = /function rivalMarkerArt[\s\S]*?<\/svg>/.exec(hud)?.[0] ?? '';
+  assert.match(hud, /data-k="marker">\$\{rivalMarkerArt\(\)\}/);
+  assert.match(hud, /marker\.innerHTML = rivalMarkerArt\(`-pack-\$\{i\}`\)/);
   assert.match(marker, /<text class="bhm-r"[^>]*>R<\/text>/);
   assert.match(marker, /class="bhm-v" d="M3 35h13l16 17 16-17h13L32 69z"/, 'a V pointing down');
   assert.match(marker, /class="bhm-d"/, 'the diamond in its notch');
   assert.ok(!hud.includes('markerDistance'), 'no distance under it, as in the reference (the counter has the gap)');
   const css = read('src', 'styles', 'battle.css');
-  assert.match(css, /\.bh-marker \.bhm-r \{[^}]*fill: url\(#bhm-r\)/);
-  assert.match(css, /\.bh-marker \.bhm-v, \.bh-marker \.bhm-d \{[^}]*fill: url\(#bhm-v\)/);
-  // Magenta R, gold chevron.
-  assert.match(marker, /id="bhm-r"[^]*#e42275/);
-  assert.match(marker, /id="bhm-v"[^]*#ffcf36/);
+  assert.match(css, /\.bh-marker \.bhm-r \{[^}]*fill: var\(--marker-letter-fill\)/);
+  assert.match(css, /\.bh-marker \.bhm-v, \.bh-marker \.bhm-d \{[^}]*fill: var\(--marker-arrow-fill\)/);
+  assert.match(rule(css, '.bh-pack-marker'), /--marker-letter: var\(--pack-color\)/);
+  assert.match(marker, /id="bhm-r\$\{suffix\}"[^]*#e42275/);
+  assert.match(marker, /id="bhm-v\$\{suffix\}"[^]*#ffcf36/);
   assert.match(marker, /class="bhm-glint"/);
 });
 

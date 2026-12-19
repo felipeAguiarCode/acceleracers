@@ -12,6 +12,7 @@ import type { CircuitId } from '../circuits';
 import { content, type EnvironmentEdit } from '../content/catalog';
 import type { HeartWeather, NightEvent } from '../heartRoads';
 import type { Atmosphere } from './atmosphere';
+import { mountainRidges } from '../procedural/mountainDepth';
 import { MOON_RADIUS, SKIES, cloudNoise, createSkyLook, galaxyMatrix, lightningAt, moonDirection, skyDirection, skyLookAt } from './skies';
 
 export const SKY_TEXTURES = { moon: './assets/sky/moon.jpg', milkyWay: './assets/sky/milkyway.jpg' } as const;
@@ -24,7 +25,7 @@ export interface SkyDome {
   readonly eclipse: number;
   readonly reflection: NonNullable<Atmosphere['waterSky']>;
   /** Sets every uniform for the circuit, course distance, time of day and clock. */
-  apply(circuit: CircuitId, distance: number, atmosphere: Atmosphere, time: number, inTunnel: number, weather?: HeartWeather, heading?: number, editedSky?: EnvironmentEdit, rain?: number): void;
+  apply(circuit: CircuitId, distance: number, atmosphere: Atmosphere, time: number, inTunnel: number, weather?: HeartWeather, heading?: number, editedSky?: EnvironmentEdit, rain?: number, mountainDepth?: number, roadHeight?: number): void;
   setQuality(quality: 'high' | 'low'): void;
   /** Tests only: the values the dome shows now. */
   state(): SkyState;
@@ -39,6 +40,7 @@ export interface SkyState {
   cloudCover: number;
   cityGlow: number;
   haze: number;
+  mountainDepth: number;
   flash: number;
   flashDirection: [number, number, number];
   top: [number, number, number];
@@ -60,6 +62,8 @@ const FRAGMENT = /* glsl */`
   uniform float uCloudCover; uniform float uCloudOpacity; uniform vec3 uCloudLit; uniform vec3 uCloudShade; uniform vec3 uCloudUnder;
   uniform float uCloudScale; uniform vec2 uCloudWind;
   uniform float uHaze; uniform vec3 uHazeColor; uniform float uFlash; uniform vec3 uFlashDir;
+  uniform sampler2D tRidges;
+  uniform vec3 uMountains;
   float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   // One star field: a star in some cells of a lattice around the sky, jittered, never smaller than about a pixel.
   vec3 starField(vec3 d, float scale, float chance, float size, float pixel) {
@@ -177,6 +181,25 @@ const FRAGMENT = /* glsl */`
     color = mix(color, moonSurface, disc * moonSeen * (1.0 - 0.35 * uMoonHaze));
     // Clouds over everything behind them, then the haze low over the horizon, then far lightning.
     color = mix(color, cloudColor, cloud);
+    float ridgeY = d.y - uMountains.y;
+    if (uMountains.x > 0. && ridgeY > -.18 && ridgeY < .138) {
+      float edge = max(.0015, 1.25 * pixel);
+      vec2 mask = vec2(1.);
+      // Below the lowest crest both ridges are solid. The base dissolves into the sky haze behind the terrain.
+      if (ridgeY > .012 - edge) {
+        float azimuth = .5 + atan(d.x, d.z) * .15915494;
+        vec2 crest = texture2D(tRidges, vec2(azimuth, .5)).rg * .135;
+        mask = 1. - smoothstep(crest - edge, crest + edge, vec2(ridgeY));
+      }
+      float ridgeVisibility = uMountains.x * smoothstep(-.18, .035, ridgeY);
+      // At the waterline the ridge base meets the same haze that colours the distant water.
+      ridgeVisibility *= mix(1., smoothstep(-.012, .048, d.y), uMountains.z);
+      vec3 hazeTint = mix(uHorizon, uHazeColor, .42);
+      vec3 farRidge = mix(hazeTint, uMid, .14) * mix(.89, .78, uMoon);
+      vec3 nearRidge = mix(hazeTint, uMid, .30) * mix(.72, .51, uMoon);
+      color = mix(color, farRidge, mask.x * ridgeVisibility);
+      color = mix(color, nearRidge, mask.y * ridgeVisibility);
+    }
     float airGlow = exp(-h * 12.0) * (0.16 * uSun + 0.20 * uCityGlow);
     color = mix(color, uHazeColor, clamp(uHaze * exp(-h * 7.0) * 0.8 + airGlow, 0.0, 1.0));
     color += vec3(0.6, 0.65, 1.0) * uFlash * pow(max(dot(d, uFlashDir), 0.0), 6.0) * exp(-h * 5.0) * 0.5;
@@ -214,6 +237,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
     uCloudCover: { value: 0 }, uCloudOpacity: { value: 0 }, uCloudLit: { value: new THREE.Color() }, uCloudShade: { value: new THREE.Color() },
     uCloudUnder: { value: new THREE.Color() }, uCloudScale: { value: 0.32 }, uCloudWind: { value: new THREE.Vector2() },
     uHaze: { value: 0 }, uHazeColor: { value: new THREE.Color() }, uFlash: { value: 0 }, uFlashDir: { value: new THREE.Vector3(1, 0.1, 0) },
+    tRidges: { value: blank as THREE.Texture }, uMountains: { value: new THREE.Vector3() },
   };
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -222,6 +246,8 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
     vertexShader: `varying vec3 vDirection;void main(){vDirection=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
     fragmentShader: FRAGMENT,
   });
+  let ridges: THREE.DataTexture | undefined;
+  material.addEventListener('dispose', () => ridges?.dispose());
   const loader = new THREE.TextureLoader();
   loader.load(SKY_TEXTURES.milkyWay, texture => {
     texture.colorSpace = THREE.NoColorSpace;
@@ -274,8 +300,11 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
     moonDirection: moon,
     reflection,
     get eclipse() { return uniforms.uEclipse.value; },
-    apply(circuit, distance, atmo, time, inTunnel, weather, heading = 0, editedSky, rain = 0) {
+    apply(circuit, distance, atmo, time, inTunnel, weather, heading = 0, editedSky, rain = 0, mountainDepth = 0, roadHeight = 0) {
       place(circuit);
+      if (mountainDepth > 0 && !ridges) uniforms.tRidges.value = ridges = mountainRidges();
+      const waterline = circuit === 'touge' || circuit === 'sakura';
+      uniforms.uMountains.value.set(mountainDepth, -THREE.MathUtils.clamp((roadHeight - 120) * .000038, 0, .038), waterline ? 1 : 0);
       skyLookAt(circuit, distance, look);
       // The circuit's look is a night look: the time of day blends it in (moonDisk is 1 at night, 0 by day).
       const night = THREE.MathUtils.clamp(atmo.moonDisk, 0, 1);
@@ -344,7 +373,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
       return {
         circuit: placed, moon: moon.toArray() as [number, number, number], moonRadius: uniforms.uMoonRadius.value,
         stars: uniforms.uStars.value, milkyWay: uniforms.uMilky.value, cloudCover: uniforms.uCloudCover.value,
-        cityGlow: uniforms.uCityGlow.value, haze: uniforms.uHaze.value, flash: uniforms.uFlash.value,
+        cityGlow: uniforms.uCityGlow.value, haze: uniforms.uHaze.value, mountainDepth: uniforms.uMountains.value.x, flash: uniforms.uFlash.value,
         flashDirection: uniforms.uFlashDir.value.toArray() as [number, number, number],
         top: uniforms.uTop.value.toArray() as [number, number, number],
         event, eventIntensity,

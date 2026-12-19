@@ -90,8 +90,10 @@ const carbonWeave = /* glsl */`
 `;
 
 function coatReflection(surface: 'paint' | 'glass' | 'metal'): string {
+  // The toon highlight can append its own reflection variables to the same main function.
   return /* glsl */`
     #if NUM_HEMI_LIGHTS > 0
+    {
       vec3 eye = normalize(vViewPosition);
       vec3 ray = reflect(-eye, normal) * mat3(viewMatrix);
       // A continuous horizontal projection avoids a longitude seam across windscreens and bonnets.
@@ -138,6 +140,7 @@ function coatReflection(surface: 'paint' | 'glass' | 'metal'): string {
           outgoingLight += water * (.22 + .35 * fresnel) * (reflected + .10 * sky + glints);
         }
       `}
+    }
     #endif
   `;
 }

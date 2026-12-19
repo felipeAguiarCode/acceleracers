@@ -40,6 +40,7 @@ export interface AiContext {
   other: GameState | null;
   /** Width share of the other car (two wheels: 0.7). */
   otherWidth?: number;
+  opponents?: readonly GameState[];
   traffic: readonly TrafficCar[];
   track: Track;
   handling: HandlingConfig;
@@ -255,6 +256,11 @@ function obstaclesFor(ctx: AiContext, seen: { distance: number; lateral: number;
   }
   if (seen && Math.abs(seen.distance - s) < 400) {
     list.push({ ...seen, halfLength: (ctx.other?.car.length ?? 4.4) / 2, halfWidth: CAR_HALF * (ctx.otherWidth ?? 1), player: true });
+  }
+  for (const car of ctx.opponents ?? []) {
+    if (Math.abs(car.distance - s) >= 400) continue;
+    const halfWidth = CAR_HALF + Math.abs(Math.sin(car.yawOffset)) * car.car.length / 2;
+    list.push({ distance: car.distance, lateral: car.lateral, lateralSpeed: car.lateralVelocity, speed: car.speed / 3.6, halfLength: car.car.length / 2, halfWidth });
   }
   // R357: the wagons standing on the road, which never move.
   for (const wagon of ROAD_OBSTACLES) {

@@ -435,6 +435,7 @@ export const TOUGE_THEME: WorldTheme = {
   reflectors: false,
   kerbs: false,
   solidCentre: true,
+  mountainDepth: ['massif', 'terrain', 'faceShotcrete', 'faceCrib', 'faceNet', 'faceMasonry'],
   shoulderMaterial: 'gravel',
   materials: () => {
     const face = (kind: FaceKind) => new THREE.MeshStandardMaterial({ map: faceTexture(kind), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });

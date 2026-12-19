@@ -157,7 +157,9 @@ test('duel HUD (R219, R222, R225): no small faces on the bars, the rival box und
   const root = resolve(import.meta.dirname, '..', 'src');
   const hud = readFileSync(resolve(root, 'ui', 'battleHud.ts'), 'utf8');
   const css = readFileSync(resolve(root, 'styles', 'battle.css'), 'utf8');
-  assert.ok(!hud.includes('playerFace') && !hud.includes('rivalFace"') && !hud.includes("size: 'sm'"), 'no small faces');
+  const bar = hud.slice(hud.indexOf('<div class="bh-top">'), hud.indexOf('<div class="bh-rbox"'));
+  assert.doesNotMatch(bar, /playerFace|rivalFace|faceBox/, 'no faces on the SP bars');
+  assert.match(hud, /card\.append\(faceBox\(driver\.id, driver\.name, \{ size: 'sm'/, 'small faces belong to the pack cards');
   assert.match(hud, /setFaceExpression\(rivalFace, view\.expression, first \? false : 'cut'\)/);
   const top = Number(/\.bh-rbox \{[^}]*?top: (\d+)px/s.exec(css)![1]);
   assert.ok(top >= 84, `rival box top ${top}px clears the bar`);

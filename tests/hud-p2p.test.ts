@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { resolve } from 'node:path';
 import { createBattle, stepBattle, type BattleCar } from '../src/battle/rules.ts';
 import { courseMarker, raceTime } from '../src/ui/battleHud.ts';
+import { routeCheckpoints } from '../src/ui/routeProgress.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (...parts: string[]) => fs.readFileSync(resolve(root, ...parts), 'utf8');
@@ -40,13 +41,23 @@ test('the top-left position block shows rank, course markers, kilometres and tot
   const css = read('src', 'styles', 'battle.css');
   assert.match(rule(css, '.bh-pos'), /position: absolute; left: 22px; top: 10px; grid-template-columns: auto auto; grid-template-areas: 'rank km' 'time time'/);
   assert.match(rule(css, '.bh-pos-rank'), /font: 900 italic 66px/);
-  assert.match(rule(css, ".bh[data-rule='race'] .bh-route"), /background: #fff/);
+  const raceCss = read('src', 'styles', 'hud.css');
+  assert.match(rule(raceCss, '.rh-route, .bh-route'), /background: var\(--w-faint\)/);
+  assert.match(rule(raceCss, '.rh-route i, .bh-route-checkpoints > i'), /width: 2px/);
+  assert.match(block, /class="bh-route-checkpoints" data-k="duelCheckpoints"/);
   assert.match(block, /data-k="routePlayer"[^>]*><b>P1<\/b>/);
   assert.match(block, /data-k="routeRival"[^>]*><b>R<\/b>/);
   // The advantage sits over the rival's box (top 86px) at the right.
   assert.match(rule(css, '.bh-adv'), /top: 18px; right: max\(20px, calc\(50vw - 590px\)\)/);
   assert.match(css, /\.bh-adv\[data-lead='1'\] \{ --adv: #6fe3ff; \}/);
   assert.match(css, /\.bh-adv\[data-lead='0'\] \{ --adv: #ff6b5a; \}/);
+});
+
+test('the route divides the scored distance into its actual stages', () => {
+  const stages = [0, 300, 1000, 1500, 2300, 3000].map(start => ({ start }));
+  assert.equal(routeCheckpoints(stages, 300, 2300), '<i style="left:35.000%"></i><i style="left:60.000%"></i>');
+  assert.equal(routeCheckpoints(stages, 1500, 1800), '');
+  assert.equal(routeCheckpoints(stages, 1500, 1500), '');
 });
 
 test('each route arrow follows its own distance from the start, including passes and the finish', () => {

@@ -44,6 +44,27 @@ function placed(cars: { distance: number; lateral: number; speed: number; direct
   return traffic;
 }
 
+test('the four-car physics world reports two separate contacts in the same step', () => {
+  const model = createDuelModel(R, STRAIGHT);
+  const traffic = placed([]);
+  const cars = [-3, 3].flatMap(lateral => [
+    rivalState('nana-f', 3, { distance: 500, lateral, speed: 155 }),
+    rivalState('nana-f', 4, { distance: 506, lateral, speed: 0 }),
+  ]);
+  const drive = { ...BRAKE, brake: 0, throttle: 1 };
+  try {
+    model.reset(cars, traffic);
+    let sameStep: CarContact[] = [];
+    for (let i = 0; i < 60; i++) {
+      const { contacts } = model.step(cars, traffic, [drive, BRAKE, drive, BRAKE], STEP);
+      if (contacts.length > 1) { sameStep = contacts; break; }
+    }
+    assert.deepEqual(sameStep.map(({ a, b }) => `${a}:${b}`).sort(), ['0:1', '2:3']);
+    model.retire?.(3);
+    assert.doesNotThrow(() => model.step(cars, traffic, [drive, BRAKE, drive, BRAKE], STEP));
+  } finally { model.dispose(); }
+});
+
 interface Tally { traffic: number; wall: number; car: number; respawn: number }
 const tally = (): Tally => ({ traffic: 0, wall: 0, car: 0, respawn: 0 });
 function count(into: Tally, events: GameEvent[]) {

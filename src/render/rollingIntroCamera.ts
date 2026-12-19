@@ -11,6 +11,8 @@ export interface RollingShot {
   pass?: RollingPassVariant;
 }
 
+export interface PackShot { variant: number; progress: number }
+
 type CameraKey = readonly [distance: number, lateral: number, height: number, fov: number, roll: number];
 interface OpeningShot { start: CameraKey; end: CameraKey; focus: number; lookAhead: number; lookHeight: number }
 
@@ -35,6 +37,31 @@ export function rollingIntroAt(index: number): { variant: RollingIntroVariant; p
 
 const aim = new Vector3();
 const { clamp, lerp, smootherstep } = MathUtils;
+
+/** Follow the passing pack, with three cuts between low, side and high views. */
+export function framePackIntro(camera: PerspectiveCamera, shot: PackShot, player: GameState, playerPosition: Vector3,
+  rivals: readonly Vector3[]): void {
+  const cuts: readonly (readonly (readonly [number, number, number, number])[])[] = [
+    [[-27, -2, 2.5, 60], [-10, 4, 2.2, 62], [24, 0, 5, 58]],
+    [[-19, -3, 4, 65], [6, 4, 2.5, 67], [-23, 1, 7, 57]],
+    [[-27, 1, 8, 60], [14, -3, 4, 65], [29, 1, 5.5, 56]],
+  ];
+  const segment = Math.min(2, Math.floor(shot.progress * 3));
+  const t = smootherstep(shot.progress * 3 - segment, 0, 1);
+  const [along, lateral, height, fov] = cuts[shot.variant % cuts.length][segment];
+  const station = player.distance + along + (along < 0 ? 3 : -3) * t;
+  const road = getRoadSample(station);
+  roadPoint(road, clamp(lateral, -RAIL_OFFSET + 1, RAIL_OFFSET - 1), camera.position);
+  camera.position.y += Math.min(height, tunnelAt(station) > .1 ? 3.6 : height);
+  aim.copy(playerPosition);
+  for (const position of rivals) aim.add(position);
+  aim.multiplyScalar(1 / (1 + rivals.length));
+  aim.y += 1;
+  camera.up.set(0, 1, 0);
+  camera.lookAt(aim);
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+}
 
 /** Frame the approach and the pass in the road's coordinate system. */
 export function frameRollingIntro(camera: PerspectiveCamera, shot: RollingShot, player: GameState, rival: GameState,
