@@ -141,7 +141,7 @@ export function createExhaustFlames(parent: THREE.Group) {
   }
 
   return {
-    setPorts(ports: readonly THREE.Vector3[], tint: THREE.Color) {
+    setPorts(ports: readonly THREE.Vector3[], tint: THREE.Color, yaw = 0) {
       material.uniforms.uFlame.value.copy(tint);
       outlets = ports.length;
       while (tubes.length < outlets) {
@@ -159,7 +159,7 @@ export function createExhaustFlames(parent: THREE.Group) {
       }
       tubes.forEach((tube, index) => {
         tube.port.visible = index < ports.length;
-        if (ports[index]) tube.port.position.copy(ports[index]);
+        if (ports[index]) { tube.port.position.copy(ports[index]); tube.port.rotation.y = yaw; }
       });
       reset();
     },

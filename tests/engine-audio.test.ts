@@ -8,18 +8,26 @@ import { CARS } from '../src/game';
 
 const audio = new URL('../dist/assets/audio/', import.meta.url);
 
-test('each procedural car uses a recorded race bank and preview take', () => {
+test('combustion cars use recorded race and preview takes, while the Jaguar is electric', () => {
   const files = new Map(recordings.files.map(file => [file.id, file]));
   assert.equal(files.size, recordings.files.length);
   for (const car of CARS) {
-    const profile = ENGINE_PROFILES[engineRecordingKey(car.id)];
+    const key = engineRecordingKey(car.id);
+    if (key === 'electric') {
+      assert.equal(car.id, 'jaguar-vision-gt-coupe');
+      assert.equal(engineRevId(car.id), undefined);
+      continue;
+    }
+    const profile = ENGINE_PROFILES[key];
     assert.ok(profile.layers.length >= 3, car.id);
     assert.ok(profile.layers.every((layer, i) => i === 0 || layer.rpm > profile.layers[i - 1].rpm), car.id);
     for (const layer of profile.layers) {
       assert.equal(files.get(layer.id)?.loop, true, car.id);
       if (layer.coast) assert.equal(files.get(layer.coast)?.loop, true, car.id);
     }
-    assert.equal(files.get(engineRevId(car.id))?.role, 'rev', car.id);
+    const preview = engineRevId(car.id);
+    assert.ok(preview);
+    assert.equal(files.get(preview)?.role, 'rev', car.id);
   }
   assert.equal(engineRecordingKey('porsche-930'), 'flat6');
   assert.equal(engineRecordingKey('rx7-fd3s'), 'rotary');

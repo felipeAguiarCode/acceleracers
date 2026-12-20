@@ -118,7 +118,7 @@ test('R346: wired in the game: capture-phase listener after the audio unlock, gu
   const unlock = main.indexOf("window.addEventListener('keydown', unlockAudio, true);");
   const slotAt = main.indexOf("window.addEventListener('keydown', event => { coinSlot.handleKey(event); }, true);");
   assert.ok(unlock > 0 && slotAt > unlock, 'the slot listens in the capture phase, after the audio unlock');
-  assert.match(main, /accepts: \(\) => !controls\.capturing && !\(mode === 'garage' && menu\?\.screen === 'license' && !garageRoot\.classList\.contains\('hidden'\)\),/);
+  assert.match(main, /accepts: \(\) => !photoMenu\.active && !garageShowroom\.active && !controls\.capturing && !\(mode === 'garage' && menu\?\.screen === 'license' && !garageRoot\.classList\.contains\('hidden'\)\),/);
   assert.match(main, /counterShown: \(\) => \(mode === 'garage' && !garageRoot\.classList\.contains\('hidden'\)\) \|\| results\.open \|\| continueScreen\.open,/);
   assert.match(main, /credits\.onChange\(\(\) => continueScreen\.refreshCredits\(\)\);/);
   // Every coin that buys credits rings the new credits (ENTER on the title, CONTINUE, the result's CONTINUE).

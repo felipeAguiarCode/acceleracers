@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c121d">
+<title>Fiat Uno Mille Fire Economy • 2010 • Visualizador 3D</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main aria-label="Visualizador interativo do Fiat Uno Mille Fire Economy • 2010">
+<canvas id="view" aria-label="Modelo 3D. Arraste para girar, use a roda do mouse ou dois dedos para aproximar." tabindex="0"></canvas>
+<div id="still"></div>
+<div class="vignette"></div>
+<div id="load"><span></span>Montando o Uno</div>
+<header>
+ <div class="nameplate">
+   <h1 aria-label="Fiat Uno Mille Fire Economy">
+    <svg viewBox="0 0 452 76" aria-hidden="true">
+    <defs>
+    <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#edeff0"/><stop offset=".58" stop-color="#adbed5"/><stop offset="1" stop-color="#f6f8fb"/></linearGradient>
+    <linearGradient id="r" x2="0" y2="1"><stop stop-color="#ff6169"/><stop offset=".49" stop-color="#d5001f"/><stop offset="1" stop-color="#80001a"/></linearGradient>
+    </defs>
+    <circle cx="38" cy="38" r="34" fill="url(#r)" stroke="url(#metal)" stroke-width="6"/>
+    <path fill="url(#metal)" fill-rule="evenodd" d="M16 19H28V24H21L22 35H27V40H22L23 56H19Z M30 19H35V56H31Z M37 56L38 19H47L51 56H46L45 43H41V56ZM41 24V38H45L43 24Z M49 19H62L61 24H57L55 56H51L52 24H50Z"/>
+    <path transform="translate(103 10) skewX(-10)" fill="url(#metal)" fill-rule="evenodd" d="M0 0H18V39Q18 43 23 43H44Q49 43 49 39V0H67V41Q67 56 49 56H18Q0 56 0 41Z M75 56V0H95L127 34V0H144V56H125L92 21V56Z M168 0H204Q220 0 220 16V40Q220 56 204 56H168Q152 56 152 40V16Q152 0 168 0ZM175 13Q170 13 170 18V38Q170 43 175 43H197Q202 43 202 38V18Q202 13 197 13Z"/>
+    <g fill="url(#metal)" transform="translate(330 34) skewX(-13)">
+      <path d="M0 30V0H11L18 18L25 0H36V30H28V11L21 30H15L8 11V30Z M40 0H48V30H40Z M52 0H60V23H73V30H52Z M76 0H84V23H97V30H76Z M100 0H122V6H108V12H121V18H108V24H122V30H100Z"/>
+      <path fill="#109e60" d="M0 -14H40V-8H0Z"/><path fill="white" d="M40 -14H80V-8H40Z"/><path fill="#ef2036" d="M80 -14H122V-8H80Z"/>
+    </g>
+    </svg>
+   </h1>
+   <div class="year" title="Fiat Uno Mille Fire Economy • 2010 • Fire 1.0">
+     <span class="flag" role="img" aria-label="Brasil"></span> FIAT <b></b> <strong>FIRE • 2010</strong>
+   </div>
+ </div>
+ <div class="editions" role="group" aria-label="Versões do Fiat Uno Mille Fire Economy">
+   <button id="street" aria-keyshortcuts="C" title="Normal • Branco Banchisa (C)" aria-pressed="true">Normal</button>
+   <button id="sport" aria-keyshortcuts="S" title="Fibra • Telefonia, nº 07 (S)" aria-pressed="false">Fibra</button>
+   <button id="rescue" aria-keyshortcuts="Y" title="Resgate • Apoio de pista, nº 01 (Y)" aria-pressed="false">Resgate</button>
+   <button id="roofCam" title="Ver escada de perto (J)" aria-keyshortcuts="J" aria-label="Ver escada de perto"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></svg></button>
+   <button id="rpmCam" title="Conta-giros e rotação (0)" aria-keyshortcuts="0" aria-pressed="false">RPM</button>
+   <button id="ladder" title="Mostrar ou remover a escada (I)" aria-keyshortcuts="I" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 7h20M2 17h20M4 7v10M9 7v10M15 7v10M20 7v10"/></svg>Escada</button>
+ </div>
+<button id="mfd" title="Ver painel (T)" hidden><svg viewBox="0 0 24 24"><path d="M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7"/></svg><span>Ver painel</span> <b>›</b></button>
+<div id="drive" hidden>
+<button id="left" title="Virar à esquerda (Q) • Repita para centralizar" aria-label="Virar à esquerda" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+<button id="throttle" aria-label="Segure para acelerar" title="Segure para acelerar até 6.750 rpm (A)" aria-keyshortcuts="A" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6M18.7 6a8 8 0 0 1 0 12"/></svg><i aria-hidden="true">SHIFT</i><span>Acelerar</span></button>
+<button id="right" title="Virar à direita (E) • Repita para centralizar" aria-label="Virar à direita" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 1 0-2 7m2-14v7h-7"/></svg></button>
+</div>
+ <div class="bar" role="group" aria-label="Controles do carro">
+  <button id="doors" aria-label="Abrir ou fechar portas" title="Portas (D)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1"/></svg></button>
+  <button id="hood" aria-label="Abrir ou fechar o capô" title="Capô do Fire 1.0 (O)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 17v-5l5-1 4-5h4l6 6v5H2zM15 7 22 4"/><path d="M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></button>
+  <button id="trunk" title="Porta-malas (K)" aria-label="Porta-malas" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 7V4h8v3M4 7h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M7 8v11M17 8v11"/></svg></button>
+  <button id="display" title="Exposição (X)" aria-label="Abrir portas e tampas" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 4 5 4m13-4-5 4M3 20l5-4m13 4-5-4M4 8H2V3h5m10 0h5v5M7 21H2v-5m20 0v5h-5M10 10h4v4h-4z"/></svg></button>
+  <button id="seats" title="Ver bancos (8)" aria-label="Ver bancos"><svg viewBox="0 0 24 24"><path d="M4 4q.2-3 3-2l2 4-1 3 2 6 8-1q3 0 2 4l-13 1L4 4ZM8 22h11"/></svg></button>
+  <button id="windows" aria-label="Subir ou baixar vidros laterais" title="Vidros (V)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 17V12L10 5h10.5v12M2 20h20M14 9v7m-3-3 3 3 3-3"/></svg></button>
+  <button id="rims" aria-label="Alternar rodas originais e esportivas" title="Calota Fiat, aço ou rali (W)" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="1.7"/><path d="m12 10.3V4.6m1.65 6.9L19 9.8m-5.99 3.6 3.35 4.57m-5.37-4.57-3.35 4.57m2.71-6.47L5 9.8"/></svg></button>
+  <button id="bulbs" aria-label="Acender ou apagar os faróis baixos" title="Farol baixo (L)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20.4 16.8c-2.3 2-6.3 2.8-9.5 2.8-2.1-2.8-2.1-12.4 0-15.2 3.2 0 7.2.8 9.5 2.8 2.4 2.1 2.4 7.5 0 9.6ZM6 7 2 8.4M5.4 11.4l-4 1.4M6 15.8l-4 1.4"/></svg></button>
+  <button id="high" title="Farol alto (H)" aria-label="Farol alto" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M14 5Q23 5 23 12T14 19H11Q9 12 11 5ZM7 6H1M7 10H1M7 14H1M7 18H1"/></svg></button>
+  <button id="fog" title="Luzes de posição (U)" aria-label="Luzes de posição" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 6Q1 6 1 12T7 18ZM17 6Q23 6 23 12T17 18ZM12 6V2M8 4l-2-2M16 4l2-2M12 18v4"/></svg></button>
+  <button id="horn" aria-label="Buzina" title="Buzina (N)"><svg viewBox="0 0 24 24"><path d="M2 11h4l9-5v13l-9-5H2zM5 14v4a1 1 0 0 0 1 1h2l-.6-4M18 10q2 2.5 0 5m2-8q4 5.5 0 11"/></svg></button>
+  <button id="camera" aria-label="Salvar imagem do carro" title="Salvar foto em PNG (P)"><svg viewBox="0 0 24 24"><path d="M4 6.8h3.3l1.6-2.5H15l1.7 2.5h3.2A2.1 2.1 0 0 1 22 9v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2.2 2.2 0 0 1 2-2.2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <button id="download" aria-label="Exportar modelo GLB" title="Exportar modelo GLB (G)"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg></button>
+  <button id="full" aria-label="Tela cheia" title="Tela cheia (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M4 15v5h5M15 20h5v-5"/></svg></button>
+ </div>
+</header>
+<div id="hint"><svg viewBox="0 0 30 20"><path d="M6 5c-3 1-4 2.1-4 3.5C2 11.5 8 14 15 14s13-2.5 13-5.5C28 7 26.7 6 23 5m-11 6 3.8 3-3.8 3"/><circle cx="15" cy="5" r="2.8"/></svg>Arraste para girar</div>
+<footer>
+ <section id="colors" aria-label="Pintura">
+  <div class="caption" id="color-name" aria-live="polite">Branco Banchisa</div>
+  <div id="swatches"></div>
+ </section>
+ <nav aria-label="Posições da câmera">
+  <button id="auto" title="Giro automático (Espaço)" aria-label="Giro automático" aria-pressed="false"><svg viewBox="0 0 26 24"><path d="M7 7c-3.4 1-5.6 2.8-5.6 5 0 3.2 5.2 5.9 11.6 5.9s11.6-2.7 11.6-5.9c0-2.3-2.4-4.3-6.1-5.3m-7.3 8.1 3.1 3.1-3.1 3.1"/><path d="m12 4 4.4 3.4-4.4 3.3Z" fill="currentColor" stroke-width="1.3"/></svg></button>
+  <div class="sep"></div>
+  <button data-shot="0" aria-pressed="true" title="Vista frontal (1)">Frente</button>
+  <button data-shot="1" aria-pressed="false" title="Vista lateral (2)">Perfil</button>
+  <button data-shot="2" aria-pressed="false" title="Vista traseira (3)">Traseira</button>
+  <button data-shot="3" aria-pressed="false" title="Vista superior (4)">Topo</button>
+  <button data-shot="4" aria-pressed="false" title="Cabine com portas abertas (5)">Cabine</button>
+  <button data-shot="5" aria-pressed="false" title="Motor Fire 1.0 (6)">Motor</button>
+ </nav>
+ <section id="env" aria-label="Ambiente">
+  <div class="caption">Ambiente</div>
+  <div class="choice">
+   <button id="night" title="Serra à noite" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M20.5 13.8A8.9 8.9 0 0 1 10 3.5 8.9 8.9 0 1 0 20.5 13.8Z"/><path d="M16 3v5m-2.5-2.5h5M20 9v2m-1-1h2"/></svg>Serra</button>
+   <button id="studio" title="Estúdio" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.22 4.22l2.12 2.12m11.32 11.32 2.12 2.12M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>Estúdio</button>
+  </div>
+ </section>
+</footer>
+<div id="toast"  role="status"></div>
+</main>
+<script>/*JS*/</script>
+</body>
+</html>

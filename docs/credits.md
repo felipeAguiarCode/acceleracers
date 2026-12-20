@@ -1,10 +1,10 @@
 # Créditos e origem dos recursos
 
-O jogo usa assets gratuitos da internet, distribuídos junto com os arquivos da aplicação. As licenças de cada componente permanecem próprias. Esta página registra os criadores, as fontes e as alterações feitas para a primeira versão.
+Esta página registra a origem, as licenças e as alterações dos recursos distribuídos com o jogo.
 
 ## Garagem procedural
 
-Os 26 carros jogáveis e dos rivais são da [Garagem procedural](https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74), fornecida pelo mantenedor do projeto. As fábricas e os recursos usados ficam em `source-assets/procedural-cars`, com geometria, materiais, rodas e animações originais. O Rosso acrescenta o carregamento sob demanda, os efeitos e o acerto de corrida. Os créditos individuais estão em `dist/assets/vehicle-credits.json`. A edição anterior tem as atribuições dos veículos aposentados na revisão `3a7d961`.
+Os carros jogáveis e dos rivais vêm da garagem procedural e dos lotes fornecidos pelo mantenedor do projeto. As fábricas e os recursos usados ficam em `source-assets/procedural-cars`, com geometria, materiais, rodas e animações originais. O Rosso acrescenta o carregamento sob demanda, os efeitos e o acerto de corrida. [Garagem de origem](https://github.com/felipeAguiarCode/asset-cars/tree/e4f4315abe49704adc812d2bc8615c2c211c5a74) · [Créditos por carro](../dist/assets/vehicle-credits.json)
 
 ## Logotipos das fabricantes
 
@@ -33,104 +33,23 @@ As atribuições, hashes SHA-256, dimensões, contagens de triângulos e caminho
 
 Os mapas de cor originais e as informações de licença ficam em `source-assets/environment/kurotake/`. A imagem do cartão do circuito é uma captura do jogo.
 
-As dez árvores `woodland_*` são do [Ultimate Nature Pack, de Quaternius](https://quaternius.com/packs/ultimatenature.html), distribuído sob CC0 1.0. Os nomes dos modelos originais e a versão baixada constam na [licença local](../source-assets/environment/quaternius-woodland.license.txt).
+### Modelos de cenário em uso
 
-**Kenney** é o criador dos cinco modelos de cenário abaixo, distribuídos sob **CC0 1.0**.
+Casas, fachadas, prédios, árvores, folhagem e rochas são gerados pelo jogo. Os IDs antigos continuam disponíveis para posicionamento no Studio. [Geradores e uso nos circuitos](environment-assets.md)
 
-| Arquivo | Pack identificado na fonte | Aplicação no jogo |
+| Arquivo | Autor e origem | Licença |
 | --- | --- | --- |
-| `rock_large.glb` | Nature Kit | Rochas grandes e falésias |
-| `rock_medium.glb` | Nature Kit | Formações à margem da estrada |
-| `rock_small.glb` | Nature Kit | Pedras menores |
-| `building_house.glb` | City Kit | Casas |
-| `building_tower.glb` | Tower Defense Kit | Torres distantes |
+| `touge_dock.glb` | “Dock Long”, por **Quaternius** ([Poly Pizza](https://poly.pizza/m/bN9Oz3niNm)) | CC0 1.0 |
+| `touge_boat.glb` | “Boat”, por **Quaternius** ([Poly Pizza](https://poly.pizza/m/5UEl54KsuC)) | CC0 1.0 |
+| `touge_pole.glb` | “Telephone pole”, por **Poly by Google** ([Poly Pizza](https://poly.pizza/m/4Lp7FdQqR6i)) | CC BY 3.0 |
+| `touge_lantern.glb` | “Japanese Stone Lamp”, por **Flopsi** ([Poly Pizza](https://poly.pizza/m/5gZfOZIW92k)) | CC BY 3.0 |
+| `touge_vending.glb` | “Low poly vending machine”, por **Anastasiia Ku** ([Poly Pizza](https://poly.pizza/m/aZcNr5-opYI)) | CC BY 3.0 |
+| `sakura_lantern.glb` | “red lantern”, por **Sophie Kim** ([Poly Pizza](https://poly.pizza/m/7PZhxLFiGc2)) | CC BY 3.0 |
+| `road_barrier.glb` | “Concrete Barrier”, por **J-Toastie** ([Poly Pizza](https://poly.pizza/m/5Cg2oW7EFn)) | CC BY 3.0 |
+| `gp_flag.glb` | Kenney, [Racing Kit 1.2](https://opengameart.org/content/racing-kit) | CC0 1.0 |
+| `aonami_cargo.glb`, `aonami_tug.glb`, `aonami_buoy.glb` | Kenney, [Watercraft Kit](https://kenney.nl/assets/watercraft-kit) | CC0 1.0 |
 
-- [Kenney](https://kenney.nl).
-- [Nature Kit original](https://kenney.nl/assets/nature-kit).
-- [Mirror usado, com declaração de procedência e licença](https://github.com/syuhei176/ai-game-assets).
-- Downloads versionados: `https://cdn.jsdelivr.net/gh/syuhei176/ai-game-assets@v1/models/environment/<arquivo>`.
-- Licença: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/), [texto legal](https://creativecommons.org/publicdomain/zero/1.0/legalcode.en).
-
-Os bytes baixados dos modelos de cenário foram preservados, exceto a `building_house.glb`, repintada no R281 com telhado de terracota e paredes amarelo-claro. No jogo, as instâncias recebem escala, rotação e posição. A estrada, o terreno, o mar, as placas, os guard rails, o muro de pedra seca, os marcos de quilômetro e os barcos à vela são criados por código. Detalhes: [environment-assets.md](environment-assets.md).
-
-### Cenários da serra e de Miami
-
-Vinte e cinco modelos a mais, em `dist/assets/environment/` (originais e notas de licença em `source-assets/environment/`):
-
-| Arquivo | Origem | Licença |
-| --- | --- | --- |
-| `touge_pine_tall.glb`, `touge_rock_tall.glb`, `touge_boulder.glb`, `miami_palm.glb` | Kenney, [Nature Kit](https://kenney.nl/assets/nature-kit) 2.1 | CC0 1.0 |
-| `touge_house_a.glb`, `touge_house_b.glb` | Kenney, [City Kit Suburban](https://kenney.nl/assets/city-kit-suburban) 2.0 | CC0 1.0 |
-| `miami_deco_a.glb`, `miami_deco_b.glb`, `miami_tower_a.glb`, `miami_tower_b.glb` | Kenney, [City Kit Commercial](https://kenney.nl/assets/city-kit-commercial) 2.1 | CC0 1.0 |
-| `touge_bush.glb`, `miami_palm_curved.glb` | Quaternius, via [Poly Pizza](https://poly.pizza/u/Quaternius) | CC0 1.0 |
-| `touge_birch.glb` | “Birch Tree”, por **Quaternius** ([página](https://poly.pizza/m/k6cozoNfLH)) | CC0 1.0 |
-| `touge_maple.glb` | “Autumn Tree”, por **Quaternius** ([página](https://poly.pizza/m/2lRubrT6Na)) | CC0 1.0 |
-| `touge_dock.glb` | “Dock Long”, por **Quaternius** ([página](https://poly.pizza/m/bN9Oz3niNm)) | CC0 1.0 |
-| `touge_boat.glb` | “Boat”, por **Quaternius** ([página](https://poly.pizza/m/5UEl54KsuC)) | CC0 1.0 |
-| `touge_reeds.glb` | “Tall Grass”, por **Quaternius** ([página](https://poly.pizza/m/JSIYtscPmP)) | CC0 1.0 |
-| `touge_susuki.glb` | “Grass Wispy”, por **Quaternius** ([página](https://poly.pizza/m/Msr9zx66VU)) | CC0 1.0 |
-| `touge_cattail.glb` | “Cattail”, por **Poly by Google** ([página](https://poly.pizza/m/9uT74BMpRrl)) | CC BY 3.0 |
-| `touge_pole.glb` | “Telephone pole”, por **Poly by Google** ([página](https://poly.pizza/m/4Lp7FdQqR6i)) | CC BY 3.0 |
-| `touge_lantern.glb` | “Japanese Stone Lamp”, por **Flopsi** ([página](https://poly.pizza/m/5gZfOZIW92k)) | CC BY 3.0 |
-| `touge_torii.glb` | “Torii Gate”, por **Hattie Stroud** ([página](https://poly.pizza/m/07__lYTDdEH)) | CC BY 3.0 |
-| `touge_vending.glb` | “Low poly vending machine”, por **Anastasiia Ku** ([página](https://poly.pizza/m/aZcNr5-opYI)) | CC BY 3.0 |
-| `miami_lifeguard.glb` | “Lifeguard Tower”, por **Daniel Doran** ([página](https://poly.pizza/m/eTXK45QuLQT)) | CC BY 3.0 |
-
-Licença CC BY 3.0: [creativecommons.org/licenses/by/3.0](https://creativecommons.org/licenses/by/3.0/). Os modelos sem iluminação (KHR_materials_unlit) são convertidos em material padrão na carga, para receber o cel-shading e escurecer à noite. Na serra, a casca e as folhas da bétula e as folhas do bordo têm a cor ajustada na carga (casca quase branca, outono mais vermelho), e as normais que faltam na taboa são calculadas na carga. Os arquivos não são alterados. O relevo da serra, os paredões, o lago, o céu, os prédios com janelas de Miami, o néon, as placas, as pontes e os navios são gerados por código.
-
-### Cenário da descida das cerejeiras (Hanafubuki Touge, R268/R269/R273)
-
-Doze modelos baixados para a pista nova, em `dist/assets/environment/`. As fontes e as notas de licença ficam em `source-assets/environment/` (`polypizza-cc0.license.txt` e `polypizza-ccby.license.txt`):
-
-| Arquivo | Origem | Licença |
-| --- | --- | --- |
-| `sakura_tree_a.glb` | “Twisted Tree”, por **Quaternius** ([página](https://poly.pizza/m/8oraKn9m0x)) | CC0 1.0 |
-| `sakura_tree_b.glb` | “Twisted Tree”, por **Quaternius** ([página](https://poly.pizza/m/9aWlx82xUf)) | CC0 1.0 |
-| `sakura_tree_c.glb` | “Twisted Tree”, por **Quaternius** ([página](https://poly.pizza/m/7PDBpElkQr)) | CC0 1.0 |
-| `sakura_tree_d.glb` | “Twisted Tree”, por **Quaternius** ([página](https://poly.pizza/m/GVTsMmuzv7)) | CC0 1.0 |
-| `sakura_tree_e.glb` | “Tree” (copa redonda), por **Quaternius** ([página](https://poly.pizza/m/qZtx0AHhcy)) | CC0 1.0 |
-| `sakura_tree_f.glb` | “Tree” (alta), por **Quaternius** ([página](https://poly.pizza/m/aVOxaHRPWe)) | CC0 1.0 |
-| `sakura_weeping.glb` | “Willow”, por **Quaternius** ([página](https://poly.pizza/m/mBrUbIp9Zd)) | CC0 1.0 |
-| `sakura_maple_a.glb`, `sakura_maple_b.glb` | duas das cinco árvores de “Maple Trees”, por **Quaternius** ([página](https://poly.pizza/m/iGFtQd0PJO)) | CC0 1.0 |
-| `sakura_cedar.glb` | “Pine”, por **Quaternius** ([página](https://poly.pizza/m/79gmlLnweB)) | CC0 1.0 |
-| `sakura_lantern.glb` | “red lantern”, por **Sophie Kim** ([página](https://poly.pizza/m/7PZhxLFiGc2)) | CC BY 3.0 |
-| `sakura_pagoda.glb` | “Pagoda”, por **Poly by Google** ([página](https://poly.pizza/m/1zS7ucaAd4J)) | CC BY 3.0 |
-
-Estes arquivos foram convertidos para o jogo:
-- **Árvores:** as folhas das “Twisted Tree” e das duas “Tree” viraram flor de cerejeira rosa, com recorte por alfa, as duas faces e um leve brilho à noite. A casca perdeu o mapa de normais, ganhou tom de cerejeira e foi simplificada, e as texturas ficaram menores.
-- **Variedade (R273):** o “Willow” virou uma cerejeira-chorona (shidarezakura): ficaram o tronco e os galhos, a copa encolheu num miolo rosa e dela pendem fios e cachos de flor (cartões e textura de flores desenhados para o jogo); as folhas dos dois bordos ficaram carmim, como o bordo japonês vermelho; as agulhas do “Pine” escureceram, como um cedro da serra. Todos perderam o mapa de normais e ganharam texturas menores.
-- **Lanterna:** o papel brilha à noite.
-- **Pagode:** a textura caiu de 2048 para 512 px.
-
-A montanha, os paredões de rocha, os bosques de cerejeira ao longe, o rio, as pétalas no ar e as pétalas acumuladas na beira da pista são gerados por código.
-
-### Refinamento da Costa Rossa e da Tsukimi Touge (R281)
-
-Onze arquivos novos em `dist/assets/environment/`, todos feitos a partir de modelos que já tinham sido baixados (conversor `gltf-tools/r281-opt.mjs`). As fontes e as notas de licença ficam em `source-assets/environment/`: `polypizza-ccby.license.txt`, `polypizza-cc0.license.txt`, `kenney-nature-kit.license.txt`, `kenney-city-kit-suburban.license.txt` e `kaykit-city-builder-bits.license.txt`.
-
-| Arquivo | Origem | Licença |
-| --- | --- | --- |
-| `coast_cypress.glb` | “cypress tree”, por **Andrea Zvinakis** ([página](https://poly.pizza/m/4PHDVmmfFj9)) | CC BY 3.0 |
-| `coast_palm.glb` | “Queen Palm Tree”, por **Poly by Google** ([página](https://poly.pizza/m/ficLBIjGliK)) | CC BY 3.0 |
-| `touge_station.glb` | “Japanese Train Station”, por **Andrew-John Hickman** ([página](https://poly.pizza/m/f2ZQl-lX0gM)) | CC BY 3.0 |
-| `road_barrier.glb` | “Concrete Barrier”, por **J-Toastie** ([página](https://poly.pizza/m/5Cg2oW7EFn)) | CC BY 3.0 |
-| `coast_townhouse_a.glb`, `coast_townhouse_b.glb`, `coast_townhouse_c.glb` | `building_C` e `building_H` do [KayKit City Builder Bits](https://github.com/KayKit-Game-Assets/KayKit-City-Builder-Bits-1.0), de **Kay Lousberg** | CC0 1.0 |
-| `coast_villa_a.glb`, `coast_villa_b.glb` | `building-type-l` e `building-type-p` do [City Kit Suburban](https://kenney.nl/assets/city-kit-suburban), de **Kenney** | CC0 1.0 |
-| `coast_agave.glb`, `touge_fern.glb` | `plant_bushDetailed` do [Nature Kit](https://kenney.nl/assets/nature-kit), de **Kenney** | CC0 1.0 |
-| `coast_bougainvillea.glb` | “Bush”, por **Quaternius** ([página](https://poly.pizza/m/92EytlU1El)) | CC0 1.0 |
-
-As conversões mudam só cores, texturas e a junção das malhas:
-- **Cipreste:** verde-escuro mediterrâneo.
-- **Palmeira:** textura de 2048 para 512 px.
-- **Estação:** 375 malhas juntadas em 8, uma por material.
-- **Barreira:** concreto mais claro.
-- **Sobrados KayKit:** um deles pintado de ocre.
-- **Vilas Kenney:** telhado de terracota e paredes ocre, salmão e creme. A `building_house.glb` foi repintada no próprio arquivo, com telhado de terracota e paredes amarelo-claro.
-- **Agave:** verde-azulado.
-- **Samambaia:** verde de mata, as duas faces visíveis.
-- **Buganvília:** magenta.
-
-À noite, as janelas das casas, dos sobrados e da vila da serra e as placas verdes da estação acendem. O brilho vem de uma máscara gerada na carga; os arquivos não mudam. O muro de pedra seca, os mirantes, os marcos de quilômetro e os barcos à vela são gerados por código.
+O papel das lanternas da Hanafubuki tem emissão à noite. As barreiras dos mirantes usam concreto mais claro. As fontes e as notas de licença ficam em `source-assets/environment/` e `dist/assets/licenses/`. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 
 ### Céus noturnos (R283)
 

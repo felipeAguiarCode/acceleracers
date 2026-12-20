@@ -6,4 +6,4 @@ A geometria horizontal, os intervalos cobertos, os contornos dos edifícios, os 
 
 As duas bases adaptadas acompanham a distribuição sob a ODbL 1.0. O importador em `development/tracks/import-c1.py` produz os dados a partir dos extratos locais em formato OSM e Overpass. [Eixo da rodovia](../dist/assets/maps/c1-alignment.json) · [Geometria urbana](../dist/assets/maps/c1-tokyo.json) · [Licença ODbL](https://opendatacommons.org/licenses/odbl/1-0/)
 
-Sete edifícios do City Kit Commercial 2.1 de Kenney foram convertidos em modelos GLB autônomos com a textura incorporada. [Modelos originais](https://kenney.nl/assets/city-kit-commercial) · [Licença do pacote](../dist/assets/licenses/c1-city-kit.txt)
+O jogo extruda as plantas da cidade e aplica janelas, fachadas e coberturas procedurais.

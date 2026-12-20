@@ -1,11 +1,17 @@
 import * as THREE from 'three';
 import type { Atmosphere } from '../render/atmosphere';
 import type { Quality } from '../render/quality';
+import { smoothstep } from '../trackPieces';
 
-const FLAKES = 2200;
+const FLAKES = 2400;
 const frost = new THREE.Color('#a6baca');
 const blueHour = new THREE.Color('#4a6178');
 const snowAir = new THREE.Color();
+
+export function snowRoofAt(roof: { start: number; end: number }, distance: number): number {
+  return smoothstep(roof.start - 5, roof.start + 3, distance) *
+    (1 - smoothstep(roof.end - 3, roof.end + 5, distance));
+}
 
 export function applySnowAtmosphere(atmosphere: Atmosphere, amount: number) {
   if (amount <= 0) return;
@@ -35,44 +41,45 @@ export function createSnowfall(scene: THREE.Scene) {
     centre: { value: new THREE.Vector3() },
     exposure: { value: 0 },
     pointScale: { value: 1 },
+    pixelScale: { value: 1 },
     daylight: { value: 1 },
   };
   const material = new THREE.ShaderMaterial({
-    uniforms, depthWrite: false, transparent: true,
+    uniforms, depthWrite: false, transparent: true, toneMapped: false,
     vertexShader: /* glsl */ `
-      uniform float clock, exposure, pointScale, daylight;
+      uniform float clock, exposure, pointScale, pixelScale, daylight;
       uniform vec3 centre;
       attribute vec3 flake;
-      varying vec3 appearance;
+      varying vec2 appearance;
       void main() {
-        vec3 volume = vec3(46., 17., 46.);
+        vec3 volume = vec3(38., 14., 38.);
         float phase = flake.y * 6.283;
-        float wind = clock * (.42 + flake.y * .26) + sin(clock * .69 + phase) * .57;
-        vec3 drift = vec3(wind, -clock * (.48 + 1.21 * flake.x),
-          -wind * .41 + .75 * cos(clock * .87 + phase));
+        float wind = clock * (.29 + flake.y * .29) + sin(clock * .61 + phase) * .39;
+        vec3 drift = vec3(wind, -clock * (.93 + 1.47 * flake.x),
+          -wind * .42 + .42 * cos(clock * .75 + phase));
         vec3 local = mod(position * volume + drift - centre + volume * .5, volume) - volume * .5;
         vec4 view = modelViewMatrix * vec4(local + centre, 1.);
         gl_Position = projectionMatrix * view;
         float distance = -view.z;
-        float metres = mix(.025, .106, flake.z * flake.z);
-        gl_PointSize = clamp(metres * pointScale / max(.5, distance), 1.0, 14.0);
-        float edge = 1. - smoothstep(.36, .5, max(abs(local.x / volume.x),
-          max(abs(local.y / volume.y), abs(local.z / volume.z))));
-        float alpha = exposure * edge * smoothstep(.7, 2.2, distance) *
-          (1. - smoothstep(13., 28., distance)) * (.25 + .43 * flake.x);
-        appearance = vec3(alpha, phase + clock * (.36 + flake.x), .57 + .43 * daylight);
+        float metres = mix(.052, .158, flake.z * flake.z);
+        float diameter = metres * pointScale / max(.8, distance);
+        gl_PointSize = clamp(diameter, 3.0 * pixelScale, 12.0 * pixelScale);
+        vec3 border = abs(local / volume);
+        float edge = 1. - smoothstep(.36, .5, max(border.x, max(border.y, border.z)));
+        float alpha = exposure * edge * smoothstep(.82, 1.85, distance) *
+          (1. - smoothstep(16., 26., distance)) * (.72 + .28 * flake.x);
+        appearance = vec2(alpha, .82 + .18 * daylight);
       }
     `,
     fragmentShader: /* glsl */ `
-      varying vec3 appearance;
+      varying vec2 appearance;
       void main() {
         vec2 p = gl_PointCoord * 2. - 1.;
-        float c = cos(appearance.y), s = sin(appearance.y);
-        p = mat2(c, -s, s, c) * p;
-        float radius = length(p * vec2(1., 1.21));
-        float rim = .80 + .09 * cos(6. * atan(p.y, p.x + .0001));
-        float alpha = appearance.x * (1. - smoothstep(rim * .47, rim, radius));
-        gl_FragColor = vec4(vec3(.78, .89, 1.) * appearance.z, alpha);
+        float radius = dot(p, p);
+        float alpha = appearance.x * (1. - smoothstep(.62, 1., radius));
+        float highlight = 1. - smoothstep(0., 1.1, dot(p + vec2(.29, -.25), p + vec2(.29, -.25)));
+        vec3 snow = mix(vec3(.67, .81, .95), vec3(.96, .98, 1.), highlight);
+        gl_FragColor = vec4(snow * appearance.y, alpha);
         #include <colorspace_fragment>
       }
     `,
@@ -81,20 +88,26 @@ export function createSnowfall(scene: THREE.Scene) {
   points.name = 'Procedural snowfall';
   points.visible = false;
   points.frustumCulled = false;
+  points.renderOrder = 8;
   scene.add(points);
   let count = 0;
   return {
     update(camera: THREE.PerspectiveCamera, amount: number, dt: number, height: number, daylight: number,
-      quality: Quality, reducedMotion: boolean) {
-      count = amount > .025 ? reducedMotion ? 380 : quality === 'high' ? FLAKES : 1130 : 0;
-      points.visible = count > 0;
+      quality: Quality, reducedMotion: boolean, heavy: boolean) {
+      const budget = reducedMotion ? 480 : quality === 'low' ? 1320 : FLAKES;
+      const nextCount = amount > .025 ? Math.round(budget * (heavy ? 1 : .75)) : 0;
+      if (nextCount !== count) {
+        count = nextCount;
+        points.visible = count > 0;
+        geometry.setDrawRange(0, count);
+      }
       if (!count) return;
-      geometry.setDrawRange(0, count);
       uniforms.clock.value += Math.min(dt, .08) * (reducedMotion ? .4 : 1);
       uniforms.centre.value.copy(camera.position);
       uniforms.centre.value.y += 2.5;
       uniforms.exposure.value = amount;
       uniforms.pointScale.value = .5 * height * camera.projectionMatrix.elements[5];
+      uniforms.pixelScale.value = height / 720;
       uniforms.daylight.value = daylight;
     },
     count: () => count,

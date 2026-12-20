@@ -1,10 +1,10 @@
 // pause (R301, R331): the pause menu and the main menu's OPTIONS screen. OPTIONS: every page and submenu, walked with
 // the keyboard (ENTER opens, ESC goes back one level): a screenshot, the rows with their icon and the text cut by the
-// screen. The pause (R331): the five buttons side by side over the frozen race with its data, then OPTIONS tab by tab
+// screen. The pause (R331): the buttons side by side over the frozen race with its data, then OPTIONS tab by tab
 // (E/Q, a mouse click on a tab), every card with its icon, title, description and value, an open card (the value
 // changed live with the arrows and put back), a key waiting to be rebound (cancelled with ESC), a mouse click on a
 // button and ESC back to the race. Reports text cut by the screen or by its own card.
-// options: --where=pause|options|debug (default pause,options) --circuit=coast
+// options: --where=pause|options|debug|vehicle (default pause,options) --circuit=coast
 import { clippedText, startRace, waitForRaceStart, withStorage } from '../driver.mjs';
 import assert from 'node:assert/strict';
 
@@ -125,11 +125,11 @@ async function visitPause(game, report) {
   };
   await game.sleep(700);
   const main = await look('main');
-  // The five buttons stand side by side: one row, left to right, no overlap.
+  // The six buttons stand side by side on one row.
   const boxes = main.buttons.map(button => button.layout);
-  const row = boxes.length === 5 && boxes.every(b => Math.abs(b[1] - boxes[0][1]) <= 1) && boxes.every((b, i) => i === 0 || b[0] >= boxes[i - 1][0] + boxes[i - 1][2]);
+  const row = boxes.length === 6 && boxes.every(b => Math.abs(b[1] - boxes[0][1]) <= 1) && boxes.every((b, i) => i === 0 || b[0] >= boxes[i - 1][0] + boxes[i - 1][2]);
   console.log('buttons side by side', row, JSON.stringify(boxes));
-  if (!row) throw new Error('the five pause buttons are not side by side');
+  if (!row) throw new Error('the pause buttons are not side by side');
   // Arrow right twice: OPTIONS, ENTER opens the tabs.
   await game.press('ArrowRight', 200);
   await game.press('ArrowRight', 200);
@@ -175,8 +175,8 @@ async function visitPause(game, report) {
   // CONTROLLER: a key card waits for the new key, ESC cancels.
   await click(game, '.pz-tab[data-tab="controller"]');
   await game.sleep(650);
-  await game.press('ArrowRight', 250);
-  await game.press('Enter', 500);
+  await click(game, '[data-item="bind-throttle"]');
+  await game.sleep(500);
   const waiting = await look('rebind-wait');
   await game.press('Escape', 600);
   const after = await readPause(game);
@@ -190,6 +190,75 @@ async function visitPause(game, report) {
   const mode = (await game.getState()).mode;
   console.log('click RESUME ->', mode);
   if (back.view !== 'main' || mode === 'paused') throw new Error('the pause did not go back to the buttons and the race');
+}
+
+async function visitVehicle(game, circuit) {
+  const choose = selector => game.evaluate(`document.querySelector(${JSON.stringify(selector)}).click(); true`);
+  const waitUi = async condition => {
+    for (let attempt = 0; attempt < 80; attempt++) {
+      if (await game.evaluate(condition)) return;
+      await game.sleep(100);
+    }
+    throw new Error(`Controls did not reach ${condition}`);
+  };
+  const onPage = page => `document.querySelector('.pz-root').dataset.page === '${page}'`;
+  await game.waitFor(state => state.assetsReady, 90000);
+  await game.debug('race', { circuit, course: 'free', car: 'ford-gt-2005' });
+  await game.debug('skipLoading');
+  await waitForRaceStart(game);
+  await game.press('Escape', 450);
+  await game.waitFor(state => state.mode === 'paused');
+  await choose('.pz-button[data-index="2"]');
+  await choose('.pz-tab[data-tab="controller"]');
+  await game.press('Enter', 650);
+  await waitUi(onPage('vehicle'));
+
+  const value = action => game.evaluate(`document.querySelector('[data-item="vehicle-${action}"] [data-value]')?.textContent`);
+  assert.deepEqual(await Promise.all(['doors', 'hood', 'windows'].map(value)), ['H', 'J', 'L']);
+  await choose('[data-item="vehicle-hood"]');
+  await game.press('KeyW', 350);
+  await waitUi(`document.querySelector('[data-item="vehicle-hood"] .pz-card-text')?.textContent.includes('em uso na condução')`);
+  assert.equal(await value('hood'), 'J', 'a driving key cannot replace the shortcut');
+  await game.sleep(160);
+  await choose('[data-item="vehicle-hood"]');
+  await game.press('KeyM', 400);
+  await waitUi(`document.querySelector('[data-item="vehicle-hood"] [data-value]')?.textContent === 'M'`);
+  assert.equal(await value('hood'), 'M');
+  const loadKey = () => game.evaluate(`JSON.parse(localStorage.getItem('rosso-vehicle-controls')).keys.hood`);
+  assert.equal(await loadKey(), 'KeyM');
+  await game.shot('pause-acoes-do-carro');
+
+  await game.press('Escape', 300);
+  await waitUi(onPage('controller'));
+  await game.press('Escape', 300);
+  await waitUi(onPage('main'));
+  await game.press('Escape', 400);
+  await game.waitFor(state => state.mode === 'race');
+  const rotation = () => game.evaluate(`(() => {
+    const {scene} = window.__rossoDebug.three();
+    let hood;
+    scene.traverseVisible(node => {
+      if (node.userData.originalVehicleSurface && node.name.includes('Ford GT')) hood = node.getObjectByName('Clamshell');
+    });
+    return hood?.quaternion.toArray();
+  })()`);
+  const closed = await rotation();
+  assert.ok(closed, 'the Ford hood is visible in the race');
+  await game.press('KeyJ', 750);
+  assert.deepEqual(await rotation(), closed, 'the old shortcut is no longer assigned to the hood');
+  await game.press('KeyM', 900);
+  assert.notDeepEqual(await rotation(), closed, 'the new shortcut opens the hood in a race');
+
+  await game.navigate();
+  await game.waitFor(state => state.assetsReady, 90000);
+  await game.debug('menus', 'controls');
+  const controls = `.cab-ctl[data-device="keyboard"]`;
+  await waitUi(`document.querySelector('${controls} .cab-ctl-head [data-button="vehicle"]') !== null`);
+  await game.sleep(500);
+  await game.press('Tab', 450);
+  await waitUi(`document.querySelector('${controls}[data-section="vehicle"]') !== null`);
+  assert.equal(await game.evaluate(`document.querySelector('${controls}[data-section="vehicle"] [data-action="hood"] .cab-ctl-chip').textContent`), 'M');
+  await game.shot('controles-teclado-acoes-do-carro');
 }
 
 async function visitDebug(game, circuit) {
@@ -231,6 +300,7 @@ async function visitDebug(game, circuit) {
 export default async function pause(game, { where = 'pause,options', circuit = 'coast' } = {}) {
   const report = [];
   const wanted = String(where).split(',');
+  if (wanted.includes('vehicle')) await visitVehicle(game, circuit);
   if (wanted.includes('options')) {
     await game.sleep(1000);
     // With a driver name the title's START goes straight to MODE (without one it opens the license first).

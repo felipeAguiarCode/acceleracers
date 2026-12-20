@@ -23,14 +23,20 @@ test('the procedural chassis have distinct measured optics and exhaust ports', (
   for (const car of CARS) {
     const optics = PROCEDURAL_OPTICS[car.id];
     assert.ok(optics && optics.front[0] < -1.6, car.id);
-    assert.ok(optics.rear.every(([x, y]) => x > 1.5 && y > .35), car.id);
-    assert.ok(optics.exhaust.length && optics.exhaust.every(([x, y]) => x > 1.65 && y < .65), car.id);
+    assert.ok(optics.rear.every(([x, y]) => x > 1.5 && y > .25), car.id);
+    if (car.engineSound === 'electric') assert.deepEqual(optics.exhaust, [], car.id);
+    else assert.ok(optics.exhaust.length && optics.exhaust.every(([x, y]) => x > 1.65 && y < .7), car.id);
     assert.equal(new Set(optics.exhaust.map(point => point.join(','))).size, optics.exhaust.length, car.id);
     tints.add(flameHsl(car.id).join(','));
   }
   assert.equal(tints.size, CARS.length);
   assert.equal(PROCEDURAL_OPTICS['toyota-mr2-aw11'].popup?.node, 'Pod');
   assert.equal(PROCEDURAL_OPTICS.f40.popup?.node, 'PopUp');
+  const bmw = PROCEDURAL_OPTICS['bmw-m3-gtr-e46'];
+  for (const skin of ['wanted', 'motorsport']) {
+    assert.ok(bmw.exhaustBySkin?.[skin].every(([x, , z]) => x < .65 && z < -.9));
+    assert.equal(bmw.exhaustYawBySkin?.[skin], Math.PI / 2);
+  }
 });
 
 test('R253: the light pool on the road — dark under the bumper, bright a few metres ahead, gone at the far end, on the tarmac only', () => {

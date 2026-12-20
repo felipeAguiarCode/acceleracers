@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101214">
+<title>Lamborghini Lambo V12 Vision Gran Turismo • Visualizador 3D</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main aria-label="Visualizador interativo do Lamborghini Lambo V12 Vision Gran Turismo">
+<canvas id="view" aria-label="Modelo 3D. Arraste para girar, use a roda do mouse ou dois dedos para aproximar." tabindex="0"></canvas>
+<div id="still"></div>
+<div class="vignette"></div>
+<div id="load"><span></span>Montando o Lambo V12</div>
+<header>
+ <div class="nameplate">
+   <h1 aria-label="Lamborghini Lambo V12 Vision Gran Turismo">
+     <svg viewBox="0 0 608 78" aria-hidden="true">
+       <defs>
+         <linearGradient id="brushed" x1="0" y1="0" x2="0" y2="1">
+           <stop stop-color="#fff"/><stop offset=".3" stop-color="#f6f8fb"/>
+           <stop offset=".46" stop-color="#e4e6ea"/><stop offset=".52" stop-color="#c8d0d9"/>
+           <stop offset=".88" stop-color="#edf2f8"/><stop offset="1" stop-color="#fff"/>
+         </linearGradient>
+         <linearGradient id="oro" x1=".1" y1="0" x2=".65" y2="1">
+           <stop stop-color="#dc8b45"/><stop offset=".36" stop-color="#ffeda6"/>
+           <stop offset=".67" stop-color="#d48744"/><stop offset="1" stop-color="#ffedba"/>
+         </linearGradient>
+         <path id="arc" d="M10 20Q35 10 60 20"/>
+       </defs>
+       <g fill="url(#oro)">
+         <path d="M1 10Q35-7 69 10C68 43 58 61 35 77 12 61 2 43 1 10Z"/>
+         <path fill="#0b0c0e" d="M4.5 12Q35-3 65.5 12C64.5 43 55 59 35 73 15 59 5.5 43 4.5 12Z"/>
+         <text font-family="Arial,sans-serif" font-size="6.8" font-weight="900" letter-spacing=".12" text-anchor="middle"><textPath href="#arc" startOffset="50%">LAMBORGHINI</textPath></text>
+         <path d="M12 23Q11 32 20 33L24 31Q29 22 37 25L44 28Q57 26 55 38L50 44 54 49 49 53 48 51 50 49 44 47 44 43 40 42 36 44 32 50 34 55 31 59 27 59 30 54 27 50 31 42 26 40 21 43 19 41 15 41 17 35Q10 34 12 23ZM49 29C64 34 53 19 60 23Q61 20 57 20C51 22 61 31 50 27ZM23 35Q33 34 32 27C29 32 27 32 23 32Z"/>
+         <path fill="#110e09" d="M18 36 22 35 20 37ZM24 36Q34 33 33 27 36 34 24 36ZM35 29Q40 35 51 31L45 35 39 34 36 40ZM47 36 52 35 48 41 47 45 45 42Z"/>
+       </g>
+       <g transform="translate(100 12) skewX(-18)" fill="url(#oro)">
+         <path d="M0 0H16L30 39 44 0H60L39 54H21Z"/>
+         <path d="M64 0H84V54H69V13H60Z"/>
+         <path d="M91 0H133L142 9V25L133 34H108L105 37V42H142V54H90V31L99 22H124L127 19V14L125 12H91Z"/>
+       </g>
+       <g transform="translate(266 18) skewX(-18)" fill="url(#brushed)" fill-rule="evenodd">
+         <path d="M0 0H10L22 32 34 0H44L28 42H16Z"/>
+         <path d="M49 0H58V42H49Z"/>
+         <path d="M72 0H103V8H76L74 10V15L76 17H97L104 24V35L97 42H65V34H93L95 32V27L93 25H72L65 18V7Z"/>
+         <path d="M111 0H120V42H111Z"/>
+         <path d="M136 0H160L169 9V33L160 42H136L127 33V9ZM140 8L136 12V30L140 34H156L160 30V12L156 8Z"/>
+         <path d="M176 0H186L209 28V0H218V42H208L185 14V42H176Z"/>
+         <path d="M249 0H282V8H253L249 12V30L253 34H273V25H260V17H282V42H249L240 33V9Z"/>
+         <path d="M288 0H334V8H316V42H306V8H288Z"/>
+       </g>
+     </svg>
+   </h1>
+   <div class="year" title="Lamborghini Lambo V12 Vision Gran Turismo • 2019">
+     <svg class="flag" viewBox="0 0 30 20" role="img" aria-label="Itália">
+       <path fill="#009246" d="M0 0H10V20H0z"/>
+       <path fill="#fff" d="M10 0H20V20H10z"/>
+       <path fill="#ce2b37" d="M20 0H30V20H20z"/>
+     </svg>
+     LAMBORGHINI <b></b> <strong>2019</strong>
+   </div>
+ </div>
+ <div class="editions" role="group" aria-label="Versões do Lamborghini Lambo V12 Vision Gran Turismo">
+   <button id="street" aria-keyshortcuts="C" title="Normal • Verde Gea (C)" aria-pressed="true">Normal</button>
+   <button id="sport" aria-keyshortcuts="S" title="Arancio • Laranja e grafite (S alterna as versões)" aria-pressed="false">Arancio</button>
+   <button id="silk" aria-keyshortcuts="Y" title="Corsa nº 63 • Branco, preto e verde-lima (Y)" aria-pressed="false">Corsa</button>
+   <div class="details" role="group" aria-label="Aerodinâmica e painel">
+     <button id="brakes" title="Elevar ou baixar a asa traseira (Z)" aria-keyshortcuts="Z" aria-pressed="false">Asa</button>
+     <button id="wingCam" title="Ver a asa traseira de perto (J)" aria-keyshortcuts="J" aria-label="Ver a asa traseira de perto"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></svg></button>
+     <button id="dial" title="Painel do V12 (0)" aria-keyshortcuts="0" aria-pressed="false">V12</button>
+     <button id="noWing" title="Acessórios aerodinâmicos das versões Arancio e Corsa (I)" aria-keyshortcuts="I" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 6h20v4L3 12H2zM7 12v6m10-7v7M4 18h16"/></svg>Aero</button>
+   </div>
+ </div>
+<button id="mfd" title="Ver painel (T)" hidden aria-keyshortcuts="T"><svg viewBox="0 0 24 24"><path d="M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7"/></svg><span>Ver painel</span> <b>›</b></button>
+<div id="drive" hidden>
+<button id="left" title="Virar à esquerda (Q) • Repita para centralizar" aria-label="Virar à esquerda" aria-pressed="false" aria-keyshortcuts="Q"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+<button id="throttle" aria-label="Segure para ouvir o motor V12" title="Segure para ouvir o motor V12 (A)" aria-keyshortcuts="A" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6M18.7 6a8 8 0 0 1 0 12"/></svg><i aria-hidden="true">MAX</i><span>Acelerar</span></button>
+<button id="right" title="Virar à direita (E) • Repita para centralizar" aria-label="Virar à direita" aria-pressed="false" aria-keyshortcuts="E"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 1 0-2 7m2-14v7h-7"/></svg></button>
+</div>
+ <div class="bar" role="group" aria-label="Controles do carro">
+  <button id="doors" aria-label="Abrir ou fechar a cobertura do cockpit" title="Abrir ou fechar a cobertura do cockpit (D)" aria-pressed="false" aria-keyshortcuts="D"><svg viewBox="0 0 24 24"><path d="M2 13Q12 3 22 13M3 16l2-3h14l2 3v3H3zM6 16h1m10 0h1M12 9V2M9 5l3-3 3 3"/></svg></button>
+  <button id="hood" aria-label="Abrir ou fechar a tampa do V12" title="Abrir ou fechar a tampa do V12 (O)" aria-pressed="false" aria-keyshortcuts="O"><svg viewBox="0 0 24 24"><path d="M22 17v-5l-7-1-4-5H7l-5 6v5h20ZM15 11l7-6"/><path d="M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></button>
+  <button id="trunk" title="Acessar a suspensão dianteira (K)" aria-label="Acessar a suspensão dianteira" aria-pressed="false" aria-keyshortcuts="K"><svg viewBox="0 0 24 24"><path d="M2 17v-5l7-1 4-5h4l5 6v5H2ZM9 11 2 5M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></button>
+  <button id="display" title="Exposição (X)" aria-label="Exibir cockpit, motor e suspensão com a asa elevada" aria-pressed="false" aria-keyshortcuts="X"><svg viewBox="0 0 24 24"><path d="m3 4 5 4m13-4-5 4M3 20l5-4m13 4-5-4M4 8H2V3h5m10 0h5v5M7 21H2v-5m20 0v5h-5M10 10h4v4h-4z"/></svg></button>
+  <button id="seats" title="Ver banco central (8)" aria-label="Ver banco central" aria-keyshortcuts="8"><svg viewBox="0 0 24 24"><path d="M4 4q.2-3 3-2l2 4-1 3 2 6 8-1q3 0 2 4l-13 1L4 4ZM8 22h11"/></svg></button>
+  <button id="windows" aria-label="Mostrar ou ocultar os vidros do cockpit" title="Vidros do cockpit (V)" aria-pressed="false" aria-keyshortcuts="V"><svg viewBox="0 0 24 24"><path d="M2 18Q5 4 12 4T22 18Q12 15 2 18ZM9 9l-2 3m7-4-4 5"/></svg></button>
+  <button id="rims" aria-label="Alternar entre três jogos de rodas" title="Alternar as rodas das três versões (W)" aria-pressed="false" aria-keyshortcuts="W"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="1.7"/><path d="m12 10.3V4.6m1.65 6.9L19 9.8m-5.99 3.6 3.35 4.57m-5.37-4.57-3.35 4.57m2.71-6.47L5 9.8"/></svg></button>
+  <button id="bulbs" aria-label="Acender ou apagar os faróis baixos" title="Farol baixo (L)" aria-pressed="false" aria-keyshortcuts="L"><svg viewBox="0 0 24 24"><path d="M20.4 16.8c-2.3 2-6.3 2.8-9.5 2.8-2.1-2.8-2.1-12.4 0-15.2 3.2 0 7.2.8 9.5 2.8 2.4 2.1 2.4 7.5 0 9.6ZM6 7 2 8.4M5.4 11.4l-4 1.4M6 15.8l-4 1.4"/></svg></button>
+  <button id="high" title="Farol alto (H)" aria-label="Farol alto" aria-pressed="false" aria-keyshortcuts="H"><svg viewBox="0 0 24 24"><path d="M14 5Q23 5 23 12T14 19H11Q9 12 11 5ZM7 6H1M7 10H1M7 14H1M7 18H1"/></svg></button>
+  <button id="fog" title="Luzes de posição (U)" aria-label="Luzes de posição" aria-pressed="false" aria-keyshortcuts="U"><svg viewBox="0 0 24 24"><path d="M7 6Q1 6 1 12T7 18ZM17 6Q23 6 23 12T17 18ZM12 6V2M8 4l-2-2M16 4l2-2M12 18v4"/></svg></button>
+  <button id="horn" aria-label="Buzina" title="Buzina (N)" aria-keyshortcuts="N"><svg viewBox="0 0 24 24"><path d="M2 11h4l9-5v13l-9-5H2zM5 14v4a1 1 0 0 0 1 1h2l-.6-4M18 10q2 2.5 0 5m2-8q4 5.5 0 11"/></svg></button>
+  <button id="camera" aria-label="Salvar imagem do carro" title="Salvar foto em PNG (P)" aria-keyshortcuts="P"><svg viewBox="0 0 24 24"><path d="M4 6.8h3.3l1.6-2.5H15l1.7 2.5h3.2A2.1 2.1 0 0 1 22 9v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2.2 2.2 0 0 1 2-2.2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <button id="download" aria-label="Exportar modelo GLB" title="Exportar modelo GLB (G)" aria-keyshortcuts="G"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg></button>
+  <button id="full" aria-label="Tela cheia" title="Tela cheia (F)" aria-keyshortcuts="F"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M4 15v5h5M15 20h5v-5"/></svg></button>
+ </div>
+</header>
+<div id="hint"><svg viewBox="0 0 30 20"><path d="M6 5c-3 1-4 2.1-4 3.5C2 11.5 8 14 15 14s13-2.5 13-5.5C28 7 26.7 6 23 5m-11 6 3.8 3-3.8 3"/><circle cx="15" cy="5" r="2.8"/></svg>Arraste para girar</div>
+<footer>
+ <section id="colors" aria-label="Pintura">
+  <div class="caption" id="color-name" aria-live="polite">Verde Gea</div>
+  <div id="swatches"></div>
+ </section>
+ <nav aria-label="Posições da câmera">
+  <button id="auto" title="Vista inicial (Espaço)" aria-label="Vista inicial" aria-keyshortcuts="Space"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 1 6M3 5v6h6"/></svg></button>
+  <div class="sep"></div>
+  <button data-shot="0" aria-pressed="true" title="Vista frontal (1)" aria-keyshortcuts="1">Frente</button>
+  <button data-shot="1" aria-pressed="false" title="Vista lateral (2)" aria-keyshortcuts="2">Perfil</button>
+  <button data-shot="2" aria-pressed="false" title="Vista traseira (3)" aria-keyshortcuts="3">Traseira</button>
+  <button data-shot="3" aria-pressed="false" title="Vista superior (4)" aria-keyshortcuts="4">Topo</button>
+  <button data-shot="4" aria-pressed="false" title="Cockpit (5)" aria-keyshortcuts="5">Cockpit</button>
+  <button data-shot="5" aria-pressed="false" title="Motor V12 (6)" aria-keyshortcuts="6">Motor</button>
+ </nav>
+ <section id="env" aria-label="Ambiente">
+  <div class="caption">Ambiente</div>
+  <div class="choice">
+   <button id="night" title="Serra à noite" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20.5 13.8A8.9 8.9 0 0 1 10 3.5 8.9 8.9 0 1 0 20.5 13.8Z"/><path d="M16 3v5m-2.5-2.5h5M20 9v2m-1-1h2"/></svg>Serra</button>
+   <button id="studio" title="Estúdio" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.22 4.22l2.12 2.12m11.32 11.32 2.12 2.12M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>Estúdio</button>
+  </div>
+ </section>
+</footer>
+<div id="toast"  role="status"></div>
+</main>
+<script>/*JS*/</script>
+</body>
+</html>

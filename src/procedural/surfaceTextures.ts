@@ -27,7 +27,8 @@ export function applyCourseSurfaces(root: THREE.Group, materials: Materials, cir
     return sharpTexture(texture);
   }
   function coat(names: string[], file: string, repeat: number, relief: number) {
-    const matched = names.map(name => materials[name]).filter((m): m is THREE.MeshStandardMaterial => m instanceof THREE.MeshStandardMaterial);
+    const matched = names.map(name => materials[name]).filter((m): m is THREE.MeshStandardMaterial =>
+      m instanceof THREE.MeshStandardMaterial && !m.userData.proceduralSurface);
     if (!matched.length) return;
     const map = tile(file, false, repeat), normalMap = tile(file, true, repeat);
     for (const m of matched) {
@@ -37,7 +38,7 @@ export function applyCourseSurfaces(root: THREE.Group, materials: Materials, cir
   const road = materials.road as THREE.MeshStandardMaterial;
   road.userData.dryPavement = true;
   road.userData.raceWear = !!circuit.lapLength;
-  if (road.userData.surfaceFinish === 'asphalt') {
+  if (road.userData.surfaceFinish === 'asphalt' && !road.userData.proceduralSurface) {
     road.color.set(circuit.lapLength ? '#d5dee4' : '#c5c9cd');
     coat(['road'], circuit.lapLength ? 'circuit_asphalt' : 'street_asphalt', 1.65, 0.38);
   }

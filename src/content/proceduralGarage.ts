@@ -39,6 +39,28 @@ const vehicles: Vehicle[] = [
   ['honda-s2000-ap1', 'Honda', 'S2000 AP1', 2002, 240, 6, 4.12, 2.40, 'i4', 9000, '#fffcf5'],
   ['mazda-mx5-na', 'Mazda', 'MX-5 Miata NA', 1990, 116, 5, 3.97, 2.265, 'i4', 7200, '#ff1424'],
   ['ruf-ctr-1987', 'RUF', 'CTR Yellowbird', 1987, 469, 5, 4.29, 2.273, 'flat6', 7000, '#ffce00'],
+  ['lamborghini-huracan', 'Lamborghini', 'Huracán LP 610-4', 2015, 610, 7, 4.46, 2.62, 'v10', 8500, '#8bf31a'],
+  ['lamborghini-aventador', 'Lamborghini', 'Aventador LP 700-4', 2012, 700, 7, 4.78, 2.70, 'aventador', 8500, '#ff580b'],
+  ['lamborghini-diablo', 'Lamborghini', 'Diablo 5.7', 1991, 492, 5, 4.46, 2.65, 'aventador', 7200, '#e90d14'],
+  ['lamborghini-gallardo', 'Lamborghini', 'Gallardo LP 560-4', 2009, 560, 6, 4.345, 2.56, 'v10', 8500, '#ffce07'],
+  ['lamborghini-murcielago', 'Lamborghini', 'Murciélago LP 640-4', 2007, 640, 6, 4.61, 2.665, 'aventador', 8000, '#ffce03'],
+  ['eclipse-1995', 'Mitsubishi', 'Eclipse GS-T', 1995, 213, 5, 4.37, 2.51, 'i4t', 7000, '#dc1622'],
+  ['impreza-wrx', 'Subaru', 'Impreza WRX STI GDB', 2006, 280, 6, 4.465, 2.54, 'flat4', 8000, '#1457dc'],
+  ['rx7-veilside', 'Mazda', 'RX-7 VeilSide Fortune', 1999, 280, 5, 4.37, 2.425, 'rotary', 8200, '#f3f2ef'],
+  ['skyline-r32', 'Nissan', 'Skyline GT-R R32', 1991, 280, 5, 4.545, 2.615, 'i6t', 8000, '#63676f'],
+  ['skyline-r33', 'Nissan', 'Skyline GT-R R33', 1997, 280, 5, 4.675, 2.72, 'i6t', 8000, '#592972'],
+  ['charger-1970', 'Dodge', 'Charger R/T 426 HEMI', 1970, 431, 4, 5.296, 2.972, 'v8us', 6200, '#fb5508'],
+  ['civic-ek9', 'Honda', 'Civic Type R EK9', 1999, 185, 5, 4.18, 2.62, 'i4', 9000, '#f5f2e3'],
+  ['fusca-1967', 'Volkswagen', 'Fusca 1500', 1967, 44, 4, 4.07, 2.40, 'flat4', 5200, '#285069'],
+  ['uno-mille', 'Fiat', 'Uno Mille Fire Economy', 2010, 66, 5, 3.69, 2.362, 'i4', 6750, '#f9f8f1'],
+  ['bmw-m3-gtr-e46', 'BMW', 'M3 GTR E46', 2001, 450, 6, 4.49, 2.731, 'v8us', 8500, '#c0c4cc'],
+  ['alpine-vision-gt', 'Alpine', 'Vision GT', 2015, 450, 7, 4.29, 2.582, 'v8us', 7500, '#f2f4f9'],
+  ['mercedes-amg-vision-gt', 'Mercedes-Benz', 'AMG Vision GT', 2013, 585, 7, 4.63, 2.903, 'v8us', 7200, '#c1c6cf'],
+  ['jaguar-vision-gt-coupe', 'Jaguar', 'Vision Gran Turismo Coupé', 2019, 1020, 6, 4.76, 2.791, 'electric', 10500, '#bfc3cb'],
+  ['lambo-v12-vision-gt', 'Lamborghini', 'Lambo V12 Vision GT', 2019, 819, 7, 4.72, 2.94, 'aventador', 8500, '#7c8148'],
+  ['mazda-lm55-vision-gt', 'Mazda', 'LM55 Vision GT', 2014, 800, 7, 4.46, 2.90, 'rotary', 9800, '#f0f1f4'],
+  ['mclaren-ultimate-vision-gt', 'McLaren', 'Ultimate Vision GT', 2017, 1150, 7, 4.55, 2.96, 'v8us', 8750, '#d5e5f1'],
+  ['peugeot-l750r-vision-gt', 'Peugeot', 'L750R HYbrid Vision GT', 2017, 750, 7, 4.64, 2.94, 'i4t', 9950, '#b5bec9'],
 ];
 
 export const vehicleDimensions = new Map(vehicles.map(([id, , , , , , , wheelbase]) => [id, { wheelbase }]));
@@ -55,19 +77,34 @@ const shortNames: Record<string, string> = {
   'integra-type-r-dc2': 'INTEGRA DC2', 'countach-lp400': 'COUNTACH', 'ferrari-testarossa': 'TESTAROSSA',
   'porsche-930': '930 TURBO', 'plymouth-superbird': 'SUPERBIRD', 'lamborghini-veneno': 'VENENO',
   'celica-st205': 'CELICA GT4', 'nsx-na2-s-zero': 'NSX NA2', 'starion-gsr-vr': 'STARION',
-  'mazda-mx5-na': 'MX-5 NA', 'ruf-ctr-1987': 'CTR',
+  'mazda-mx5-na': 'MX-5 NA', 'ruf-ctr-1987': 'CTR', 'lamborghini-huracan': 'HURACÁN',
+  'lamborghini-aventador': 'AVENTADOR', 'lamborghini-diablo': 'DIABLO',
+  'lamborghini-gallardo': 'GALLARDO', 'lamborghini-murcielago': 'MURCIÉLAGO',
+  'eclipse-1995': 'ECLIPSE', 'impreza-wrx': 'WRX STI GDB', 'rx7-veilside': 'RX-7 FD',
+  'skyline-r32': 'GT-R R32', 'skyline-r33': 'GT-R R33',
+  'charger-1970': 'CHARGER R/T', 'civic-ek9': 'CIVIC EK9', 'fusca-1967': 'FUSCA 1500', 'uno-mille': 'UNO MILLE',
+  'alpine-vision-gt': 'VISION GT', 'mercedes-amg-vision-gt': 'AMG VISION',
+  'jaguar-vision-gt-coupe': 'GT COUPÉ',
+  'lambo-v12-vision-gt': 'V12 VISION', 'mazda-lm55-vision-gt': 'LM55',
+  'mclaren-ultimate-vision-gt': 'ULTIMATE GT', 'peugeot-l750r-vision-gt': 'L750R',
 };
-const speedTrim: Record<string, number> = { 'skyline-r34': 4, 'nsx-na1': 3, 'impreza-22b': 2, 'honda-s2000-ap1': -1 };
+const concepts = new Set([
+  'alpine-vision-gt', 'mercedes-amg-vision-gt', 'jaguar-vision-gt-coupe',
+  'lambo-v12-vision-gt', 'mazda-lm55-vision-gt', 'mclaren-ultimate-vision-gt', 'peugeot-l750r-vision-gt',
+]);
+const speedTrim: Record<string, number> = { 'skyline-r34': 4, 'nsx-na1': 3, 'impreza-22b': 2, 'honda-s2000-ap1': -1, 'bmw-m3-gtr-e46': 2 };
 
 export const proceduralGarage: CarConfig[] = vehicles.map(([id, brand, name, year, powerPs, gears, length, , engineSound, redline, color], index) => {
-  const maxSpeed = Math.round(310 + 14 * (powerPs - 85) / 665) + (speedTrim[id] ?? 0);
+  const maxSpeed = Math.round(310 + 14 * Math.min(665, Math.max(0, powerPs - 85)) / 665) + (speedTrim[id] ?? 0);
   return {
     id, brand, name, short: shortNames[id] ?? name.toUpperCase(), powerPs, gears, length, engineSound, redline, color,
+    ...(concepts.has(id) ? { concept: true } : {}),
     subtitle: `${year} · ${powerPs} PS`, modelPath: `cars/${id}.js`, procedural: true, maxSpeed,
     shiftRpm: Math.round(redline * .95 / 50) * 50,
     shiftSpeeds: gearRatios[gears].map(ratio => Math.round(maxSpeed * ratio)),
     acceleration: 46 + (index % 5 - 2) * .35,
     handling: .98 + (index % 4) * .015,
-    driftControl: .98 + (index % 5) * .012,
+    // The VeilSide needs a little more lateral grip to sustain the Shiosai loops.
+    driftControl: id === 'rx7-veilside' ? 1.016 : .98 + (index % 5) * .012,
   };
 });

@@ -8,11 +8,11 @@ export const LINES: RivalLines = {
   // Before the race, SMS over its license card (1 to 3 bubbles, up to 110 characters each).
   intro: [
     ['Experimento nº 47, dia 1.', 'Cobaia: {player}. Hipótese: vai perder. Vamos coletar os dados! 🧪'],
-    'Jaleco passado, eletrodos no volante e um turbo experimental no NSX. Que comece o experimento!',
+    'Jaleco passado, eletrodos no volante e um acerto experimental no Alpine. Que comece o experimento!',
     ['Olá, cobaia!', 'Suas pupilas já estão dilatadas daqui. Fascinante! Fufufu 🔬'],
     'Diagnóstico pré-corrida: ansiedade leve e excesso de confiança. Prescrição: uma derrota rápida!',
     ['{player}, relaxa o braço.', 'Preciso medir sua frequência cardíaca em repouso antes de disparar ela. Fufufu'],
-    'Montei um laboratório no porta-malas do NSX. Cabos, gráficos e um pouco de fumaça. Tudo normal!',
+    'Montei um laboratório no porta-malas do Alpine. Cabos, gráficos e um pouco de fumaça. Tudo normal!',
     'O protótipo está pronto! Se o motor explodir, foi por amor à ciência. Não vai explodir. Provavelmente!',
     ['Prancheta na mão.', 'Cronômetro zerado.', 'Cobaia na largada. Perfeito! 📋'],
     'Assine aqui o termo de consentimento, cobaia. Letras miúdas? Detalhe científico! Fufufu',
@@ -37,7 +37,7 @@ export const LINES: RivalLines = {
   lost: [
     'Hipótese refutada?! FASCINANTE! Perder pra você é o dado mais interessante do ano! Preciso repetir o experimento!',
     'Fufufu... a cobaia superou a cientista. Vou refazer o protótipo inteiro hoje à noite. Que delícia de problema!',
-    'Resultado inesperado! Anotei tudo. Na próxima, o NSX volta com um turbo ainda mais experimental. Avisada está! 🧪',
+    'Resultado inesperado! Anotei tudo. Na próxima, o Alpine volta com um acerto ainda mais experimental. Avisada está! 🧪',
   ],
   // Phone: right after its perfect launch.
   launch: [
@@ -66,7 +66,7 @@ export const LINES: RivalLines = {
     'Interessante! A cobaia fugiu do laboratório! Calma, vou recapturar!',
     ['{gap} de desvantagem?', 'Variável inesperada! Anotando tudo! 📋'],
     [['Faltam {left}.', 'Restam {left}.'], 'Tempo de sobra pra fase dois do experimento! Fufufu'],
-    ['Atenção, cobaia:', 'ativando o turbo experimental', 'se sair fumaça roxa, é normal'],
+    ['Atenção, cobaia:', 'ativando o acerto experimental', 'se sair fumaça roxa, é normal'],
     'Estou atrás de propósito. Preciso observar seu traçado de perto. Pela ciência!',
     ['Hipótese refutada?', 'Não! Só estou ajustando a dosagem do turbo! Fufufu'],
     'Seu escapamento faz um ruído fascinante. Freia um pouquinho pra eu medir?',
@@ -81,7 +81,7 @@ export const LINES: RivalLines = {
     'Os eletrodos no volante registram nervosismo. Ah, não, são os meus! Fufufu',
     ['Faltam {left}.', 'O soro de glicose está pendurado no retrovisor. Hidratação primeiro!'],
     'Meu gato se chama Cobaia nº 1. Você é a Cobaia nº 2. É uma honra, viu?',
-    ['Anotação 112:', 'o NSX preto absorve calor', 'o turbo experimental também. Hmm 🔥'],
+    ['Anotação 112:', 'o Alpine azul absorve calor', 'o acerto experimental também. Hmm 🔥'],
     'Plantão de madrugada, corrida de noite. Dormir? Hipótese ainda não testada!',
     ['Hipótese do dia:', 'quem corre de jaleco é 4% mais rápido', 'ainda estou coletando dados'],
     'Instalei um protótipo de buzina que toca "eureka". Ainda não testei. Quer ouvir?',
@@ -90,7 +90,7 @@ export const LINES: RivalLines = {
     ['Momento eureka!', 'E se eu puser eletrodos nos pneus...', '...não. Anota pra depois. 📋'],
     'Seu estilo de pilotagem daria uma tese de doutorado. Sobre erros, mas daria!',
     ['{player}, pisca duas vezes', 'se estiver sentindo a adrenalina', 'brincadeira, olha pra pista! Fufufu'],
-    'Fufufu... eu rio sozinha no laboratório. Hoje rio sozinha no NSX. Progresso!',
+    'Fufufu... eu rio sozinha no laboratório. Hoje rio sozinha no Alpine. Progresso!',
   ],
   // Phone: it passed the player (no style known).
   pass: [
@@ -100,7 +100,7 @@ export const LINES: RivalLines = {
     'Eureka! A cobaia saiu da frente igual ratinho de laboratório assustado! Fufufu',
     ['Teste de ultrapassagem nº 3:', 'sucesso!', 'os nº 1 e 2 não existem oficialmente'],
     'Passei por você e medi seu susto. Pico de adrenalina lindo! Obrigada!',
-    ['Fase dois do experimento:', 'deixar a cobaia olhando o NSX preto pela frente 🔬'],
+    ['Fase dois do experimento:', 'deixar a cobaia olhando o Alpine azul pela frente 🔬'],
   ],
   // Phone: the player passed it (no style known).
   passed: [
@@ -118,7 +118,7 @@ export const LINES: RivalLines = {
     [['Erro de calibração!', 'Falha de calibração!'], 'o guard-rail não estava no meu modelo matemático!'],
     'Teste de resistência do chassi! Resultado: aguentou. Mais ou menos. Fufufu',
     ['{player}, não ria!', 'É ciência!', 'A ciência às vezes bate no guard-rail 🧪'],
-    'Autodiagnóstico: pupilas ok, pulso ok, NSX amassadinho. Segue o experimento!',
+    'Autodiagnóstico: pupilas ok, pulso ok, Alpine amassadinho. Segue o experimento!',
     ['Eita!', 'Esse carro do trânsito não assinou o termo de consentimento!'],
     'Nota mental: não anotar e dirigir ao mesmo tempo. Anotado. Opa...',
   ],
@@ -128,7 +128,7 @@ export const LINES: RivalLines = {
     [['Contato registrado!', 'Impacto registrado!'], 'Cobaia agressiva. Vou aumentar a dosagem de turbo!'],
     '{player}! Falta de coordenação motora. Quer que eu examine seus reflexos?',
     ['Hmmm.', 'Comportamento hostil da cobaia.', 'Fascinante! E irritante. Mas fascinante! 📋'],
-    'Você amassou o NSX! Esse protótipo vale mais que três anos de pesquisa!',
+    'Você amassou o Alpine! Esse protótipo vale mais que três anos de pesquisa!',
     ['Batida anotada no prontuário.', 'No seu prontuário, cobaia. O meu tá limpinho.'],
   ],
   // Phone: IT hit the player (its own fault).
@@ -160,13 +160,13 @@ export const LINES: RivalLines = {
   show: [
     ['Demonstração prática!', 'Drift com ângulo calculado a 37 graus! 🔬'],
     'Com {gap} de folga, posso testar o protótipo de lado. Fufufu!',
-    [['Experimento paralelo:', 'Teste extra:'], 'derrapagem com o turbo experimental ligado!'],
+    [['Experimento paralelo:', 'Teste extra:'], 'derrapagem com o acerto experimental ligado!'],
     'Faltam {left}. Tempo de sobra pra coletar dados de fumaça de pneu!',
     ['{player}, observe e anote:', 'contraesterço, fumaça, eureka! Fufufu'],
   ],
   // Phone: it passed the player FLAT OUT on grip (straight, power, slipstream, late braking).
   passSpeed: [
-    ['Passei na reta!', 'Potência do turbo experimental: confirmada! 🧪'],
+    ['Passei na reta!', 'Potência do acerto experimental: confirmada! 🧪'],
     'Seu vácuo foi útil, cobaia! Aerodinâmica aplicada. Obrigada pelos dados!',
     [['Freei 12 metros depois!', 'Freei mais tarde que você!'], 'Medido e registrado. Fufufu'],
     ['{player}, curiosidade:', 'você trocou de marcha 0,2 s atrasado. Eu não. Por isso passei!'],
@@ -183,7 +183,7 @@ export const LINES: RivalLines = {
   // Phone: it passed the player UP ON TWO WHEELS.
   passTwo: [
     ['Passei em duas rodas!', 'Teste de equilíbrio do protótipo: aprovado! 🧪'],
-    'NSX inclinado passando a cobaia! Física aplicada, fufufu!',
+    'Alpine inclinado passando a cobaia! Física aplicada, fufufu!',
     [['Experimento inédito!', 'Teste inédito!'], 'Ultrapassagem sobre duas rodas! Anotando!'],
     ['{player}, viu o carro de pé?', 'Centro de gravidade calculado à mão! 📋'],
     'Duas rodas no chão e minha frequência cardíaca em 72! Isso é controle!',

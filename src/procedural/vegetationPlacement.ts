@@ -9,29 +9,36 @@ import { hash, isCleared, type Chunk, type Placement } from '../world/common';
 import { overTaxiWater } from '../world/taxiWildlife';
 import { plant, plantSeed, plantWidth, vegetationSpecies, type Plant } from './vegetation';
 import type { Species } from './vegetationAtlas';
+import { sceneryRecipe } from './sceneryRecipes';
 
 const COVER_BY_BIOME: Partial<Record<string, readonly Species[]>> = {
-  coast: ['agave', 'flowers', 'shrub'],
-  'lunar-coast': ['agave', 'flowers', 'shrub'],
-  miami: ['agave', 'shrub'],
-  monaco: ['agave', 'shrub'],
-  touge: ['fern', 'pampas', 'shrub'],
-  sakura: ['fern', 'shrub'],
-  kurotake: ['fern', 'shrub'],
-  shiosai: ['fern', 'pampas'],
-  'night-observatory': ['fern', 'pampas', 'shrub'],
-  'autumn-ring-mini': ['fern', 'shrub'],
-  'nurburgring-gp': ['fern', 'shrub'],
-  suzuka: ['fern', 'pampas'],
+  coast: ['agave', 'flowers', 'juniper', 'wildflowers'],
+  'lunar-coast': ['agave', 'flowers', 'juniper'],
+  miami: ['agave', 'flowers', 'shrub'],
+  monaco: ['agave', 'juniper', 'wildflowers'],
+  touge: ['fern', 'pampas', 'heather'],
+  sakura: ['fern', 'pampas', 'wildflowers'],
+  kurotake: ['fern', 'heather', 'juniper'],
+  shiosai: ['fern', 'pampas', 'juniper'],
+  'night-observatory': ['fern', 'pampas', 'heather'],
+  'autumn-ring-mini': ['fern', 'heather', 'juniper'],
+  'nurburgring-gp': ['fern', 'heather', 'wildflowers'],
+  suzuka: ['fern', 'pampas', 'wildflowers'],
+  'aonami-crossway': ['reed', 'pampas', 'juniper'],
 };
 
-function localTree(species: Species, theme: string, seed: number): Species {
-  const pick = hash(seed + 48.2);
+function localTree(species: Species, theme: string, seed: number, patch: number): Species {
+  const pick = hash(seed + 48.2) * .56 + patch * .44;
+  const mediterranean = theme === 'coast' || theme === 'lunar-coast' || theme === 'monaco';
   if (species === 'pine' || species === 'cedar') {
-    if (theme === 'coast' || theme === 'lunar-coast' || theme === 'monaco') return pick < .47 ? 'umbrellaPine' : species;
+    if (mediterranean) return pick < .45 ? 'umbrellaPine' : species;
     return pick < .29 ? 'spruce' : pick < .44 ? 'larch' : species;
   }
-  if (species === 'oak') return pick < .27 ? 'poplar' : pick < .4 ? 'willow' : species;
+  if (species === 'oak') {
+    if (mediterranean) return pick < .48 ? 'olive' : species;
+    return pick < .27 ? 'poplar' : pick < .39 ? 'willow' : species;
+  }
+  if (species === 'palm' && pick < .38) return 'fanPalm';
   if (species === 'birch' && pick < .35) return 'aspen';
   return species;
 }
@@ -66,8 +73,10 @@ export function placeVegetation(circuit: CircuitConfig, themeId: string, chunks:
       ray.set(origin, down);
       return ray.intersectObjects(surfaces, false)[0]?.point.y;
     };
-    const landmarks = Object.entries(chunk.placements).flatMap(([model, list]) =>
-      vegetationSpecies(model) || !/villa|house|pagoda|torii|station|tower|vending/.test(model) ? [] : list);
+    const landmarks = Object.entries(chunk.placements).flatMap(([model, list]) => {
+      const recipe = sceneryRecipe(model);
+      return recipe?.form !== undefined && recipe.form !== 'rock' || model === 'touge_vending' ? list : [];
+    });
     for (const [model, guides] of Object.entries(chunk.placements)) {
       const species = vegetationSpecies(model);
       if (!species) continue;
@@ -78,19 +87,20 @@ export function placeVegetation(circuit: CircuitConfig, themeId: string, chunks:
         const road = getRoadSample(guide.distance, track);
         const p = sceneryPoint(road, guide.lateral);
         const seed = plantSeed(p.x, p.z, salt);
-        const kind = localTree(baseKind, themeId, seed);
+        const habitat = Math.floor((guide.distance + Math.sin(guide.lateral * .08) * 13) / 80);
+        const patch = hash(habitat * 9.71 + Math.sign(guide.lateral) * 91 + salt);
         const source = inspect && guide.id
           ? { ...(guide as Placement & { id: string }), model } : undefined;
         const landmark = inspect || !!edit?.groups?.[model] || (!!guide.id && authored.has(guide.id)) || species === 'weeping' || landmarks.some(prop =>
           Math.abs(prop.distance - guide.distance) < 18 && Math.abs(prop.lateral - guide.lateral) < 11);
+        const kind = landmark ? baseKind : localTree(baseKind, themeId, seed, patch);
         const entry: Plant = { x: p.x, y: p.y + guide.height, z: p.z, kind, seed, height: guide.scale,
           yaw: guide.angle, source, distant: model.endsWith('-lod') };
         if (!landmark) {
           // A seeded clearing pattern opens gaps in otherwise even rows. The denser bands grow an understory
           // sampled from the same bank mesh, so the foliage stays planted on steep or split road profiles.
-          const patch = hash(Math.floor(guide.distance / 27) * 8.7 + Math.sign(guide.lateral) * 91 + salt);
-          if (patch < .14 && hash(seed + 19.4) < .29) continue;
-          entry.height *= .9 + .19 * hash(seed + 12.71);
+          if (patch < .22 && hash(seed + 19.4) < .29) continue;
+          entry.height *= .86 + .25 * hash(seed + 12.71) + patch * .08;
           entry.yaw = (entry.yaw ?? 0) + (hash(seed + 3) - .5) * .7;
           const shift = (hash(seed + 18) - .5) * 2.3;
           const nx = entry.x + road.right.x * shift;
@@ -101,15 +111,16 @@ export function placeVegetation(circuit: CircuitConfig, themeId: string, chunks:
             entry.y = support;
             entry.z = nz;
           }
-          if (cover?.length && entry.height >= 5 && patch > .45 && hash(seed + 9.2) < .34) {
-            const scatter = 1.1 + hash(seed + 61) * 2.7;
-            const x = entry.x - Math.sign(guide.lateral) * road.right.x * scatter;
-            const z = entry.z - Math.sign(guide.lateral) * road.right.z * scatter;
+          if (cover?.length && entry.height >= 5 && patch > .41 && hash(seed + 9.2) < .34) {
+            const scatter = 1.4 + hash(seed + 61) * 2.8;
+            const along = (hash(seed + 1.7) - .5) * 2.4;
+            const x = entry.x - Math.sign(guide.lateral) * road.right.x * scatter + road.forward.x * along;
+            const z = entry.z - Math.sign(guide.lateral) * road.right.z * scatter + road.forward.z * along;
             const base = groundAt(x, entry.y, z);
             const key = `${Math.floor(x / 2.8)},${Math.floor(z / 2.8)}`;
             if (base !== undefined && Math.abs(base - entry.y) < 1.4 && !grown.has(key)) {
-              const cluster = { x, y: base, z, kind: cover[Math.floor(hash(seed + 42) * cover.length)],
-                height: .65 + .98 * hash(seed + 9), seed: seed + 572 };
+              const cluster = { x, y: base, z, kind: cover[Math.floor((.54 * patch + .46 * hash(seed + 42)) * cover.length)],
+                height: .53 + .99 * hash(seed + 9), seed: seed + 572 };
               if (outsideRoad(cluster)) {
                 plant(chunk.detail, cluster);
                 grown.add(key);

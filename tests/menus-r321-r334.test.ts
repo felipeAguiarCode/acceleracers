@@ -81,7 +81,7 @@ test('Starting a race opens loading before its first asynchronous wait', () => {
   assert.doesNotMatch(start, /\bawait\b|letsRace|lets-race/);
 });
 
-test('R331: the pause is five buttons over the frozen race and OPTIONS a tabbed grid of cards', () => {
+test('R331: the pause places its buttons over the frozen race and OPTIONS is a tabbed grid of cards', () => {
   const pause = read('src', 'ui', 'pauseMenu.ts');
   assert.match(pause, /<ol class="pz-buttons" data-buttons aria-label="Pause"><\/ol>/);
   assert.match(pause, /<dl class="pz-data" data-race-data><\/dl>/);

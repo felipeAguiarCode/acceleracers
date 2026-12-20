@@ -1,5 +1,5 @@
 // Rendered road and vehicle-clearance audit. Example: track-audit --circuit=kurotake --step=16 --at=6595,6960
-// --circuits=coast,kurotake runs a batch. --at=seams refines stage boundaries and portals. --viewAt=preview uses the circuit preview point.
+// --circuits=coast,kurotake runs a batch. --at=features refines seams, portals and tight apexes. --viewAt=preview uses the circuit preview point.
 // Race: --race=true audits the lap circuit in an active duel.
 // --gameType=sp|race checks a point-to-point duel. --viewAt=<metres> photographs both road and verge while driving.
 // Taxi Rush: --taxi=true --route=LRRL chooses a branch at each fork before sweeping the corresponding route.
@@ -8,7 +8,18 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { placeForPhoto, waitForRaceStart, withStorage } from '../driver.mjs';
 
-export default async function trackAudit(game, { circuit, circuits, step = '16', at = '', viewAt = '', taxi = 'false', race = 'false', gameType, route = '', batch = false, quality } = {}) {
+async function visibleRouteDetails(game, choices) {
+  const sites = await game.evaluate(`(() => {
+    const sites = [];
+    window.__rossoDebug.three().scene.traverse(node => {
+      if (node.userData.stageDetails) sites.push(...node.userData.stageDetails);
+    });
+    return sites;
+  })()`);
+  return sites.filter(site => !choices || site.column === [...choices.slice(0, site.stage - 1)].filter(choice => choice === 'R').length);
+}
+
+export default async function trackAudit(game, { circuit, circuits, step = '16', at = '', viewAt = '', taxi = 'false', race = 'false', gameType, route = '', batch = false, quality, reuse = false } = {}) {
   if (quality) await withStorage(game, { 'rosso-quality': quality, 'rosso-driver-name': 'VISTORIA' });
   if (circuits) {
     const errors = [];
@@ -29,37 +40,53 @@ export default async function trackAudit(game, { circuit, circuits, step = '16',
   }
   if (!circuit) throw new Error('Specify --circuit=<id>');
   if (route === 'all' && taxi === 'true') {
+    const errors = [];
     for (const path of ['LLLL','LLLR','LLRL','RLLR','LRRL','RRLR','RRRL','RRRR']) {
-      await trackAudit(game, { circuit, step, at, viewAt: path === 'LLLL' ? viewAt : '', taxi, race, route: path, batch: true });
+      try {
+        await trackAudit(game, { circuit, step, at, viewAt: path === 'LLLL' ? viewAt : '', taxi, race, route: path, batch: true, reuse: path !== 'LLLL' });
+      } catch (error) {
+        errors.push(error);
+        console.log(circuit, path, error.message);
+      }
     }
+    if (errors.length) throw new AggregateError(errors, 'Some branches require review');
     return;
   }
   const ready = await game.waitFor(state => state.assetsReady, 90000);
   if (ready.mobileWarning) await game.press('Enter');
   const mode = gameType ?? (race === 'true' ? 'laps' : taxi === 'true' ? 'taxi' : 'challenge');
-  await game.debug('race', { game: mode, circuit, course: 'free' });
-  await game.debug('skipLoading');
+  if (!(reuse && ready.mode === 'race' && (await game.debug('circuit')).id === circuit)) {
+    await game.debug('race', { game: mode, circuit, course: 'free' });
+    await game.debug('skipLoading');
+  }
   const state = await waitForRaceStart(game);
   const info = await game.debug('circuit');
   assert.equal(info.id, circuit);
   const forks = state.heartRoute ?? [];
   const choices = String(route || 'L'.repeat(forks.length)).toUpperCase();
   assert.ok(choices.length === forks.length && /^[LR]*$/.test(choices), 'Use one L or R per fork');
-  for (const [index, fork] of forks.entries()) {
-    await game.debug('teleport', fork.chooseAt + 1, 0, 1, choices[index] === 'R' ? 4 : -4);
-  }
+  if (forks.length) await game.debug('auditBranches', choices);
   await game.debug('teleport', 0, 0, 1, 0);
   const ranges = [];
   for (let start = 0; start < info.total; start += 480) {
     ranges.push([start, Math.min(info.total, start + 480), Number(step)]);
   }
-  const extra = at === 'seams' ? [...new Set([...info.stageStarts, ...info.portals, ...info.dividers])].filter(point => point >= 0 && point <= info.total)
+  const automatic = at === 'seams' || at === 'features';
+  const apexes = at === 'features' ? await game.debug('curveApexes') : [];
+  const details = at === 'features' ? await visibleRouteDetails(game, choices) : [];
+  const kinds = [...new Set(details.map(site => site.kind))];
+  const stages = [...new Set(details.map(site => site.stage))];
+  const structure = new Set(['scenicLookout', 'stoneRetainingWall', 'marshalPost', 'railSignal', 'freightStack', 'acousticScreen', 'tunnelSafetyPanel']);
+  const byStage = stages.map(stage => details.find(site => site.stage === stage && structure.has(site.kind)) ?? details.find(site => site.stage === stage));
+  const examples = [...new Set([...byStage, ...kinds.map(kind => details.find(site => site.kind === kind))])];
+  const extra = automatic ? [...new Set([...info.stageStarts, ...info.portals, ...info.dividers, ...apexes, ...examples.map(site => site.distance)])].filter(point => point >= 0 && point <= info.total)
     : String(at).split(',').filter(Boolean).map(Number);
   for (const point of extra) {
     assert.ok(Number.isFinite(point) && point >= 0 && point <= info.total, `Invalid inspection point ${point}`);
     ranges.push([Math.max(0, point - 32), Math.min(info.total, point + 32), 3]);
   }
-  const report = { circuit, route: choices, samples: 0, maxSurfaceError: 0, minGrade: Infinity, maxGrade: -Infinity, findings: [] };
+  const report = { circuit, route: choices, samples: 0, maxSurfaceError: 0, minGrade: Infinity, maxGrade: -Infinity, findings: [],
+    ...(at === 'features' ? { stageDetails: { count: details.length, kinds, stages, examples } } : {}) };
   for (const range of ranges) {
     const reading = await game.debug('roadAudit', ...range);
     report.samples += reading.samples;
@@ -95,6 +122,14 @@ export default async function trackAudit(game, { circuit, circuits, step = '16',
       finally { await game.up('KeyW'); }
       await game.shot(tag);
     }
+    if (details.length) {
+      const interest = details.filter(site => structure.has(site.kind));
+      const near = (interest.length ? interest : details).reduce((a, b) => Math.abs(a.distance - distance) <= Math.abs(b.distance - distance) ? a : b);
+      await placeForPhoto(game, near.distance - 20, 0, 1, 0);
+      await game.debug('view', { ahead: -4, up: 4.5, left: Math.sign(near.lateral) * 4.2, lookAhead: 28, lookLeft: near.lateral * .76, road: true });
+      await game.sleep(500);
+      await game.shot(`detail-${near.kind}`);
+    }
     await game.debug('view', null);
   }
   const unexpected = report.findings.filter(finding => !finding.planned);
@@ -106,4 +141,5 @@ export default async function trackAudit(game, { circuit, circuits, step = '16',
     await game.shot(`finding-${i + 1}-${Math.round(finding.distance)}m`);
   }
   assert.equal(unexpected.length, 0, `Review findings in ${file}`);
+  if (at === 'features') assert.equal(stages.length, info.lapLength ? 1 : info.stageStarts.length, `Procedural details in every physical stage of ${file}`);
 }

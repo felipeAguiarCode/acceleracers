@@ -1,5 +1,5 @@
 /**
- * HORNET: Gigi Lange, the motorcycle stunt rider who swapped two wheels for an amber Impreza 570S and still drives as
+ * HORNET: Gigi Lange, the motorcycle stunt rider who swapped two wheels for an orange Impreza WRX STI and still drives as
  * if the camera were rolling. Adrenaline junkie, quick on the trigger, sharp-tongued and cool: everything is a wasp to
  * her (the buzz in your mirror, the sting, the swarm, the hive), every pass a stunt, every crash one of her famous
  * falls, and the player her "abelhinha". She pops the car onto two wheels the moment she can. Every line of HORNET

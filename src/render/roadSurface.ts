@@ -39,6 +39,8 @@ export function createRoadSurface(renderer: THREE.WebGLRenderer, scene: THREE.Sc
     dryAggregate: { value: aggregate },
     dryRoad: { value: 1 },
     winterRoad: { value: 0 },
+    packedSnow: { value: 0 },
+    snowLanes: { value: new THREE.Vector3() },
     winterTunnels: { value: new THREE.Vector4(-1000, -1000, -1000, -1000) },
     dryRoadWidth: uniforms.roadHalfWidth,
   };

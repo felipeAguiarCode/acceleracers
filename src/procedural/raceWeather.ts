@@ -7,7 +7,8 @@ export type RaceWeather = typeof RACE_WEATHER[number];
 export const WEATHER_LABELS: Record<RaceWeather, string> = { dry: 'SECO', rain: 'CHOVENDO' };
 
 export function weatherLabel(weather: RaceWeather, snowfall?: boolean): string {
-  return weather === 'dry' && snowfall ? 'NEVANDO' : WEATHER_LABELS[weather];
+  if (snowfall) return weather === 'rain' ? 'NEVE INTENSA' : 'NEVANDO';
+  return WEATHER_LABELS[weather];
 }
 
 /** Older saves stored wet pavement separately from the weather. */

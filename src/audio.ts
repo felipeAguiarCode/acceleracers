@@ -170,6 +170,7 @@ export function createRaceAudio(initialVolumes: Volumes = DEFAULT_VOLUMES): Race
     await g.library.ready;
     if (!current()) return;
     const id = engineRevId(carId);
+    if (!id) return;
     const claim = {};
     const release = () => {
       g.library.claim(claim, []);

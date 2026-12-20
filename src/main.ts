@@ -24,6 +24,8 @@ import { PAD, PAD_BINDABLE, assignPadButton, createInput, keyLabel, loadBindings
 import { browserGamepads, isWheelDevice, loadRacingWheel } from './racingWheel';
 import { showWheelSetup } from './ui/wheelSetup';
 import { createPauseMenu, type MenuEdge, type PauseInfo } from './ui/pauseMenu';
+import { createPhotoMenu } from './ui/photoMenu';
+import { createGarageShowroom } from './ui/garageShowroom';
 import { DRIVER_NAME_KEY, GAME_LABEL, circuitTimeShot, createArcadeMenu, isDuelGame, isPointRaceGame, licenseClass, type ArcadeMenu, type GameType, type MenuScreen } from './ui/arcadeMenu';
 import { CALL_AT, PICKUP_SECONDS, SMS_AT } from './taxiTrip';
 import { createTaxiRush, taxiFrame, type TaxiEvent } from './taxiRush';
@@ -180,6 +182,8 @@ function setRumbleLevel(level: number): void {
 
 // Assigned once the DOM handlers exist (see createPauseMenu / createArcadeMenu below).
 let pauseMenu: ReturnType<typeof createPauseMenu>;
+let photoMenu: ReturnType<typeof createPhotoMenu>;
+let garageShowroom: ReturnType<typeof createGarageShowroom>;
 let menu: ArcadeMenu | undefined;
 /** Traffic setting of the last race: retry keeps it, the course select starts on it. */
 let lastCourse: CourseConfig = circuitCourse(getSaved('rosso-course', 'normal'));
@@ -713,6 +717,7 @@ function loadingControls(): LoadingControls {
 function showLoading(course: CourseConfig, duel?: string, heart = false): void {
   const tips = CIRCUIT.straight ? LOADING_TIPS.straight : LOADING_TIPS.road;
   const car = CARS.find(candidate => candidate.id === selectedCar) ?? CARS[0];
+  const loadingMode = !TAXI_MODE_AVAILABLE && gameType === 'heart' ? 'challenge' : gameType;
   raceLoading = true;
   unannouncedTrack = null;
   loading.show({
@@ -720,7 +725,7 @@ function showLoading(course: CourseConfig, duel?: string, heart = false): void {
     circuit: CIRCUIT.name,
     circuitJp: CIRCUIT.jp,
     photo: circuitTimeShot(CIRCUIT.id, lightingSetting.get()),
-    vehiclePhoto: `assets/ui/modes/${storyRun ? 'mode-story' : `game-${gameType}`}.webp`,
+    vehiclePhoto: `assets/ui/modes/${storyRun ? 'mode-story' : `game-${loadingMode}`}.webp`,
     course: CIRCUIT.lapLength && duel ? `${duel} · 3 LAPS` : duel ? `${course.name} · ${duel}` : heart ? `${course.name} · TAXI RUSH` : course.name,
     car: `${car.brand.toUpperCase()} ${car.name.toUpperCase()} · ${transmission === 'manual' ? 'MT' : 'AT'}`,
     tip: duel && isPointRaceGame(gameType) ? 'Você já entra em velocidade. Procure espaço para ultrapassar.'
@@ -737,6 +742,8 @@ function showLoading(course: CourseConfig, duel?: string, heart = false): void {
 async function startRace(requested = lastCourse, paidStart = false): Promise<void> {
   if (storyRun && mode !== 'garage') { returnToGarage('story'); return; }
   if (raceLoading || !assetReady || !physicsReady || loadingFailed || (mode !== 'garage' && mode !== 'paused' && mode !== 'result')) return;
+  photoMenu?.close();
+  garageShowroom?.close();
   const allowedCar = carForMode(selectedCar, gameType === 'heart');
   if (allowedCar.id !== selectedCar) void setCar(allowedCar.id);
   if (paidStart) {
@@ -914,6 +921,7 @@ function setPaused(paused: boolean): void {
     setHidden('pause-overlay', false);
     audio.playUi('change');
   } else if (!paused && mode === 'paused') {
+    photoMenu?.close();
     mode = pausedMode;
     if (taxiRush && mode === 'countdown' && startTime < 0 && PICKUP_SECONDS + startTime >= CALL_AT) audio.playTaxiCall(PICKUP_SECONDS + startTime - CALL_AT);
     resetInputs();
@@ -925,6 +933,8 @@ function setPaused(paused: boolean): void {
 
 function returnToGarage(screen: MenuScreen = 'mode'): void {
   if (!leaveStoryRace()) return;
+  photoMenu?.close();
+  garageShowroom?.close();
   clearBattle();
   audio.stopTaxiCall();
   taxiRush = null;
@@ -1689,19 +1699,23 @@ function requestShift(direction: 1 | -1): void {
 const vehicleSupports = (action: Parameters<typeof renderer.vehicleSupports>[0]) => renderer.vehicleSupports(action);
 
 function updateInput(dt: number): void {
-  const showroom = mode === 'garage' && (menu?.screen === 'car' || menu?.screen === 'variant' || menu?.screen === 'paint') && !infoDialog.open;
+  const inspecting = mode === 'garage' && garageShowroom?.active;
+  const showroom = mode === 'garage' && (inspecting || menu?.screen === 'car' || menu?.screen === 'variant' || menu?.screen === 'paint') && !infoDialog.open;
   const canAct = !raceLoading && (showroom || mode === 'race' && crashLeft === 0);
   input = controls.sample(dt, {
     speedKmh: state.speed, drifting: state.drifting,
     vehicleActions: canAct ? vehicleSupports : undefined,
     vehiclePadPreview: mode === 'garage' ? menu?.vehiclePadPreview : undefined,
   });
-  renderer.setDriverInput(input.throttle, input.brake);
+  const cameraOnly = photoMenu?.active || inspecting;
+  renderer.setDriverInput(cameraOnly ? 0 : input.throttle, cameraOnly ? 0 : input.brake);
   renderer.setStyleRank(mode === 'race' ? skillChain.rank : -1);
   const pedalMenu = mode === 'garage' || mode === 'paused' || mode === 'versus' || mode === 'arrival' || mode === 'result';
-  const edges = controls.poll(pedalMenu, mode === 'garage' && menu?.pedalsTakeArrows === true);
+  const edges = controls.poll(pedalMenu && !inspecting, mode === 'garage' && !inspecting && menu?.pedalsTakeArrows === true);
   const carActions = controls.pollVehicleActions();
+  if (photoMenu?.active) { photoMenu.update(dt); return; }
   if (canAct && !edges.includes('pause')) for (const action of carActions) renderer.vehicleAction(action);
+  if (inspecting) { garageShowroom.update(dt, edges); return; }
   if (loading.active && performance.now() >= nextControlScan) {
     nextControlScan = performance.now() + 250;
     loading.setControls(loadingControls());
@@ -1946,12 +1960,12 @@ async function showCredits(): Promise<void> {
       const license = credit(vehicle.license, vehicle.licenseUrl);
       li.append(source, document.createTextNode(` · ${vehicle.artist} · `), license);list.append(li);
     }
-    getElement('dialog-content').innerHTML = `<div class="eyebrow">CRÉDITOS & RECURSOS</div><h2>MIDNIGHT MIAMI DRIFT</h2><p>A garagem usa ${CARS.length} modelos originais da Garagem procedural. A frota de trânsito tem modelos próprios.</p><h3>CARROS · MODELOS 3D</h3><div id="vehicle-credits-list"></div><h3>CENÁRIOS</h3><p>Kenney (Nature Kit, City Kit Suburban e Commercial, Tower Defense Kit), Quaternius e KayKit City Builder Bits (Kay Lousberg), sob <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>. Sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, via <a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a>: “Telephone pole” por Poly by Google, “Japanese Stone Lamp” por Flopsi, “Torii Gate” por Hattie Stroud, “Low poly vending machine” por Anastasiia Ku, “Lifeguard Tower” por Daniel Doran, “Cattail” por Poly by Google, “red lantern” por Sophie Kim, “Pagoda” por Poly by Google, “cypress tree” por Andrea Zvinakis, “Queen Palm Tree” por Poly by Google, “Japanese Train Station” por Andrew-John Hickman e “Concrete Barrier” por J-Toastie. As árvores da descida Hanafubuki são de Quaternius (CC0): “Twisted Tree” e “Tree” recoloridas em flor de cerejeira, “Willow” como cerejeira-chorona (com fios de flor pendentes desenhados para o jogo), “Maple Trees” como bordo japonês vermelho e “Pine” como cedro da serra. Kurotake Downhill usa os mapas de cor <a href="https://polyhaven.com/a/mossy_rock" target="_blank" rel="noopener">Mossy Rock</a> e <a href="https://polyhaven.com/a/forest_leaves_02" target="_blank" rel="noopener">Forest Leaves 02</a>, de Rob Tuytel para Poly Haven (CC0). A estrada, o relevo das serras, as pétalas, os prédios de Miami e o mar são gerados pelo jogo. Na Ghost Line, os vagões vêm de modelos do Sketchfab sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: “Subway Car (R62A)” por Subin, “Railroad Car” por Alana G e “Graffiti Railway Tank” por Yaroslav Dubovikov (simplificados; o interior do metrô removido, o vagão de carga esticado e as marcas do tanque borradas). Os tijolos, a brita e a madeira dos dormentes do leito da ferrovia são texturas do <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0). O elevado, a estação e os prédios são desenhados pelo jogo. No céu, a Lua e o brilho da Via Láctea vêm das texturas do <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (INOVE, baseadas em dados da NASA), sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adaptadas; estrelas, nuvens, névoa e relâmpagos são desenhados pelo jogo.</p><h3>SOM</h3><p>Motores, pneus, batidas, vento e sons de interface: gravações <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a> de criadores da Freesound, OpenGameArt e Kenney. Loop de pneu “Car tire squeal skid loop”, por audible-edge (Tom Haigh), edição de loop de qubodup, sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. As 30 faixas originais da rádio eurobeat e a música dos menus (RISING DREAM AGAIN) são compostas e sintetizadas pelo próprio projeto, sem samples, sem letras e sem músicas de terceiros. Lista completa em <a href="./assets/CREDITS.txt" target="_blank" rel="noopener">CREDITS.txt</a>.</p><h3>TECNOLOGIA & TIPOGRAFIA</h3><p><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> · MIT. <a href="https://rapier.rs" target="_blank" rel="noopener">Rapier</a> · Apache 2.0. Barlow, Barlow Condensed, Saira, Dela Gothic One, M PLUS 1p, Yuji Syuku, Shippori Mincho B1 e DSEG7 · SIL Open Font License. Logotipo, capacete do cartão da licença, telas, efeitos e interface são produzidos para este jogo.</p><h3>LOGOTIPOS</h3><p>As marcas e elementos de identidade dos carros pertencem aos seus respectivos titulares.</p><p class="note">Projeto independente inspirado em corridas arcade. All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners. Não há vínculo oficial com as fabricantes nem com outros jogos.</p>`;
+    getElement('dialog-content').innerHTML = `<div class="eyebrow">CRÉDITOS & RECURSOS</div><h2>MIDNIGHT MIAMI DRIFT</h2><p>A garagem usa ${CARS.length} modelos originais da Garagem procedural. A frota de trânsito tem modelos próprios.</p><h3>CARROS · MODELOS 3D</h3><div id="vehicle-credits-list"></div><h3>CENÁRIOS</h3><p>Kenney (Racing Kit e Watercraft Kit) e Quaternius (píer e barco), sob <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>. Sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, via <a href="https://poly.pizza" target="_blank" rel="noopener">Poly Pizza</a>: “Telephone pole” por Poly by Google, “Japanese Stone Lamp” por Flopsi, “Low poly vending machine” por Anastasiia Ku, “red lantern” por Sophie Kim e “Concrete Barrier” por J-Toastie. Casas, fachadas, edifícios, rochas e vegetação são gerados pelo jogo. Kurotake Downhill usa os mapas de cor <a href="https://polyhaven.com/a/mossy_rock" target="_blank" rel="noopener">Mossy Rock</a> e <a href="https://polyhaven.com/a/forest_leaves_02" target="_blank" rel="noopener">Forest Leaves 02</a>, de Rob Tuytel para Poly Haven (CC0). A estrada, o relevo das serras, as pétalas, os prédios de Miami e o mar são gerados pelo jogo. Na Ghost Line, os vagões vêm de modelos do Sketchfab sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>: “Subway Car (R62A)” por Subin, “Railroad Car” por Alana G e “Graffiti Railway Tank” por Yaroslav Dubovikov (simplificados; o interior do metrô removido, o vagão de carga esticado e as marcas do tanque borradas). Os tijolos, a brita e a madeira dos dormentes do leito da ferrovia são texturas do <a href="https://ambientcg.com" target="_blank" rel="noopener">ambientCG</a> (CC0). O elevado, a estação e os prédios são desenhados pelo jogo. No céu, a Lua e o brilho da Via Láctea vêm das texturas do <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> (INOVE, baseadas em dados da NASA), sob <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adaptadas; estrelas, nuvens, névoa e relâmpagos são desenhados pelo jogo.</p><h3>SOM</h3><p>Motores, pneus, batidas, vento e sons de interface: gravações <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a> de criadores da Freesound, OpenGameArt e Kenney. Loop de pneu “Car tire squeal skid loop”, por audible-edge (Tom Haigh), edição de loop de qubodup, sob <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. As 30 faixas originais da rádio eurobeat e a música dos menus (RISING DREAM AGAIN) são compostas e sintetizadas pelo próprio projeto, sem samples, sem letras e sem músicas de terceiros. Lista completa em <a href="./assets/CREDITS.txt" target="_blank" rel="noopener">CREDITS.txt</a>.</p><h3>TECNOLOGIA & TIPOGRAFIA</h3><p><a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> · MIT. <a href="https://rapier.rs" target="_blank" rel="noopener">Rapier</a> · Apache 2.0. Barlow, Barlow Condensed, Saira, Dela Gothic One, M PLUS 1p, Yuji Syuku, Shippori Mincho B1 e DSEG7 · SIL Open Font License. Logotipo, capacete do cartão da licença, telas, efeitos e interface são produzidos para este jogo.</p><h3>LOGOTIPOS</h3><p>As marcas e elementos de identidade dos carros pertencem aos seus respectivos titulares.</p><p class="note">Projeto independente inspirado em corridas arcade. All trademarks and copyrights associated with the manufacturers, cars, models, trade names, brands and visual images depicted in this game are the property of their respective owners. Não há vínculo oficial com as fabricantes nem com outros jogos.</p>`;
     getElement('vehicle-credits-list').append(list);
     getElement('dialog-content').insertAdjacentHTML('beforeend',
       '<h3>MAKER SELECT</h3><p>Mapa-múndi preparado com dados de domínio público do <a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noopener">Natural Earth</a>. As marcas pertencem às respectivas fabricantes. As fontes das versões monocromáticas estão nos <a href="./assets/VEHICLE_CREDITS.txt">créditos dos veículos</a>.</p>');
     getElement('dialog-content').insertAdjacentHTML('beforeend',
-      '<h3>C1 INNER · TÓQUIO</h3><p>Traçado e mapa urbano © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Os dados adaptados da <a href="./assets/maps/c1-alignment.json" download>rodovia</a> e da <a href="./assets/maps/c1-tokyo.json" download>cidade</a> estão disponíveis sob a ODbL 1.0. Os trajetos <a href="./assets/maps/wangan-alignments.json" download>Wangan, Yokohane e Hanshin</a> também usam dados do OpenStreetMap sob a ODbL 1.0. Sete edifícios do <a href="https://kenney.nl/assets/city-kit-commercial" target="_blank" rel="noopener">City Kit Commercial de Kenney</a> foram adaptados sob CC0.</p>');
+      '<h3>C1 INNER · TÓQUIO</h3><p>Traçado e mapa urbano © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Os dados adaptados da <a href="./assets/maps/c1-alignment.json" download>rodovia</a> e da <a href="./assets/maps/c1-tokyo.json" download>cidade</a> estão disponíveis sob a ODbL 1.0. Os trajetos <a href="./assets/maps/wangan-alignments.json" download>Wangan, Yokohane e Hanshin</a> também usam dados do OpenStreetMap sob a ODbL 1.0. As fachadas são geradas a partir das plantas da cidade.</p>');
   } catch { getElement('dialog-content').innerHTML = '<h2>CREDITS</h2><p>A garagem usa os modelos originais da Garagem procedural. Kenney and Quaternius scenery uses CC0, Poly Pizza uses CC BY 3.0, and Three.js uses MIT. See the full credits in <a href="./assets/VEHICLE_CREDITS.txt">VEHICLE_CREDITS.txt</a>.</p>'; }
 }
 
@@ -1978,6 +1992,11 @@ for (const button of touchButtons) {
 }
 
 window.addEventListener('keydown', event => {
+  if (photoMenu?.active) { photoMenu.keyDown(event); return; }
+  if (garageShowroom?.active) {
+    if (garageShowroom.keyDown(event)) return;
+    if (!event.ctrlKey && !event.metaKey && !event.altKey && Object.values(controls.vehicleBindings.keys).includes(event.code)) event.preventDefault();
+  }
   if (infoDialog.open) return;
   if (mode !== 'garage' && mode !== 'result' && controls.isGameKey(event.code)) event.preventDefault();
   if ((event.code === 'Enter' || event.code === 'NumpadEnter' || (event.code === 'Space' && mode === 'garage')) && (mode === 'garage' || mode === 'result')) event.preventDefault();
@@ -1986,7 +2005,10 @@ window.addEventListener('keydown', event => {
   if (event.code === 'KeyR' && !pauseMenu.busy && mode === 'paused') void startRace();
   if (event.code === 'KeyR' && mode === 'result') { if (continueScreen.open) continueScreen.handle('confirm'); else continueRace(); }
 });
-window.addEventListener('keyup', event => controls.handleKeyUp(event));
+window.addEventListener('keyup', event => {
+  if (photoMenu?.active) photoMenu.keyUp(event);
+  else controls.handleKeyUp(event);
+});
 // Start the AudioContext on the first gesture (not at race start): output devices take a moment to open,
 // and the garage gets its menu sounds.
 const unlockAudio = () => {
@@ -1996,8 +2018,8 @@ const unlockAudio = () => {
 };
 window.addEventListener('pointerdown', unlockAudio, true);
 window.addEventListener('keydown', unlockAudio, true);
-window.addEventListener('blur', () => { resetInputs();setPaused(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { resetInputs();setPaused(true); } });
+window.addEventListener('blur', () => { photoMenu?.clearKeys(); resetInputs(); setPaused(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { photoMenu?.clearKeys(); resetInputs(); setPaused(true); } });
 window.addEventListener('resize', () => { renderer.resize(); speedLines.resize(); });
 window.addEventListener('contextmenu', event => { if (mode === 'race') event.preventDefault(); });
 // R185: a notice slides up at the bottom with the controller drawn in lines, on connect and on disconnect.
@@ -2180,7 +2202,7 @@ function animate(timestamp: number): void {
   // The cabinet screens cover the viewport with stills or recorded footage.
   const covered = loading.active || (titleCover && mode === 'garage' && !!menu?.coversScene());
   sceneCovered = covered;
-  if (!covered) renderer.render(rolling ?? view, traffic, mode, mode === 'paused' || mode === 'result' ? 0 : effectsDt, timestamp / 1000, cameraMode, interpolationAlpha, {
+  if (!covered) renderer.render(rolling ?? view, traffic, mode, mode === 'paused' || mode === 'result' || photoMenu?.active ? 0 : effectsDt, timestamp / 1000, cameraMode, interpolationAlpha, {
     rearView: controls.rearView,
     outrun: gameType === 'sp',
     rival: rivalView, arrival: mode === 'arrival' && arrivalState ? { shot: arrivalShot } : null,
@@ -2273,7 +2295,7 @@ function animate(timestamp: number): void {
     twoWheel: leanAmount(state.twoWheel), twoWheelScrape: state.twoWheel.scrape * Math.min(1, state.speed / 200), twoWheelUnstable: state.twoWheel.side ? instability(state.twoWheel) : 0,
   });
   if (mode === 'garage') {
-    menu?.update(dt);
+    if (!garageShowroom?.active) menu?.update(dt);
     if (debugPanel && !debugPanel.hidden) updateDebug();
   }
   else {
@@ -2384,6 +2406,54 @@ const weatherSetting = {
     setSaved('rosso-race-weather', value);
   },
 };
+photoMenu = createPhotoMenu(getElement('photo-mode'), {
+  start: settings => renderer.startPhotoMode(settings),
+  stop: () => renderer.stopPhotoMode(),
+  resetCamera: () => renderer.resetPhotoCamera(),
+  move: delta => renderer.movePhotoCamera(delta),
+  inclination: () => renderer.photoInclination(),
+  focus: (x, y) => renderer.focusPhotoCamera(x, y),
+  capture: () => renderer.captureStill(),
+  back() {
+    photoMenu.close();
+    if (garageShowroom?.active) {
+      resetInputs();
+      garageShowroom.focusPhoto();
+      return;
+    }
+    if (mode !== 'paused') return;
+    resetInputs();
+    pauseMenu.open();
+    setHidden('pause-overlay', false);
+    getElement('pause-overlay').querySelector<HTMLButtonElement>('.pz-button.selected')?.focus({ preventScroll: true });
+  },
+});
+
+garageShowroom = createGarageShowroom(getElement('garage-showroom'), {
+  car: () => selectedCar,
+  select: id => void setCar(id),
+  setup: getVehicleSetup,
+  configure: setVehicleSetup,
+  paint: getPaint,
+  repaint: setPaint,
+  supports: vehicleSupports,
+  act: action => renderer.vehicleAction(action),
+  status: () => renderer.garageCarStatus(),
+  shortcutAvailable: key => !Object.values(controls.vehicleBindings.keys).includes(key),
+  frame: clearFrame => renderer.setGarageView({ shot: 'turntable', inspect: true, clearFrame }, selectedCar),
+  orbit: renderer.garageOrbit,
+  photo() {
+    resetInputs();
+    photoMenu.open('garage');
+  },
+  back() {
+    resetInputs();
+    garageShowroom.close();
+    renderer.setGarageView({ shot: 'title' });
+    menu?.open('mode', 'garage');
+  },
+});
+
 pauseMenu = createPauseMenu(getElement('pause-overlay'), {
   confirmKey: confirmGlyph,
   backKey: () => pedalGlyph('brake'),
@@ -2398,6 +2468,12 @@ pauseMenu = createPauseMenu(getElement('pause-overlay'), {
   },
   lighting: lightingSetting,
   resume: () => setPaused(false),
+  photo() {
+    if (mode !== 'paused') return;
+    resetInputs();
+    setHidden('pause-overlay', true);
+    photoMenu.open();
+  },
   info: pauseInfo,
   restart: () => void startRace(),
   garage: returnToGarage,
@@ -2435,6 +2511,7 @@ pauseMenu = createPauseMenu(getElement('pause-overlay'), {
   controls,
   saveBindings,
   savePadBindings,
+  saveVehicleBindings: saveVehicleControls,
   playUi: cue => audio.playUi(cue),
 });
 document.addEventListener('fullscreenchange', () => { pauseMenu.refresh(); menu?.refresh(); });
@@ -2487,7 +2564,7 @@ const continueScreen = createContinueScreen(getElement('continue-screen'), {
 const garageRoot = getElement('garage');
 const coinSlot = createCoinSlot({
   credits,
-  accepts: () => !controls.capturing && !(mode === 'garage' && menu?.screen === 'license' && !garageRoot.classList.contains('hidden')),
+  accepts: () => !photoMenu.active && !garageShowroom.active && !controls.capturing && !(mode === 'garage' && menu?.screen === 'license' && !garageRoot.classList.contains('hidden')),
   sound: cue => { audio.start().then(() => audio.playUi(cue)).catch(() => {}); },
   counterShown: () => (mode === 'garage' && !garageRoot.classList.contains('hidden')) || results.open || continueScreen.open,
 });
@@ -2559,6 +2636,11 @@ menu = createArcadeMenu(garageRoot, {
   setVehicleSetup,
   start: id => { credits.spend(); void startRace(circuitCourse(id), true); },
   showCredits: () => void showCredits(),
+  openGarage() {
+    menu?.hide();
+    resetInputs();
+    garageShowroom.open();
+  },
   setView: view => renderer.setGarageView(view, selectedCar),
   carLoading: () => renderer.carLoading(),
   // The coin is usually the very first key press: wait for the audio device to open before it drops.
@@ -2678,13 +2760,19 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   },
   async race(options: { circuit?: string; course?: string; car?: string; game?: GameType | 'taxi' } = {}) {
     if (!leaveStoryRace()) return;
-    gameType = parseGameType(options.game ?? 'challenge');
+    gameType = options.game === 'taxi' ? 'heart' : parseGameType(options.game ?? 'challenge');
     battleDistance = defaultBattleDistance(gameType);
     if (options.car) await setCar(carForMode(options.car, false).id);
     if (mode !== 'garage') returnToGarage();
     menu?.hide();
     setCircuit(options.circuit ?? savedCircuit(circuitGroup(gameType)));
     return startRace(circuitCourse((options.course ?? lastCourse.id) as typeof lastCourse.id));
+  },
+  auditBranches(choices: string) {
+    const road = CIRCUIT.heartRoad;
+    if (!road || choices.length !== road.forks.length || !/^[LR]+$/.test(choices)) throw Error('Expected one L or R per fork');
+    road.reset();
+    road.forks.forEach((fork, index) => road.advance(fork.chooseAt + 1, choices[index] === 'R' ? 4 : -4));
   },
   /** The controller notice as a connect / disconnect would show it (R185). */
   padToast(connected = true, id = 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)') { padToast.show(connected, id, controls.padBindings); },
@@ -3060,9 +3148,26 @@ if (DEBUG) Object.defineProperty(window, '__rossoDebug', { value: {
   lighting(time: LightingChoice) { renderer.setLightingOverride(time); },
   weather(value: RaceWeather) { weatherSetting.set(value); },
   /** The circuit on now: id, race length (m) and the course cards' preview shares (R310: the circuit card prints). */
-  circuit() { return { id: CIRCUIT.id, total: TOTAL_DISTANCE, previewShare: [...CIRCUIT.previewShare],
+  circuit() { return { id: CIRCUIT.id, total: TOTAL_DISTANCE, lapLength: CIRCUIT.lapLength, previewShare: [...CIRCUIT.previewShare],
     stageStarts: CIRCUIT.stages.map(stage => stage.start), portals: CIRCUIT.tunnels.flatMap(tunnel => [tunnel.start, tunnel.end]),
     dividers: ROAD_OBSTACLES.filter(obstacle => obstacle.kind === 'divider').flatMap(obstacle => [obstacle.start, obstacle.end]) }; },
+  curveApexes() {
+    const apexes: number[] = [];
+    let direction = 0, start = 0, peak = 0, at = 0;
+    for (let s = 0; s <= TOTAL_DISTANCE; s += 3) {
+      const curvature = ROSSO_TRACK.curvature(s);
+      const sign = Math.abs(curvature) >= .005 ? Math.sign(curvature) : 0;
+      if (sign !== direction) {
+        if (direction && s - start >= 18) apexes.push(at);
+        direction = sign;
+        start = s;
+        peak = 0;
+      }
+      if (sign && Math.abs(curvature) > peak + .00002) { peak = Math.abs(curvature); at = s; }
+    }
+    if (direction && TOTAL_DISTANCE - start >= 18) apexes.push(at);
+    return apexes;
+  },
   roadAudit(from: number, to: number, step = 20) {
     if (mode !== 'race' || ![from, to, step].every(Number.isFinite) || step < 2 || from < 0 ||
         to <= from || to > TOTAL_DISTANCE || to - from > 700) throw new RangeError('Use race mode and an on-course window up to 700 m');

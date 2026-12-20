@@ -19,6 +19,8 @@ const styles: Record<Species, SpeciesStyle> = {
   snowShrub: { width: 1.2, low: true },
   fern: { width: 1.1, low: true }, shrub: { width: 1.32, low: true }, flowers: { width: 1.37, low: true },
   agave: { width: 1.14, low: true }, reed: { width: .69, low: true }, cattail: { width: .57, low: true }, pampas: { width: .91, low: true },
+  olive: { width: .92 }, fanPalm: { width: .81 }, juniper: { width: 1.05, low: true },
+  heather: { width: 1.1, low: true }, wildflowers: { width: .89, low: true },
 };
 
 const exactAliases: Readonly<Record<string, Species>> = {
@@ -49,6 +51,25 @@ export function plantSeed(x: number, z: number, salt = 0): number {
 
 export function plantWidth(species: Species, height: number, seed: number) {
   return styles[species].width * height * (.86 + .24 * hash(seed + 6.3));
+}
+
+/** Uses the same canopy art and proportions as a roadside instance in the Studio preview. */
+export function createPlantPreview(species: Species): THREE.Group {
+  const preview = new THREE.Group();
+  const atlas = plantAtlas(new Set([species]), !!styles[species].low, false);
+  const material = new THREE.MeshBasicMaterial({ map: atlas.texture, alphaTest: .43, side: THREE.DoubleSide });
+  for (let plane = 0; plane < 2; plane++) {
+    const geometry = new THREE.PlaneGeometry(plantWidth(species, 1, 0), 1);
+    const [u, v, U, V] = atlas.uv(species, plane);
+    const uv = geometry.getAttribute('uv');
+    for (let vertex = 0; vertex < uv.count; vertex++)
+      uv.setXY(vertex, THREE.MathUtils.lerp(u, U, uv.getX(vertex)), THREE.MathUtils.lerp(v, V, uv.getY(vertex)));
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.rotation.y = plane * Math.PI / 2;
+    mesh.position.y = .5;
+    preview.add(mesh);
+  }
+  return preview;
 }
 
 export function winterTree(seed: number): Species {
@@ -221,12 +242,14 @@ export function createVegetation(root: THREE.Group, low: boolean, inspect: boole
     for (const entry of entries) {
       const first = quad * 4;
       const billboard = entry.distant && !inspect;
-      const [u, v, U, V] = image.uv(entry.kind, Math.floor(hash(entry.seed + .116) * (group ? 2 : 4)));
+      const variant = Math.floor(hash(entry.seed + .116) * image.variants);
       const yaw = entry.yaw ?? hash(entry.seed + 21.2) * Math.PI;
       const width = (entry.width ?? plantWidth(entry.kind, entry.height, entry.seed)) * .5;
       margin = Math.max(margin, billboard ? width + .12 : .12);
       const shade = .76 + .25 * hash(entry.seed + 6.2);
+      const warmth = hash(entry.seed + 78.19) - .5;
       for (let plane = 0; plane < (billboard ? 1 : 2); plane++) {
+        const [u, v, U, V] = image.uv(entry.kind, variant + plane);
         const angle = yaw + plane * Math.PI * .5;
         const dx = Math.cos(angle) * width, dz = Math.sin(angle) * width;
         const index = quad * 4;
@@ -242,9 +265,9 @@ export function createVegetation(root: THREE.Group, low: boolean, inspect: boole
           shapes[n * 4 + 2] = billboard ? side * width : 0;
           shapes[n * 4 + 3] = height;
           const light = shade * (j >= 2 ? 1.09 : .56) * (plane ? .94 : 1);
-          colors[n * 3] = light;
+          colors[n * 3] = light * (1 + warmth * .16);
           colors[n * 3 + 1] = light * 1.018;
-          colors[n * 3 + 2] = light;
+          colors[n * 3 + 2] = light * (1 - warmth * .10);
           uvs[n * 2] = side < 0 ? u : U;
           uvs[n * 2 + 1] = j >= 2 ? V : v;
         }

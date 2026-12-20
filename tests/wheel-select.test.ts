@@ -93,7 +93,7 @@ test('R303/R304/R306: the screen builds the card, the wheel and the pedals; the 
   // The live input reaches the menu from the game's own input sampling.
   const main = read('src', 'main.ts');
   assert.match(main, /steer: \(\) => input\.steer,\s*throttle: \(\) => input\.throttle,\s*brake: \(\) => input\.brake,/);
-  assert.match(main, /controls\.poll\(pedalMenu, mode === 'garage' && menu\?\.pedalsTakeArrows === true\)/);
+  assert.match(main, /controls\.poll\(pedalMenu && !inspecting, mode === 'garage' && !inspecting && menu\?\.pedalsTakeArrows === true\)/);
   // A drag on the wheel moves the selection past a third of the lock.
   assert.match(menu, /Math\.abs\(drag\.steer\) > 0\.33/);
 });

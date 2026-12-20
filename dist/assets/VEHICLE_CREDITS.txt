@@ -65,3 +65,27 @@ Mitsubishi Starion GSR-VR • 1988 — _to_import/starion-projeto
 Honda S2000 AP1 • 2002 — _to_import/honda-s2000-projeto
 Mazda MX-5 Miata NA • 1990 — _to_import/mazda-mx5-projeto
 RUF CTR Yellowbird • 1987 — _to_import/ruf-ctr-projeto
+Lamborghini Huracán LP 610-4 • 2015 — _to_import/lamborghini-huracan-projeto
+Lamborghini Aventador LP 700-4 • 2012 — _to_import/lamborghini-aventador-projeto — SHA-256 2b048eac1d09c9afb8920bb395ac9ac5464259f108d2168307bd74abe7aa62c2
+Lamborghini Diablo 5.7 • 1991 — _to_import/lamborghini-diablo-projeto — SHA-256 ce71a0ab964d0c3b3704c52e876500c2263e94e76551777eac4932e16a470bfc
+Lamborghini Gallardo LP 560-4 • 2009 — _to_import/lamborghini-gallardo-projeto — SHA-256 ce43554a63b29724901456e6311a9ff91bc919112e3fc2f0cc3c1b30a5370acb
+Lamborghini Murciélago LP 640-4 • 2007 — _to_import/lamborghini-murcielago-projeto — SHA-256 7e60dabd421aa016dd321a3b3849348bd82de1e13ce6c75406d9b47b4f890bb4
+Mitsubishi Eclipse GS-T • 1995 — _to_import/eclipse-1995-projeto — SHA-256 5ee0356f5c681750f57cb055de2d0fc988abef64da76859eab485cff1b62c65d
+Subaru Impreza WRX STI GDB • 2006 — _to_import/impreza-wrx-projeto — SHA-256 0df27182b9af6ea2f5fcae94c07e17aa0c3ed3749ac9e015fc1e812886f4c478
+Mazda RX-7 VeilSide Fortune • 1999 — _to_import/rx7-veilside-projeto — SHA-256 ec95571cf9af5d8bef426725fdd6fba4f0692702b845b375979d6d65bf8ebaaf
+Nissan Skyline GT-R R32 • 1991 — _to_import/skyline-r32-projeto — SHA-256 bf3ff53e415d9c85efd1eee9aef7c6942e9dcdf625a74b928b28a9637ff3038d
+Nissan Skyline GT-R R33 • 1997 — _to_import/skyline-r33-projeto — SHA-256 1ebb6f162747864f74d4f7a5ce94b6d310903505044375bba141f2dd05d1ef39
+Dodge Charger R/T 426 HEMI • 1970 — _to_import/charger-1970-projeto — SHA-256 0ef3bb2abd0a59d63bc9a7e21e97bcbc9306dd48fd4b3afb535682b1e251f59b
+Honda Civic Type R EK9 • 1999 — _to_import/civic-ek9-projeto — SHA-256 6dbcdd5df9199a4d84f11ab0fad2ad9fff25e5a46782a303d957dc148aefaf25
+Volkswagen Fusca 1500 • 1967 — _to_import/fusca-1967-v2-projeto — SHA-256 445eeab2095d7100ae2a982ec495c2e3775ee424afafb9f7b054fbc16fb28bd5
+Fiat Uno Mille Fire Economy • 2010 — _to_import/uno-mille-projeto — SHA-256 208d6d9544c0a4fa18a5d253d3354482d77e80f541b6e68950bb259074412c8e
+
+BMW M3 GTR E46 ? 2001 ? _to_import/bmw-m3-gtr-e46-projeto ? SHA-256 9f434e948648c7028e02f4cc32af1c0f3378a5d03b4337c8fb1a6386bc4179c1
+Alpine Vision GT ? 2015 ? _to_import/CONCEPT_alpine-vision-gt-projeto ? SHA-256 925c6e8210f350adcb6acad04e0be28d79d57a3a4635df4bf7ff5958a6a3f68e
+Mercedes-AMG Vision GT ? 2013 ? _to_import/CONCEPT_mercedes-amg-vision-gt-projeto ? SHA-256 3dbcf2799498abd486e504216780f3ccea90b831b2c5d9f67a1faa6849eae77e
+Jaguar Vision Gran Turismo Coup? ? 2019 ? _to_import/CONCEPT_jaguar-vision-gt-coupe-modelos ? SHA-256 235aef6d89c67eccd294370086e3eb641ca65473524abd02b9be48d0dc15a950
+
+Lamborghini Lambo V12 Vision Gran Turismo - 2019 - _to_import/concept_lambo-v12-vision-gt-projeto - SHA-256 81d58e202c2174663f4d395ca603daa0219d0cfad91c253634864a6dbf33d9da
+Mazda LM55 Vision Gran Turismo - 2014 - _to_import/concept_mazda-lm55-vision-gt-projeto - SHA-256 5dedaab912236cbdacfd4a54609f4bda3f61ff77bb40b94037b3a2504671fc1c
+McLaren Ultimate Vision Gran Turismo - 2017 - _to_import/concept_mclaren-ultimate-vision-gt-projeto - SHA-256 00132d95007581ab8cfaf1cbffc2a31563e286b771f8e88a99d3ac141eac3d21
+Peugeot L750R HYbrid Vision Gran Turismo - 2017 - _to_import/concept_peugeot-l750r-vision-gt-projeto - SHA-256 97a73c8968cd0b8f7e03247230b5d8f0582c71427d705a4d12bf78855a8cf903

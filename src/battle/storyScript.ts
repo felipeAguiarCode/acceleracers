@@ -9,7 +9,7 @@ export const CARD_RIVALS = ["mafuni","slow-burn","requiem","redline","nana-f","s
 export const MAIN_SCRIPT: readonly MainScene[] = [
   ["Nobody Knows Your Name","mercant-man","Você veio sozinho? Bom. Assim o tempo na linha vai ser todo seu."],
   ["After Midnight","blue-chip","A essa hora, o que acontece na pista já chegou aos próximos dois postos."],
-  ["Wrong Impression","straight-a","Me disseram que foi sorte. Trouxe o S2000 para tirar a prova."],
+  ["Wrong Impression","straight-a","Me disseram que foi sorte. Trouxe o Civic para tirar a prova."],
   ["Word Gets Around","bancho-blaze","Tem gente querendo seu nome no rádio. Quero ver se posso passar adiante."],
   ["A Name to Remember","mercant-man","Eu achei que você não voltava. Deixei a última entrega esperando por esta corrida."],
   ["The Black List","golden-hour","Dez pilotos, uma lista. Hoje você ainda corre do lado de fora."],

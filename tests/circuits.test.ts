@@ -136,6 +136,7 @@ test('paint: factory colour first, then the palette; fixed-paint cars keep their
   for (const car of CARS) {
     const choices = paintChoices(car);
     assert.equal(choices[0], null);
+    if (car.id === 'jaguar-vision-gt-coupe') { assert.deepEqual(choices, [null]); continue; }
     assert.ok(choices.length > 1);
     assert.equal(paintColor(car, null), car.color);
     assert.equal(paintColor(car, '#123456'), car.color, 'colours outside the palette are ignored');

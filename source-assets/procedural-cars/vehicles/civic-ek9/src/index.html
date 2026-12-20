@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c121d">
+<title>Honda Civic Type R • EK9 • 1999 • Visualizador 3D</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main aria-label="Visualizador interativo do Honda Civic Type R • EK9 • 1999">
+<canvas id="view" aria-label="Modelo 3D. Arraste para girar, use a roda do mouse ou dois dedos para aproximar." tabindex="0"></canvas>
+<div id="still"></div>
+<div class="vignette"></div>
+<div id="load"><span></span>Montando o Civic</div>
+<header>
+ <div class="nameplate">
+   <h1 aria-label="Honda Civic Type R • EK9">
+    <svg viewBox="0 0 452 76" aria-hidden="true">
+    <defs>
+    <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#edeff0"/><stop offset=".58" stop-color="#adbed5"/><stop offset="1" stop-color="#f6f8fb"/></linearGradient>
+    <linearGradient id="r" x2="0" y2="1"><stop stop-color="#ff6169"/><stop offset=".49" stop-color="#d5001f"/><stop offset="1" stop-color="#80001a"/></linearGradient>
+    </defs>
+    <g stroke="url(#metal)" stroke-linejoin="round" stroke-width="4" fill="url(#r)">
+     <path d="M10 11Q40 5 70 11Q79 13 77 29L74 57Q73 66 62 67Q40 70 18 67Q7 66 6 57L3 29Q1 13 10 11Z"/>
+    </g>
+    <g fill="url(#metal)">
+     <path d="M17 15H24L28 31Q29 34 32 34H48Q51 34 52 31L56 15H63L61 61H53L51 47Q50 43 45 43H35Q30 43 29 47L27 61H19Z"/>
+     <path transform="translate(101 17) skewX(-15)" d="M10 0H51V10H17L14 13V28L17 31H51V41H10Q0 41 0 31V10Q0 0 10 0Z M59 0H74V41H59Z M79 0H96L110 30L126 0H142L118 41H101Z M146 0H161V41H146Z M179 0H220V10H186L183 13V28L186 31H220V41H179Q169 41 169 31V10Q169 0 179 0Z"/>
+     <path transform="translate(334 30) skewX(-20)" d="M0 0H22V6H14V28H8V6H0Z M23 0H30L34 10L39 0H46L37 17V28H31V17Z M47 0H61Q67 0 67 6V12Q67 18 61 18H53V28H47ZM53 6V12H60V6Z M70 0H87V6H76V11H85V17H76V22H87V28H70Z" fill-rule="evenodd" transform-origin="0 0" style="transform:translate(331px,34px) skewX(-20deg) scale(.74,.84)"/>
+    </g>
+    <path fill="url(#r)" stroke="white" stroke-width="1.4" fill-rule="evenodd" d="M380 19L422 9Q454 5 444 25Q441 33 427 38L445 65L423 62L412 42L404 44L397 62H379L399 22ZM410 33L424 28Q438 18 416 21Z"/>
+    </svg>
+   </h1>
+   <div class="year" title="Honda Civic Type R • EK9 • 1999 • B16B">
+     <span class="flag" role="img" aria-label="Japão"></span> HONDA <b></b> <strong>EK9 • 1999</strong>
+   </div>
+ </div>
+ <div class="editions" role="group" aria-label="Versões do Honda Civic Type R • EK9">
+   <button id="street" aria-keyshortcuts="C" title="Normal • Championship White (C)" aria-pressed="true">Normal</button>
+   <button id="sport" aria-keyshortcuts="S" title="Spoon • Azul e amarelo, nº 95 (S)" aria-pressed="false">Spoon</button>
+   <button id="mugen" aria-keyshortcuts="Y" title="Mugen • Preto, vermelho e dourado, nº 16 (Y)" aria-pressed="false">Mugen</button>
+   <button id="vtec" title="Conta-giros e VTEC (0)" aria-keyshortcuts="0" aria-pressed="false">VTEC</button>
+   <button id="wing" title="Mostrar ou remover o aerofólio (I)" aria-keyshortcuts="I" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 6h20v3H2zM7 9l-2 8m12-8 2 8M2 18h20"/></svg>Aerofólio</button>
+ </div>
+<button id="mfd" title="Ver painel (T)" hidden><svg viewBox="0 0 24 24"><path d="M3 17a10 10 0 1 1 18 0H3ZM12 14l5-6M7 13l1 1M11 8V7"/></svg><span>Ver painel</span> <b>›</b></button>
+<div id="drive" hidden>
+<button id="left" title="Virar à esquerda (Q) • Repita para centralizar" aria-label="Virar à esquerda" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+<button id="throttle" aria-label="Segure para acelerar" title="Segure para acelerar até 9.000 rpm (A)" aria-keyshortcuts="A" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 0 1 0 6M18.7 6a8 8 0 0 1 0 12"/></svg><i aria-hidden="true">SHIFT</i><span>Acelerar</span></button>
+<button id="right" title="Virar à direita (E) • Repita para centralizar" aria-label="Virar à direita" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M21 11a9 9 0 1 0-2 7m2-14v7h-7"/></svg></button>
+</div>
+ <div class="bar" role="group" aria-label="Controles do carro">
+  <button id="doors" aria-label="Abrir ou fechar portas" title="Portas (D)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 14l2-7h10l2 7v5H5zM5 13h14M3 11l-2 4m20-4 2 4M8 16h1m6 0h1"/></svg></button>
+  <button id="hood" aria-label="Abrir ou fechar o capô" title="Capô do B16B (O)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 17v-5l5-1 4-5h4l6 6v5H2zM15 7 22 4"/><path d="M8 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m12 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg></button>
+  <button id="trunk" title="Porta-malas (K)" aria-label="Porta-malas" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 7V4h8v3M4 7h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M7 8v11M17 8v11"/></svg></button>
+  <button id="display" title="Exposição (X)" aria-label="Abrir portas e tampas" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 4 5 4m13-4-5 4M3 20l5-4m13 4-5-4M4 8H2V3h5m10 0h5v5M7 21H2v-5m20 0v5h-5M10 10h4v4h-4z"/></svg></button>
+  <button id="seats" title="Ver bancos (8)" aria-label="Ver bancos"><svg viewBox="0 0 24 24"><path d="M4 4q.2-3 3-2l2 4-1 3 2 6 8-1q3 0 2 4l-13 1L4 4ZM8 22h11"/></svg></button>
+  <button id="windows" aria-label="Subir ou baixar vidros laterais" title="Vidros (V)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 17V12L10 5h10.5v12M2 20h20M14 9v7m-3-3 3 3 3-3"/></svg></button>
+  <button id="rims" aria-label="Alternar rodas originais e esportivas" title="Honda, Spoon ou Mugen (W)" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="7.4"/><circle cx="12" cy="12" r="1.7"/><path d="m12 10.3V4.6m1.65 6.9L19 9.8m-5.99 3.6 3.35 4.57m-5.37-4.57-3.35 4.57m2.71-6.47L5 9.8"/></svg></button>
+  <button id="bulbs" aria-label="Acender ou apagar os faróis baixos" title="Farol baixo (L)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20.4 16.8c-2.3 2-6.3 2.8-9.5 2.8-2.1-2.8-2.1-12.4 0-15.2 3.2 0 7.2.8 9.5 2.8 2.4 2.1 2.4 7.5 0 9.6ZM6 7 2 8.4M5.4 11.4l-4 1.4M6 15.8l-4 1.4"/></svg></button>
+  <button id="high" title="Farol alto (H)" aria-label="Farol alto" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M14 5Q23 5 23 12T14 19H11Q9 12 11 5ZM7 6H1M7 10H1M7 14H1M7 18H1"/></svg></button>
+  <button id="fog" title="Luzes de posição (U)" aria-label="Luzes de posição" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 6Q1 6 1 12T7 18ZM17 6Q23 6 23 12T17 18ZM12 6V2M8 4l-2-2M16 4l2-2M12 18v4"/></svg></button>
+  <button id="horn" aria-label="Buzina" title="Buzina (N)"><svg viewBox="0 0 24 24"><path d="M2 11h4l9-5v13l-9-5H2zM5 14v4a1 1 0 0 0 1 1h2l-.6-4M18 10q2 2.5 0 5m2-8q4 5.5 0 11"/></svg></button>
+  <button id="camera" aria-label="Salvar imagem do carro" title="Salvar foto em PNG (P)"><svg viewBox="0 0 24 24"><path d="M4 6.8h3.3l1.6-2.5H15l1.7 2.5h3.2A2.1 2.1 0 0 1 22 9v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2.2 2.2 0 0 1 2-2.2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <button id="download" aria-label="Exportar modelo GLB" title="Exportar modelo GLB (G)"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg></button>
+  <button id="full" aria-label="Tela cheia" title="Tela cheia (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M4 15v5h5M15 20h5v-5"/></svg></button>
+ </div>
+</header>
+<div id="hint"><svg viewBox="0 0 30 20"><path d="M6 5c-3 1-4 2.1-4 3.5C2 11.5 8 14 15 14s13-2.5 13-5.5C28 7 26.7 6 23 5m-11 6 3.8 3-3.8 3"/><circle cx="15" cy="5" r="2.8"/></svg>Arraste para girar</div>
+<footer>
+ <section id="colors" aria-label="Pintura">
+  <div class="caption" id="color-name" aria-live="polite">Championship White</div>
+  <div id="swatches"></div>
+ </section>
+ <nav aria-label="Posições da câmera">
+  <button id="auto" title="Giro automático (Espaço)" aria-label="Giro automático" aria-pressed="false"><svg viewBox="0 0 26 24"><path d="M7 7c-3.4 1-5.6 2.8-5.6 5 0 3.2 5.2 5.9 11.6 5.9s11.6-2.7 11.6-5.9c0-2.3-2.4-4.3-6.1-5.3m-7.3 8.1 3.1 3.1-3.1 3.1"/><path d="m12 4 4.4 3.4-4.4 3.3Z" fill="currentColor" stroke-width="1.3"/></svg></button>
+  <div class="sep"></div>
+  <button data-shot="0" aria-pressed="true" title="Vista frontal (1)">Frente</button>
+  <button data-shot="1" aria-pressed="false" title="Vista lateral (2)">Perfil</button>
+  <button data-shot="2" aria-pressed="false" title="Vista traseira (3)">Traseira</button>
+  <button data-shot="3" aria-pressed="false" title="Vista superior (4)">Topo</button>
+  <button data-shot="4" aria-pressed="false" title="Cabine com portas abertas (5)">Cabine</button>
+  <button data-shot="5" aria-pressed="false" title="Motor B16B (6)">Motor</button>
+ </nav>
+ <section id="env" aria-label="Ambiente">
+  <div class="caption">Ambiente</div>
+  <div class="choice">
+   <button id="night" title="Serra à noite" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M20.5 13.8A8.9 8.9 0 0 1 10 3.5 8.9 8.9 0 1 0 20.5 13.8Z"/><path d="M16 3v5m-2.5-2.5h5M20 9v2m-1-1h2"/></svg>Serra</button>
+   <button id="studio" title="Estúdio" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.22 4.22l2.12 2.12m11.32 11.32 2.12 2.12M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>Estúdio</button>
+  </div>
+ </section>
+</footer>
+<div id="toast"  role="status"></div>
+</main>
+<script>/*JS*/</script>
+</body>
+</html>

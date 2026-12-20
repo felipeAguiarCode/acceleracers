@@ -1,5 +1,5 @@
 /**
- * AGENT NITRO (Naomi Kirishima, black RX-7 FD, drifts to show off): a tsundere. Proud, prickly, denies caring
+ * AGENT NITRO (Naomi Kirishima, black RX-7 VeilSide Fortune, drifts to show off): a tsundere. Proud, prickly, denies caring
  * ("n-não é que eu...", "hmpf", "idiota!"), stammers when the player does well or gets close, lets a softer side
  * slip and covers it up at once. Still an elite S-level agent and a great driver. Every line of AGENT NITRO (R261):
  * see src/battle/lines.ts and src/battle/lines/persona/index.ts.

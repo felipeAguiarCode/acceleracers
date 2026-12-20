@@ -3,6 +3,7 @@ import { CARS, getGearLimit } from '../../src/game';
 import { CIRCUITS } from '../../src/circuits';
 import { THEMES } from '../../src/world';
 import { proceduralSceneryIds, sceneryRecipe } from '../../src/procedural/sceneryRecipes';
+import { vegetationSpecies } from '../../src/procedural/vegetation';
 import { getHandling } from '../../src/physics/handling';
 import { COURSES } from '../../src/courses';
 import { CAMERA_PRESETS } from '../../src/render/camera';
@@ -43,7 +44,7 @@ export async function defaults() {
     .split(/\r?\n/)
     .filter((row) => row.startsWith('|'));
   const objects = files
-    .filter((file) => file.endsWith('.glb') && !file.endsWith('-lod.glb') && !sceneryRecipe(file.slice(0, -4)))
+    .filter((file) => file.endsWith('.glb') && !file.endsWith('-lod.glb') && !sceneryRecipe(file.slice(0, -4)) && !vegetationSpecies(file.slice(0, -4)))
     .sort()
     .map((file) => {
       const id = file.slice(0, -4);
@@ -70,7 +71,8 @@ export async function defaults() {
         usage: CIRCUITS.filter((c) => THEMES[c.id].models.includes(id)).map((c) => c.name),
       };
     });
-  const procedural = proceduralSceneryIds.map(id => ({
+  const plants = Object.values(THEMES).flatMap(theme => theme.models).filter(model => !!vegetationSpecies(model));
+  const procedural = [...new Set([...proceduralSceneryIds, ...plants])].map(id => ({
     id, name: id, procedural: true,
     usage: CIRCUITS.filter(c => THEMES[c.id].models.includes(id)).map(c => c.name),
   }));

@@ -17,7 +17,8 @@ export interface CarConfig {
   name: string;
   /** R313: the model's short name only, no maker (F40, F1 LM, AE86): shown over its card in the car select's strip. */
   short: string;
-  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW' | 'Fiat' | 'Volkswagen' | 'Pagani' | 'Chrysler' | 'Dodge' | 'Mitsubishi' | 'Subaru' | 'Ford' | 'Koenigsegg' | 'RUF' | 'Mercedes-Benz' | 'Plymouth';
+  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW' | 'Fiat' | 'Volkswagen' | 'Pagani' | 'Chrysler' | 'Dodge' | 'Mitsubishi' | 'Subaru' | 'Ford' | 'Koenigsegg' | 'RUF' | 'Mercedes-Benz' | 'Plymouth' | 'Alpine' | 'Jaguar' | 'Peugeot';
+  concept?: boolean;
   subtitle: string;
   color: string;
   /** Catalog power in metric horsepower. Fictional builds use a game specification. */
@@ -46,6 +47,7 @@ export const CARS: CarConfig[] = proceduralGarage;
 installCars(CARS);
 
 export const byPower = (a: CarConfig, b: CarConfig): number => a.powerPs - b.powerPs;
+export const garageCategory = (car: CarConfig): string => car.concept ? 'Concepts' : car.brand;
 export const TAXI_MODE_AVAILABLE = false;
 export const TAXIS: CarConfig[] = [];
 export function carForMode(id: string, taxi: boolean): CarConfig {

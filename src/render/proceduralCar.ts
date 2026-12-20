@@ -3,21 +3,32 @@ import type { BuiltCar, CarSpec, Paint, Part } from '../../source-assets/procedu
 import type { CarConfig } from '../game';
 import { FACTORY_SETUP, hasSoftTop, selectedVehicleSkin, SPORT_SETUP, vehicleOptions, type VehicleAction, type VehicleSetup } from '../content/vehicleSetup';
 import { collectResources, emptyResources } from './dispose';
+import { heritageSkins } from '../content/heritageSkins';
+import { vehicleLivery } from './vehicleLivery';
 
 interface SourceRig {
   steer?: (direction: number) => void;
-  setDisplay?: (rpm: number) => void;
+  setDisplay?: (rpm: number, load: number) => void;
   setRearSteer?: (enabled: boolean) => void;
   fan?: THREE.Object3D;
 }
 
 interface SourceSpec extends CarSpec {
-  build: (viewer: Parameters<CarSpec['build']>[0]) => BuiltCar & { rig: SourceRig; setSkin?(skin: string): number; lampModes?(): { low: boolean; high: boolean; fog: boolean } };
+  build: (viewer: Parameters<CarSpec['build']>[0]) => BuiltCar & {
+    rig: SourceRig;
+    setSkin?(skin: string): number;
+    setPaintColor?(color: string, index: number): void;
+    lampModes?(): { low: boolean; high: boolean; fog: boolean };
+    supportsAction?(action: VehicleAction): boolean;
+    resetAccessories?(): void;
+  };
 }
 
 interface SourceModule {
   default: (document: Document, window: EventTarget, performance: { now: () => number }) => SourceSpec;
   meta: { lights?: boolean };
+  prepare?(): Promise<void>;
+  release?(): void;
 }
 
 const modules = new Map<string, Promise<SourceModule>>();
@@ -31,21 +42,24 @@ const standard: Paint[] = [
   { label: 'Grafite', finish: 0x232733, swatch: '#353945' },
 ];
 
-export function loadSourceCar(car: CarConfig): Promise<SourceModule> {
-  const cached = modules.get(car.id);
-  if (cached) return cached;
-  const url = new URL(car.modelPath, import.meta.url);
-  url.search = new URL(import.meta.url).search;
-  const request = (import(url.href) as Promise<SourceModule>).then(module => {
-    loaded.set(car.id, module);
-    return module;
-  }, error => {
-    modules.delete(car.id);
-    throw error;
-  });
-  modules.set(car.id, request);
-  return request;
+export async function loadSourceCar(car: CarConfig): Promise<SourceModule> {
+  let request = modules.get(car.id);
+  if (!request) {
+    const url = new URL(car.modelPath, import.meta.url);
+    url.search = new URL(import.meta.url).search;
+    request = (import(url.href) as Promise<SourceModule>).catch(error => {
+      modules.delete(car.id);
+      throw error;
+    });
+    modules.set(car.id, request);
+  }
+  const module = await request;
+  await module.prepare?.();
+  loaded.set(car.id, module);
+  return module;
 }
+
+export function releaseSourceCar(id: string): void { loaded.get(id)?.release?.(); }
 
 export function createSourceCar(car: CarConfig): THREE.Group {
   const source = loaded.get(car.id);
@@ -93,6 +107,7 @@ function mountSourceCar(id: string, source: SourceModule) {
   let lightOverride: boolean | null = null;
   let automaticLights: boolean | undefined;
   let activeSetup = '';
+  let activeSkin = 'original';
   let edition = FACTORY_SETUP.edition;
   let activePaint: string | null | undefined;
   let mixer: THREE.AnimationMixer | undefined;
@@ -168,6 +183,7 @@ function mountSourceCar(id: string, source: SourceModule) {
   model.updateMatrixWorld(true);
 
   const resources = emptyResources();
+  const livery = vehicleLivery(id, built.car, built.paint, resources);
   const mounts = new WeakMap<THREE.Object3D, { correction: THREE.Group; basis: THREE.Matrix4; inverse: THREE.Matrix4 }>();
   const shellInverse = new THREE.Matrix4();
   let wheelMounts: NonNullable<ReturnType<typeof mounts.get>>[] = [];
@@ -241,10 +257,14 @@ function mountSourceCar(id: string, source: SourceModule) {
 
   function configure(setup: VehicleSetup = FACTORY_SETUP, color: string | null = null) {
     const skin = selectedVehicleSkin(id, setup);
+    const heritage = heritageSkins(id).find(entry => entry.id === skin?.id);
+    const filmLivery = skin?.id === 'brian' && (id === 'skyline-r34' || id === 'supra-mk4-a80');
     if (skin?.fixedPaint) color = null;
     const signature = JSON.stringify(setup);
     if (activeSetup !== signature) {
+      livery.clear();
       edition = setup.edition;
+      activeSkin = skin?.id ?? 'original';
       stopDisplay();
       setLights(authoredLights);
       for (const { part } of parts.values()) setPart(part.button, !!part.initial);
@@ -252,7 +272,7 @@ function mountSourceCar(id: string, source: SourceModule) {
       element('street').click();
       if (id === 'porsche-917k') setPart('wing', skin?.id === 'livery');
       if (built.setSkin) {
-        applyPaint(built.setSkin(skin?.id ?? 'original'));
+        applyPaint(built.setSkin(heritage ? 'original' : skin?.id ?? 'original'));
         lamps = built.lampModes?.().low ?? lamps;
       }
       const sport = SPORT_SETUP[id];
@@ -267,8 +287,12 @@ function mountSourceCar(id: string, source: SourceModule) {
         if (name === 'roof' && hasSoftTop(id)) setPart('windows', !on);
       }
       updateParts(0, true);
+      if (filmLivery) {
+        const base = paints.findIndex(paint => paint.swatch === skin.color);
+        if (base >= 0) applyPaint(base);
+      }
       mountWheels();
-      if (setup.edition === 'display') showDisplay();
+      if (setup.edition === 'display') act('display');
       setupPaint = paintIndex;
       activeSetup = signature;
       activePaint = undefined;
@@ -277,17 +301,22 @@ function mountSourceCar(id: string, source: SourceModule) {
     activePaint = color;
     const index = color ? paints.findIndex(paint => paint.swatch.toLowerCase() === color.toLowerCase()) : -1;
     applyPaint(index < 0 ? setupPaint : index);
-    if (color && index < 0 && id !== 'porsche-917k') built.paint.color.set(color);
+    if (color && index < 0 && id !== 'porsche-917k') {
+      if (built.setPaintColor) built.setPaintColor(color, setupPaint);
+      else built.paint.color.set(color);
+    }
+    livery.set(heritage, filmLivery);
   }
 
   function partFor(action: VehicleAction): string | undefined {
     if (action === 'pods') return ['pods', 'pop'].find(part => parts.has(part));
-    if (action === 'spoiler') return parts.has('lip') ? 'lip' : parts.get('wing')?.part.duration && id !== 'porsche-917k' ? 'wing' : undefined;
+    if (action === 'spoiler') return ['spoiler', 'lip'].find(part => parts.has(part)) ?? (parts.get('wing')?.part.duration && id !== 'porsche-917k' ? 'wing' : undefined);
     if (action === 'wing') return vehicleOptions(id).some(option => option.id === 'wing') ? 'wing' : undefined;
     return parts.has(action) ? action : undefined;
   }
 
   function supports(action: VehicleAction): boolean {
+    if (built.supportsAction?.(action) === false) return false;
     if (action === 'lights') return true;
     if (built.actions?.some(source => source.button === action)) return true;
     if (action === 'display') return !!built.animations;
@@ -297,8 +326,8 @@ function mountSourceCar(id: string, source: SourceModule) {
 
   function act(action: VehicleAction): void {
     if (!supports(action)) return;
-    if (action === 'display') { showDisplay(); return; }
     if (built.actions?.some(source => source.button === action)) { element(action).click(); return; }
+    if (action === 'display') { showDisplay(); return; }
     if (action === 'dashboard' && displayControl) {
       displayMode = (displayMode + 1) % displayControl.states!.length;
       displayControl.set!(displayMode);
@@ -313,7 +342,7 @@ function mountSourceCar(id: string, source: SourceModule) {
     else element(part).click();
   }
 
-  function update(dt: number, night: boolean | undefined, braking: boolean, speed: number, steer: number, rpm: number): void {
+  function update(dt: number, night: boolean | undefined, braking: boolean, speed: number, steer: number, rpm: number, load = 0): void {
     if (!dt) return;
     clock += dt * 1000;
     brake = braking;
@@ -335,13 +364,13 @@ function mountSourceCar(id: string, source: SourceModule) {
     built.tick?.(dt, clock);
     built.rig.setRearSteer?.(speed >= 50);
     built.rig.steer?.(-steer);
-    if (id !== 'skyline-r34') built.rig.setDisplay?.(rpm);
+    if (id !== 'skyline-r34') built.rig.setDisplay?.(rpm, load);
     if (built.rig.fan) built.rig.fan.rotation.y -= dt * rpm / 204;
   }
 
   configure();
   return { id, model, shell, axis, built, configure, supports, act, update, stabilizeWheels, resources, lampModes: built.lampModes,
-    get edition() { return edition; }, lampsOn: () => lamps,
-    reset() { lightOverride = null; automaticLights = undefined; stopDisplay(); },
+    get edition() { return edition; }, get skin() { return activeSkin; }, lampsOn: () => lamps,
+    reset() { lightOverride = null; automaticLights = undefined; stopDisplay(); built.resetAccessories?.(); },
   };
 }

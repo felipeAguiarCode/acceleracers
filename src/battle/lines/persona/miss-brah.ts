@@ -1,5 +1,5 @@
 /**
- * MISS BRAH (Bruna Alves): carioca da gema in a yellow Zonda C12, shows off in drift. Loud, funny, confident, with Rio
+ * MISS BRAH (Bruna Alves): carioca da gema in a yellow Gallardo, shows off in drift. Loud, funny, confident, with Rio
  * slang in every line (coé, mermão, caraca, papo reto, tá ligado, é nós...) and the city all over it: Copacabana,
  * Ipanema, Arpoador, Lapa, calçadão, mate com biscoito, açaí, funk and samba. Every line of MISS BRAH (R261):
  * see src/battle/lines.ts and src/battle/lines/persona/index.ts.

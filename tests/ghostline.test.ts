@@ -342,12 +342,12 @@ test('R358: the road is railway, not asphalt: ties and ballast in every lane, th
   assert.ok(existsSync(resolve(project, 'development', 'assets', 'make-railbed.mjs')), 'the tool that makes it');
   const theme = read('src', 'world', 'ghostline.ts');
   assert.match(theme, /road: new THREE\.MeshStandardMaterial\(\{ color: RAILBED\.tint, map: railBedTexture\(\)/, 'the road material of the theme');
-  // No paint on the bed; every other circuit keeps its asphalt and its paint.
+  // The rail bed and Forja Solar have their own surface markings.
   assert.equal(GHOSTLINE_THEME.roadPaint, false, 'no lane dashes, edge lines or centre lines');
   for (const file of readdirSync(resolve(project, 'src', 'world'))) {
-    if (file === 'ghostline.ts' || file === 'common.ts') continue;
+    if (['ghostline.ts', 'forjaSolar.ts', 'common.ts'].includes(file)) continue;
     const text = read('src', 'world', file);
-    assert.ok(!/roadPaint/.test(text) && !/^\s*road: /m.test(text), `${file}: its own road untouched`);
+    assert.doesNotMatch(text, /^\s*(?:roadPaint|road)\s*:/m, `${file}: keeps asphalt and road markings`);
   }
   await onGhostLine(() => {
     // The texture's tracks under the lanes: the road's uv is (lateral, distance) / 7 m, scaled by RAILBED.repeat.

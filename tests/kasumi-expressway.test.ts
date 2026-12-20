@@ -30,13 +30,21 @@ test('Kasumi serves the open-road modes with three one-way lanes and two covered
 });
 
 test('Kasumi buildings and freight props have self-contained procedural geometry', () => {
-  assert.equal(new Set(KASUMI_THEME.models).size, 10);
+  assert.equal(new Set(KASUMI_THEME.models).size, KASUMI_THEME.models.length);
+  const businessSurfaces = {
+    business_glass: SURFACE.curtainWall,
+    business_stone: SURFACE.companyBand,
+    business_brick: SURFACE.factoryMasonry,
+    business_freight: SURFACE.ribbed,
+  } as const;
+  for (const model of Object.keys(businessSurfaces)) assert.ok(KASUMI_THEME.models.includes(model), model);
   for (const name of KASUMI_THEME.models) {
     const geometry = sceneryGeometry(name);
     assert.ok(geometry?.index?.count, name);
     const surface = geometry.getAttribute('scenerySurface').array;
     if (name.includes('store')) assert.ok(surface.includes(SURFACE.shop), name);
     if (name.includes('warehouse') || name.includes('container')) assert.ok(surface.includes(SURFACE.ribbed), name);
+    if (name in businessSurfaces) assert.ok(surface.includes(businessSurfaces[name as keyof typeof businessSurfaces]), name);
     geometry.dispose();
   }
 });

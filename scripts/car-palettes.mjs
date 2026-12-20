@@ -1,4 +1,6 @@
-import { readdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
+import { studioPalette } from './procedural-cars.mjs';
 
 // Run after the build when updating the source garage. Only read the specification,
 // so the menu and Story can use the original palette without assembling the car.
@@ -10,6 +12,11 @@ const standard = [
   { label: 'Grafite', swatch: '#353945' },
 ];
 const entries = await Promise.all(files.map(async file => {
+  const id = file.slice(0, -3);
+  const source = await readFile(new URL(`../source-assets/procedural-cars/vehicles/${id}/src/main.ts`, import.meta.url), 'utf8');
+  const authored = studioPalette(id, source);
+  // Some original viewers create Canvas textures as soon as their modules are imported.
+  if (authored) return [id, runInNewContext(authored).map(({ label, swatch }) => ({ label, swatch }))];
   const { default: createSpec } = await import(new URL(file, directory).href);
   const spec = createSpec(undefined, undefined, undefined);
   return [spec.id, (spec.paints ?? standard).map(({ label, swatch }) => ({ label, swatch }))];

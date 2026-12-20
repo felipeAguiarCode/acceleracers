@@ -69,6 +69,8 @@ export interface CircuitSky {
   character: string;
   placement: SkyPlacement;
   base: SkyLookSpec;
+  /** World azimuth in degrees and brightness of the night aurora, where used. */
+  aurora?: { azimuth: number; intensity: number };
   /** Changes per stage, by stage index (missing or empty: the base look). */
   stages: readonly Partial<SkyLookSpec>[];
 }
@@ -353,6 +355,9 @@ const AUTUMN_SKY: CircuitSky = {
   base: { ...COAST.base, horizon: [0.19, 0.059, 0.032], stars: 0.55, cloudCover: 0.27 }, stages: [],
 };
 export const SKIES: Readonly<Record<CircuitId, CircuitSky>> = { 'autumn-ring-mini': AUTUMN_SKY,
+  'forja-solar': { ...COAST, character: 'High ocean clouds above the amber cliffs and the elevated racing deck.',
+    base: { ...COAST.base, cloudCover: .36, cloudOpacity: .83, haze: .20, cityGlow: .04 },
+    stages: [{}, { cloudCover: .47 }, { haze: .28 }, { cloudCover: .3 }] },
   'wangan-west': { ...SHIOSAI, character: 'Cool maritime haze over the floodlights of Haneda and the bay.', placement: { ...SHIOSAI.placement, moon: { azimuth: 140, elevation: 14, size: .98 } }, base: { ...SHIOSAI.base, cityGlow: .47, haze: .25 }, stages: [{haze:.28},{cityGlow:.6},{cloudCover:.29},{haze:.32},{stars:.65}] },
   'yokohane-down': { ...HIGHWAY, character: 'Amber light from the Kawasaki refineries beneath low cloud.', placement: { ...HIGHWAY.placement, moon: { azimuth: 165, elevation: 14, size: .98 } }, base: { ...HIGHWAY.base, city: [.72,.38,.18], cityGlow: .5, cloudCover: .35 }, stages: [{cloudCover:.25},{cityGlow:.4},{haze:.32},{cityGlow:.62},{cloudCover:.4}] },
   'hanshin-run': { ...HIGHWAY, character: 'Rose-coloured city glow between the towers above the Osaka canals.', placement: { ...HIGHWAY.placement, moon: { azimuth: 180, elevation: 14, size: .98 } }, base: { ...HIGHWAY.base, city: [.62,.32,.49], cityGlow: .57, haze: .18 }, stages: [{cityGlow:.48},{haze:.21},{stars:.27},{cityGlow:.72},{cloudCover:.35}] },
@@ -387,6 +392,11 @@ export const SKIES: Readonly<Record<CircuitId, CircuitSky>> = { 'autumn-ring-min
     base: { ...TOUGE.base, cloudCover: .72, cloudOpacity: .95, haze: .35, hazeColor: [.36, .47, .57],
       cloudLit: [.57, .66, .74], cloudUnder: [.24, .33, .42], stars: .15, milkyWay: 0, glowStrength: .22 },
     stages: [{ cloudCover: .79 }, { haze: .48 }, {}, { cloudCover: .68 }] },
+  valbrume: { ...TOUGE, character: 'Green and violet aurora above the snowy ridge and the lights of the alpine village.',
+    aurora: { azimuth: -9, intensity: 1.35 },
+    base: { ...TOUGE.base, cloudCover: .47, cloudOpacity: .72, haze: .28, hazeColor: [.31, .43, .59],
+      cloudLit: [.53, .65, .80], cloudUnder: [.24, .33, .48], glowStrength: .22, cityGlow: .05 },
+    stages: [{}, { cloudCover: .56, haze: .32 }, { cloudCover: .50, haze: .40 }, { cloudCover: .42, cityGlow: .23 }] },
   'nurburgring-gp': { ...TOUGE, character: 'Cool, clear air above the firs in the Eifel hills.', base: { ...TOUGE.base, haze: 0.17 }, stages: [] },
   monaco: { ...COAST, character: 'Low maritime haze over the buildings and harbour.', base: { ...COAST.base, cityGlow: 0.48 }, stages: [] },
   suzuka: { ...SAKURA, character: 'Soft scattered cloud over the Suzuka parkland.', base: { ...SAKURA.base, cloudCover: 0.24 }, stages: [] }, coast: COAST, touge: TOUGE, sakura: SAKURA, kurotake: KUROTAKE_SKY, shiosai: SHIOSAI, miami: MIAMI, highway: HIGHWAY, underground: UNDERGROUND, ghostline: GHOSTLINE, 'lunar-coast': LUNAR_COAST, 'night-observatory': OBSERVATORY, 'cassino-laguna': LAGUNA };

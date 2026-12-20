@@ -1,6 +1,6 @@
 import type { CircuitConfig } from '../circuits';
 import { createTrack, type Track } from '../track';
-import { pieceHeading, piecesLength, smoothstep, stagesByLength, type Piece } from '../trackPieces';
+import { piecesLength, smoothstep, stagesByLength, surveyedPieceHeading, type Piece } from '../trackPieces';
 
 const START = -360;
 // Plan vertices in metres. The low line at x=440 reappears below the upper run at z=2300.
@@ -81,7 +81,7 @@ export const AONAMI_CROSSWAY: CircuitConfig = {
     ['signal', 'Signal Ridge', '信号台', LENGTH - 13040],
   ]),
   track: () => (track ??= Object.assign(createTrack({
-    start: START, end: END, step: 2, heading: pieceHeading(START, END, pieces, 80), elevation,
+    start: START, end: END, step: 2, heading: surveyedPieceHeading(START, END, pieces, 80), elevation,
   }), { multilevel: true })),
   pointToPointOnly: true,
   defaultTime: 'night',

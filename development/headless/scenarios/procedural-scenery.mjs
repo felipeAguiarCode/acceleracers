@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { proceduralSceneryIds } from '../../../src/procedural/sceneryRecipes.ts';
+import { vegetationSpecies } from '../../../src/procedural/vegetation.ts';
 import { placeForPhoto, waitForRaceStart, withStorage } from '../driver.mjs';
 
 const sites = [
@@ -11,6 +12,8 @@ const sites = [
   { circuit: 'sakura', where: 9705, remote: 1500, weather: 'rain', lighting: 'night', left: 7, lookLeft: 48 },
   { circuit: 'miami', where: 1400, remote: 7900, weather: 'dry', lighting: 'day', left: 5, lookLeft: -5 },
   { circuit: 'c1-inner', game: 'race', where: 2200, remote: 6450, weather: 'dry', lighting: 'night', left: 6, lookLeft: 8 },
+  { circuit: 'kasumi-expressway', game: 'race', where: 8910, remote: 6264, weather: 'dry', lighting: 'day', left: 10, lookLeft: 14 },
+  { circuit: 'aonami-crossway', game: 'race', where: 1090, remote: 14300, weather: 'dry', lighting: 'day', left: 11, lookLeft: 19 },
 ];
 
 export default async function proceduralScenery(game, { quality = 'high', circuits = '' } = {}) {
@@ -42,6 +45,9 @@ export default async function proceduralScenery(game, { quality = 'high', circui
         s.renderer.scenery.visible > 0 && s.renderer.scenery.queued === 0, 90000);
     };
     const initial = await visit(site.where);
+    const intensity = await game.evaluate("window.__rossoDebug.three().scene.getObjectByName('player-headlight').intensity");
+    assert.ok(Number.isFinite(intensity), `${site.circuit} has a valid headlight intensity`);
+    if (site.circuit === 'miami') assert.equal(intensity, 0, 'Daylight on Ocean Drive with the lamps switched off');
     await game.shot(`${site.circuit}-${site.weather}`);
     const watched = await game.evaluate(`(() => {
       let watched = 0;
@@ -57,13 +63,17 @@ export default async function proceduralScenery(game, { quality = 'high', circui
     const remote = await visit(site.remote);
     const released = await game.evaluate('window.__sceneryDisposals');
     assert.ok(released > 0, `${site.circuit} released scenery geometry while streaming`);
+    if (site.circuit === 'kasumi-expressway' || site.circuit === 'aonami-crossway') await game.shot(`${site.circuit}-remote`);
     await game.debug('view', null);
     report.push({ circuit: site.circuit, initial: initial.renderer.scenery, remote: remote.renderer.scenery, released, readyMs });
     console.log(site.circuit, 'released', released, 'ready', readyMs, 'ms');
   }
   const resources = await game.evaluate("performance.getEntriesByType('resource').map(entry => entry.name)");
   const retired = new Set(proceduralSceneryIds.flatMap(id => [id + '.glb', id + '-lod.glb']));
-  const legacy = resources.filter(url => retired.has(new URL(url).pathname.split('/').at(-1)));
+  const legacy = resources.filter(url => {
+    const file = new URL(url).pathname.split('/').at(-1);
+    return retired.has(file) || (file.endsWith('.glb') && vegetationSpecies(file.slice(0, -4)));
+  });
   assert.deepEqual(legacy, []);
   writeFileSync(join(game.outDir, 'scenery.json'), JSON.stringify({ report, legacyRequests: legacy }, null, 2));
 }

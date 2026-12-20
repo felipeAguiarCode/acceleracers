@@ -84,12 +84,18 @@ export const DRY_ASPHALT_FRAGMENT = /* glsl */ `
   uniform sampler2D dryAggregate;
   uniform float dryRoad;
   uniform float winterRoad;
+  uniform float packedSnow;
   uniform float dryRoadWidth;
+  uniform vec3 snowLanes;
   uniform vec4 winterTunnels;
 
   float tunnelCover(vec2 portals, float distance) {
     return smoothstep(portals.x - 5., portals.x + 3., distance) *
       (1. - smoothstep(portals.y - 3., portals.y + 5., distance));
+  }
+
+  float tyreGroove(float x, float lane) {
+    return 1. - smoothstep(.11, .35, abs(abs(x - lane) - .78));
   }
 
   vec3 dryPavement(vec3 base) {
@@ -105,6 +111,16 @@ export const DRY_ASPHALT_FRAGMENT = /* glsl */ `
     vec3 pavement = base * aggregate * (1.04 - .21 * tracks - .09 * seam + .13 * edge * grit.b);
     float snow = smoothstep(.91, 1.05, lateral + (paving.g - .43) * .23 + (grit.g - .5) * .041);
     float cover = max(tunnelCover(winterTunnels.xy, metres.y), tunnelCover(winterTunnels.zw, metres.y));
+    if (packedSnow > .5) {
+      float x = metres.x + (paving.g - .5) * .24;
+      float grooves = max(tyreGroove(x, snowLanes.x), max(tyreGroove(x, snowLanes.y), tyreGroove(x, snowLanes.z)));
+      grooves *= .66 + .34 * paving.r;
+      float grains = .76 + .24 * grit.r + .21 * paving.b;
+      vec3 powder = vec3(.78, .86, .92) * grains;
+      vec3 compact = vec3(.41, .52, .63) * grains;
+      // Keep the entire corridor covered. Wheel travel and old snow under a roof expose denser snow.
+      return mix(powder, compact, clamp(.66 * grooves + .26 * cover + .22 * (1. - dryRoad), 0., .92));
+    }
     return mix(pavement, vec3(.56, .66, .75) * (.86 + .2 * grit.r), snow * winterRoad * (1. - cover) * .94);
   }
 `;

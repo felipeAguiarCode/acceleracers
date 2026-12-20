@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { addMaterial, collectResources, disposeResources } from './render/dispose';
 import { createRoadsideDetails } from './procedural/roadsideDetails';
+import { createStageDetails } from './procedural/stageDetails/placement';
 import { directionSign, warningSign } from './procedural/roadSigns';
 import { createVegetation, vegetationSpecies } from './procedural/vegetation';
 import { createMountainDepth, registerMountainTerrain, type MountainDepth } from './procedural/mountainDepth';
@@ -29,6 +30,8 @@ import { sceneryClearance } from './world/sceneryClearance';
 import { COAST_THEME } from './world/coast';
 import { TOUGE_THEME } from './world/touge';
 import { winterTheme } from './world/yukimine';
+import { valbrumeTheme } from './world/valbrume';
+import { FORJA_SOLAR_THEME } from './world/forjaSolar';
 import { KUROTAKE_THEME } from './world/kurotake';
 import { MIAMI_THEME } from './world/miami';
 import { HIGHWAY_THEME } from './world/highway';
@@ -58,7 +61,7 @@ import { AUTUMN_THEME } from './world/autumn';
 
 import { expresswayTheme } from './world/japanExpressways';
 
-export const THEMES: Record<CircuitId, WorldTheme> = { 'wangan-west': expresswayTheme('wangan-west'), 'yokohane-down': expresswayTheme('yokohane-down'), 'hanshin-run': expresswayTheme('hanshin-run'), 'c1-inner': C1_THEME, 'kasumi-expressway': KASUMI_THEME, 'aonami-crossway': AONAMI_THEME, 'autumn-ring-mini': AUTUMN_THEME, 'nurburgring-gp': gpTheme('nurburgring-gp'), monaco: gpTheme('monaco'), suzuka: gpTheme('suzuka'), coast: COAST_THEME, touge: TOUGE_THEME, yukimine: winterTheme(), sakura: SAKURA_THEME, kurotake: KUROTAKE_THEME, shiosai: SHIOSAI_THEME, miami: MIAMI_THEME, highway: HIGHWAY_THEME, underground: UNDERGROUND_THEME, ghostline: GHOSTLINE_THEME, 'lunar-coast': heartScenery(true), 'night-observatory': heartScenery(false), 'cassino-laguna': CASSINO_LAGUNA_THEME };
+export const THEMES: Record<CircuitId, WorldTheme> = { 'wangan-west': expresswayTheme('wangan-west'), 'yokohane-down': expresswayTheme('yokohane-down'), 'hanshin-run': expresswayTheme('hanshin-run'), 'c1-inner': C1_THEME, 'kasumi-expressway': KASUMI_THEME, 'aonami-crossway': AONAMI_THEME, 'autumn-ring-mini': AUTUMN_THEME, 'nurburgring-gp': gpTheme('nurburgring-gp'), monaco: gpTheme('monaco'), suzuka: gpTheme('suzuka'), coast: COAST_THEME, touge: TOUGE_THEME, yukimine: winterTheme(), valbrume: valbrumeTheme(), 'forja-solar': FORJA_SOLAR_THEME, sakura: SAKURA_THEME, kurotake: KUROTAKE_THEME, shiosai: SHIOSAI_THEME, miami: MIAMI_THEME, highway: HIGHWAY_THEME, underground: UNDERGROUND_THEME, ghostline: GHOSTLINE_THEME, 'lunar-coast': heartScenery(true), 'night-observatory': heartScenery(false), 'cassino-laguna': CASSINO_LAGUNA_THEME };
 const CHUNK_LENGTH = 300;
 /** Three updates world matrices even below hidden groups. A chunk outside the draw distance
  * can defer that walk until it is shown again. Explicit world-space queries still work. */
@@ -189,7 +192,7 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
   if (layout !== 'none') {
     for (let s = Math.ceil(chunk.start / spacing) * spacing; s < chunk.end; s += spacing) {
       // Tunnels have their own lights: no street lamp inside or right by a portal.
-      if (nearTunnel(circuit, s, 12)) continue;
+      if (nearTunnel(circuit, s, 12) || theme.roofAt?.(s) != null) continue;
       const sides = layout === 'both' ? [1, -1] : [Math.round(s / spacing) % 2 ? 1 : -1];
       for (const side of sides) {
         if (fork && s < fork.chooseAt + HEART_MEDIAN_START && side === innerSide) continue;
@@ -281,12 +284,17 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
       if (lateral === divider) centreDashes.push(matrix); else dashes.push(matrix);
     }
   }
-  for (let s = Math.ceil(chunk.start / 26) * 26; s < chunk.end; s += 26) {
-    const curvature = ROSSO_TRACK.curvature(s);
+  for (let s = Math.ceil(chunk.start / 13) * 13; s < chunk.end; s += 13) {
+    const curvature = (ROSSO_TRACK.curvature(s - 4) + 2 * ROSSO_TRACK.curvature(s) + ROSSO_TRACK.curvature(s + 4)) * .25;
     if (Math.abs(curvature) <= 0.0017 || widen(s) >= 0.3 || (fork && s < fork.chooseAt + HEART_MEDIAN_START)) continue;
+    const tight = Math.abs(curvature) >= .0065;
+    if (Math.round(s / 13) % 2 && (!tight || nearTunnel(circuit, s, 12))) continue;
     const chevron = getChevronMatrix(s, curvature);
     const centre = chevron.elements;
-    if (!heart || heartRoadIsClear(heart, centre[12], centre[14], 0.85, SHOULDER_HALF_WIDTH)) chevrons.push(chevron);
+    if (heart ? !heartRoadIsClear(heart, centre[12], centre[14], .85, SHOULDER_HALF_WIDTH)
+      : clearance?.blocksAtHeight(centre[12], centre[14], .85, centre[13] - .66, centre[13] + .66, ROAD_HALF_WIDTH)) continue;
+    if (tight) chevron.scale(new THREE.Vector3(1.12, .82, 1));
+    chevrons.push(chevron);
   }
   markGuardrails(chunk, addInstances(chunk.group, cubes, materials.metal, posts));
   const poles = addInstances(chunk.group, cubes, materials.lampPost, lampPosts);
@@ -301,8 +309,8 @@ function addRoadFurniture(chunk: Chunk, theme: WorldTheme, materials: Materials,
     addInstances(chunk.group, railProfile ?? cubes, materials.rail, rails),
     addInstances(chunk.group, cubes, materials.postReflector, reflectors[0]),
     addInstances(chunk.group, cubes, materials.postReflectorWhite, reflectors[1]));
-  addInstances(chunk.group, cubes, materials.white, dashes);
-  chunk.centreDashes = theme.solidCentre || !paint ? null : addInstances(chunk.group, cubes, materials.white, centreDashes);
+  addInstances(chunk.group, cubes, materials.lanePaint, dashes);
+  chunk.centreDashes = theme.solidCentre || !paint ? null : addInstances(chunk.group, cubes, materials.lanePaint, centreDashes);
   // Two-way centre: two solid yellow lines (hidden until a two-way course is picked, always on a mountain pass).
   chunk.centreLines = (paint && divider !== undefined ? [divider - 0.2, divider + 0.2] : []).map(offset => {
     const line = new THREE.Mesh(getRibbon(chunk.start, chunk.end, offset - 0.07, offset + 0.07, 0.024), materials.yellowLine);
@@ -486,7 +494,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     rail: galvanized?.material ?? new THREE.MeshStandardMaterial({ color: 0xc1c9bb, roughness: 0.5, metalness: 0.38 }),
     concrete: new THREE.MeshStandardMaterial({ color: 0xd7c3a2, roughness: 0.9 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x123039, roughness: 0.8 }),
-    chevron: new THREE.MeshBasicMaterial({ map: ['touge', 'yukimine', 'sakura', 'kurotake', 'shiosai'].includes(themeId) ? getChevronTexture('#111111', '#ffd400') : getChevronTexture(), side: THREE.DoubleSide }),
+    chevron: new THREE.MeshBasicMaterial({ map: ['touge', 'yukimine', 'valbrume', 'sakura', 'kurotake', 'shiosai'].includes(themeId) ? getChevronTexture('#111111', '#ffd400') : getChevronTexture(), side: THREE.DoubleSide }),
     lampPost: new THREE.MeshStandardMaterial({ color: 0x3d474d, roughness: 0.55, metalness: 0.4 }),
     // Unlit (not cel-converted): the bulb colour is driven by the time of day and blooms at night.
     lampHead: new THREE.MeshBasicMaterial({ color: LAMP_STYLE.off.clone(), toneMapped: false }),
@@ -514,7 +522,9 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   // the edge lines, the start grid and the gate posts are plain meshes. One material drawn both ways makes three.js
   // switch between its two programs at every change of kind (re-evaluating the program and re-sending every uniform):
   // 9 to 14 times a frame. The plain meshes get copies of their own: the same look, one program each.
-  materials.whiteMeshes = materials.white.clone();
+  materials.lanePaint = theme.roadPaintColor === undefined ? materials.white
+    : new THREE.MeshStandardMaterial({ color: theme.roadPaintColor, roughness: 0.8 });
+  materials.edgePaint = materials.lanePaint.clone();
   materials.metalMeshes = materials.metal.clone();
   // Props stay out of the tunnels and the hills over them.
   setClearZones(tunnelClearZones(circuit));
@@ -525,6 +535,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
   const roadside = createRoadsideDetails(circuit, materials, clearance, theme.roofAt);
   setRoadClearance(clearance);
   const background: BackgroundHooks = theme.background(root, materials);
+  const stageDetails = createStageDetails(circuit, themeId as CircuitId, root, clearance);
   const routeGates: [number, string, string][] = [];
   const timingGates: Pick<RaceGate, 'distance' | 'kind' | 'title' | 'subtitle' | 'lineDistance'>[] = [
     // Leave the starting gantry ahead of the grid camera, with the illuminated stripe at the grid itself.
@@ -577,14 +588,15 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
       });
     }
   }
-  const surfaceStep = themeId === 'monaco' ? 1 : 5;
+  const surfaceStep = themeId === 'monaco' ? 1 : themeId === 'forja-solar' ? 3 : 5;
+  const roadbedStep = themeId === 'nurburgring-gp' ? 2 : surfaceStep;
   function drawRoad(chunk: Chunk, surface?: HeartSurface): void {
     const { start, end, group } = chunk;
     const edge = (offset: number) => surface?.apron
       ? (s: number) => offset + Math.sign(offset) * heartApronWidth(s - surface.stage * HEART_STAGE_METRES)
       : offset;
     const shoulder = new THREE.Mesh(getRoadbed(start, end, SHOULDER_HALF_WIDTH, RAIL_OFFSET,
-      s => surface?.apron ? heartApronWidth(s - surface.stage * HEART_STAGE_METRES) : 0, surfaceStep), materials[theme.shoulderMaterial ?? 'shoulder']);
+      s => surface?.apron ? heartApronWidth(s - surface.stage * HEART_STAGE_METRES) : 0, roadbedStep), materials[theme.shoulderMaterial ?? 'shoulder']);
     shoulder.name = ROADBED_SURFACE;
     shoulder.receiveShadow = true;
     group.add(shoulder);
@@ -593,7 +605,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
     road.receiveShadow = true;
     group.add(road);
     for (const side of theme.roadPaint === false ? [] : [-1, 1] as const) {
-      group.add(new THREE.Mesh(getRibbon(start, end, edge(side * EDGE_LINE_OFFSET - 0.065), edge(side * EDGE_LINE_OFFSET + 0.065), 0.022, surfaceStep), materials.whiteMeshes));
+      group.add(new THREE.Mesh(getRibbon(start, end, edge(side * EDGE_LINE_OFFSET - 0.065), edge(side * EDGE_LINE_OFFSET + 0.065), 0.022, surfaceStep), materials.edgePaint));
     }
     addRoadFurniture(chunk, theme, materials, circuit, surface, clearance, galvanized?.geometry);
     roads.push(chunk);
@@ -674,6 +686,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
             else addHeartAreaScenery(road, area, materials, heart);
           }
           drawGates(road, surface);
+          stageDetails.draw(road, surface);
           branches.push({ surface, road });
         }
       } finally { setActiveTrack(heart.track, circuit.profile); }
@@ -683,12 +696,14 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
       (theme.tunnels ?? addTunnels)(chunk, circuit, materials);
       drawGates(chunk);
       roadside.draw(chunk);
+      stageDetails.draw(chunk);
     }
     group.visible = start < 1500 && end > -150;
     root.add(group);
     chunks.push(chunk);
   }
   roadside.dispose();
+  stageDetails.finish();
   // Meshes with lit windows (R281): their (toon-converted) material's glow follows the street lamps.
   const inspect = typeof location !== 'undefined' && location.pathname.startsWith('/preview/');
   placedProps(chunks, edit, inspect);
@@ -800,6 +815,7 @@ export function createWorld(scene: THREE.Scene, circuit: CircuitConfig = CIRCUIT
       proceduralScenery.atmosphere?.(atmosphere, glitterDirection, rainExposure);
       wildlife?.setAtmosphere(atmosphere);
       const lamps = atmosphere.lamps;
+      stageDetails.light(lamps);
       (materials.lampHead as THREE.MeshBasicMaterial).color.copy(LAMP_STYLE.off).lerp(LAMP_STYLE.on, THREE.MathUtils.smoothstep(lamps, 0.15, 0.6));
       const pool = materials.lampPool as THREE.MeshBasicMaterial;
       pool.opacity = (theme.cityLight?.pool ?? (mountainLamps ? 0.35 : 0.42)) * THREE.MathUtils.smoothstep(lamps, 0.2, 0.8);

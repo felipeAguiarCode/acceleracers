@@ -3,7 +3,8 @@ import { hash } from '../world/common';
 
 type Form = 'coast' | 'mountain' | 'townhouse' | 'deco' | 'office' | 'tower' | 'store' |
   'warehouse' | 'container' | 'waterTower' | 'stoneTower' | 'station' | 'pagoda' | 'torii' |
-  'lifeguard' | 'stands' | 'pit' | 'control' | 'marquee' | 'rock';
+  'lifeguard' | 'stands' | 'pit' | 'control' | 'marquee' | 'rock' |
+  'glassHeadquarters' | 'stoneOffices' | 'brickWorks' | 'freightDepot';
 
 interface Recipe {
   form: Form;
@@ -53,6 +54,10 @@ const recipes: Readonly<Record<string, Recipe>> = {
   'kasumi_warehouse-q': { form: 'warehouse', width: 2.43, depth: 2.01, color: '#a49c91' },
   'kasumi_container-a': { form: 'container', width: 1.07, depth: 2.36, color: '#925d50' },
   'kasumi_water-tower': { form: 'waterTower', width: .40, depth: .39, color: '#9ea9a6' },
+  business_glass: { form: 'glassHeadquarters', width: .48, depth: .43, color: '#6b929d', trim: '#bac7c8' },
+  business_stone: { form: 'stoneOffices', width: 1.26, depth: .86, color: '#bdb3a0', trim: '#e0d9cd' },
+  business_brick: { form: 'brickWorks', width: 1.76, depth: 1.17, color: '#946453', trim: '#a49988' },
+  business_freight: { form: 'freightDepot', width: 2.02, depth: 1.30, color: '#899da0', trim: '#d0b883' },
   gp_bleachers: { form: 'stands', width: 1.12, depth: 1.12, color: '#a9ada9', trim: '#a54748' },
   gp_grandstand: { form: 'stands', width: .84, depth: .86, color: '#b4b8b1', trim: '#a54748' },
   gp_garage: { form: 'pit', width: 1.43, depth: 1.56, color: '#b6b8b3', trim: '#387280' },
@@ -67,7 +72,8 @@ export function sceneryRecipe(id: string): Recipe | undefined {
 }
 
 /** Surface codes shared by the generator and its material. */
-export const SURFACE = { solid: 0, facade: 1, rock: 2, lit: 3, metal: 4, sign: 5, ribbed: 6, shop: 7 } as const;
+export const SURFACE = { solid: 0, facade: 1, rock: 2, lit: 3, metal: 4, sign: 5, ribbed: 6, shop: 7,
+  curtainWall: 8, factoryMasonry: 9, companyBand: 10 } as const;
 type Ink = { color: THREE.Color; surface: number; columns?: number; rows?: number };
 type Point = readonly [number, number, number];
 
@@ -222,6 +228,49 @@ function buildArchitecture(id: string, recipe: Recipe, variant: number, detail: 
       if (setback) box(.81, .14, w * .76, d * .75, facade(4, 4), roofMetal);
       box(.95, .05, w * .69, d * .7, roofMetal);
       if (detail) for (const x of [-.45, .45]) shell.box(x * w, .13, 0, w * .045, .69, d, edge);
+      break;
+    }
+    case 'glassHeadquarters': {
+      const glass = (columns: number, rows: number) => ({ ...facade(columns, rows), surface: SURFACE.curtainWall });
+      const ledge = .73 + variant * .027;
+      box(0, .11, w, d, { ...glass(5, 2), surface: SURFACE.shop }, roofMetal);
+      box(.11, ledge - .11, w * .91, d * .89, glass(7, 17 + variant * 2), roofMetal);
+      shell.box((variant - 1.5) * w * .053, ledge, .05 * d, w * .68, .94 - ledge, d * .64, glass(5, 5), roofMetal);
+      box(.94, .025, w * .57, d * .51, edge);
+      shell.box(w * .06, .965, 0, w * .18, .035, d * .21, roofMetal);
+      if (detail) for (const y of [.11, .38, .62])
+        box(y, .009, w * .93, d * .91, edge);
+      break;
+    }
+    case 'stoneOffices': {
+      box(0, .22, w, d, { ...facade(6, 1), surface: SURFACE.shop }, wall);
+      box(.22, .59, w * .91, d * .94, facade(6 + variant, 3 + variant % 2), roofMetal);
+      box(.81, .065, w * .94, d * .98, edge, roofMetal);
+      shell.box(w * .19, .875, -.16 * d, .31 * w, .125, d * .28, roofMetal, floor);
+      shell.box(0, .17, .48 * d, w * .44, .06, d * .27, paint(edge.color, SURFACE.companyBand), roofMetal);
+      if (detail) for (const x of [-.2, .2]) shell.box(x * w, 0, .53 * d, .023 * w, .185, .025 * d, edge);
+      break;
+    }
+    case 'brickWorks': {
+      const brick = (columns: number, rows: number) => ({ ...facade(columns, rows), surface: SURFACE.factoryMasonry });
+      box(0, .12, w, d, floor);
+      box(.12, .66, w * .96, d * .94, brick(8 + variant, 2), roofMetal);
+      box(.76, .065, w, d, edge, roofMetal);
+      shell.box(-w * .30, .825, -.12 * d, w * .25, .175, d * .36, brick(2, 1), roofMetal);
+      if (detail) for (const x of [-.29, .29])
+        shell.box(x * w, .11, d * .48, w * .135, .17, .021 * d, dark);
+      break;
+    }
+    case 'freightDepot': {
+      box(0, .61, w * .95, d * .94, paint(hue, SURFACE.ribbed), floor);
+      for (const x of [-.24, .24]) {
+        // The raised rear edge and contrasting clerestory make the pair readable from the elevated road.
+        shell.box(x * w, .60, -.07 * d, w * .48, .21, d * .48, facade(5, 1), roofMetal);
+        shell.box(x * w, .81, -.20 * d, w * .48, .19, d * .32, roofMetal);
+      }
+      shell.box(0, .39, .47 * d, .84 * w, .08, .13 * d, paint(edge.color, SURFACE.companyBand), roofMetal);
+      if (detail) for (const x of [-.32, 0, .32])
+        shell.box(x * w, .025, .469 * d, w * .22, .365, .023 * d, paint('#434b4e', SURFACE.ribbed));
       break;
     }
     case 'store':

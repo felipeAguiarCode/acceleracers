@@ -12,6 +12,7 @@ import type { CircuitId } from '../circuits';
 import { content, type EnvironmentEdit } from '../content/catalog';
 import type { HeartWeather, NightEvent } from '../heartRoads';
 import type { Atmosphere } from './atmosphere';
+import { AURORA_GLSL } from '../procedural/aurora';
 import { mountainRidges } from '../procedural/mountainDepth';
 import { MOON_RADIUS, SKIES, cloudNoise, createSkyLook, galaxyMatrix, lightningAt, moonDirection, skyDirection, skyLookAt } from './skies';
 
@@ -41,6 +42,7 @@ export interface SkyState {
   cityGlow: number;
   haze: number;
   mountainDepth: number;
+  aurora: number;
   flash: number;
   flashDirection: [number, number, number];
   top: [number, number, number];
@@ -64,6 +66,8 @@ const FRAGMENT = /* glsl */`
   uniform float uHaze; uniform vec3 uHazeColor; uniform float uFlash; uniform vec3 uFlashDir;
   uniform sampler2D tRidges;
   uniform vec3 uMountains;
+  uniform vec3 uAurora;
+  ${AURORA_GLSL}
   float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
   // One star field: a star in some cells of a lattice around the sky, jittered, never smaller than about a pixel.
   vec3 starField(vec3 d, float scale, float chance, float size, float pixel) {
@@ -179,6 +183,9 @@ const FRAGMENT = /* glsl */`
       moonSurface = mix(moonSurface, copper, shadow);
     }
     color = mix(color, moonSurface, disc * moonSeen * (1.0 - 0.35 * uMoonHaze));
+    vec3 aurora = auroraLight(d, uAurora.yz, uAurora.x, uTime, uDetail);
+    color += aurora;
+    cloudColor += .10 * aurora;
     // Clouds over everything behind them, then the haze low over the horizon, then far lightning.
     color = mix(color, cloudColor, cloud);
     float ridgeY = d.y - uMountains.y;
@@ -210,7 +217,7 @@ const FRAGMENT = /* glsl */`
 
 const UP = new THREE.Vector3(0, 1, 0);
 const WHITE = new THREE.Color(1, 1, 1);
-const SEEDS: Record<CircuitId, number> = { coast: 1, touge: 2, sakura: 3, miami: 4, highway: 5, shiosai: 6, underground: 7, ghostline: 8, 'lunar-coast': 9, 'night-observatory': 10, 'cassino-laguna': 11, kurotake: 12, 'autumn-ring-mini': 13, 'nurburgring-gp': 14, monaco: 15, suzuka: 16, 'c1-inner': 17, 'wangan-west': 18, 'yokohane-down': 19, 'hanshin-run': 20, 'kasumi-expressway': 21, 'aonami-crossway': 22, yukimine: 23 };
+const SEEDS: Record<CircuitId, number> = { coast: 1, touge: 2, sakura: 3, miami: 4, highway: 5, shiosai: 6, underground: 7, ghostline: 8, 'lunar-coast': 9, 'night-observatory': 10, 'cassino-laguna': 11, kurotake: 12, 'autumn-ring-mini': 13, 'nurburgring-gp': 14, monaco: 15, suzuka: 16, 'c1-inner': 17, 'wangan-west': 18, 'yokohane-down': 19, 'hanshin-run': 20, 'kasumi-expressway': 21, 'aonami-crossway': 22, yukimine: 23, valbrume: 24, 'forja-solar': 25 };
 
 export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): SkyDome {
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -238,6 +245,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
     uCloudUnder: { value: new THREE.Color() }, uCloudScale: { value: 0.32 }, uCloudWind: { value: new THREE.Vector2() },
     uHaze: { value: 0 }, uHazeColor: { value: new THREE.Color() }, uFlash: { value: 0 }, uFlashDir: { value: new THREE.Vector3(1, 0.1, 0) },
     tRidges: { value: blank as THREE.Texture }, uMountains: { value: new THREE.Vector3() },
+    uAurora: { value: new THREE.Vector3(0, 0, 1) },
   };
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -276,13 +284,17 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
   let placed: CircuitId | null = null;
   let lastTime = 0;
   let detail = 1;
+  let auroraIntensity = 0;
   let event: NightEvent = 'clear';
   let eventIntensity = 0;
   const place = (circuit: CircuitId) => {
     if (placed === circuit) return;
     placed = circuit;
     const base = (content.tracks[circuit]?.base ?? circuit) as CircuitId;
-    const sky = SKIES[base].placement;
+    const { placement: sky, aurora } = SKIES[base];
+    auroraIntensity = aurora?.intensity ?? 0;
+    const azimuth = THREE.MathUtils.degToRad(aurora?.azimuth ?? 0);
+    uniforms.uAurora.value.set(0, Math.sin(azimuth), Math.cos(azimuth));
     moonDirection(circuit, moon);
     uniforms.uMoonRight.value.crossVectors(moon, UP).normalize();
     uniforms.uMoonUp.value.crossVectors(uniforms.uMoonRight.value, moon).normalize();
@@ -309,6 +321,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
       // The circuit's look is a night look: the time of day blends it in (moonDisk is 1 at night, 0 by day).
       const night = THREE.MathUtils.clamp(atmo.moonDisk, 0, 1);
       const skyNight = night * (1 - 0.68 * rain);
+      uniforms.uAurora.value.x = auroraIntensity * THREE.MathUtils.smoothstep(skyNight, .19, .85) * (1 - inTunnel);
       event = weather?.event ?? 'clear';
       eventIntensity = (weather?.intensity ?? 0) * (1 - inTunnel);
       uniforms.uEclipse.value = (weather?.eclipse ?? 0) * (1 - inTunnel) * night;
@@ -374,6 +387,7 @@ export function createSkyDome(scene: THREE.Scene, sunDirection: THREE.Vector3): 
         circuit: placed, moon: moon.toArray() as [number, number, number], moonRadius: uniforms.uMoonRadius.value,
         stars: uniforms.uStars.value, milkyWay: uniforms.uMilky.value, cloudCover: uniforms.uCloudCover.value,
         cityGlow: uniforms.uCityGlow.value, haze: uniforms.uHaze.value, mountainDepth: uniforms.uMountains.value.x, flash: uniforms.uFlash.value,
+        aurora: uniforms.uAurora.value.x,
         flashDirection: uniforms.uFlashDir.value.toArray() as [number, number, number],
         top: uniforms.uTop.value.toArray() as [number, number, number],
         event, eventIntensity,

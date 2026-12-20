@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import { placeForPhoto } from '../driver.mjs';
 
 const stretches = {
-  coast: 320, touge: 1900, yukimine: 580, sakura: 2900, kurotake: 6940, shiosai: 8800,
+  coast: 320, touge: 1900, yukimine: 580, valbrume: 7170, 'forja-solar': 10330, sakura: 2900, kurotake: 6940, shiosai: 8800,
   miami: 3600, highway: 7200, underground: 155, ghostline: 2600, 'c1-inner': 355, 'kasumi-expressway': 940, 'aonami-crossway': 2285, 'wangan-west': 21524, 'yokohane-down': 7048, 'hanshin-run': 1760,
   'lunar-coast': 450, 'night-observatory': 430, 'cassino-laguna': 380,
   'autumn-ring-mini': 380, 'nurburgring-gp': 530, monaco: 1480, suzuka: 730,

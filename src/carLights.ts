@@ -256,6 +256,8 @@ export function rearLensLayout(car: CarConfig): readonly RearLens[] {
 }
 
 const COOL_HEADLAMPS = new Set([
+  'bmw-m3-gtr-e46', 'alpine-vision-gt', 'mercedes-amg-vision-gt', 'jaguar-vision-gt-coupe',
+  'lambo-v12-vision-gt', 'mazda-lm55-vision-gt', 'mclaren-ultimate-vision-gt', 'peugeot-l750r-vision-gt',
   'bmw-m2', 'bmw-m4', 'bmw-m5', 'bmw-m3-e46', 'bmw-m3-e92', 'mercedes-sls-amg', 'nissan-370z',
   'mclaren-artura', 'mclaren-gt', 'koenigsegg-agera-rs', 'pagani-zonda-revolucion',
   '458', 'ferrari-488', 'ferrari-812', 'ferrari-sf90', 'ferrari-roma', 'ferrari-12cilindri', 'ferrari-laferrari',

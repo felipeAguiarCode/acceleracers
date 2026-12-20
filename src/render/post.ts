@@ -12,6 +12,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { highSpeedEffect } from './bodyMotion';
+import { createPhotoGrade, type PhotoGrade } from './photoGrade';
 
 export const POST = {
   ink: { strength: 0.85, low: 0.012, high: 0.03, fadeStart: 90, fadeEnd: 260, color: new THREE.Color('#14102a') },
@@ -318,6 +319,7 @@ const SunProbeShader = {
 
 export interface PostFrame {
   speedKmh: number;
+  photo?: PhotoGrade;
   /** World direction toward the sun disc (the moon at night). */
   sunDirection: THREE.Vector3;
   /** Glare scale (1 = POST.glare), tint, and bloom for the time of day. */
@@ -389,6 +391,8 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
   composer.addPass(glare);
   composer.addPass(bloom);
   composer.addPass(speed);
+  const photo = createPhotoGrade(sceneTarget.depthTexture);
+  composer.addPass(photo.pass);
   composer.addPass(new OutputPass());
   const sunPoint = new THREE.Vector3();
   const toSun = new THREE.Vector3();
@@ -429,6 +433,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
       // The glare and speed passes can stay off for an entire countdown. Create their programs
       // while the loading screen covers the canvas, before the sun or a slipstream comes into view.
       if (quality === 'low') { this.renderSpeedLens(POST.fisheye.full, 1); return; }
+      photo.pass.enabled = false;
       glare.enabled = speed.enabled = true;
       const previous = renderer.getRenderTarget();
       try {
@@ -442,6 +447,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
     },
     get sunVisibility() { return sunVisibility; },
     render(frame) {
+      photo.update(frame.photo, camera, sceneTarget.width, sceneTarget.height);
       for (const pass of [ink, glare]) {
         pass.uniforms.cameraNear.value = camera.near;
         pass.uniforms.cameraFar.value = camera.far;
@@ -507,6 +513,7 @@ export function createPost(renderer: THREE.WebGLRenderer, scene: THREE.Scene, ca
     },
     dispose() {
       composer.dispose();
+      photo.pass.dispose();
       probeQuad.dispose();
       probeMaterial.dispose();
       probeTarget.dispose();

@@ -45,16 +45,16 @@ const scenes = {
     at: 1590, gap: -4, view: lens(4.9, 1.2, -2.3, -.7, -.35, .61),
   },
   'game-race': {
-    circuit: 'aonami-crossway', game: 'race', car: 'silvia-s13', time: 'night',
-    at: 2395, gap: 5, view: lens(-4.2, 1.25, -2.6, .5, -.4, .72),
+    circuit: 'c1-inner', game: 'race', car: 'silvia-s13', time: 'night',
+    at: 3930, gap: -4, view: lens(6.1, 1.45, 3.4, -1.3, -.3, .72),
   },
   'game-laps': {
     circuit: 'suzuka', game: 'laps', car: 'nsx-na1', time: 'day',
     at: 630, gap: 6, view: lens(-4.5, 1.48, 2.55, .7, .18, .62),
   },
   'game-race4': {
-    circuit: 'aonami-crossway', game: 'race4', car: 'skyline-r34', time: 'night',
-    at: 2395, gap: 5, view: lens(-6.0, 1.55, -3.6, .9, -.4, .72),
+    circuit: 'aonami-crossway', game: 'race4', car: 'skyline-r34', time: 'cycle',
+    at: 7730, pack: [[-1.2, -3.2], [-3.6, 3.2], [-7, 1.3]], view: lens(10.8, 4.5, 2.6, -2.8, 0, .7),
   },
 };
 
@@ -143,6 +143,9 @@ export default async function modeShots(game, { only, write = 'true', gallery } 
     await game.debug('view', scene.view);
     const position = [scene.at, scene.speed ?? 100, scene.speed === 0 ? 1 : 3, scene.lateral ?? 0];
     await game.evaluate(`window.__rossoDebug.teleport(...${JSON.stringify(position)}); if (${scene.gap !== undefined}) window.__rossoDebug.setGap(${scene.gap ?? 0});`);
+    if (scene.pack) for (const [slot, [offset, lane]] of scene.pack.entries()) {
+      await game.debug('packPlaceRival', slot, scene.at + offset, position[1], lane);
+    }
     await game.evaluate(`(() => {
       const style = document.createElement('style');
       style.id = 'mode-shot-hide';

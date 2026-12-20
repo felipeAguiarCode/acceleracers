@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createSourceCar, loadSourceCar, sourceCarOf } from './render/proceduralCar';
+import { createSourceCar, loadSourceCar, releaseSourceCar, sourceCarOf } from './render/proceduralCar';
 import { PROCEDURAL_OPTICS } from './content/proceduralOptics';
 import { FACTORY_SETUP, type VehicleAction, type VehicleSetup } from './content/vehicleSetup';
 import { createConeDisplay } from './render/taxiCones';
@@ -44,6 +44,9 @@ import { VehicleReflections } from './render/vehicleReflections';
 import { BodySuspension, mountSprungBody, roadIrregularities } from './render/bodyMotion';
 import { getHandling } from './physics/handling';
 import { createPost } from './render/post';
+import { createPhotoCamera, exportPhoto, type PhotoMovement } from './render/photoCamera';
+import { createGarageOrbit } from './render/garageOrbit';
+import type { PhotoSettings } from './photoMode';
 import { attachShadowProxy, disposeShadowProxy } from './render/shadowProxy';
 import { geometryForInstances } from './render/instanceGeometry';
 import { LOAD_STEPS, type RenderLoad } from './render/frameGovernor';
@@ -63,7 +66,7 @@ import { setTextureSharpness, sharpTexture, sharpenModel, textureSharpness } fro
 import { ULTRA, baseQuality, type Quality } from './render/quality';
 import { createRoadSurface, reflectRoadside } from './render/roadSurface';
 import { applyRainAtmosphere, createRoadRain, type RaceWeather } from './procedural/raceWeather';
-import { applySnowAtmosphere, createSnowfall } from './procedural/snowfall';
+import { applySnowAtmosphere, createSnowfall, snowRoofAt } from './procedural/snowfall';
 import { createWheelSpray } from './procedural/wheelSpray';
 import { getCanvasDetail, setCanvasDetail } from './world/common';
 
@@ -169,6 +172,8 @@ export interface RaceRenderer {
   prepareRace(withTraffic: boolean, distance?: number): Promise<void>;
   /** Menu framing: where the car is parked and how the camera shoots it (title, turntable showroom, course preview). */
   setGarageView(view: GarageView, playerCar?: string): void;
+  readonly garageOrbit: ReturnType<typeof createGarageOrbit>;
+  garageCarStatus(): 'loading' | 'ready' | 'unavailable';
   /**
    * R326/R332: while the car the menu is showing is still loading its hi-res model (the car select's turntable or the
    * RIVAL SELECT's parking bay stands empty meanwhile), the point on screen where it will stand (shares of the canvas,
@@ -187,6 +192,13 @@ export interface RaceRenderer {
   setCrash(crash: CrashView | null): void;
   /** The next rendered frame as a JPEG data URL (the cover photo); empty if the canvas cannot be read. */
   capturePhoto(): Promise<string>;
+  startPhotoMode(settings: PhotoSettings): void;
+  stopPhotoMode(): void;
+  resetPhotoCamera(): void;
+  movePhotoCamera(delta: PhotoMovement): void;
+  photoInclination(): number;
+  focusPhotoCamera(x: number, y: number): number | null;
+  captureStill(): Promise<Blob | null>;
   /** Top of a rear tyre on screen (fractions of the view; side +1 = right tyre), null when the car is out of sight. */
   rearTyreOnScreen(side: number): { x: number; y: number } | null;
   thumbnail(id: string, paint: string): string | null;
@@ -269,6 +281,9 @@ export interface GarageView {
   paint?: { color: string | null } | null;
   /** Reserve space for the floating variant controls beside or below the turntable. */
   configuring?: boolean;
+  /** The standalone Garage uses a player-controlled orbit. */
+  inspect?: boolean;
+  clearFrame?: boolean;
   /** Track distance where the car is parked (course preview shows each stage's start). */
   distance?: number;
   /**
@@ -418,14 +433,16 @@ const LIGHTS = {
   headlightIntensity: 10,
 };
 
-const rearOptics = new WeakMap<THREE.Group, { lenses: { position: THREE.Vector3; width: number }[]; ports: THREE.Vector3[] }>();
-function rearPoints(template: THREE.Group, car: CarConfig) {
+interface ModelRearOptics { lenses: { position: THREE.Vector3; width: number }[]; ports: THREE.Vector3[]; exhaustYaw?: number }
+const rearOptics = new WeakMap<THREE.Group, ModelRearOptics>();
+function rearPoints(template: THREE.Group, car: CarConfig): ModelRearOptics {
   const source = sourceCarOf(template);
   const authored = PROCEDURAL_OPTICS[car.id];
   if (source && authored) {
     source.axis.updateMatrix();
     const point = (p: readonly [number, number, number]) => new THREE.Vector3(...p).applyMatrix4(source.axis.matrix);
-    return { lenses: authored.rear.map(p => ({ position: point(p), width: .15 })), ports: authored.exhaust.map(point) };
+    const outlets = authored.exhaustBySkin?.[source.skin] ?? authored.exhaust;
+    return { lenses: authored.rear.map(p => ({ position: point(p), width: .15 })), ports: outlets.map(point), exhaustYaw: authored.exhaustYawBySkin?.[source.skin] };
   }
   const cached = rearOptics.get(template);
   if (cached) return cached;
@@ -459,7 +476,7 @@ function configureCarOptics(
   spot: THREE.SpotLight, flames: ReturnType<typeof createExhaustFlames>, effects: ReturnType<typeof createDriftEffects>,
 ): boolean {
   const cool = hasCoolHeadlamps(car);
-  const { lenses, ports } = rearPoints(template, car);
+  const { lenses, ports, exhaustYaw } = rearPoints(template, car);
   const edit = content.cars[car.id];
   if (edit?.frontRight) {
     heads[0].position.fromArray(edit.frontRight);
@@ -480,7 +497,7 @@ function configureCarOptics(
   spot.color.set(edit?.lighting?.frontColor ?? (cool ? '#e2edff' : '#fff0db'));
   spot.userData.lampGain = (edit?.lighting?.frontIntensity ?? 1) * (edit?.lighting?.beamIntensity ?? 1);
   const color = new THREE.Color().setHSL(...flameHsl(car.id), THREE.SRGBColorSpace);
-  flames.setPorts(ports, color);
+  flames.setPorts(ports, color, exhaustYaw);
   effects.setFlameColor(color);
   return cool;
 }
@@ -498,7 +515,10 @@ const worldLamp = new THREE.Vector3();
 const nativePopupFlares = new WeakMap<THREE.Object3D, THREE.Sprite>();
 function movingHeadlamps(car: CarConfig, model: THREE.Group | undefined, glows: THREE.Sprite[]): boolean {
   const source = sourceCarOf(model);
-  const popup = PROCEDURAL_OPTICS[car.id]?.popup;
+  const optics = PROCEDURAL_OPTICS[car.id];
+  const cover = optics?.cover && source?.built.car.getObjectByName(optics.cover);
+  if (cover) return !cover.visible || Math.abs(cover.rotation.z) > .12;
+  const popup = optics?.popup;
   if (!source || !popup) return true;
   let open = false;
   glows.forEach((sprite, i) => {
@@ -997,7 +1017,9 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   /** Tests only: the camera held around the player's car (see `debugView`). */
   const debugLook = new THREE.Vector3();
   let debugCamera: { ahead: number; up: number; left: number; lookAhead?: number; lookLeft?: number; lookUp?: number; dir?: [number, number, number]; road?: boolean; rail?: { lateral: number; lookLateral: number } } | null = null;
-  let garageView: Required<GarageView> = { shot: 'title', paint: null, configuring: false, distance: 170, hideCar: false, rival: null };
+  let garageView: Required<GarageView> = { shot: 'title', paint: null, configuring: false, inspect: false, clearFrame: false, distance: 170, hideCar: false, rival: null };
+  const garageOrbit = createGarageOrbit();
+  let garageCarFailed = false;
   /** Car select entrance: metres the car is behind the framing point, and seconds into the drive-up (−1 none). */
   let runEntry = 0;
   let entryClock = -1;
@@ -1134,6 +1156,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   const coverOffset = new THREE.Vector3();
   const tyrePoint = new THREE.Vector3();
   let pendingCapture: ((url: string) => void) | null = null;
+  const photoCamera = createPhotoCamera();
+  let pendingStill: ((png: Blob | null) => void) | null = null;
+  let photoPlayerVisible = true;
+  let sceneTime = 0;
   /** R293: the speed lines, drawn over the finished frame (they were a canvas of their own over the game's). */
   let overlay: { scene: THREE.Scene; camera: THREE.Camera; readonly visible: boolean } | null = null;
   /** The template on show (hi-res or its LOD stand-in). */
@@ -1375,6 +1401,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   const rivalSkins: Record<string, string> = {
     'porsche-917k': 'livery', 'celica-st205': 'rally', 'ford-gt-2005': 'gulf', 'nsx-na2-s-zero': 'original',
     'ruf-scr-2025': 'gulf', 'starion-gsr-vr': 'race',
+    'eclipse-1995': 'brian', 'impreza-wrx': 'han', 'skyline-r32': 'godzilla', 'skyline-r33': 'nismo',
+    'civic-ek9': 'spoon', 'uno-mille': 'fiber',
+    'bmw-m3-gtr-e46': 'motorsport', 'alpine-vision-gt': 'gulf', 'mercedes-amg-vision-gt': 'red',
+    'mclaren-ultimate-vision-gt': 'noir', 'peugeot-l750r-vision-gt': 'heritage',
   };
   const rivalSetup = (car: CarConfig, paint?: string | null): VehicleSetup => {
     const skin = rivalSkins[car.id];
@@ -1520,8 +1550,22 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
   function positionRival(group: THREE.Group, state: GameState, road: RoadSample): void {
     roadPoint(road, state.lateral, group.position);
     group.position.y += .045;
-    const pitch = -Math.atan2(road.forward.y, Math.hypot(road.forward.x, road.forward.z));
-    group.rotation.set(pitch, road.heading - state.yawOffset, 0, 'YXZ');
+    alignToRoad(group, road, road.heading - state.yawOffset);
+  }
+
+  const roadBasis = new THREE.Matrix4();
+  const roadUp = new THREE.Vector3(), roadLeft = new THREE.Vector3(), bodyForward = new THREE.Vector3();
+  function alignToRoad(group: THREE.Group, road: RoadSample, yaw: number) {
+    if (!road.bank) {
+      group.rotation.set(-Math.atan2(road.forward.y, Math.hypot(road.forward.x, road.forward.z)), yaw, 0, 'YXZ');
+      return;
+    }
+    roadUp.copy(road.right).setY(Math.tan(road.bank)).cross(road.forward).normalize();
+    bodyForward.set(Math.sin(yaw), 0, Math.cos(yaw));
+    bodyForward.y = -roadUp.dot(bodyForward) / roadUp.y;
+    bodyForward.normalize();
+    roadLeft.crossVectors(roadUp, bodyForward);
+    group.quaternion.setFromRotationMatrix(roadBasis.makeBasis(roadLeft, roadUp, bodyForward));
   }
 
   /**
@@ -1650,7 +1694,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const facing = THREE.MathUtils.smoothstep(frontDot, 0.15, 0.6);
     lightRear(rivalTailGlows, lamps, braking, frontDot);
     const procedural = rivalSource();
-    procedural?.update(mode === 'paused' ? 0 : dt, lamps > .1 || versus || flash > 0, braking, s.speed, s.steering, s.rpm);
+    procedural?.update(mode === 'paused' ? 0 : dt, lamps > .1 || versus || flash > 0, braking, s.speed, s.steering, s.rpm, frame.throttle);
     const open = movingHeadlamps(s.car, procedural?.model, rivalHeadGlows);
     if (procedural && PROCEDURAL_OPTICS[s.car.id]?.popup) {
       rivalHeadBeams.setLamps(rivalHeadGlows[1].position.toArray(), s.car.length / 2, hasCoolHeadlamps(s.car));
@@ -1728,7 +1772,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     if (garageView.shot === 'turntable') {
       // Car select garage (R311): parked in the middle of the platform, turning slowly (about 20 s a turn). The
       // spot is on the longest straight, where the maker select's run streams the world in already.
-      turntableSpin = garageView.paint ? 0 : (turntableSpin + TURNTABLE.speed * dt) % (Math.PI * 2);
+      turntableSpin = garageView.paint || garageView.inspect ? 0 : (turntableSpin + TURNTABLE.speed * dt) % (Math.PI * 2);
       const run = findStraight();
       return { distance: run.start + Math.min(80, run.length / 2), lateral: 0, slip: -turntableSpin, steering: 0, speed: 0, drifting: false, rival: null };
     }
@@ -1797,7 +1841,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       roadPoint(sample, rival.lateral, rivalGroup.position);
       rivalGroup.position.y += 0.045;
       const yaw = sample.heading - rival.slip;
-      rivalGroup.rotation.set(-Math.atan2(sample.forward.y, Math.hypot(sample.forward.x, sample.forward.z)), yaw, 0, 'YXZ');
+      alignToRoad(rivalGroup, sample, yaw);
       roadPoint(sample, rival.lateral, rivalShadow.position);
       rivalShadow.position.y += 0.025;
       rivalShadow.rotation.z = yaw;
@@ -2109,8 +2153,10 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     const template = templates.get(car.id) ?? lodTemplates.get(car.id);
     if (!template) return;
     shownTemplate = template;
+    const previous = chassis.children[0];
     while (chassis.children.length) chassis.remove(chassis.children[0]);
     const { model, suspension, brakes, frontLenses, paints, wheels: carWheels } = prepareCar(car, template);
+    if (previous !== model) sourceCarOf(previous)?.reset();
     if (playerSuspension !== suspension) suspension.reset();
     playerSuspension = suspension;
     brakeMaterials = brakes;
@@ -2398,6 +2444,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         || packVisuals.some(car => car.template === template)) continue;
       templates.delete(id);
       hiRes.delete(id);
+      releaseSourceCar(id);
       warmedCars.delete(template);
       const resources = collectResources(template);
       const prepared = preparedCars.get(template);
@@ -2629,7 +2676,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     // the two cars face each other with their lamps lit.
     const procedural = playerSource();
     procedural?.update(mode === 'paused' || mode === 'result' ? 0 : dt,
-      mode === 'garage' ? undefined : lamps > .1 || mode === 'versus', braking, state.speed, state.steering, state.rpm);
+      mode === 'garage' ? undefined : lamps > .1 || mode === 'versus', braking, state.speed, state.steering, state.rpm, throttleInput);
     const optics = PROCEDURAL_OPTICS[state.car.id];
     const modes = procedural?.lampModes?.();
     const fogOnly = !!(modes?.fog && !modes.high && !procedural?.lampsOn() && optics?.fog);
@@ -2642,7 +2689,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       headlight.position.y = headGlows[1].position.y;
       headlight.position.z = headGlows[1].position.z;
     }
-    const beams = procedural ? fogOnly ? .42 : Number((procedural.lampsOn() || modes?.high) && open)
+    const beams = procedural ? fogOnly ? .42 : Number((procedural.lampsOn() || modes?.high === true) && open)
       : headlightLevel(lamps, introNight, mode === 'versus');
     for (const lens of playerFrontLenses) lens.emissiveIntensity = mode === 'garage' ? 0 : beams * 1.45;
     headlight.intensity = LIGHTS.headlightIntensity * beams * (headlight.userData.lampGain ?? 1);
@@ -3046,6 +3093,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     sun.target.updateMatrixWorld();
   }
 
+  const garageViewport = new THREE.Vector2();
   function resize(): void {
     const width = Math.max(1, container.clientWidth || window.innerWidth);
     const height = Math.max(1, container.clientHeight || window.innerHeight);
@@ -3193,7 +3241,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
           return sprite;
         }) ?? [];
         const flames = createExhaustFlames(shell);
-        flames.setPorts(optics?.ports ?? [], new THREE.Color().setHSL(...flameHsl(car.id), THREE.SRGBColorSpace));
+        flames.setPorts(optics?.ports ?? [], new THREE.Color().setHSL(...flameHsl(car.id), THREE.SRGBColorSpace), optics?.exhaustYaw);
         const beams = createHeadBeams();
         beams.setLamps(lamp, car.length / 2, hasCoolHeadlamps(car));
         shell.add(beams.cones);
@@ -3254,6 +3302,9 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
     },
     render(state, traffic, mode, rawDt, time, cameraMode, alpha, extras) {
       if (disposed || warmingRace) return;
+      const photo = photoCamera.settings;
+      if (photo) time = sceneTime;
+      else sceneTime = time;
       const garage = mode === 'garage' && garageView.shot === 'turntable';
       const parked = mode === 'garage' && garageView.shot === 'rival';
       const studioOn = garage || parked;
@@ -3293,7 +3344,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         ? { active: menu.drifting, speedKmh: menu.speed * 3.6, slip: menu.slip, drifting: menu.drifting, multiplier: menu.drifting ? 2 : 1, steering: menu.steering }
         : versus ? { active: false, speedKmh: 0, slip: 0, drifting: false, multiplier: 1, steering: 0 }
         : { active: mode === 'race' || (!!extras?.rollingShot && state.drifting), speedKmh: state.speed, slip: state.slip, drifting: state.drifting, multiplier: state.multiplier, steering: state.steering };
-      carGroup.rotation.set(-Math.atan2(pose.forward.y, Math.hypot(pose.forward.x, pose.forward.z)), yaw, 0, 'YXZ');
+      alignToRoad(carGroup, pose, yaw);
       // Car select garage (R311): the platform is level whatever the road's grade; the studio stands on the road
       // point under the car, and the stage lights stay put around it while the car (their parent) turns.
       studio.group.visible = garage;
@@ -3376,11 +3427,14 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       atmosphereNow = atmosphere.get(dayPhase);
       applyEnvironment(atmosphereNow, palette);
       const inTunnel = mode === 'garage' ? 0 : tunnelAt(distance);
-      const rainRace = raceWeather === 'rain' && mode !== 'garage';
+      const winter = !!world && !!worldCircuit.snowfall && mode !== 'garage';
+      const heavySnow = winter && raceWeather === 'rain';
+      const rainRace = !winter && raceWeather === 'rain' && mode !== 'garage';
       const exposure = rainRace ? 1 - THREE.MathUtils.smoothstep(inTunnel, 0.04, 0.86) : 0;
       const wetness = rainRace && world?.asphalt ? THREE.MathUtils.lerp(0.38, 1, exposure) : 0;
-      const winter = !rainRace && mode !== 'garage' && !!world && !!worldCircuit.snowfall;
-      const snowExposure = winter ? 1 - THREE.MathUtils.smoothstep(inTunnel, .02, .84) : 0;
+      const snowRoof = worldCircuit.snowShelter?.[0];
+      const snowShelter = snowRoof ? snowRoofAt(snowRoof, distance) : 0;
+      const snowExposure = winter ? 1 - Math.max(snowShelter, THREE.MathUtils.smoothstep(inTunnel, .02, .84)) : 0;
       applyRainAtmosphere(atmosphereNow, exposure);
       applySnowAtmosphere(atmosphereNow, snowExposure);
       updateEffects(state, mode, dt, pose, drive, inTunnel, introNight, extras?.outrun, wetness);
@@ -3442,7 +3496,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         const step = mode === 'paused' || mode === 'result' ? 0 : dt;
         visual.suspension?.update(step, s, sample.heading, sample.forward.y, step > 0 ? (s.speed - (visual.speed ?? s.speed)) / step : 0, surfaceHeight);
         visual.speed = s.speed;
-        source?.update(step, night > .1, braking, s.speed, s.steering, s.rpm);
+        source?.update(step, night > .1, braking, s.speed, s.steering, s.rpm, frame.throttle);
         source?.stabilizeWheels();
         visual.angle = spinWheels(visual.wheels, visual.angle, s.speed, s.steering, s.drifting, dt);
         const open = movingHeadlamps(s.car, visual.model, visual.heads);
@@ -3493,6 +3547,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
             launchRev, draft: mode === 'race' ? state.draft ?? 0 : 0,
             scrape: state.scraping && racing ? (state.scrapeSide ?? Math.sign(state.lateral)) * smoothstepRange(12, 135, state.speed) : 0,
           }, dt, state.car.id);
+          if (pose.bank) camera.rotateZ(-pose.bank * .42);
         }
         cameraInitialized = true;
       }
@@ -3564,6 +3619,15 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         if (dir) camera.lookAt(camera.position.x + dir[0], camera.position.y + dir[1], camera.position.z + dir[2]);
         else camera.lookAt(carGroup.position.x + forwardX * look + forwardZ * aside, carGroup.position.y + 0.6 + (debugCamera.lookUp ?? 0), carGroup.position.z + forwardZ * look - forwardX * aside);
       }
+      if (garage && garageView.inspect) {
+        renderer.getSize(garageViewport);
+        garageOrbit.apply(camera, studioCentre, yaw, state.car.length,
+          garageViewport.x, garageViewport.y, garageView.clearFrame || !!photo);
+      }
+      if (photo) {
+        photoCamera.apply(camera, carGroup.position, yaw);
+        carGroup.visible = photo.camera === 'free' || photoPlayerVisible;
+      }
       sky.mesh.position.copy(camera.position);
       const glare = applyAtmosphere(atmosphereNow, time, inTunnel, distance, mode, pose, palette, exposure);
       updateSun(pose, studioOn ? STUDIO_KEY_DIRECTION : keyDirection, garage);
@@ -3632,8 +3696,14 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       if (!studioOn) world?.setRoadBeams?.(headlight, rivalHeadlight);
       roadSurface.dryUniforms.dryRoad.value = rainRace ? 0 : 1;
       roadSurface.dryUniforms.winterRoad.value = winter ? 1 : 0;
-      if (winter) {
-        const [first, second] = worldCircuit.tunnels;
+      const packedSnow = !!world && !!worldCircuit.packedSnow;
+      roadSurface.dryUniforms.packedSnow.value = packedSnow ? 1 : 0;
+      if (packedSnow) {
+        const [left = 0, middle = left, right = middle] = worldCircuit.lanes;
+        roadSurface.dryUniforms.snowLanes.value.set(left, middle, right);
+      }
+      if (winter || packedSnow) {
+        const [first, second = snowRoof] = worldCircuit.tunnels;
         roadSurface.dryUniforms.winterTunnels.value.set(first?.start ?? -1000, first?.end ?? -1000,
           second?.start ?? -1000, second?.end ?? -1000);
       }
@@ -3662,16 +3732,20 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       const day = studioOn || (mode === 'garage' && garageView.shot === 'showroom') ? 0 : atmosphereNow.sunDisk * (1 - inTunnel);
       const overlayFlare = !!post && quality !== 'low';
       renderer.getDrawingBufferSize(drawingSize);
-      snow.update(camera, studioOn ? 0 : snowExposure, dt, drawingSize.y, 1 - dayPhase.night, quality, reducedMotion);
+      snow.update(camera, studioOn ? 0 : snowExposure, dt, drawingSize.y, 1 - dayPhase.night, quality, reducedMotion, heavySnow);
       sunFlare.update({
         sunDirection: SKY_SUN, day, camera, car: carGroup, mainScene: scene, inOverlay: overlayFlare,
         visibility: overlayFlare ? post!.sunVisibility : 1, pixelHeight: drawingSize.y,
       });
       const lensSpeed = mode === 'race' ? state.speed : 0;
       const lensScale = preset.mounted ? 0.55 : 1;
-      if (post && (studioOn || quality !== 'low')) {
+      if (post && (photo || studioOn || quality !== 'low')) {
         post.render({
           speedKmh: lensSpeed, sunDirection: glare.direction,
+          photo: photo ? {
+            settings: photo, distance: photoCamera.focusDistance(camera, carGroup.position),
+            flash: photo.flash === 'on' || photo.flash === 'auto' && Math.max(inTunnel, atmosphereNow.lamps) > .4 ? 1 : 0,
+          } : undefined,
           fisheye: lensScale,
           // R305: a tunnel built for speed (tunnelRush) streams the lights a little harder in the radial blur.
           blurBoost: 0.15 * twoWheelShown.lean + TUNNEL_RUSH.blur * (mode === 'garage' ? 0 : tunnelRushAt(distance)),
@@ -3695,7 +3769,7 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
         }
       }
       else if (!post?.renderSpeedLens(lensSpeed, lensScale)) renderer.render(scene, camera);
-      if (overlay?.visible && mode !== 'garage') {
+      if (overlay?.visible && mode !== 'garage' && !photo) {
         const autoClear = renderer.autoClear;
         renderer.autoClear = false;
         renderer.render(overlay.scene, overlay.camera);
@@ -3704,6 +3778,11 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       previousPlayerDistance = state.distance;
       if (mode !== lastMode && (mode === 'countdown' || mode === 'race')) { warmTasks.length = 0; releaseHiRes(new Set([currentCarId, ...(duelRival ? [duelRival.id] : [])])); }
       lastMode = mode;
+      if (pendingStill && photo) {
+        const resolve = pendingStill;
+        pendingStill = null;
+        void exportPhoto(renderer.domElement, photo.ratio).then(resolve, () => resolve(null));
+      }
       if (pendingCapture) {
         // Read the frame just drawn, in the same task (the drawing buffer is not preserved past it).
         const resolve = pendingCapture;
@@ -3833,6 +3912,12 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       loadingPoint.copy(cameraTarget).project(camera);
       return { x: (loadingPoint.x + 1) / 2, y: (1 - loadingPoint.y) / 2 };
     },
+    garageOrbit,
+    garageCarStatus() {
+      if (garageCarFailed) return 'unavailable';
+      if (!cameraInitialized || hiResWait || !playerSource()) return 'loading';
+      return 'ready';
+    },
     setGarageView(view, playerCar = currentCarId) {
       if (view.paint) {
         const car = CARS.find(candidate => candidate.id === playerCar);
@@ -3867,11 +3952,16 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       if (view.shot !== 'rival') rivalWait = null;
       garageView = {
         shot: view.shot, paint: view.paint ?? null, configuring: !!view.configuring,
+        inspect: !!view.inspect, clearFrame: !!view.clearFrame,
         distance: view.distance ?? 170, hideCar: !!view.hideCar, rival: view.rival ?? null,
       };
       if (revealSelection) {
+        garageCarFailed = false;
         currentCarId = playerCar;
-        void showCar(playerCar).catch(console.warn);
+        void showCar(playerCar).catch(error => {
+          if (garageView.inspect && currentCarId === playerCar) garageCarFailed = true;
+          console.warn(error);
+        });
       }
     },
     setCover(seed) {
@@ -3895,6 +3985,27 @@ export function createRaceRenderer(container: HTMLElement, onProgress: (loaded: 
       // R293: the magazine cover is shot at the quality's full resolution even when the governor lowered the scale.
       if (load.scale < 1) { renderer.setPixelRatio(pixelRatio() / load.scale); resize(); }
       return new Promise<string>(resolve => { pendingCapture?.(''); pendingCapture = resolve; });
+    },
+    startPhotoMode(settings) {
+      post ??= createPost(renderer, scene, camera);
+      photoPlayerVisible = carGroup.visible;
+      photoCamera.open(camera, settings, lastMode === 'garage' && garageView.inspect);
+    },
+    stopPhotoMode() {
+      if (!photoCamera.settings) return;
+      photoCamera.close(camera);
+      carGroup.visible = photoPlayerVisible;
+      pendingStill?.(null);
+      pendingStill = null;
+    },
+    resetPhotoCamera() { photoCamera.reset(); },
+    movePhotoCamera(delta) { photoCamera.move(delta, carGroup.position); },
+    photoInclination() { return photoCamera.inclination(camera); },
+    focusPhotoCamera(x, y) { return photoCamera.focusAt(camera, scene, x, y); },
+    captureStill() {
+      if (!photoCamera.settings) return Promise.resolve(null);
+      pendingStill?.(null);
+      return new Promise<Blob | null>(resolve => { pendingStill = resolve; });
     },
     rearTyreOnScreen(side) {
       if (!carGroup.visible) return null;

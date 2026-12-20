@@ -78,7 +78,7 @@ test('a divider registers a collision on its own line and lets the adjacent car 
 
 test('every circuit has its tunnels on the course, clear of the gates and the stage starts', () => {
   for (const circuit of CIRCUITS) {
-    if (circuit.id === 'hanshin-run' || circuit.heartRoad || (circuit.lapLength && circuit.id !== 'monaco')) {
+    if (circuit.id === 'hanshin-run' || circuit.id === 'forja-solar' || circuit.heartRoad || (circuit.lapLength && circuit.id !== 'monaco')) {
       assert.equal(circuit.tunnels.length, 0, `${circuit.id}: open-air circuit`);
       continue;
     }
@@ -95,11 +95,11 @@ test('every circuit has its tunnels on the course, clear of the gates and the st
       assert.ok(tube.start >= 150 && tube.end <= circuit.profile.length - 150 && tube.end - tube.start >= 0.95 * (circuit.profile.length - 400), `${circuit.id}: the tube runs the whole course`);
       continue;
     }
-    // R357: the Ghost Line's only covered stretch is the shed of the abandoned station it runs through.
-    assert.ok(circuit.tunnels.length >= (['ghostline', 'monaco', 'yokohane-down'].includes(circuit.id) ? 1 : 2), `${circuit.id}: tunnels`);
+    // Valbrume has one tunnel and an open snow gallery with its own roof clearance.
+    assert.ok(circuit.tunnels.length >= (['ghostline', 'monaco', 'yokohane-down', 'valbrume'].includes(circuit.id) ? 1 : 2), `${circuit.id}: tunnels`);
     for (const tunnel of circuit.tunnels) {
       // In Tokyo the mapped covered streets of Ginza include spans as short as 32 metres.
-      const minimumLength = circuit.id === 'c1-inner' ? 32 : circuit.id === 'wangan-west' ? 250 : 300;
+      const minimumLength = circuit.id === 'c1-inner' ? 32 : circuit.id === 'valbrume' ? 240 : circuit.id === 'wangan-west' ? 250 : 300;
       assert.ok(tunnel.end - tunnel.start >= minimumLength, `${circuit.id} ${tunnel.name}: tunnel length`);
       assert.ok(tunnel.start > 200 && tunnel.end < circuit.profile.length - 200, `${circuit.id} ${tunnel.name}: away from start and finish`);
       for (const stage of STAGES) assert.ok(Math.abs(stage.start - tunnel.start) > 120 && (stage.start < tunnel.start - 120 || stage.start > tunnel.end + 120), `${circuit.id} ${tunnel.name}: checkpoint gate at ${stage.start}`);

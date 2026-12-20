@@ -373,6 +373,7 @@ export const C1_THEME: WorldTheme = {
   models: [...MODELS, ...PARK_TREES],
   kerbs: false,
   guardrails: false,
+  roadPaintColor: 0xf09932, // Haruna's amber road paint.
   parapetReflector: { offset: 0.053, height: 0.92 },
   reflectors: false,
   shoulderMaterial: 'c1Shoulder',

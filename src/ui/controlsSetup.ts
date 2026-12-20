@@ -251,13 +251,14 @@ export function controlsBodyHtml(view: ControlsView): string {
       ${icon(each.icon)}<span class="cab-ctl-name"><b>${each.label}</b><small>${each.jp}${each.note ? ` · <em>${each.note}</em>` : ''}</small></span>
       <span class="cab-ctl-chips">${chips}</span></li>`;
   }).join('');
-  const buttons = BUTTONS.map((id, index) => `<button type="button" class="cab-ctl-button" data-ctl-button="${index}" data-button="${id}">${icon(BUTTON_TEXT[id].icon)}<span><b>${id === 'vehicle' && section === 'vehicle' ? 'CONDUÇÃO' : BUTTON_TEXT[id].label}</b><small>${BUTTON_TEXT[id].jp}</small></span></button>`).join('');
+  const buttons = BUTTONS.map((id, index) => `<button type="button" class="cab-ctl-button" data-ctl-button="${index}" data-button="${id}">${icon(BUTTON_TEXT[id].icon)}<span><b>${id === 'vehicle' && section === 'vehicle' ? 'CONDUÇÃO' : BUTTON_TEXT[id].label}</b><small>${BUTTON_TEXT[id].jp}</small></span></button>`);
+  const sectionButton = buttons.splice(BUTTONS.indexOf('vehicle'), 1)[0];
   return `<div class="cab-ctl" data-device="${draft.device}" data-section="${section}">
-    <div class="cab-ctl-head"><div class="cab-ctl-tabs" role="tablist">${tabs}</div>
+    <div class="cab-ctl-head"><div class="cab-ctl-tabs" role="tablist">${tabs}</div>${sectionButton}
       <p class="cab-ctl-pad${status.on ? ' on' : ''}" data-r="ctlPad" title="${escape(padName(view.pad))}"><i aria-hidden="true"></i><span data-r="ctlPadText">${status.text}</span></p></div>
     <ol class="cab-ctl-cards"${section === 'vehicle' ? ` style="--ctl-rows:${Math.ceil(list.length / 2)}"` : ''}>${cards}</ol>
     <p class="cab-ctl-note" data-r="ctlNote" aria-live="polite"></p>
-    <div class="cab-ctl-buttons">${buttons}</div>
+    <div class="cab-ctl-buttons">${buttons.join('')}</div>
     <div class="cab-ctl-modal" data-r="ctlModal" hidden><div class="cab-ctl-ask" role="alertdialog" aria-label="Alterações não salvas">
       <b>ALTERAÇÕES NÃO SALVAS</b><small>変更が保存されていません</small>
       <div class="cab-ctl-ask-row">${LEAVE_CHOICES.map((choice, index) => `<button type="button" class="cab-ctl-leave" data-ctl-leave="${index}">${LEAVE_TEXT[choice]}</button>`).join('')}</div>

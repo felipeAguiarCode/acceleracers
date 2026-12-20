@@ -171,6 +171,7 @@ const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
   Subaru: 'jdm-90s',
   Fiat: 'jdm-90s', Volkswagen: 'porsche-classic', Pagani: 'italia-yellow',
   BMW: 'toro-digital',
+  Alpine: 'mclaren-modern', Jaguar: 'mclaren-modern', Peugeot: 'mclaren-modern',
   'Mercedes-Benz': 'porsche-classic',
   Koenigsegg: 'mclaren-modern',
   RUF: 'porsche-classic',

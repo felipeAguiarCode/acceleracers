@@ -1,6 +1,6 @@
 /**
  * RACER V: Victor Reyes, the former pro who had it all (team, sponsors, podiums, fans) and lost it: team, money,
- * name. Now he climbs back from zero in street duels, in the Enzo he bought back, gritty, proud, a bit bitter and
+ * name. Now he climbs back from zero in street duels, in the BMW he bought back, gritty, proud, a bit bitter and
  * hungry: every win is "mais um degrau", every loss hurts like the old days. He respects a rival who fights and
  * despises one who takes it easy. Every line of RACER V (R261): see src/battle/lines.ts and
  * src/battle/lines/persona/index.ts.
@@ -16,7 +16,7 @@ export const LINES: RivalLines = {
     'Já tive box com quarenta mecânicos. Hoje tenho uma chave de roda e você pela frente. Serve.',
     'Meus patrocinadores pararam de ligar. Ainda bem que você aceitou o desafio, {player}.',
     'Pódio, champanhe, capa de revista. Perdi tudo. Hoje eu começo do zero, e o zero é você.',
-    'Vendi os troféus pra pagar a equipe. A Enzo eu comprei de volta. Ela e eu temos contas a acertar.',
+    'Vendi os troféus pra pagar a equipe. O M3 eu comprei de volta. Ele e eu temos contas a acertar.',
     'Não me chama de ex-piloto. Eu só tô entre equipes. Faz tempo, mas tô.',
     ['Me tiraram do grid sem aviso, {player}.', 'Agora eu largo onde der. Hoje, aqui.', 'Não pega leve. Eu odeio quem pega leve.'],
     ['Cada corrida é um degrau.', 'Você é o degrau de hoje. Nada pessoal.'],
@@ -86,7 +86,7 @@ export const LINES: RivalLines = {
     'Vendi os troféus um por um. Guardei só a primeira medalha de kart.',
     [['A equipe me dispensou por telefone.', 'Me demitiram por mensagem de texto.'], 'Nem olharam na minha cara. Agora vão ter que olhar.'],
     'Faltam {left}. Contei os dias assim no hospital, depois da batida.',
-    ['A Enzo é a única coisa que sobrou.', 'Vendi o apartamento pra comprar ela de volta. Valeu cada centavo.'],
+    ['O M3 é a única coisa que sobrou.', 'Vendi o apartamento pra comprar ele de volta. Valeu cada centavo.'],
     'Treino às cinco da manhã, sem preparador e sem equipe. Só eu e o asfalto.',
     ['Meu ex-engenheiro me ligou ontem.', 'Engano. Ele queria falar com o piloto novo.'],
     'Os jornais dizem que eu acabei. Eu guardo os recortes. Combustível.',
@@ -122,14 +122,14 @@ export const LINES: RivalLines = {
     ['Guard-rail.', 'Igual o dia em que perdi tudo. Só que dessa vez eu saio andando.'],
     'Erro meu. Sem equipe pra culpar, sem desculpa pra dar. Bora.',
     [['Carro parado no meio da linha!', 'Trânsito bem na minha trajetória!'], 'Na pista não tinha isso. Aqui eu me viro.'],
-    'Arranhei a Enzo. A única coisa que sobrou. Isso me tira do sério.',
+    'Arranhei o M3. A única coisa que sobrou. Isso me tira do sério.',
     ['Não filma isso, {player}.', 'Já vi minha batida na TV vezes demais.'],
     'Caí de novo. Já caí mais feio. Sempre levanto. Me espera.',
     [['Ferrugem de quem ficou fora.', 'Isso foi falta de ritmo.'], 'Dois anos sem grid cobram o preço.'],
   ],
   // Phone: the PLAYER hit it (the player's fault).
   hit: [
-    ['Ei!', 'Essa Enzo é tudo que eu tenho, {player}!'],
+    ['Ei!', 'Esse M3 é tudo que eu tenho, {player}!'],
     'Já me tiraram o contrato. O para-choque você não vai tirar.',
     [['Toque sujo.', 'Isso foi sujo.'], 'No paddock, isso era punição. Aqui vira motivo.'],
     'Encosta de novo e eu esqueço que te respeitava.',
@@ -167,7 +167,7 @@ export const LINES: RivalLines = {
     [['Duas rodas pro alto.', 'Subindo em duas rodas.'], 'Patrocinador pagava fortuna por isso. Hoje é de graça.'],
     'De lado, depois em duas rodas. O paddock nunca me deixou fazer isso.',
     ['Faltam {left}.', 'Dá tempo de um número de exibição, igual aos velhos tempos.'],
-    'Hoje ninguém me proíbe de nada, {player}. Olha a Enzo dançando.',
+    'Hoje ninguém me proíbe de nada, {player}. Olha o M3 dançando.',
   ],
   // Phone: it passed the player FLAT OUT on grip (straight, power, slipstream, late braking).
   passSpeed: [
@@ -188,7 +188,7 @@ export const LINES: RivalLines = {
   // Phone: it passed the player UP ON TWO WHEELS.
   passTwo: [
     ['Passei em duas rodas.', 'Na pista isso dava desclassificação. Aqui dá degrau.'],
-    'Enzo inclinada, te passando. Coisa que eu nunca pude fazer com equipe.',
+    'M3 inclinado, te passando. Coisa que eu nunca pude fazer com equipe.',
     [['Equilíbrio de quem já perdeu o chão.', 'Quem já perdeu o chão aprende a se equilibrar.'], 'Te passei sobre duas rodas.'],
     ['Empinado e passando, {player}.', 'Quero ver o paddock rir agora.'],
     'Duas rodas no chão e todo o resto em jogo. Assim eu vivo agora.',

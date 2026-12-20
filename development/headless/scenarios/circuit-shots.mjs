@@ -15,7 +15,7 @@ import { withStorage, placeForPhoto } from '../driver.mjs';
 const pointToPoint = new Set(['c1-inner','wangan-west','yokohane-down','hanshin-run','aonami-crossway']);
 const taxi = new Set(['lunar-coast','night-observatory','cassino-laguna']);
 
-const ALL = ['coast', 'touge', 'yukimine', 'sakura', 'kurotake', 'shiosai', 'miami', 'highway', 'underground', 'ghostline', 'kasumi-expressway', ...pointToPoint, ...taxi];
+const ALL = ['coast', 'touge', 'yukimine', 'valbrume', 'forja-solar', 'sakura', 'kurotake', 'shiosai', 'miami', 'highway', 'underground', 'ghostline', 'kasumi-expressway', ...pointToPoint, ...taxi];
 /** The card's point (share of the race) where previewShare[1] does not show the circuit well. */
 const SHOT_SHARE = {
   'wangan-west': .938, 'yokohane-down': .441, 'hanshin-run': .245,
@@ -24,6 +24,7 @@ const SHOT_SHARE = {
   'aonami-crossway': 0.139, // Luminous barriers and the two levels of Aonami Stack
   kurotake: 0.029, // the first sweep under the cedars with the moon visible
   yukimine: 0.058,
+  valbrume: 0.596,
   sakura: 0.5, // the cherry trees, the lanterns and the hazy moon (the second course opens on a bare slope)
   shiosai: 0.62, // the suspension bridge with the moon on the sea (a chevron board filled the frame)
   miami: 0.22, // the palms, the sea and the skyline (the second course point is inside a tunnel)

@@ -11,6 +11,7 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createTurntableStudio } from '../../src/render/turntableStudio.ts';
 import { sceneryGeometry } from '../../src/procedural/sceneryRecipes.ts';
+import { createPlantPreview, vegetationSpecies } from '../../src/procedural/vegetation.ts';
 import { createSceneryMaterial } from '../../src/procedural/sceneryMaterial.ts';
 
 export function createViewer(host, onPosition, onLoad) {
@@ -157,12 +158,16 @@ export function createViewer(host, onPosition, onLoad) {
     clean();
     let g;
     if (procedural) {
-      const geometry = sceneryGeometry(procedural);
-      if (!geometry) throw new Error('Cenário procedural desconhecido');
-      const ink = createSceneryMaterial(procedural === 'touge_station', true);
-      const scene = new THREE.Group();
-      scene.add(new THREE.Mesh(geometry, ink.material));
-      g = { scene, animations: [] };
+      const species = vegetationSpecies(procedural);
+      if (species) g = { scene: createPlantPreview(species), animations: [] };
+      else {
+        const geometry = sceneryGeometry(procedural);
+        if (!geometry) throw new Error('Cenário procedural desconhecido');
+        const ink = createSceneryMaterial(procedural === 'touge_station', true);
+        const scene = new THREE.Group();
+        scene.add(new THREE.Mesh(geometry, ink.material));
+        g = { scene, animations: [] };
+      }
     } else if (file.startsWith('cars/')) {
       const car = { id: file.slice(5, -3), modelPath: file };
       await loadSourceCar(car);

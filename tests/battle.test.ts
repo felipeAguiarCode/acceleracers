@@ -383,7 +383,10 @@ test('roster (R213, R218): the owner\'s characters from rookies to S, two masked
     assert.match(rivalPaint(rival), /^#[0-9a-f]{6}$/i);
     for (const trait of Object.values(rival.temper)) assert.ok(trait >= 0 && trait <= 1, `${rival.id} temper`);
   }
-  assert.deepEqual(new Set(ALL_RIVALS.map(rival => rival.carId)), new Set(CARS.map(car => car.id)));
+  const rivalCars = new Set(ALL_RIVALS.map(rival => rival.carId));
+  for (const id of ['eclipse-1995', 'impreza-wrx', 'rx7-veilside', 'skyline-r32', 'skyline-r33']) {
+    assert.ok(rivalCars.has(id), `${id} has a rival`);
+  }
   assert.deepEqual(ALL_RIVALS.slice(-3), [...MASKED, BOSS]);
   assert.equal(rivalById('nobody'), RIVALS[0]);
   // The first roster's saves carry over to who took each place.

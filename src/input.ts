@@ -707,6 +707,7 @@ export function createInput(options: InputOptions = {}): InputController {
         for (const other of ACTIONS) next[other] = next[other].filter(code => code !== event.code);
         next[action] = [event.code];
         bindings = next;
+        vehicleBindings = normalizeVehicleControls(vehicleBindings, Object.values(bindings).flat());
         resolve(event.code);
         return;
       }
@@ -809,6 +810,8 @@ export function keyLabel(code: string): string {
   const named: Record<string, string> = {
     ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'SPACE', Escape: 'ESC', Enter: 'ENTER',
     ShiftRight: 'SHIFT DIR.', ShiftLeft: 'SHIFT ESQ.', ControlRight: 'CTRL DIR.', ControlLeft: 'CTRL ESQ.', Backspace: '⌫',
+    BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/',
+    Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`',
   };
   if (named[code]) return named[code];
   if (code.startsWith('Key')) return code.slice(3);

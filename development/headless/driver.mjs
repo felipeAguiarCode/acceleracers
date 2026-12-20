@@ -31,6 +31,7 @@ const KEYS = {
   Enter: ['Enter', 13], Escape: ['Escape', 27], Space: [' ', 32], Backspace: ['Backspace', 8], Delete: ['Delete', 46], Tab: ['Tab', 9],
   ArrowUp: ['ArrowUp', 38], ArrowDown: ['ArrowDown', 40], ArrowLeft: ['ArrowLeft', 37], ArrowRight: ['ArrowRight', 39],
   ShiftLeft: ['Shift', 16], ShiftRight: ['Shift', 16],
+  BracketLeft: ['[', 219], BracketRight: [']', 221], Semicolon: [';', 186],
 };
 for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') KEYS[`Key${letter}`] = [letter.toLowerCase(), letter.charCodeAt(0)];
 for (const digit of '0123456789') KEYS[`Digit${digit}`] = [digit, digit.charCodeAt(0)];

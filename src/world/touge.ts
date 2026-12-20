@@ -160,10 +160,11 @@ export function alleyHairpins(): readonly Bend[] {
 const WINTER_SLOPE = new THREE.Color('#b8cbd4');
 const WINTER_ROCK = new THREE.Color('#667884');
 
-export function massifMesh(m: Massif, material: THREE.Material, winter = false): THREE.Mesh {
+export function massifMesh(m: Massif, material: THREE.Material, winter: boolean | ((distance: number, elevation: number) => number) = false): THREE.Mesh {
   const positions = new Float32Array(m.nx * m.nz * 3);
   const colors = new Float32Array(m.nx * m.nz * 3);
   const color = new THREE.Color();
+  const snowColor = new THREE.Color();
   for (let j = 0; j < m.nz; j++) for (let i = 0; i < m.nx; i++) {
     const k = j * m.nx + i;
     const y = m.height[k];
@@ -172,7 +173,8 @@ export function massifMesh(m: Massif, material: THREE.Material, winter = false):
     // The birch forest's slopes are a lighter, yellower green.
     if (tougeZone(m.along[k]) === 2) color.lerp(FOREST_BIRCH, 0.6);
     if (y < LAKE_LEVEL + 6) color.lerp(SHORE, ease(LAKE_LEVEL + 6, LAKE_LEVEL, y));
-    if (winter) color.copy(WINTER_SLOPE).lerp(WINTER_ROCK, hash(k * .37) * .72);
+    const snow = typeof winter === 'function' ? winter(m.along[k], y) : Number(winter);
+    if (snow > 0) color.lerp(snowColor.copy(WINTER_SLOPE).lerp(WINTER_ROCK, hash(k * .37) * .72), snow);
     colors.set([color.r, color.g, color.b], k * 3);
   }
   const indices: number[] = [];

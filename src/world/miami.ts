@@ -221,7 +221,7 @@ function addSkyline(root: THREE.Group, material: THREE.Material, tops: THREE.Mat
 export const MIAMI_LIGHT = { windows: { towers: 0.55, deco: 0.62, vary: 0.5 }, signs: 1.1 };
 
 export const MIAMI_THEME: WorldTheme = {
-  models: [...MIAMI_PALMS, 'miami_deco_a', 'miami_deco_b', 'miami_tower_a', 'miami_tower_b', 'miami_lifeguard'],
+  models: [...MIAMI_PALMS, 'miami_deco_a', 'miami_deco_b', 'miami_tower_a', 'miami_tower_b', 'miami_lifeguard', 'business_glass'],
   lamps: { spacing: 40, layout: 'both' },
   kerbs: false,
   materials: () => ({
@@ -349,8 +349,8 @@ export const MIAMI_THEME: WorldTheme = {
       if (zone === 'beach') chunk.placements[n < 0.5 ? 'miami_deco_a' : 'miami_deco_b'].push({ distance: s, lateral: 52 + n * 16, height: -0.15, angle: Math.PI / 2, scale: 12 + n * 8 });
       else if (zone === 'island' && n > 0.35) chunk.placements[n < 0.65 ? 'miami_deco_a' : 'miami_deco_b'].push({ distance: s, lateral: (n > 0.5 ? 1 : -1) * (24 + n * 12), height: -0.2, angle: n > 0.5 ? Math.PI / 2 : -Math.PI / 2, scale: 7 + n * 4 });
       else if (zone === 'city') {
-        const sample = getRoadSample(s);
-        chunk.placements[n < 0.5 ? 'miami_tower_a' : 'miami_tower_b'].push({ distance: s + 18, lateral: (n > 0.5 ? 1 : -1) * (88 + n * 30), height: CITY_GROUND - sample.position.y, angle: n * 3, scale: 70 + n * 70 });
+        const model = n < .32 ? 'miami_tower_a' : n < .65 ? 'miami_tower_b' : 'business_glass';
+        chunk.placements[model].push({ distance: s + 18, lateral: (n > 0.5 ? 1 : -1) * (88 + n * 30), height: CITY_GROUND - getRoadSample(s + 18).position.y, angle: n * 3, scale: model === 'business_glass' ? 58 + n * 40 : 70 + n * 70 });
       }
     }
     // Cyan light strips on the rails of the causeways and bridges; piers under raised road.

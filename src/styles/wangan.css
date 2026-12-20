@@ -788,7 +788,7 @@ body:has(#pause-overlay:not(.hidden)) :is(#hud, #sfx-layer, #race-banner, #notif
 .pz-sub { display: flex; align-items: baseline; gap: calc(var(--u) * 1.4); margin: calc(var(--u) * 1) 0 0; padding-bottom: calc(var(--u) * 1.2); border-bottom: calc(var(--u) * .3) solid transparent; border-image: linear-gradient(90deg, #12c98f, #3df2c8 40%, rgba(61, 242, 200, 0)) 1; white-space: nowrap; }
 .pz-sub span { font: 800 calc(var(--u) * 1.5) / 1 var(--wm-jp); letter-spacing: .12em; color: #c9ced4; }
 .pz-sub b { font: italic 800 calc(var(--u) * 1.6) / 1 var(--cab-display); letter-spacing: .14em; color: var(--wm-yellow); }
-.pz-buttons { position: absolute; left: 50%; top: calc(var(--u) * 37); display: flex; gap: calc(var(--u) * 2.2); margin: 0; padding: 0; list-style: none; transform: translateX(-50%); }
+.pz-buttons { position: absolute; left: 50%; top: calc(var(--u) * 37); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(94vw, calc(var(--u) * 155)); gap: calc(var(--u) * 2.2); margin: 0; padding: 0; list-style: none; transform: translateX(-50%); }
 .pz-button {
   position: relative;
   display: flex;
@@ -796,7 +796,7 @@ body:has(#pause-overlay:not(.hidden)) :is(#hud, #sfx-layer, #race-banner, #notif
   align-items: center;
   justify-content: center;
   gap: calc(var(--u) * .9);
-  width: min(calc(var(--u) * 24), 17vw);
+  width: 100%;
   height: calc(var(--u) * 21);
   border-radius: calc(var(--u) * 1.6);
   background: var(--wm-panel);
@@ -864,6 +864,11 @@ body:has(#pause-overlay:not(.hidden)) :is(#hud, #sfx-layer, #race-banner, #notif
 .pz-card.selected .cab-row-icon { color: #fff; }
 .pz-card.selected .pz-card-title small { color: var(--wm-yellow); }
 .pz-card.waiting .pz-card-value { color: #fff; background: var(--wm-red-gel); animation: cab-blink .6s steps(1) infinite; }
+.pz-root[data-page='vehicle'] .pz-card { min-height: calc(var(--u) * 8.4); grid-template-rows: auto auto; align-content: center; row-gap: calc(var(--u) * .4); padding-block: calc(var(--u) * .8); }
+.pz-root[data-page='vehicle'] .pz-card .cab-row-icon { grid-row: 1 / 3; align-self: center; }
+.pz-root[data-page='vehicle'] .pz-card-value { grid-column: 2; grid-row: 2; }
+.pz-root[data-page='vehicle'] .pz-card-text:empty { display: none; }
+.pz-root[data-page='vehicle'] .pz-card-title small:empty { display: none; }
 
 /* HUD settings show both states beside a one-column list. */
 .pz-root[data-page='hud'] .pz-grid-wrap {
@@ -1021,6 +1026,8 @@ body:has(#pause-overlay:not(.hidden)) :is(#hud, #sfx-layer, #race-banner, #notif
 .cab-ctl-button.selected :is(small, .cab-row-icon) { color: #fff; }
 .cab-ctl-button.selected b { text-shadow: 0 calc(var(--u) * .25) 0 #5a0410; }
 .cab-ctl-button[data-button='back']:not(.selected) .cab-row-icon { color: #ff8a94; }
+.cab-ctl-head .cab-ctl-button { margin-left: auto; }
+.cab-ctl-head .cab-ctl-button:not(.selected) { box-shadow: var(--wm-rim), inset 0 0 0 1px #2fe2b4; }
 /* Something not saved: SALVAR carries a blinking yellow light. */
 .cab-ctl-button.dirty::after { content: ''; position: absolute; top: calc(var(--u) * -.5); right: calc(var(--u) * 1.4); width: calc(var(--u) * 1.4); height: calc(var(--u) * 1.4); border-radius: 50%; background: var(--wm-yellow); box-shadow: 0 0 0 1px #0a0b0d, 0 0 calc(var(--u) * 1) var(--wm-yellow); animation: cab-blink 1s steps(1) infinite; }
 .cab-ctl-button.cab-decide { animation: cab-decide .26s steps(1) both; }

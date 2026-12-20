@@ -10,11 +10,11 @@ import { GROUP_OPTIONS, MENU_ICONS, OPTION_GROUPS, OPTION_TEXT, PAUSE_TEXT, menu
 const root = resolve(import.meta.dirname, '..', 'src');
 const read = (...parts: string[]) => readFileSync(resolve(root, ...parts), 'utf8');
 
-test('R301: the short pause is RESUME RACE, RESTART RACE, OPTIONS, HUD and QUIT RACE', () => {
+test('the pause exposes the photo mode together with the race controls', () => {
   const pause = read('ui', 'pauseMenu.ts');
   const main = pause.slice(pause.indexOf('    main: ['), pause.indexOf("    game: groupItems('game')"));
   const entries = [...main.matchAll(/id: '([\w-]+)', \.\.\.PAUSE_TEXT\.(\w+)/g)].map(match => [match[1], PAUSE_TEXT[match[2] as keyof typeof PAUSE_TEXT].label]);
-  assert.deepEqual(entries, [['resume', 'RESUME RACE'], ['restart', 'RESTART RACE'], ['options', 'OPTIONS'], ['hud', 'HUD'], ['garage', 'QUIT RACE']]);
+  assert.deepEqual(entries, [['resume', 'RESUME RACE'], ['restart', 'RESTART RACE'], ['options', 'OPTIONS'], ['hud', 'HUD'], ['photo', 'MODO FOTO'], ['garage', 'QUIT RACE']]);
   // R331: OPTIONS opens straight on the tabs (the last tab seen, GAME SETTINGS the first time).
   assert.match(main, /kind: 'page', id: 'options', \.\.\.PAUSE_TEXT\.options, page: 'game'/);
 });
@@ -28,7 +28,7 @@ test('R301 (R331, R344): OPTIONS has the PS2-style groups (and DEVELOPER since R
   // R331: in the pause the groups are tabs along the top of OPTIONS (Q/E, LB/RB), and ESC on a tab is the way back.
   assert.match(pause, /const TABS: PauseTab\[\] = groups\.map\(group => group\.id\);/);
   assert.match(pause, /tabs\.innerHTML = groups\.map\(group => `<li><button type="button" class="pz-tab" data-tab="\$\{group\.id\}">\$\{menuIconHtml\(group\.icon\)\}<span>\$\{group\.label\}<\/span><\/button><\/li>`\)/);
-  assert.match(pause, /const PARENT: Record<Page, Page \| null> = \{ main: null, game: 'main', camera: 'main', controller: 'main', sound: 'main', display: 'main', developer: 'main', hud: 'main' \};/);
+  assert.match(pause, /const PARENT: Record<Page, Page \| null> = \{ main: null, game: 'main', camera: 'main', controller: 'main', vehicle: 'controller', sound: 'main', display: 'main', developer: 'main', hud: 'main' \};/);
 });
 
 test('R301: CAMERA groups CAR CAMERA (the old CÂMERA, renamed), CÂMERA DE DRIFT and INCLINAÇÃO NAS CURVAS', () => {
@@ -57,7 +57,7 @@ test('R301: no option disappears: every setting lives in exactly one group, in b
   for (const key of before) assert.ok(grouped.includes(key as OptionKey), key);
   // The pause's CONTROLLER keeps the keyboard preset, the nine key binds and RESTAURAR PADRÃO.
   const pause = read('ui', 'pauseMenu.ts');
-  assert.match(pause, /controller: \[\.\.\.keyboard, \.\.\.groupItems\('controller'\), defaults\]/);
+  assert.match(pause, /controller: \[\s*\{ kind: 'page', id: 'vehicle-actions', page: 'vehicle',[\s\S]*?\.\.\.keyboard, \.\.\.groupItems\('controller'\), defaults,/);
   assert.match(pause, /\['throttle', 'brake', 'steerLeft', 'steerRight', 'shiftDown', 'shiftUp', 'camera', 'rearView', 'driftTap', 'twoWheel'\] as Action\[\]/);
   // The main OPTIONS has every setting of the shared table (a missing key would not compile either).
   const options = read('ui', 'arcadeMenu.ts');
@@ -90,8 +90,8 @@ test('R301: ENTER opens a level and ESC goes back one, in the pause and in OPTIO
   const pause = read('ui', 'pauseMenu.ts');
   // R331: ESC closes an open card, then leaves the tabs for the pause buttons (back on OPTIONS), then resumes.
   assert.match(pause, /if \(edge === 'confirm' \|\| edge === 'back'\) \{ if \(edge === 'confirm'\) sound\('confirm'\); detail = -1; if \(edge === 'back'\) sound\('cancel'\); render\(\); \}/);
-  assert.match(pause, /sound\('cancel'\);\n      if \(PARENT\[page\]\) \{ remembered\[page\] = cursor; page = 'main'; cursor = remembered\.main; render\(\); \}\n      else host\.resume\(\);/);
-  assert.match(pause, /remembered\.main = cursor; page = item\.page === 'hud' \? 'hud' : lastTab; cursor = remembered\[page\];/, 'each tab remembers its card');
+  assert.match(pause, /const parent = PARENT\[page\];\n      if \(parent\) \{ remembered\[page\] = cursor; page = parent; cursor = remembered\[parent\];[^\n]*render\(\); \}\n      else host\.resume\(\);/);
+  assert.match(pause, /remembered\[page\] = cursor;\n      page = item\.page === 'game' \? lastTab : item\.page;\n      cursor = remembered\[page\];/, 'each tab remembers its card');
   const options = read('ui', 'arcadeMenu.ts');
   assert.match(options, /if \(screen === 'options' && optionsGroup >= 0\) \{ host\.playUi\('cancel'\); openOptionsGroup\(-1\); return; \}/);
   assert.match(options, /if \(optionsGroup < 0\) \{ host\.playUi\('confirm'\); decide\('\.cab-row\.selected', \(\) => openOptionsGroup\(row\)\); return; \}/);
@@ -99,5 +99,5 @@ test('R301: ENTER opens a level and ESC goes back one, in the pause and in OPTIO
   // The title follows the level and the breadcrumb says where it is.
   assert.match(options, /const heading = group \? \{ title: group\.label, jp: group\.jp \}/);
   assert.match(options, /taxiSelect \? \{ title: 'TAXI SELECT', jp: HEADINGS\.car\.jp \} : HEADINGS\[screen\]/);
-  assert.match(pause, /tabJp\.textContent = groups\.find\(group => group\.id === page\)\?\.jp/);
+  assert.match(pause, /tabJp\.textContent = page === 'vehicle' \? 'AÇÕES DO CARRO · TECLADO' : groups\.find\(group => group\.id === page\)\?\.jp/);
 });

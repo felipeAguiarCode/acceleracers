@@ -19,33 +19,69 @@ export const smoothstep = (a: number, b: number, value: number) => {
 export const piecesLength = (pieces: readonly Piece[]) => pieces.reduce((sum, [straight, radius, degrees]) => sum + straight + radius * Math.abs(degrees) * DEG, 0);
 
 /**
- * Heading function of a road made of straights and arcs. Curvature is piecewise constant, then box-filtered
- * over `transition` m: the filter keeps every bend's total turn and gives clothoid-like entries and exits.
+ * Heading of straights and arcs with eased curvature at each end. The centred, raised-cosine ramp keeps
+ * each bend's arc length and total turn. Opposing ramps sum where two bends meet, including short switchbacks.
  */
 export function pieceHeading(start: number, end: number, pieces: readonly Piece[], transition = 36, initialHeading = 0): (distance: number) => number {
+  const count = Math.ceil(end - start) + 2;
+  const headings = new Float64Array(count);
+  let cursor = 0;
+  let turnSoFar = 0;
+  let settled = 0;
+  const ramps: { entry: number; exit: number; half: number; curvature: number; turn: number }[] = [];
+  for (const [straight, radius, degrees] of pieces) {
+    cursor += straight;
+    const length = radius * Math.abs(degrees) * DEG;
+    if (length > 0) ramps.push({
+      entry: cursor, exit: cursor + length, half: Math.max(1, Math.min(transition * .69, radius * .42, length * .42)),
+      curvature: Math.sign(degrees) / radius, turn: degrees * DEG,
+    });
+    cursor += length;
+  }
+  const integral = (x: number, half: number) => {
+    if (x <= -half) return 0;
+    if (x >= half) return x;
+    const offset = x + half;
+    return offset / 2 - half / Math.PI * Math.sin(Math.PI * offset / (2 * half));
+  };
+  for (let i = 0; i < count; i++) {
+    while (settled < ramps.length && ramps[settled].exit + ramps[settled].half <= i) turnSoFar += ramps[settled++].turn;
+    let rotation = turnSoFar;
+    for (let bend = settled; bend < ramps.length && ramps[bend].entry <= i + transition; bend++) {
+      const { entry, exit, half, curvature } = ramps[bend];
+      rotation += curvature * (integral(i - entry, half) - integral(i - exit, half));
+    }
+    headings[i] = initialHeading - rotation;
+  }
+  const startHeading = headings[0] - initialHeading;
+  return (distance: number) => {
+    const x = Math.min(count - 1.000001, Math.max(0, distance - start));
+    const i = Math.floor(x);
+    return headings[i] - startHeading + (headings[i + 1] - headings[i]) * (x - i);
+  };
+}
+
+/** Preserve the registered alignment of the two Aonami decks at their crossing. */
+export function surveyedPieceHeading(start: number, end: number, pieces: readonly Piece[], transition: number): (distance: number) => number {
   const count = Math.ceil(end - start) + 2;
   const curvature = new Float64Array(count);
   let cursor = 0;
   for (const [straight, radius, degrees] of pieces) {
     cursor += straight;
     const length = radius * Math.abs(degrees) * DEG;
-    const kappa = Math.sign(degrees) / radius;
-    for (let i = Math.round(cursor); i < Math.min(count, Math.round(cursor + length)); i++) curvature[i] = kappa;
+    curvature.fill(Math.sign(degrees) / radius, Math.round(cursor), Math.round(cursor + length));
     cursor += length;
   }
   const half = Math.max(1, Math.round(transition / 2));
   const prefix = new Float64Array(count + 1);
   for (let i = 0; i < count; i++) prefix[i + 1] = prefix[i] + curvature[i];
-  const smoothed = new Float64Array(count);
-  for (let i = 0; i < count; i++) smoothed[i] = (prefix[Math.min(count, i + half + 1)] - prefix[Math.max(0, i - half)]) / (half * 2 + 1);
-  const headings = new Float64Array(count);
-  headings[0] = initialHeading;
-  // Right-positive curvature: the heading decreases through a right-hand bend.
-  for (let i = 1; i < count; i++) headings[i] = headings[i - 1] - (smoothed[i - 1] + smoothed[i]) / 2;
-  return (distance: number) => {
+  const average = (i: number) => (prefix[Math.min(count, i + half + 1)] - prefix[Math.max(0, i - half)]) / (half * 2 + 1);
+  const heading = new Float64Array(count);
+  for (let i = 1; i < count; i++) heading[i] = heading[i - 1] - (average(i - 1) + average(i)) / 2;
+  return distance => {
     const x = Math.min(count - 1.000001, Math.max(0, distance - start));
     const i = Math.floor(x);
-    return headings[i] + (headings[i + 1] - headings[i]) * (x - i);
+    return heading[i] + (heading[i + 1] - heading[i]) * (x - i);
   };
 }
 

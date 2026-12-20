@@ -10,7 +10,7 @@ const read = (...parts: string[]) => readFileSync(resolve(project, ...parts), 'u
 
 test('each module and arcade game has a short caption and its own local WebP still', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
-  const modules = ['arcade', 'story', 'license', 'options', 'controls', 'credits'];
+  const modules = ['arcade', 'story', 'license', 'options', 'controls', 'credits', 'garage'];
   const photos = new Set<string>();
   for (const [section, ids] of [['mode', modules], ['game', Object.keys(GAME_LABEL).filter(id => id !== 'heart')]] as const) {
     for (const id of ids) {
@@ -25,10 +25,10 @@ test('each module and arcade game has a short caption and its own local WebP sti
   }
 });
 
-test('both menus use the same photo cards with their titles and captions', () => {
+test('the main menu and Arcade use the same photo covers with a wordmark and caption', () => {
   const menu = read('src', 'ui', 'arcadeMenu.ts');
   assert.match(menu, /mode: buildSelection, arcade: buildSelection/);
-  assert.match(menu, /class="cab-selection-name"[^<]+<\/span>\s*<span class="cab-selection-photo">\s*<img src="assets\/ui\/modes\/[^>]+>\s*<span [^>]+class="cab-selection-caption"/);
+  assert.match(menu, /<span class="cab-selection-photo">\s*<img src="assets\/ui\/modes\/[^>]+>\s*<span class="cab-mode-wordmark"><i class="cab-mode-emblem"[^>]*><\/i>\$\{name\}<\/span>\s*<\/span>\s*\$\{caption\}/);
   assert.match(menu, /Requer o modelo de física completo/);
   assert.match(menu, /if \(slot === 0\) confirm\(\); else move\(slot < 0 \? 'left' : 'right'\);/);
 });

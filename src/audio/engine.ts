@@ -13,11 +13,11 @@ export function engineRecordingKey(carId: string): string {
   const edit = content.cars[carId];
   const exact = edit?.props?.engineSound === undefined ? CAR_PROFILES[carId] ?? CAR_PROFILES[edit?.base ?? ''] : undefined;
   const requested = exact ?? engineSoundOf(carId);
-  return Object.hasOwn(ENGINE_PROFILES, requested) ? requested : 'i4';
+  return requested === 'electric' || Object.hasOwn(ENGINE_PROFILES, requested) ? requested : 'i4';
 }
 
-export function engineRevId(carId: string): string {
-  return ENGINE_PROFILES[engineRecordingKey(carId)].rev;
+export function engineRevId(carId: string): string | undefined {
+  return ENGINE_PROFILES[engineRecordingKey(carId)]?.rev;
 }
 
 export interface EngineInput { throttle: number }
@@ -63,12 +63,14 @@ export function createEngineSound(context: AudioContext, library: AudioLibrary, 
   let loading = Promise.resolve();
   let layers: DecodedLayer[] = [];
   let voices: { power: Voice; coast?: Voice }[] = [];
+  let inverter: OscillatorNode | undefined;
   let rpm = 0;
   let load = 0;
   let playing = false;
 
   function retire() {
     const now = context.currentTime;
+    if (inverter) { inverter.stop(now + .04); inverter = undefined; }
     for (const { power, coast } of voices) {
       for (const voice of [power, coast]) {
         if (!voice) continue;
@@ -114,10 +116,31 @@ export function createEngineSound(context: AudioContext, library: AudioLibrary, 
       rpm = load = 0;
       layers = [];
       retire();
-      loading = decode(ENGINE_PROFILES[key], ++serial);
+      const token = ++serial;
+      if (key === 'electric') {
+        library.claim(owner, []);
+        library.release(claimed);
+        claimed = [];
+        loading = Promise.resolve();
+      } else loading = decode(ENGINE_PROFILES[key], token);
       return loading;
     },
     update(state, input, dt) {
+      if (key === 'electric') {
+        if (!inverter) {
+          inverter = context.createOscillator();
+          inverter.type = 'triangle';
+          inverter.connect(master);
+          inverter.onended = event => (event.target as OscillatorNode).disconnect();
+          inverter.start();
+        }
+        const speed = clamp(state.speed / 325, 0, 1);
+        const throttle = clamp(input.throttle, 0, 1);
+        setSmooth(inverter.frequency, 58 + 480 * speed + 28 * throttle, context, .07);
+        setSmooth(master.gain, Math.min(1, speed * 4 + throttle * .3) * (.018 + .042 * throttle), context, .05);
+        playing = true;
+        return;
+      }
       if (!layers.length) return;
       const step = clamp(dt, 0, 0.1);
       const tuning = content.audio.profiles?.[state.car.id];

@@ -33,9 +33,11 @@ import { C1_INNER } from './tracks/c1Inner';
 import { KASUMI_EXPRESSWAY } from './tracks/kasumiExpressway';
 import { AONAMI_CROSSWAY } from './tracks/aonamiCrossway';
 import { YUKIMINE } from './tracks/yukimine';
+import { VALBRUME } from './tracks/valbrume';
+import { FORJA_SOLAR } from './tracks/forjaSolar';
 import { AUTUMN_RING } from './autumnRing';
 
-export type CircuitId = ExpresswayId | GrandPrixId | 'c1-inner' | 'kasumi-expressway' | 'aonami-crossway' | 'autumn-ring-mini' | 'coast' | 'touge' | 'yukimine' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
+export type CircuitId = ExpresswayId | GrandPrixId | 'c1-inner' | 'kasumi-expressway' | 'aonami-crossway' | 'autumn-ring-mini' | 'coast' | 'touge' | 'yukimine' | 'valbrume' | 'forja-solar' | 'sakura' | 'kurotake' | 'shiosai' | 'miami' | 'highway' | 'underground' | 'ghostline' | HeartRoadId;
 
 export interface CircuitConfig {
   id: CircuitId;
@@ -90,6 +92,10 @@ export interface CircuitConfig {
   obstacles?: readonly RoadObstacle[];
   pointToPointOnly?: boolean;
   snowfall?: boolean;
+  /** The entire road has a packed snow surface, including the sheltered sections. */
+  packedSnow?: boolean;
+  /** Open-sided roofs keep precipitation off the road without triggering tunnel lighting or reverb. */
+  snowShelter?: readonly { start: number; end: number }[];
   heartRoad?: HeartRoad;
   lapLength?: number;
 }
@@ -737,7 +743,7 @@ export const CIRCUITS: readonly CircuitConfig[] = installTracks([
       { start: 11560, end: 11920, name: 'SAKURAZAKA TUNNEL', jp: '桜坂トンネル' },
     ],
   },
-  KUROTAKE, YUKIMINE,
+  KUROTAKE, YUKIMINE, VALBRUME, FORJA_SOLAR,
   {
     id: 'shiosai', name: 'SHIOSAI SKYWAY', jp: '潮騒スカイウェイ', tag: 'SEA BRIDGES · 海の橋', place: 'KAZEURA-WAN · JAPAN', accent: '#4ff0d2',
     text: 'Four stages over the sea with 11 loops, six hairpins, four major bridge spans, and two island tunnels.',

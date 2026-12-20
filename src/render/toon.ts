@@ -212,7 +212,7 @@ export function toToon(source: THREE.Material, cache: Map<THREE.Material, THREE.
       shader.vertexShader = DRY_ASPHALT_VERTEX + shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\n vPavement = uv;');
       shader.fragmentShader = DRY_ASPHALT_FRAGMENT + shader.fragmentShader.replace('#include <alphamap_fragment>',
-        '#include <alphamap_fragment>\n if (dryRoad > 0.5) diffuseColor.rgb = dryPavement(diffuseColor.rgb);');
+        '#include <alphamap_fragment>\n if (dryRoad > 0.5 || packedSnow > 0.5) diffuseColor.rgb = dryPavement(diffuseColor.rgb);');
     };
   }
   if (finish) addSurfaceReflection(toon, finish, finish === 'asphalt' ? options.roadSurface : undefined);

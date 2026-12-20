@@ -86,6 +86,8 @@ export interface WorldTheme {
    * (R358, the Ghost Line runs on a railway track bed: its tracks mark the lanes).
    */
   roadPaint?: boolean;
+  /** Colour of the asphalt edge lines and lane dashes. */
+  roadPaintColor?: number;
   /** Draw the shoulder ribbon (gravel/concrete) under the road. */
   shoulderMaterial?: string;
   /** Cat-eye reflectors on the guardrail posts (false: the theme draws its own). */
@@ -197,7 +199,7 @@ export function getRoadbed(start: number, end: number, shoulder: number, rail: n
   return roadSection(start, end, profile.map(([x, y]) => [s => x + Math.sign(x) * widen(s), y]), segment);
 }
 
-function roadSection(start: number, end: number, section: [RibbonEdge, number][], segment: number): THREE.BufferGeometry {
+export function roadSection(start: number, end: number, section: readonly (readonly [RibbonEdge, number])[], segment: number): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -457,12 +459,20 @@ export function getPoolTexture(): THREE.CanvasTexture {
 }
 
 export function getChevronTexture(background = '#14333a', stroke = '#fff4d8'): THREE.CanvasTexture {
-  return canvasTexture(128, 96, ctx => {
+  return canvasTexture(192, 96, ctx => {
     ctx.fillStyle = background;
-    ctx.fillRect(0, 0, 128, 96);
+    ctx.fillRect(0, 0, 192, 96);
     ctx.strokeStyle = stroke;
-    ctx.lineWidth = 17;
-    ctx.beginPath(); ctx.moveTo(40, 15); ctx.lineTo(81, 48); ctx.lineTo(40, 81); ctx.stroke();
+    ctx.globalAlpha = .68;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(5, 5, 182, 86);
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 16;
+    for (const x of [44, 102]) {
+      ctx.beginPath(); ctx.moveTo(x, 21); ctx.lineTo(x + 37, 48); ctx.lineTo(x, 75); ctx.stroke();
+    }
+    ctx.fillStyle = '#b0b4ae';
+    for (const x of [12, 180]) for (const y of [12, 84]) ctx.fillRect(x - 1, y - 1, 2, 2);
   });
 }
 

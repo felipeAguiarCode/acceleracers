@@ -8,8 +8,8 @@ import { addAonamiGround, aonamiGround, aonamiOverWater } from './aonamiGround';
 import { addRouteBeacons, routeBeaconMaterial } from './routeBeacons';
 import { setWaterAtmosphere, waterMaterial } from '../procedural/water';
 
-const OFFICE = ['c1_skyscraper_b', 'c1_skyscraper_d', 'kasumi_tower-e', 'kasumi_store-h'] as const;
-const FREIGHT = ['kasumi_container-a', 'kasumi_warehouse-b', 'kasumi_warehouse-q', 'kasumi_water-tower'] as const;
+const OFFICE = ['business_glass', 'c1_skyscraper_d', 'kasumi_tower-e', 'business_stone'] as const;
+const FREIGHT = ['kasumi_container-a', 'business_brick', 'business_freight', 'kasumi_water-tower'] as const;
 const VESSELS = ['aonami_cargo', 'aonami_tug', 'aonami_buoy'] as const;
 const VEGETATION = ['woodland_pine_2', 'woodland_broadleaf_2'];
 const WINDOWS: ModelGlow = {

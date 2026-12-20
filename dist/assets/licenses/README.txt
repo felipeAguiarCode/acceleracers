@@ -18,7 +18,7 @@ Attribution 3.0 Unported:
 https://creativecommons.org/licenses/by/3.0/
 Full legal text: https://creativecommons.org/licenses/by/3.0/legalcode
 
-Kenney and Quaternius environment models and the KayKit taxi (Miami Cab "Cab 78")
+Kenney and Quaternius environment models
 use CC0 1.0 Universal:
 https://creativecommons.org/publicdomain/zero/1.0/
 Full legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode.en

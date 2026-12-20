@@ -23,13 +23,13 @@ import { createStoryHub, type StoryHubHost } from './storyHub';
  * cursor moves only toggle classes and carousel slots.
  */
 import { loadSourceCar } from '../render/proceduralCar';
-import { hasSoftTop, hasVehicleVariants, vehicleEditions, vehicleOptions, vehicleOptionDefault, selectedVehicleSkin, vehicleSkins, vehicleActionIds, VEHICLE_ACTIONS, type VehicleSetup } from '../content/vehicleSetup';
+import { hasVehicleVariants, vehicleConfigurationGroups, selectedVehicleSkin, vehicleActionIds, VEHICLE_ACTIONS, type VehicleSetup } from '../content/vehicleSetup';
 import { editVehicleButton, editVehicleKey, normalizeVehicleControls, validVehicleButton, validVehicleKey, validVehicleModifier,
   vehiclePadFor, VEHICLE_PAD_MODIFIER, type VehicleControls } from '../vehicleControls';
 import { padButtonPair } from '../input';
 import { RACE_WEATHER, weatherLabel, type RaceWeather } from '../procedural/raceWeather';
 import { DEFAULT_TIME_OF_DAY, TIMES_OF_DAY, TIME_OF_DAY_LABELS, type TimeOfDay } from '../render/atmosphere';
-import { CARS, TAXIS, TAXI_MODE_AVAILABLE, byPower, carForMode, carTitle, type CarConfig, type Transmission } from '../game';
+import { CARS, TAXIS, TAXI_MODE_AVAILABLE, byPower, carForMode, carTitle, garageCategory, type CarConfig, type Transmission } from '../game';
 import { METER_TYPES, METER_TYPE_LABELS, type MeterType } from './meters';
 import { content } from '../content/catalog';
 import { CIRCUIT, circuitGroup, circuitsForMode, circuitCourses, type CircuitConfig } from '../circuits';
@@ -126,6 +126,7 @@ export interface ArcadeMenuHost {
     calibrateWheel(): void;
   };
   showCredits(): void;
+  openGarage(): void;
   setView(view: GarageView): void;
   carLoading(): { x: number; y: number } | null;
   /** R317: 'count' / 'count-last' are the SELECT TIME's beeps in its last seconds. */
@@ -160,7 +161,7 @@ export interface ArcadeMenu {
   readonly screen: MenuScreen;
   readonly pedalsTakeArrows: boolean;
   readonly vehiclePadPreview: VehicleControls | undefined;
-  open(screen?: MenuScreen): void;
+  open(screen?: MenuScreen, selectedMode?: typeof MODES[number]['id']): void;
   hide(): void;
   handle(edge: MenuInput): void;
   update(dt: number): void;
@@ -217,6 +218,7 @@ const MODES = [
   { id: 'options', label: 'OPTIONS', text: 'Ajuste som, câmera e controles.' },
   { id: 'controls', label: 'CONTROLS', text: 'Configure teclado, controle e volante.' },
   { id: 'credits', label: 'CREDITS', text: 'Conheça quem criou o jogo e seus recursos.' },
+  { id: 'garage', label: 'GARAGE', text: 'Explore os carros, as skins e o estúdio de fotos.' },
 ] as const;
 
 const GAMES: readonly { id: GameType; text: string }[] = [
@@ -360,10 +362,11 @@ const decimal = (value: number) => value.toFixed(1);
  * case the plate shows the name set in type.
  */
 const MAKER_INFO: Record<string, { country: string; jp: string; logo: string[]; text: string }> = {
+  Concepts: { country: 'VISION GRAN TURISMO', jp: 'コンセプト', logo: [], text: 'Protótipos de Alpine, Jaguar, Lamborghini, Mazda, McLaren, Mercedes-AMG e Peugeot.' },
   Ford: { country: 'DEARBORN · USA', jp: 'フォード', logo: ['ford-maker.webp'], text: 'A mid-engined V8 and a six-speed manual in the GT.' },
   Subaru: { country: 'OTA · JAPAN', jp: 'スバル', logo: ['subaru-maker.webp'], text: 'Flat-four turbo power and the traction of all-wheel drive.' },
   Chrysler: { country: 'DETROIT · USA', jp: 'クライスラー', logo: ['chrysler-maker.webp'], text: 'Fin-tailed Detroit hardtops with big-block V8 torque.' },
-  Dodge: { country: 'DETROIT · USA', jp: 'ダッジ', logo: ['dodge-maker.webp'], text: 'Long-bonnet V10 sports cars from Detroit.' },
+  Dodge: { country: 'DETROIT · USA', jp: 'ダッジ', logo: ['dodge-maker.webp'], text: 'Detroit muscle. The Charger R/T pairs a 426 HEMI with a concealed headlight grille.' },
   Mitsubishi: { country: 'TOKYO · JAPAN', jp: '三菱', logo: ['mitsubishi-maker.webp'], text: 'Turbocharged all-wheel-drive saloons bred for rally stages.' },
   Koenigsegg: { country: 'ÄNGELHOLM · SWEDEN', jp: '', logo: [], text: 'Twin-turbo V8 hypercars built in Sweden.' },
   RUF: { country: 'PFAFFENHAUSEN · GERMANY', jp: '', logo: [], text: 'Independent German manufacturer of rear-engine and twin-turbo sports cars.' },
@@ -507,15 +510,15 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const id = setTimeout(() => { timeouts.delete(id); run(); }, reducedMotion() ? 0 : ms);
     timeouts.add(id);
   };
-  const standardMakers = [...new Set(CARS.map(car => car.brand))];
-  const standardGarage = standardMakers.flatMap(brand => CARS.filter(car => car.brand === brand).sort(byPower));
+  const standardMakers = [...new Set(CARS.map(garageCategory))];
+  const standardGarage = standardMakers.flatMap(category => CARS.filter(car => garageCategory(car) === category).sort(byPower));
   const taxiMakers = [...new Set(TAXIS.map(car => car.brand))];
   const taxiMode = () => host.gameType.get() === 'heart';
   const makers = () => taxiMode() ? taxiMakers : standardMakers;
   const garage = () => taxiMode() ? TAXIS : standardGarage;
   const currentCar = () => carForMode(host.getCar(), taxiMode());
-  let maker: string = currentCar().brand;
-  const carList = () => taxiMode() ? TAXIS : standardGarage.filter(car => car.brand === maker);
+  let maker = garageCategory(currentCar());
+  const carList = () => taxiMode() ? TAXIS : standardGarage.filter(car => garageCategory(car) === maker);
   const garageIndex = () => Math.max(0, carList().findIndex(car => car.id === host.getCar()));
   /** Circuit facts are fixed: computed once (the elevation walk is not free). */
   const FACTS = new WeakMap<CircuitConfig, { drop: number; lanes: number; top: number; deep: number }>();
@@ -551,7 +554,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       : screen === 'story' ? [hint(key(glyph.dirs), 'SELECIONAR'), hint(key(glyph.tabs[0]) + key(glyph.tabs[1]), story.browsing ? 'EPISÓDIO' : 'DETALHES')]
       : screen === 'setup' ? [hint(key(glyph.lr), 'CÂMBIO')]
       : screen === 'duel-settings' || screen === 'options' ? [hint(key(glyph.ud), 'ITEM'), hint(key(glyph.lr), 'CHANGE')]
-      : screen === 'controls' ? [hint(key(glyph.dirs), 'ITEM'), hint(key(glyph.tabs[0]) + key(glyph.tabs[1]), 'APARELHO'), ...(style === 'keyboard' ? [hint(key('DEL'), 'LIMPAR')] : [])]
+      : screen === 'controls' ? [hint(key(glyph.dirs), 'ITEM'), hint(key(glyph.tabs[0]) + key(glyph.tabs[1]), 'APARELHO'), ...(style === 'keyboard' ? [hint(key('TAB'), ctl.section === 'vehicle' ? 'CONDUÇÃO' : 'AÇÕES DO CARRO'), hint(key('DEL'), 'LIMPAR')] : [])]
       : onCockpit() ? [hint(key(glyph.lr), 'VOLANTE')]
       : [hint(key(glyph.dirs), 'SELECIONAR')];
     const portuguese = screen === 'story' || screen === 'variant' || screen === 'paint';
@@ -846,14 +849,17 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     const options = modes
       ? MODES.map(item => ({ ...item, unavailable: item.id === 'story' && !available }))
       : GAMES.map(item => ({ ...item, label: GAME_LABEL[item.id], unavailable: isDuelGame(item.id) && !available }));
-    const cards = options.map(({ id, label, text, unavailable }, index) =>
-      `<button type="button" class="cab-selection-card${modes ? ' cab-mode' : ''}" ${modes ? 'data-mode' : 'data-game'}="${id}" data-selection-index="${index}" aria-labelledby="selection-name-${id}" aria-describedby="selection-caption-${id}">
-        <span id="selection-name-${id}" class="cab-selection-name">${label}</span>
+    const cards = options.map(({ id, label, text, unavailable }, index) => {
+      const name = `<span id="selection-name-${id}" class="cab-selection-name">${label}</span>`;
+      const caption = `<span id="selection-caption-${id}" class="cab-selection-caption" lang="pt-BR">${unavailable ? 'Requer o modelo de física completo.' : text}</span>`;
+      return `<button type="button" class="cab-selection-card${modes ? ' cab-mode' : ''}" ${modes ? 'data-mode' : 'data-game'}="${id}" data-selection-index="${index}" aria-labelledby="selection-name-${id}" aria-describedby="selection-caption-${id}">
         <span class="cab-selection-photo">
           <img src="assets/ui/modes/${modes ? 'mode' : 'game'}-${id}.webp" fetchpriority="${index === cursor ? 'high' : 'auto'}" width="960" height="540" alt="" draggable="false">
-          <span id="selection-caption-${id}" class="cab-selection-caption" lang="pt-BR">${unavailable ? 'Requer o modelo de física completo.' : text}</span>
+          <span class="cab-mode-wordmark"><i class="cab-mode-emblem" aria-hidden="true"></i>${name}</span>
         </span>
-      </button>`).join('');
+        ${caption}
+      </button>`;
+    }).join('');
     return frame(`<div class="cab-selection-deck" role="group" aria-label="${modes ? 'Modules' : 'Arcade games'}">
         ${cards}
         <button type="button" class="cab-chev prev" data-wheel-step="-1" aria-label="${modes ? 'Previous module' : 'Previous game'}"><i></i></button>
@@ -1194,33 +1200,10 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
 
   function variantGroups() {
     const { id } = currentCar();
-    const setup = host.getVehicleSetup(id);
-    const editions = vehicleEditions(id);
-    const groups: { label: string; icon: GarageIcon; choices: string[]; active: number; apply(index: number): void }[] = [];
-    if (editions.length > 1) groups.push({
-      label: 'Versão', icon: 'car',
-      choices: editions.map(edition => edition.label),
-      active: Math.max(0, editions.findIndex(edition => edition.id === setup.edition)),
-      apply: (index: number) => host.setVehicleSetup(id, { ...setup, edition: editions[index].id, options: {} }),
-    });
-    const skins = vehicleSkins(id);
-    if (skins.length > 1) groups.push({
-      label: 'Skin', icon: 'skin', choices: skins.map(skin => skin.label),
-      active: Math.max(0, skins.findIndex(skin => skin.id === selectedVehicleSkin(id, setup)?.id)),
-      apply: index => host.setVehicleSetup(id, { ...setup, skin: skins[index].id, options: {} }),
-    });
-    for (const option of vehicleOptions(id)) {
-      const label = option.id === 'rims' ? 'Rodas' : option.id === 'roof' && !hasSoftTop(id) ? 'Teto' : option.label;
-      const choices = option.id === 'rims' ? ['Originais', 'Sport']
-        : option.id === 'roof' ? hasSoftTop(id) ? ['Recolhida', 'Fechada'] : id === 'toyota-mr2-aw11' ? ['Painéis instalados', 'Painéis removidos'] : ['Aberto', 'Rígido']
-        : ['Sem aerofólio', 'Com aerofólio'];
-      groups.push({
-        label, choices, icon: option.id === 'rims' ? 'rims' : option.id === 'roof' ? 'roof' : 'wing',
-        active: Number(setup.options[option.id] ?? vehicleOptionDefault(id, setup.edition, option, setup.skin)),
-        apply: (index: number) => host.setVehicleSetup(id, { ...setup, options: { ...setup.options, [option.id]: index === 1 } }),
-      });
-    }
-    return groups;
+    return vehicleConfigurationGroups(id, host.getVehicleSetup(id)).map(group => ({
+      ...group,
+      apply: (index: number) => host.setVehicleSetup(id, group.apply(index)),
+    }));
   }
 
   function customizationSpecs(car: CarConfig): string {
@@ -2220,12 +2203,12 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
     variantOpen = false;
     if (next === 'setup') transmissionChoice = host.getTransmission();
     optionsGroup = -1;
-    if (next === 'car') { maker = currentCar().brand; makerIndex = makers().indexOf(currentCar().brand); }
+    if (next === 'car') { maker = garageCategory(currentCar()); makerIndex = makers().indexOf(maker); }
     if (next === 'paint') {
       const car = currentCar();
       cursor = Math.max(0, garagePaintChoices(car).findIndex(choice => (choice?.color ?? null) === host.getPaint(car.id)));
     }
-    if (next === 'maker') { makerIndex = Math.max(0, makers().indexOf(currentCar().brand)); maker = makers()[makerIndex]; }
+    if (next === 'maker') { makerIndex = Math.max(0, makers().indexOf(garageCategory(currentCar()))); maker = makers()[makerIndex]; }
     if (next === 'license') cursor = GRID.indexOf('END');
     if (next === 'time') cursor = TIMES_OF_DAY.indexOf(back ? host.lighting.get() : DEFAULT_TIME_OF_DAY);
     if (next === 'weather') cursor = RACE_WEATHER.indexOf(host.weather.get());
@@ -2320,6 +2303,7 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
           goTo('story'); return;
         }
         if (mode === 'credits') { host.showCredits(); return; }
+        if (mode === 'garage') { decide('.cab-selection-card.selected', host.openGarage); return; }
         decide('.cab-selection-card.selected', () => goTo(mode === 'arcade' ? 'arcade' : mode === 'license' ? 'license' : mode === 'controls' ? 'controls' : 'options'));
         return;
       }
@@ -2522,8 +2506,14 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
   // R320: the car strip's slot follows the screen's shape.
   window.addEventListener('resize', () => { if (screen === 'car' && built === 'car') renderGarage(); });
   window.addEventListener('keydown', event => {
-    // CONTROLS (R336): DEL empties the chosen chip.
-    if (screen === 'controls' && event.code === 'Delete' && !event.repeat && !locked && !root.classList.contains('hidden') && !ctl.capturing && ctl.leave < 0) { ctlClear(); return; }
+    if (screen === 'controls' && !locked && !root.classList.contains('hidden') && !ctl.capturing && ctl.leave < 0) {
+      if (event.code === 'Tab') {
+        event.preventDefault();
+        if (!event.repeat) ctlButton(BUTTONS.indexOf('vehicle'));
+        return;
+      }
+      if (event.code === 'Delete' && !event.repeat) { ctlClear(); return; }
+    }
     if (screen !== 'license' || root.classList.contains('hidden') || event.repeat || locked) return;
     if (/^Key[A-Z]$/.test(event.code) || /^Digit[0-9]$/.test(event.code) || event.code === 'Minus' || event.code === 'Period' || event.code === 'Space') {
       const char = event.code === 'Minus' ? '-' : event.code === 'Period' ? '.' : event.code === 'Space' ? ' ' : event.code.slice(-1);
@@ -2548,13 +2538,18 @@ export function createArcadeMenu(root: HTMLElement, host: ArcadeMenuHost): Arcad
       return undefined;
     },
     coversScene: () => !inShowroom() && !(screen === 'story' && story.previewing) && built === screen && !root.classList.contains('hidden'),
-    open(next = 'title') {
+    open(next = 'title', selectedMode) {
       if (next === 'time' || next === 'weather') trackIndex = Math.max(0, circuitChoices().findIndex(circuit => circuit.id === host.getCircuit()));
       root.classList.remove('hidden');
       timeouts.forEach(clearTimeout);
       timeouts.clear();
       locked = false;
       enter(next);
+      if (next === 'mode' && selectedMode) {
+        cursor = MODES.findIndex(mode => mode.id === selectedMode);
+        render();
+        q('.cab-selection-card.selected')?.focus({ preventScroll: true });
+      }
       // Coming back from a race: the shutter opens on the menu.
       shutter.className = 'cab-shutter opening';
       later(MENU_FX.open, () => { shutter.className = 'cab-shutter'; });

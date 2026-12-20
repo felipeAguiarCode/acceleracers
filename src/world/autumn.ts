@@ -59,7 +59,10 @@ export const AUTUMN_THEME: WorldTheme = {
       }
       geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
       geo.computeVertexNormals();
-      const meadow = new THREE.Mesh(geo, materials.terrain); meadow.receiveShadow = true; root.add(meadow);
+      const meadow = new THREE.Mesh(geo, materials.terrain);
+      meadow.name = 'Autumn Ring meadow';
+      meadow.receiveShadow = true;
+      root.add(meadow);
     }
     return {};
   },

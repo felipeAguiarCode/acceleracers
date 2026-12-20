@@ -2,7 +2,8 @@ import * as THREE from 'three';
 
 const SPECIES = ['cedar', 'pine', 'cypress', 'birch', 'goldenBirch', 'oak', 'maple', 'cherry', 'weeping', 'palm', 'bentPalm',
   'fern', 'shrub', 'flowers', 'agave', 'reed', 'cattail', 'pampas',
-  'spruce', 'larch', 'umbrellaPine', 'aspen', 'willow', 'poplar', 'snowFir', 'snowPine', 'winterBirch', 'snowShrub'] as const;
+  'spruce', 'larch', 'umbrellaPine', 'aspen', 'willow', 'poplar', 'snowFir', 'snowPine', 'winterBirch', 'snowShrub',
+  'olive', 'fanPalm', 'juniper', 'heather', 'wildflowers'] as const;
 export type Species = typeof SPECIES[number];
 
 const tones: Record<Species, readonly string[]> = {
@@ -34,6 +35,11 @@ const tones: Record<Species, readonly string[]> = {
   snowPine: ['#223a3b', '#3f595c', '#617778', '#7b939a'],
   winterBirch: ['#575765', '#7c8793', '#b7b9b8', '#e3e2db'],
   snowShrub: ['#293841', '#485960', '#9fadb7', '#d8e6ea'],
+  olive: ['#293b32', '#55624a', '#7b8667', '#a1a88a'],
+  fanPalm: ['#273d2d', '#4a6540', '#73854b', '#a5a466'],
+  juniper: ['#253d3c', '#3e5c51', '#678371', '#899c76'],
+  heather: ['#453237', '#76565d', '#a37080', '#cc99ad'],
+  wildflowers: ['#415443', '#7c914d', '#d5b554', '#e9dec2'],
 };
 
 function generator(seed: number) {
@@ -91,12 +97,12 @@ function conifer(ctx: Ink, species: Species, colors: readonly string[], rand: Ra
         polygon(ctx, color, [along - sign * 5, fy + 4],
           [along + sign * height * .74, fy - height], [along + sign * height * .4, fy - height * .16],
           [along + sign * height, fy + height * .33], [along, fy + height * .58]);
-        if (snow && j % 2 === 0 && rand() > .20) {
+        if (snow && rand() > .18 + .19 * f) {
           const lip = along + sign * height * (.52 + rand() * .38);
-          polygon(ctx, '#9ab2c2', [along - sign * 5, fy - 1], [lip, fy - height * .95],
-            [lip + sign * 5, fy + height * .09], [along + sign * 3, fy + height * .27]);
-          polygon(ctx, rand() < .45 ? '#e1ebee' : '#c6d9e6', [along - sign * 5, fy - 2],
-            [lip, fy - height * .97], [lip + sign * 2, fy - height * .31], [along + sign * 5, fy + .8]);
+          polygon(ctx, '#a3b9c9', [along - sign * 5, fy - 1], [lip, fy - height * 1.03],
+            [lip + sign * 6, fy + height * .13], [along + sign * 3, fy + height * .36]);
+          polygon(ctx, rand() < .53 ? '#edf4f5' : '#d3e4ee', [along - sign * 5, fy - 2],
+            [lip, fy - height * 1.05], [lip + sign * 2, fy - height * .15], [along + sign * 5, fy + .8]);
         }
       }
     }
@@ -125,14 +131,15 @@ function leafCluster(ctx: Ink, x: number, y: number, radius: number, colors: rea
 }
 
 function broadleaf(ctx: Ink, species: Species, colors: readonly string[], rand: Random) {
-  const shrub = species === 'shrub' || species === 'flowers' || species === 'snowShrub';
+  const shrub = species === 'shrub' || species === 'flowers' || species === 'snowShrub' || species === 'juniper';
   const weeping = species === 'weeping' || species === 'willow';
   const narrow = species === 'poplar' || species === 'aspen';
   const umbrella = species === 'umbrellaPine';
+  const olive = species === 'olive';
   const lean = (rand() - .5) * 24;
   const birch = species === 'birch' || species === 'goldenBirch' || species === 'aspen';
   const bark = birch ? '#c3bea0' : '#48372e';
-  const junction = shrub ? 199 : 135;
+  const junction = shrub ? 199 : olive ? 167 : 135;
   polygon(ctx, bark, [118, 255], [139, 255], [132 + lean, junction], [126 + lean, junction - 22]);
   if (birch) for (let i = 0; i < 10; i++) {
     const y = junction + rand() * (250 - junction);
@@ -142,8 +149,8 @@ function broadleaf(ctx: Ink, species: Species, colors: readonly string[], rand: 
   for (let i = 0; i < 38; i++) {
     const theta = rand() * Math.PI * 2, r = Math.sqrt(rand());
     const x = 127 + lean + (narrow ? 55 : 99) * r * Math.cos(theta);
-    const height = shrub ? 76 : umbrella ? 29 : narrow ? 77 : 51;
-    const y = (shrub ? 116 : umbrella ? 51 : narrow ? 101 : 80) + r * Math.sin(theta) * height +
+    const height = shrub ? 76 : umbrella ? 29 : olive ? 32 : narrow ? 77 : 51;
+    const y = (shrub ? 116 : umbrella ? 51 : olive ? 88 : narrow ? 101 : 80) + r * Math.sin(theta) * height +
       (weeping ? Math.abs(x - 128) * .23 : 0);
     const end = weeping ? y - 19 : y;
     stroke(ctx, bark, 1.3 + rand() * 5, [127 + lean * .45, junction + rand() * 42],
@@ -234,6 +241,40 @@ function groundPlant(ctx: Ink, species: Species, colors: readonly string[], rand
       ctx.ellipse(tipX, tipY - 12, species === 'pampas' ? 5 + 4 * rand() : 3.8, 12 + 6 * rand(), side * .27, 0, Math.PI * 2);
       ctx.fill();
     }
+    if (species === 'heather' || species === 'wildflowers') {
+      const count = species === 'heather' ? 7 : 4;
+      for (let j = 0; j < count; j++) {
+        const baseY = tipY + j * (species === 'heather' ? 5 : 2);
+        const spread = species === 'heather' ? 5 : 14;
+        const baseX = tipX + (rand() - .5) * spread;
+        const size = species === 'heather' ? 3.4 : 5;
+        ctx.fillStyle = colors[j % 2 ? 2 : 3];
+        ctx.beginPath();
+        ctx.ellipse(baseX, baseY, size * (1 + rand() * .4), size * .62, side * .37, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+}
+
+function fanPalm(ctx: Ink, colors: readonly string[], rand: Random) {
+  const crown = 126 + (rand() - .5) * 34;
+  stroke(ctx, '#514032', 13, [128, 256], [133, 173], [crown, 61]);
+  for (let i = 0; i < 15; i++) {
+    const angle = (i - 7) * .26 + (rand() - .5) * .36;
+    const reach = 48 + rand() * 43;
+    const x = crown + Math.sin(angle) * reach;
+    const y = 72 - Math.cos(angle) * reach * .66 + rand() * 20;
+    stroke(ctx, colors[1], 2.7, [crown, 75], [x, y]);
+    for (let blade = -5; blade <= 5; blade++) {
+      const spread = angle + blade * .145;
+      const length = (29 + rand() * 13) * (1 - Math.abs(blade) * .055);
+      const dx = Math.sin(spread) * length, dy = -Math.cos(spread) * length;
+      polygon(ctx, colors[(blade + i + 8) % 4], [x, y],
+        [x + dx * .59 - dy * .09, y + dy * .59 + dx * .09],
+        [x + dx, y + dy],
+        [x + dx * .57 + dy * .09, y + dy * .57 - dx * .09]);
+    }
   }
 }
 
@@ -242,9 +283,10 @@ function drawPlant(ctx: Ink, species: Species, variant: number): void {
   const colors = tones[species];
   if (['cedar', 'pine', 'cypress', 'spruce', 'larch', 'snowFir', 'snowPine'].includes(species)) conifer(ctx, species, colors, rand);
   else if (species === 'winterBirch') bareBirch(ctx, colors, rand);
+  else if (species === 'fanPalm') fanPalm(ctx, colors, rand);
   else if (species === 'palm' || species === 'bentPalm') palm(ctx, species, colors, rand);
   else if (['birch', 'goldenBirch', 'oak', 'maple', 'cherry', 'weeping', 'shrub', 'flowers',
-    'aspen', 'willow', 'poplar', 'umbrellaPine', 'snowShrub'].includes(species))
+    'aspen', 'willow', 'poplar', 'umbrellaPine', 'snowShrub', 'olive', 'juniper'].includes(species))
     broadleaf(ctx, species, colors, rand);
   else groundPlant(ctx, species, colors, rand);
 }
@@ -275,6 +317,7 @@ export function plantAtlas(kinds: ReadonlySet<Species>, undergrowth: boolean, lo
   texture.colorSpace = THREE.SRGBColorSpace;
   return {
     texture,
+    variants,
     uv(kind: Species, variant: number) {
       const index = species.indexOf(kind) * variants + variant % variants;
       const x = (index % columns) * size, y = Math.floor(index / columns) * size;

@@ -5,9 +5,10 @@ const cars = [
   { id: 'honda-s2000-ap1', name: 'S2000', skins: { Gulf: '8accef', 'Spoon Sports': 'ffbf05' }, ports: 2, rival: 'straight-a', mode: 'sp' },
   { id: 'mazda-mx5-na', name: 'Miata', skins: { Gulf: '8accef', 'PAC-MAN': '091035' }, ports: 1, rival: 'champagne', mode: 'race4' },
   { id: 'ruf-ctr-1987', name: 'Yellowbird', skins: { REXY: '05c963' }, ports: 2, rival: 'silver-eye', mode: 'sp' },
+  { id: 'lamborghini-huracan', name: 'Huracán', skins: { Gold: 'ffb523' }, ports: 4, rival: 'angel-revenge', mode: 'race4' },
 ];
 
-export default async function roadsters(game, { cars: filter } = {}) {
+export default async function roadsters(game, { cars: filter, mode: raceMode } = {}) {
   await game.waitFor(state => state.assetsReady, 90000);
   await game.debug('panel', false);
   await game.debug('studioSetup', 2014, 'manual', 0);
@@ -26,7 +27,10 @@ export default async function roadsters(game, { cars: filter } = {}) {
   const numbers = [];
   const selection = typeof filter === 'string' ? cars.filter(car => filter.split(',').includes(car.id)) : cars;
   assert.ok(selection.length, 'at least one car to verify');
-  for (const { id, name, skins, ports, rival, mode } of selection) {
+  for (const car of selection) {
+    const { id, name, skins, ports, rival } = car;
+    const mode = raceMode ?? car.mode;
+    const huracan = id === 'lamborghini-huracan';
     const view = body => `(() => {
       let model;
       window.__rossoDebug.three().scene.traverseVisible(node => {
@@ -51,7 +55,7 @@ export default async function roadsters(game, { cars: filter } = {}) {
       await until(view(`
         let match = false;
         model.traverseVisible(node => {
-          if (node.material?.name === 'paint' && node.material.color.getHexString() === '${paint}') match = true;
+          if (node.material?.name === '${huracan ? 'Gold • Oro' : 'paint'}' && node.material.color.getHexString() === '${paint}') match = true;
         });
         return match;
       `));
@@ -67,6 +71,17 @@ export default async function roadsters(game, { cars: filter } = {}) {
       const before = await until(pose('Popup_L'));
       await game.press('KeyG');
       await until(view(`return Math.abs(model.getObjectByName('Popup_L').quaternion.z - ${before[2]}) > .16;`));
+    } else if (huracan) {
+      assert.ok(await until(view("return model.getObjectByName('Race_RR')?.visible;")));
+      for (const [part, key] of [['Engine', 'KeyJ'], ['Trunk', 'KeyK']]) {
+        const before = await until(pose(part));
+        await game.press(key);
+        await until(view(`return Math.abs(model.getObjectByName('${part}').quaternion.z - ${before[2]}) > .12;`));
+      }
+      const window = view("return model.getObjectByName('Retractable glass')?.position.y;");
+      const initialGlass = await game.evaluate(window);
+      await game.press('KeyL');
+      await until(view(`return Math.abs(model.getObjectByName('Retractable glass').position.y - ${initialGlass}) > .09;`));
     }
     const initialDoor = await until(pose('Door_L'));
     await game.press('KeyH');
@@ -81,6 +96,12 @@ export default async function roadsters(game, { cars: filter } = {}) {
     await click('[data-variant-next]');
     await until("document.querySelector('#garage[data-screen=paint]') !== null");
     assert.equal(await game.evaluate("document.querySelectorAll('[data-swatch]').length"), 7);
+    if (huracan) {
+      await game.debug('menus', 'variant');
+      await click('[data-variant-group="0"]');
+      await click(panel + ' [data-variant-choice="1"]');
+      await click(panel + ' .cab-variant-return');
+    }
 
     const start = performance.now();
     await game.debug('battle', { rule: mode, rival, car: id, course: 'free' });
@@ -94,6 +115,13 @@ export default async function roadsters(game, { cars: filter } = {}) {
     assert.equal(state.renderer.wheels.player, 4);
     assert.equal(state.renderer.wheels.rival, 4);
     assert.equal(state.load.quality, 'ultra');
+    if (huracan) {
+      await until(view("return model.getObjectByName('Race_RR')?.visible;"));
+      const lampPosition = "window.__rossoDebug.three().scene.getObjectByName('player-headlight').position.y";
+      const low = await game.evaluate(lampPosition);
+      await game.press('KeyB');
+      await until(`Math.abs(${lampPosition} - ${low}) > .04`);
+    }
     const wheel = view("return model.getObjectByName('Wheel_RR').rotation.z;");
     const before = await game.evaluate(wheel);
     await game.debug('teleport', 560, 125, 3, 0);

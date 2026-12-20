@@ -6,9 +6,9 @@ import { addInstances, blocksRoad, canvasTexture, getMatrix, getSignTexture, has
 import { buildingMaterial } from './miami';
 import { nearTunnel, sweep, TUNNEL } from './tunnels';
 
-const TOWERS = ['kasumi_tower-a', 'kasumi_tower-b', 'kasumi_tower-e'] as const;
-const SHOPS = ['kasumi_store-c', 'kasumi_store-h', 'kasumi_store-n'] as const;
-const WAREHOUSES = ['kasumi_warehouse-b', 'kasumi_warehouse-q'] as const;
+const TOWERS = ['business_glass', 'kasumi_tower-b', 'kasumi_tower-e'] as const;
+const SHOPS = ['kasumi_store-c', 'business_stone', 'kasumi_store-n'] as const;
+const WAREHOUSES = ['kasumi_warehouse-b', 'business_freight', 'business_brick'] as const;
 const MODELS = [...TOWERS, ...SHOPS, ...WAREHOUSES, 'kasumi_water-tower', 'kasumi_container-a'];
 const WINDOWS: ModelGlow = {
   cells: [[[1 / 16, 8 / 16, 2 / 16, 12 / 16]]],
@@ -172,7 +172,7 @@ function addDistrict(chunk: Chunk, m: Materials) {
       sidewalks.push(getMatrix(s, side * 42, ground + 0.115, SCALE.set(53, 0.19, 43)));
       if (freight) {
         const file = WAREHOUSES[index % WAREHOUSES.length];
-        const height = file === 'kasumi_warehouse-q' ? 8 + 2 * t : 14 + 3 * t;
+        const height = file === 'kasumi_warehouse-b' ? 14 + 3 * t : 8 + 2 * t;
         place(file, s, front, height, 16, side * Math.PI / 2);
         if (index % 3 === 0) place('kasumi_water-tower', s + 18, side * 57, 26 + 6 * t, 9, 0);
         for (let i = 0; i < 3; i++) place('kasumi_container-a', s - 10 + 5 * i, side * 69, 2.8, 4, Math.PI / 2);

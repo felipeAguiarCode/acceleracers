@@ -115,6 +115,7 @@ export function createProceduralScenery(root: THREE.Group, circuit: CircuitConfi
   const position = new THREE.Vector3();
   const authored = new Set(edit?.props?.map(p => p.id));
   let station = false;
+  let companies = false;
   let placements = 0;
   const origin = new THREE.Vector3();
   const down = new THREE.Vector3(0, -1, 0);
@@ -172,6 +173,7 @@ export function createProceduralScenery(root: THREE.Group, circuit: CircuitConfi
     }
     cell.entries.push(entry);
     station ||= entry.id === 'touge_station';
+    companies ||= entry.id.startsWith('business_');
     placements++;
   }
 
@@ -245,7 +247,7 @@ export function createProceduralScenery(root: THREE.Group, circuit: CircuitConfi
     }
   });
 
-  const ink = placements ? createSceneryMaterial(station) : undefined;
+  const ink = placements ? createSceneryMaterial(station, false, companies) : undefined;
   let queue: { cell: Cell; detailed: boolean }[] = [];
   let last = new THREE.Vector3(Infinity, Infinity, Infinity);
   let oldRange = NaN, oldDetail = NaN;

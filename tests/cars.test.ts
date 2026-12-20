@@ -12,6 +12,8 @@ import { initPhysics } from '../src/physics/rapier';
 import { createRapierModel } from '../src/physics/vehicle';
 import { createTrack } from '../src/track';
 import { vehicleEditions, vehicleOptions, vehicleSkins } from '../src/content/vehicleSetup';
+import { HERITAGE_SKINS, heritageSkins } from '../src/content/heritageSkins';
+import { paintChoices } from '../src/paints';
 
 const DIST = path.resolve(import.meta.dirname, '..', 'dist');
 const SOURCE = path.resolve(import.meta.dirname, '..', 'source-assets/procedural-cars/vehicles');
@@ -88,7 +90,7 @@ test('the best style rank of the race survives the chain being lost', () => {
 
 
 test('the garage registers every original source once and the traffic fleet stays separate', () => {
-  assert.equal(CARS.length, 34);
+  assert.equal(CARS.length, 56);
   assert.deepEqual(CARS.map(car => car.id).sort(), fs.readdirSync(SOURCE).sort());
   assert.equal(CARS[0].id, 'f40');
   assert.equal(TAXI_MODE_AVAILABLE, false);
@@ -96,8 +98,10 @@ test('the garage registers every original source once and the traffic fleet stay
   for (const car of CARS) {
     assert.equal(car.modelPath, 'cars/' + car.id + '.js');
     assert.equal(car.procedural, true);
-    assert.ok(fs.existsSync(path.join(SOURCE, car.id, 'src/car.ts')), car.id);
-    assert.ok(ENGINE_PROFILES[engineSoundOf(car.id)], car.id);
+    const jaguar = car.id === 'jaguar-vision-gt-coupe';
+    assert.ok(fs.existsSync(path.join(SOURCE, car.id, jaguar ? 'src/main.ts' : 'src/car.ts')), car.id);
+    assert.ok(jaguar ? fs.existsSync(path.join(DIST, 'assets/cars/jaguar-vision-gt-coupe.glb.gz')) && engineSoundOf(car.id) === 'electric'
+      : ENGINE_PROFILES[engineSoundOf(car.id)], car.id);
     assert.ok(getHandling(car.id).wheelbase > 2, car.id);
     assert.equal(car.gears - 1, car.shiftSpeeds.length, car.id);
     assert.ok(car.shiftSpeeds.every((v, i, shifts) => !i || v > shifts[i - 1]), car.id);
@@ -105,9 +109,60 @@ test('the garage registers every original source once and the traffic fleet stay
   assert.deepEqual(fs.readdirSync(path.join(DIST, 'assets/models')).sort(),
     TRAFFIC_CARS.map(car => path.basename(car.modelPath)).sort());
   assert.equal(carTitle(CARS.find(car => car.id === 'porsche-930')!), 'Porsche 911 Turbo 930');
-  assert.deepEqual(vehicleSkins('porsche-917k').map(skin => skin.id), ['original', 'livery']);
+  assert.deepEqual(vehicleSkins('porsche-917k').slice(0, 2).map(skin => skin.id), ['original', 'livery']);
   assert.ok(vehicleEditions('ferrari-enzo').some(edition => edition.id === 'display'));
   assert.ok(vehicleOptions('toyota-mr2-aw11').some(option => option.id === 'roof'));
+});
+
+test('the garage offers the supplied skins for each new car and distinct heritage designs for the earlier fleet', () => {
+  const authored: Record<string, string[]> = {
+    'bmw-m3-gtr-e46': ['wanted', 'motorsport'], 'alpine-vision-gt': ['gulf', 'noir'],
+    'mercedes-amg-vision-gt': ['petrol', 'red'], 'jaguar-vision-gt-coupe': ['british', 'heritage'],
+    'lambo-v12-vision-gt': ['arancio', 'corsa'], 'mazda-lm55-vision-gt': ['renown', 'soul'],
+    'mclaren-ultimate-vision-gt': ['gulf', 'noir'], 'peugeot-l750r-vision-gt': ['heritage', 'krypto'],
+    'eclipse-1995': ['brian', 'ralliart'], 'impreza-wrx': ['han', 'rally'], 'rx7-veilside': ['han', 'renown'],
+    'skyline-r32': ['godzilla', 'calsonic'], 'skyline-r33': ['nismo', 'pennzoil'],
+    'charger-1970': ['toretto'], 'civic-ek9': ['spoon', 'mugen'], 'fusca-1967': ['rally', 'black'], 'uno-mille': ['fiber', 'rescue'],
+  };
+  const options: Record<string, string[]> = {
+    'bmw-m3-gtr-e46': ['wing', 'rims', 'rimsAlt'], 'alpine-vision-gt': ['wing', 'rims', 'rimsAlt'],
+    'mercedes-amg-vision-gt': ['wing', 'rims', 'rimsAlt'], 'jaguar-vision-gt-coupe': [],
+    'lambo-v12-vision-gt': ['wing', 'rims', 'rimsAlt'], 'mazda-lm55-vision-gt': ['wing', 'rims', 'rimsAlt'],
+    'mclaren-ultimate-vision-gt': ['wing', 'rims', 'rimsAlt'], 'peugeot-l750r-vision-gt': ['wing', 'rims', 'rimsAlt'],
+    'charger-1970': ['rims'], 'civic-ek9': ['wing', 'rims', 'rimsAlt'],
+    'fusca-1967': ['roof', 'rims', 'rimsAlt'], 'uno-mille': ['ladder', 'rims', 'rimsAlt'],
+  };
+  assert.deepEqual(Object.keys(HERITAGE_SKINS).sort(), CARS.filter(car => !authored[car.id]).map(car => car.id).sort());
+  const ids = new Set<string>();
+  const labels = new Set<string>();
+  const drawings = new Set<string>();
+  for (const car of CARS) {
+    assert.equal(vehicleSkins(car.id)[0].id, 'original');
+    if (authored[car.id]) {
+      const skins = vehicleSkins(car.id).slice(1);
+      assert.deepEqual(skins.map(skin => skin.id), authored[car.id]);
+      assert.ok(skins.every(skin => skin.fixedPaint));
+      assert.deepEqual(vehicleOptions(car.id).map(option => option.id), options[car.id] ?? ['wing', 'rims']);
+      assert.ok(vehicleEditions(car.id).some(edition => edition.id === 'display'));
+      continue;
+    }
+    const designs = heritageSkins(car.id);
+    assert.equal(designs.length, 2, car.id);
+    assert.deepEqual(vehicleSkins(car.id).slice(-2), designs, car.id);
+    for (const design of designs) {
+      assert.ok(!ids.has(design.id) && !labels.has(design.label), design.id);
+      const drawing = JSON.stringify([design.side, design.top]);
+      assert.ok(!drawings.has(drawing), design.id);
+      assert.ok(design.side.length > 0 && design.top.length > 0, design.id);
+      for (const [ink] of [...design.side, ...design.top]) assert.ok(design.inks[ink], design.id);
+      if (design.mark) assert.ok(design.inks[design.mark[4]], design.id);
+      assert.deepEqual(paintChoices(car, { edition: 'original', skin: design.id, options: {} }), [null]);
+      ids.add(design.id);
+      labels.add(design.label);
+      drawings.add(drawing);
+    }
+  }
+  assert.equal(ids.size, 78);
 });
 
 test('all cars reach their last gear and stay within the arcade calibration', async () => {

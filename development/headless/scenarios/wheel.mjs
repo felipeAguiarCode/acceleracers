@@ -41,32 +41,37 @@ async function checkPhotoDeck(game, count) {
     await Promise.all(cards.map(card => card.querySelector('img').decode()));
     const selected = cards.find(card => card.classList.contains('selected'));
     const rect = selected.getBoundingClientRect();
-    const photo = selected.querySelector('.cab-selection-photo').getBoundingClientRect();
-    const name = selected.querySelector('.cab-selection-name').getBoundingClientRect();
     const neighbors = cards.filter(card => Math.abs(Number(card.dataset.slot)) === 1);
     return {
       count: cards.length,
       shots: new Set(cards.map(card => card.querySelector('img').currentSrc)).size,
-      overlap: neighbors.length === 2 && neighbors.every(card => {
+      emblems: new Set(cards.map(card => {
+        const style = getComputedStyle(card.querySelector('.cab-mode-emblem'), '::before');
+        return [style.backgroundImage, style.clipPath, style.borderRadius].join('|');
+      })).size,
+      neighborsArranged: neighbors.length === 2 && neighbors.every(card => {
         const side = card.getBoundingClientRect();
-        return side.left < rect.right && side.right > rect.left &&
-          (side.left < rect.left || side.right > rect.right) &&
-          Number(getComputedStyle(card).zIndex) < Number(getComputedStyle(selected).zIndex);
+        return Number(card.dataset.slot) < 0 ? side.right < rect.left : side.left > rect.right;
       }),
-      titleAbove: name.bottom <= photo.top + 1,
+      titlesFit: cards.every(card => {
+        const photo = card.querySelector('.cab-selection-photo').getBoundingClientRect();
+        const name = card.querySelector('.cab-selection-name').getBoundingClientRect();
+        return name.top >= photo.top && name.bottom < photo.bottom && name.right <= photo.right && !!card.querySelector('.cab-mode-emblem');
+      }),
       framesFit: neighbors.every(card => {
         const side = card.getBoundingClientRect();
         return side.left >= 0 && side.right <= innerWidth;
       }),
       captionsFit: cards.every(card => {
         const caption = card.querySelector('.cab-selection-caption');
-        return caption.scrollWidth <= caption.clientWidth && getComputedStyle(caption).whiteSpace === 'nowrap';
+        return caption.scrollWidth <= caption.clientWidth && caption.scrollHeight <= caption.clientHeight &&
+          caption.getBoundingClientRect().top >= card.querySelector('.cab-selection-photo').getBoundingClientRect().bottom - 1;
       }),
       parked: cards.filter(card => card.getAttribute('aria-hidden') === 'true').length
     };
   })()`);
   assert.deepEqual(deck, {
-    count, shots: count, overlap: true, titleAbove: true, framesFit: true, captionsFit: true, parked: count - 3,
+    count, shots: count, emblems: count, neighborsArranged: true, titlesFit: true, framesFit: true, captionsFit: true, parked: count - 3,
   });
 }
 
@@ -138,7 +143,7 @@ async function modeWheel(game) {
   const failures = [];
   const rest = await readMode(game);
   console.log('mode rest', JSON.stringify(rest));
-  await checkPhotoDeck(game, 6);
+  await checkPhotoDeck(game, 7);
   await game.shot('wheel-0-mode-rest');
   if (rest.steer === null) failures.push('no wheel on the MODE SELECT');
   if (rest.pedals !== 2) failures.push(`${rest.pedals} pedals on the MODE SELECT`);
@@ -299,7 +304,7 @@ export default async function wheel(game, { gameType = 'challenge' } = {}) {
   // R333: a tap on MAKER SELECT moves the makers without shaking anything.
   if (await game.screen() === 'maker') {
     await game.sleep(900);
-    const maker = () => game.evaluate(`document.querySelector('#garage .cab-maker.selected')?.textContent?.trim().slice(0, 24) ?? null`);
+    const maker = () => game.evaluate(`document.querySelector('#garage .cab-maker.selected')?.dataset.brand ?? null`);
     const beforeMaker = await maker();
     judgeTap(await sampleTap(game, 'ArrowRight', ['#garage .cab-maker-carousel', '#garage .cab-maker-ring', '#garage .cab-maker.selected']), 1, 'MAKER SELECT', failures);
     const afterMaker = await maker();

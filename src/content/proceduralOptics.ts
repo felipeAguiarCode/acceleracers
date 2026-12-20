@@ -6,6 +6,9 @@ interface Optics {
   fog?: CarPoint;
   rear: readonly CarPoint[];
   exhaust: readonly CarPoint[];
+  exhaustBySkin?: Readonly<Record<string, readonly CarPoint[]>>;
+  exhaustYawBySkin?: Readonly<Record<string, number>>;
+  cover?: string;
   popup?: { node: string; lens: CarPoint; nativeFlare?: boolean };
 }
 
@@ -18,8 +21,42 @@ function optics(front: CarPoint, rear: CarPoint[], exhaust: CarPoint[], popup?: 
 
 const gtoRear: CarPoint[] = [[2.1265, .7837, .4721], [2.1036, .783, .6522]];
 const gtoExhaust = [...pair(2.185, .187, .549), ...pair(2.175, .187, .640)];
+const m3SidePipes: CarPoint[] = [[.402, .161, -.949], [.558, .161, -.954]];
+const amgPipes = [.155, .477].flatMap(z => [1, -1].flatMap(row =>
+  pair(2.408 - .054 * (z / .688) ** 2, .614 + .051 * row, z)));
+const v12VisionPipes = [...pair(2.136, .34, .377), ...pair(2.145, .292, .297), ...pair(2.127, .292, .457)];
 
 export const PROCEDURAL_OPTICS: Record<string, Optics> = {
+  'bmw-m3-gtr-e46': {
+    ...optics([-2.057, .621, .625], [[2.143, .684, .73], [2.173, .684, .445]],
+      [...pair(2.246, .158, .282), ...pair(2.246, .158, .376)]),
+    high: [-2.147, .621, .466], exhaustBySkin: { wanted: m3SidePipes, motorsport: m3SidePipes },
+    exhaustYawBySkin: { wanted: Math.PI / 2, motorsport: Math.PI / 2 },
+  },
+  'alpine-vision-gt': optics([-2.206, .448, .459], [[2.316, .519, .831], [2.316, .299, .866]], pair(1.824, .235, .225)),
+  'mercedes-amg-vision-gt': optics([-2.233, .557, .777], [[2.360, .615, .62]], amgPipes),
+  'jaguar-vision-gt-coupe': optics([-2.104, .556, .649], [[2.126, .692, .625], [2.108, .709, .734]], []),
+  'lambo-v12-vision-gt': optics([-2.314, .402, .870], [[2.128, .995, .366], [2.058, .483, 0]], v12VisionPipes),
+  'mazda-lm55-vision-gt': optics([-2.113, .431, .797], [[2.016, .460, .883], [2.144, .566, 0]], [[2.172, .190, 0]]),
+  'mclaren-ultimate-vision-gt': optics([-2.106, .499, .609], [[2.294, .555, .703], [2.315, .436, 0]], pair(2.260, .395, .295)),
+  // The supplied Peugeot tail hides the outlets behind the lateral extraction grilles.
+  'peugeot-l750r-vision-gt': optics([-2.046, .466, .657], [[2.435, .664, .232], [2.487, .639, 0]], pair(2.172, .426, .870)),
+  'charger-1970': { ...optics([-2.434, .642, .728], [[2.724, .744, .2551], [2.723, .744, .467], [2.720, .744, .6789]], pair(2.749, .278, .676)),
+    high: [-2.434, .642, .556], cover: 'Headlamp_L' },
+  'civic-ek9': optics([-2.0116, .5879, .5879], [[1.8974, .8251, .6792]], [[2.008, .184, -.437]]),
+  'fusca-1967': optics([-1.8796, .6279, .576], [[1.8635, .673, .61]], pair(2.05, .208, .188)),
+  'uno-mille': optics([-1.8311, .5888, .5219], [[1.7894, .5484, .5861]], [[1.851, .185, .443]]),
+  'eclipse-1995': { ...optics([-2.10761, .56586, .55751], [[2.13704, .78945, .4169], [2.08611, .79146, .64689]],
+    [[2.148, .157, .533], [2.148, .157, .622]]), high: [-2.14343, .54928, .38662],
+    exhaustBySkin: { brian: [[2.183, .157, .581]], ralliart: [[2.183, .157, .581]] } },
+  'impreza-wrx': { ...optics([-2.1131, .62827, .60195], [[2.14625, .822, .693]], [[2.241, .145, .548]]),
+    high: [-2.13992, .6158, .47143] },
+  'rx7-veilside': { ...optics([-1.91826, .57097, .68648], [[2.14055, .743, .44358], [2.13174, .744, .56207]], [[2.254, .221, -.6095]]),
+    high: [-1.95634, .54188, .56627] },
+  'skyline-r32': { ...optics([-2.11013, .60939, .57161], [[2.25804, .719, .478], [2.24748, .719, .716]], [[2.299, .145, .548]]),
+    high: [-2.12582, .6068, .43834] },
+  'skyline-r33': { ...optics([-2.17477, .63594, .56273], [[2.26361, .763, .476], [2.2446, .769, .705]], [[2.339, .145, .548]]),
+    high: [-2.20357, .63348, .38934] },
   'celica-st205': { ...optics([-1.98933, .55685, .61507], [
     [2.12895, .67101, .3746], [2.10762, .67133, .66181], [1.99838, .66971, .82634],
   ], [[2.18, .207, -.457]]), high: [-2.14875, .52808, .40945], fog: [-2.182, .274, .418] },
@@ -36,6 +73,16 @@ export const PROCEDURAL_OPTICS: Record<string, Optics> = {
     { node: 'Popup', lens: [0, 0, 0], nativeFlare: true }),
   'ruf-ctr-1987': { ...optics([-1.93918, .72394, .631], [[2.06515, .52, .521]], pair(2.066, .16186, .605)),
     fog: [-2.00361, .2865, .52817] },
+  'lamborghini-huracan': { ...optics([-1.84244, .65916, .75777], [[2.06873, .762, .585]],
+    [...pair(2.0432, .295, .636), ...pair(2.0172, .281, .774)]), high: [-1.96885, .57941, .6361] },
+  'lamborghini-aventador': { ...optics([-2.04470, .62806, .69916], [[2.19486, .767, .69278]],
+    [...pair(2.239, .288, .043), ...pair(2.239, .288, .129)]), high: [-2.16594, .56697, .53573] },
+  'lamborghini-diablo': optics([-2.253, .596, .74938], [[2.10381, .680, .526]],
+    [...pair(2.119, .218, .413), ...pair(2.11144, .218, .533)], { node: 'Popup', lens: [-.25445, -.21339, .03038] }),
+  'lamborghini-gallardo': { ...optics([-1.74124, .72863, .79431], [[2.07292, .74708, .61604]],
+    [...pair(2.0612, .255, .612), ...pair(2.0432, .254, .741)]), high: [-1.74259, .71602, .71574] },
+  'lamborghini-murcielago': { ...optics([-2.02357, .66097, .70008], [[2.16096, .76124, .64684]],
+    pair(2.177, .260, .063)), high: [-2.08973, .61850, .58139] },
   '3000gt-z15a': optics([-2.1376, .6007, .6242], gtoRear, gtoExhaust),
   'countach-lp400': optics([-1.91, .61, .68], [[1.990, .642, .651]], [...pair(2.052, .338, .271), ...pair(2.052, .338, .363)], { node: 'PopUp', lens: [-.1797, -.1767, .0795] }),
   f40: optics([-1.99, .61, .68], [[2.189, .611, .575]], [...pair(2.178, .302, .092), [2.178, .302, 0]], { node: 'PopUp', lens: [-.2034, -.171, 0] }),

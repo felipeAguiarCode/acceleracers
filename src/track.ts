@@ -40,6 +40,7 @@ export let GRADE_SHARE = 0;
 export interface TrackDefinition {
   heading(distance: number): number;
   elevation(distance: number): number;
+  bank?(distance: number): number;
   start: number;
   end: number;
   step?: number;
@@ -77,6 +78,8 @@ export interface Track {
   readonly step: number;
   heading(distance: number): number;
   elevation(distance: number): number;
+  /** Crossfall angle in radians, positive with the right side uphill. */
+  bank?(distance: number): number;
   curvature(distance: number): number;
   sampleInto(distance: number, out: FlatSample): FlatSample;
   /** World x/z → course distance and right-positive lateral offset. `hint` warm-starts the search. */
@@ -181,7 +184,8 @@ export function createTrack(definition: TrackDefinition): Track {
 
   const grade = (distance: number) => (elevation(distance + 1) - elevation(distance - 1)) / 2;
 
-  return { start, end, step, heading, elevation, curvature, sampleInto, project, grade };
+  return { start, end, step, heading, elevation, curvature, sampleInto, project, grade,
+    ...(definition.bank ? { bank: definition.bank } : {}) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -250,6 +254,7 @@ export interface RoadSample {
   heading: number;
   /** Right-positive curvature, 1/m. */
   curvature: number;
+  bank?: number;
 }
 
 const sampleScratch = createFlatSample();
@@ -264,15 +269,18 @@ export function getRoadSample(distance: number, track: Track = ROSSO_TRACK): Roa
     right: new THREE.Vector3(-Math.cos(h), 0, Math.sin(h)),
     heading: h,
     curvature: s.curvature,
+    bank: track.bank?.(distance),
   };
 }
 
 /** Point on the road plane at a gameplay (right-positive) lateral offset. */
 export function roadPoint(sample: RoadSample, lateral: number, target = new THREE.Vector3()): THREE.Vector3 {
-  return target.copy(sample.position).addScaledVector(sample.right, lateral);
+  target.copy(sample.position).addScaledVector(sample.right, lateral);
+  if (sample.bank) target.y += lateral * Math.tan(sample.bank);
+  return target;
 }
 
 /** Point at a scenery lateral offset (positive = inland / screen-left, negative = sea / screen-right). */
 export function sceneryPoint(sample: RoadSample, sceneryLateral: number, target = new THREE.Vector3()): THREE.Vector3 {
-  return target.copy(sample.position).addScaledVector(sample.right, -sceneryLateral);
+  return roadPoint(sample, -sceneryLateral, target);
 }

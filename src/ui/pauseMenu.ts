@@ -19,6 +19,8 @@ import { HUD_PARTS, type createHudPreferences } from './hudPreferences';
 import { TIMES_OF_DAY, type TimeOfDay } from '../render/atmosphere';
 import { PERF_CORNERS, PERF_LEVELS } from './perfOverlay';
 import { HANDICAP_SLIDERS, handicapBounds, handicapSliderValue, type HandicapSlider, type HandicapTuning } from '../battle/handicap';
+import { VEHICLE_ACTIONS, vehicleActionIds, type VehicleAction } from '../content/vehicleSetup';
+import { editVehicleKey, normalizeVehicleControls, validVehicleKey, type VehicleControls } from '../vehicleControls';
 
 export type MenuEdge = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'prevTab' | 'nextTab';
 export type UiSound = 'cursor' | 'confirm' | 'cancel' | 'change' | 'error';
@@ -38,6 +40,7 @@ export interface PauseMenuHost {
   backKey?(): string;
   resume(): void;
   restart(): void;
+  photo(): void;
   garage(): void;
   /** The race on show behind the buttons (R331). */
   info?(): PauseInfo;
@@ -66,15 +69,16 @@ export interface PauseMenuHost {
   controls: InputController;
   saveBindings(bindings: Bindings): void;
   savePadBindings(bindings: PadBindings): void;
+  saveVehicleBindings(bindings: VehicleControls): void;
   playUi?(sound: UiSound): void;
 }
 
 /** The four buttons, then one tab per OPTIONS group. */
 type PauseTab = OptionGroup | 'hud';
-type Page = 'main' | PauseTab;
+type Page = 'main' | PauseTab | 'vehicle';
 const groups = [...OPTION_GROUPS.map(group => group.id === 'developer' ? { ...group, label: 'DEBUG MODE' } : group),
   { id: 'hud' as const, ...PAUSE_TEXT.hud }];
-const PARENT: Record<Page, Page | null> = { main: null, game: 'main', camera: 'main', controller: 'main', sound: 'main', display: 'main', developer: 'main', hud: 'main' };
+const PARENT: Record<Page, Page | null> = { main: null, game: 'main', camera: 'main', controller: 'main', vehicle: 'controller', sound: 'main', display: 'main', developer: 'main', hud: 'main' };
 const TABS: PauseTab[] = groups.map(group => group.id);
 const DUEL_HUD = new Set(['duel', 'rival', 'position', 'laps', 'gap', 'marker', 'battle-calls', 'talk', 'phone']);
 const TAXI_HUD = new Set(['passenger', 'request', 'contract', 'rating', 'fork']);
@@ -86,6 +90,7 @@ type Item =
   | BaseItem & { kind: 'choice'; options: () => string[]; index: () => number; choose: (index: number) => void | Promise<void> }
   | BaseItem & { kind: 'slider'; field: HandicapSlider }
   | BaseItem & { kind: 'bind'; action: Action }
+  | BaseItem & { kind: 'vehiclebind'; action: VehicleAction }
   | BaseItem & { kind: 'padbind'; action: PadAction }
   | BaseItem & { kind: 'page'; page: Page };
 
@@ -130,9 +135,10 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
   /** The card whose choices are open (an index into the tab's cards), or -1. */
   let detail = -1;
   let busy = false;
-  let rebinding: Action | null = null;
+  let rebinding: Action | VehicleAction | null = null;
   let padRebinding: PadAction | null = null;
-  const remembered: Record<Page, number> = { main: 0, game: 0, camera: 0, controller: 0, sound: 0, display: 0, developer: 0, hud: 0 };
+  let vehicleBindError = '';
+  const remembered: Record<Page, number> = { main: 0, game: 0, camera: 0, controller: 0, vehicle: 0, sound: 0, display: 0, developer: 0, hud: 0 };
   let lastTab: OptionGroup = 'game';
   const BAR_STEPS = 10;
   const bars = Array.from({ length: BAR_STEPS + 1 }, (_, level) => `${level * 10}%`);
@@ -186,6 +192,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
         const preset = PRESETS[index % PRESETS.length];
         host.controls.setBindings(preset.bindings);
         host.saveBindings(host.controls.bindings);
+        host.saveVehicleBindings(host.controls.vehicleBindings);
       },
     },
     ...(['throttle', 'brake', 'steerLeft', 'steerRight', 'shiftDown', 'shiftUp', 'camera', 'rearView', 'driftTap', 'twoWheel'] as Action[]).map((action): Item => ({
@@ -198,6 +205,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     run: () => {
       host.controls.setBindings(DEFAULT_BINDINGS); host.saveBindings(host.controls.bindings);
       host.controls.setPadBindings(DEFAULT_PAD_BINDINGS); host.savePadBindings(host.controls.padBindings);
+      host.saveVehicleBindings(host.controls.vehicleBindings);
     },
   };
   const groupItems = (group: OptionGroup): Item[] => GROUP_OPTIONS[group].map(key => shared[key]);
@@ -208,11 +216,26 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       { kind: 'action', id: 'restart', ...PAUSE_TEXT.restart, run: () => host.restart() },
       { kind: 'page', id: 'options', ...PAUSE_TEXT.options, page: 'game' },
       { kind: 'page', id: 'hud', ...PAUSE_TEXT.hud, page: 'hud' },
+      { kind: 'action', id: 'photo', ...PAUSE_TEXT.photo, run: () => host.photo() },
       { kind: 'action', id: 'garage', ...PAUSE_TEXT.quit, run: () => host.garage() },
     ],
     game: groupItems('game'),
     camera: groupItems('camera'),
-    controller: [...keyboard, ...groupItems('controller'), defaults],
+    controller: [
+      { kind: 'page', id: 'vehicle-actions', page: 'vehicle', label: 'Ações do carro', jp: '', icon: 'preset',
+        hint: 'Atalhos do teclado para portas, capô, vidros, faróis e outras peças.' },
+      ...keyboard, ...groupItems('controller'), defaults,
+    ],
+    vehicle: [
+      ...vehicleActionIds.map((action): Item => ({ kind: 'vehiclebind', id: `vehicle-${action}`, action,
+        label: VEHICLE_ACTIONS[action].label, jp: '', icon: 'preset', hint: '' })),
+      { kind: 'action', id: 'vehicle-defaults', label: 'Restaurar atalhos', jp: '', icon: 'defaults', hint: '',
+        run: () => {
+          const keys = normalizeVehicleControls(undefined, Object.values(host.controls.bindings).flat()).keys;
+          host.controls.setVehicleBindings({ ...host.controls.vehicleBindings, keys });
+          host.saveVehicleBindings(host.controls.vehicleBindings);
+        } },
+    ],
     sound: groupItems('sound'),
     display: [...groupItems('display'), {
       kind: 'choice', id: 'lighting', label: 'TIME OF DAY', jp: '時間帯', icon: 'display',
@@ -319,6 +342,10 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     if (item.kind === 'choice') return item.options()[item.index()] ?? '';
     if (item.kind === 'slider') return sliderLabel(item.field, handicapSliderValue(host.handicap.tuning, item.field));
     if (item.kind === 'bind') return rebinding === item.action ? 'PRESS A KEY…' : host.controls.bindings[item.action].map(keyLabel).join(' / ');
+    if (item.kind === 'vehiclebind') {
+      const key = host.controls.vehicleBindings.keys[item.action];
+      return rebinding === item.action ? 'PRESSIONE UMA TECLA…' : key ? keyLabel(key) : '—';
+    }
     if (item.kind === 'padbind') return padRebinding === item.action ? 'PRESS A BUTTON…' : host.controls.padBindings[item.action].map(padButtonPair).join(' · ') || '—';
     return '';
   }
@@ -360,7 +387,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       <li><button type="button" class="pz-hud-row" data-index="${index}">
         <span>${escapeHtml(item.label)}</span><em data-value></em>
       </button></li>`).join('') : items.map((item, index) => `
-      <li><button type="button" class="pz-card pz-card-${item.kind}" data-index="${index}" style="--i:${index}">
+      <li><button type="button" class="pz-card pz-card-${item.kind}" data-index="${index}" data-item="${item.id}" style="--i:${index}">
         ${menuIconHtml(item.icon)}
         <span class="pz-card-title"><b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.jp)}</small></span>
         <span class="pz-card-text">${escapeHtml(item.hint)}</span>
@@ -368,7 +395,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       </button></li>`).join('');
     grid.querySelectorAll<HTMLElement>('[data-index]').forEach(node => {
       const index = Number(node.dataset.index);
-      node.addEventListener('pointerenter', () => { if (!busy && detail < 0 && cursor !== index) { cursor = index; sound('cursor'); render(false); } });
+      node.addEventListener('pointerenter', () => { if (!busy && detail < 0 && cursor !== index) { cursor = index; vehicleBindError = ''; sound('cursor'); render(false); } });
       node.addEventListener('click', () => {
         if (busy || detail >= 0) return;
         cursor = index;
@@ -377,11 +404,11 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       });
     });
     tabs.querySelectorAll<HTMLElement>('[data-tab]').forEach(node => {
-      const on = node.dataset.tab === page;
+      const on = node.dataset.tab === (page === 'vehicle' ? 'controller' : page);
       node.classList.toggle('now', on);
       node.setAttribute('aria-selected', String(on));
     });
-    tabJp.textContent = groups.find(group => group.id === page)?.jp ?? '';
+    tabJp.textContent = page === 'vehicle' ? 'AÇÕES DO CARRO · TECLADO' : groups.find(group => group.id === page)?.jp ?? '';
     gridWrap.scrollTop = 0;
     restartAnimation(grid, 'pz-in');
   }
@@ -401,7 +428,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
         ? keyHint(['↑↓'], 'SELECT') + keyHint(['←'], 'OFF', 'left') + keyHint(['→'], 'ON', 'right') + keyHint(back, 'BACK', 'back')
       : detail >= 0
         ? keyHint(['↑↓'], 'CHANGE') + keyHint(confirm, 'OK', 'confirm') + keyHint(back, 'CLOSE', 'back')
-        : keyHint(['Q', 'E'], 'TAB') + keyHint(['↑↓←→'], 'ITEM') + keyHint(confirm, 'OPEN', 'confirm') + keyHint(back, 'BACK', 'back');
+        : keyHint(['Q', 'E'], 'TAB') + keyHint(['↑↓←→'], 'ITEM') + keyHint(confirm, page === 'vehicle' ? 'ALTERAR' : 'OPEN', 'confirm') + keyHint(back, 'BACK', 'back');
     if (html === shownKeys) return;
     shownKeys = html;
     keys.innerHTML = html;
@@ -424,13 +451,18 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
       cursor = Math.max(0, Math.min(items.length - 1, cursor));
       grid.querySelectorAll<HTMLElement>('[data-index]').forEach((node, index) => {
         const item = items[index];
-        const waiting = (item.kind === 'bind' && rebinding === item.action) || (item.kind === 'padbind' && padRebinding === item.action);
+        const waiting = ((item.kind === 'bind' || item.kind === 'vehiclebind') && rebinding === item.action) || (item.kind === 'padbind' && padRebinding === item.action);
         node.classList.toggle('selected', index === cursor);
         if (page === 'hud') node.setAttribute('aria-current', String(index === cursor));
         node.classList.toggle('waiting', waiting);
         const value = node.querySelector<HTMLElement>('[data-value]')!;
-        const text = item.kind === 'action' ? 'ENTER' : valueOf(item);
+        const text = item.kind === 'action' || item.kind === 'page' ? 'ENTER' : valueOf(item);
         if (value.textContent !== text) value.textContent = text;
+        if (item.kind === 'vehiclebind') {
+          const message = index === cursor && vehicleBindError ? vehicleBindError : item.hint;
+          const description = node.querySelector('.pz-card-text')!;
+          if (description.textContent !== message) description.textContent = message;
+        }
       });
       // Keyboard and gamepad keep the chosen card in view (never under a hovering mouse: it would pick the next one).
       if (scroll) {
@@ -543,20 +575,31 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     if (next !== 'hud') lastTab = next;
     cursor = remembered[next];
     detail = -1;
+    vehicleBindError = '';
     render();
   }
 
   function stepTab(step: number): void {
     if (page === 'main') return;
     if (detail >= 0) { detail = -1; }
-    const at = TABS.indexOf(page as PauseTab);
+    const at = TABS.indexOf(page === 'vehicle' ? 'controller' : page);
     sound('change');
     showTab(TABS[(at + step + TABS.length) % TABS.length]);
   }
 
   async function activate(): Promise<void> {
     const item = pages[page][cursor];
-    if (item.kind === 'page') { sound('confirm'); remembered.main = cursor; page = item.page === 'hud' ? 'hud' : lastTab; cursor = remembered[page]; detail = -1; builtPage = null; render(); return; }
+    vehicleBindError = '';
+    if (item.kind === 'page') {
+      sound('confirm');
+      remembered[page] = cursor;
+      page = item.page === 'game' ? lastTab : item.page;
+      cursor = remembered[page];
+      detail = -1;
+      builtPage = null;
+      render();
+      return;
+    }
     if (item.kind === 'slider') { sound('confirm'); detail = cursor; render(); return; }
     if (item.kind === 'choice') {
       if (page === 'hud') { await pick(cursor, 1 - item.index()); return; }
@@ -593,10 +636,20 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     rebinding = item.action;
     sound('confirm');
     render();
-    const code = await host.controls.rebind(item.action);
+    const code = await (item.kind === 'vehiclebind' ? host.controls.captureKey() : host.controls.rebind(item.action));
     rebinding = null;
-    if (code) host.saveBindings(host.controls.bindings);
-    sound(code ? 'confirm' : 'cancel');
+    if (code && item.kind === 'vehiclebind') {
+      if (Object.values(host.controls.bindings).some(keys => keys.includes(code))) vehicleBindError = 'Tecla em uso na condução. Escolha outra.';
+      else if (!validVehicleKey(code)) vehicleBindError = 'Escolha uma tecla livre para a peça.';
+      else {
+        host.controls.setVehicleBindings(editVehicleKey(host.controls.vehicleBindings, item.action, code));
+        host.saveVehicleBindings(host.controls.vehicleBindings);
+      }
+    } else if (code) {
+      host.saveBindings(host.controls.bindings);
+      host.saveVehicleBindings(host.controls.vehicleBindings);
+    }
+    sound(vehicleBindError ? 'error' : code ? 'confirm' : 'cancel');
     render();
     // Let the key that finished the rebind settle before menu keys work again.
     setTimeout(() => { busy = false; }, 120);
@@ -604,6 +657,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
 
   /** Moves the selection: along the four buttons, or round the grid (left/right along a row, up/down a column). */
   function move(edge: 'up' | 'down' | 'left' | 'right'): void {
+    vehicleBindError = '';
     if (page === 'hud' && (edge === 'left' || edge === 'right')) {
       void pick(cursor, edge === 'right' ? 1 : 0);
       return;
@@ -648,7 +702,8 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     else if (edge === 'confirm') void activate();
     else if (edge === 'back') {
       sound('cancel');
-      if (PARENT[page]) { remembered[page] = cursor; page = 'main'; cursor = remembered.main; render(); }
+      const parent = PARENT[page];
+      if (parent) { remembered[page] = cursor; page = parent; cursor = remembered[parent]; vehicleBindError = ''; render(); }
       else host.resume();
     }
   }
@@ -659,7 +714,7 @@ export function createPauseMenu(root: HTMLElement, host: PauseMenuHost): PauseMe
     element: root,
     get busy() { return busy; },
     open() {
-      page = 'main'; cursor = 0; detail = -1; busy = false; rebinding = null; padRebinding = null; builtPage = null;
+      page = 'main'; cursor = 0; detail = -1; busy = false; rebinding = null; padRebinding = null; vehicleBindError = ''; builtPage = null;
       render();
       restartAnimation(shell, 'enter');
     },

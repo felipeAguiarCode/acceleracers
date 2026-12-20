@@ -241,15 +241,18 @@ body:not(.racing) .topbar { display: none; }
 /* Up to three lines (two on 16:9, three on 4:3 for the longest maker text): read whole, not cut at the edge (R286). */
 .cab-prompt span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; max-width: 100%; font: italic 700 calc(var(--u) * 1.3) / 1.2 var(--cab-display); letter-spacing: .08em; color: #ffd27a; overflow: hidden; }
 
-/* Cinematic selections sit above the wheel. The adjacent photos slide behind the selected one. */
+/* Three mode covers sit side by side above the steering wheel. */
 .cab-body > .cab-selection-deck {
   position: absolute;
-  inset: calc(var(--u) * 16.5) 0 auto;
-  height: calc(var(--u) * 48);
-  --selection-width: min(calc(var(--u) * 89), 65vw);
-  --selection-border: #e6c094;
+  inset: calc(var(--u) * 20.5) 0 auto;
+  height: calc(var(--u) * 40);
+  --mode-gap: calc(var(--u) * 2);
+  --selection-width: min(calc(var(--u) * 52), calc((100vw - var(--u) * 15 - 2 * var(--mode-gap)) / 3));
+  --mode-step: calc(var(--selection-width) + var(--mode-gap));
 }
 .cab-selection-card {
+  --mode-accent: #ffd58e;
+  --mode-symbol: currentColor;
   position: absolute;
   top: 0;
   left: 50%;
@@ -257,65 +260,41 @@ body:not(.racing) .topbar { display: none; }
   display: grid;
   width: var(--selection-width);
   padding: 0;
-  border: 0;
-  background: none;
+  overflow: hidden;
+  border: 1px solid #707882;
+  border-radius: calc(var(--u) * 1.2);
+  background: #151a21;
+  box-shadow: 0 calc(var(--u) * 1.35) calc(var(--u) * 3.5) #03060bd4;
   color: #fff6ed;
   text-align: start;
   cursor: pointer;
   translate: -50% 0;
-  transform: translateX(calc(clamp(-2, var(--slot, 0), 2) * 37%)) translateY(calc(var(--u) * 4.8)) scale(.78);
+  transform: translateX(calc(var(--slot, 0) * var(--mode-step))) translateY(calc(var(--u) * .8));
   transition: transform .42s var(--cab-ease), opacity .3s ease, filter .32s ease, visibility .42s;
-  filter: brightness(.72) saturate(.8);
+  filter: brightness(.84) saturate(.94);
 }
-.cab-selection-card.selected { z-index: 3; transform: translateX(0) translateY(0) scale(1); filter: none; }
+.cab-selection-card.selected {
+  z-index: 3;
+  border-color: var(--mode-accent);
+  box-shadow: 0 0 0 1px var(--mode-accent), 0 calc(var(--u) * 1.7) calc(var(--u) * 4) #000c;
+  transform: translateX(0);
+  filter: none;
+}
 .cab-selection-card.parked { z-index: 0; visibility: hidden; opacity: 0; pointer-events: none; }
-.cab-selection-card:focus-visible { outline: 2px solid #fff5e3; outline-offset: calc(var(--u) * .55); }
-.cab-selection-name {
-  display: block;
-  padding: calc(var(--u) * .9) calc(var(--u) * 2.2);
-  font: 800 calc(var(--u) * 3.05) / 1 var(--cab-display);
-  letter-spacing: .09em;
-  white-space: nowrap;
-  background: #15151b;
-  border: 1px solid #57545b;
-  border-bottom: none;
-}
-.cab-selection-card[data-slot="1"] .cab-selection-name { text-align: right; }
-.cab-selection-card:not(.selected) .cab-selection-name { font-size: calc(var(--u) * 2.7); letter-spacing: .065em; }
-.cab-selection-card.selected .cab-selection-name {
-  background: linear-gradient(105deg, #371c28, #1d181f 45%, #17171e);
-  border-color: var(--selection-border);
-  box-shadow: inset calc(var(--u) * .42) 0 #dc5261;
-}
+.cab-selection-card:focus-visible { outline: 2px solid var(--mode-accent); outline-offset: calc(var(--u) * .55); }
 .cab-selection-photo {
   position: relative;
   display: block;
+  container-type: inline-size;
   overflow: hidden;
-  aspect-ratio: 2.12;
-  border: 1px solid #57545b;
+  aspect-ratio: 1.76;
   background: #181920;
-  box-shadow: 0 calc(var(--u) * 1.6) calc(var(--u) * 4) #0009;
 }
-.cab-selection-card.selected .cab-selection-photo { border-color: var(--selection-border); }
-.cab-selection-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 66%; }
-.cab-selection-caption {
-  position: absolute;
-  inset: auto 0 0;
-  padding: calc(var(--u) * 3.8) calc(var(--u) * 2.2) calc(var(--u) * 1.35);
-  background: linear-gradient(180deg, transparent, #09090de8 70%, #09090df5);
-  color: #fff9f2;
-  font: 600 calc(var(--u) * 2.65) / 1.1 var(--cab-cond);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  opacity: 0;
-  transition: opacity .22s ease;
-}
-.cab-selection-card.selected .cab-selection-caption { opacity: 1; }
+.cab-selection-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
 
 .cab-chev {
   position: absolute;
-  top: 50%;
+  top: 41%;
   z-index: 5;
   display: grid;
   place-content: center;
@@ -328,13 +307,167 @@ body:not(.racing) .topbar { display: none; }
   cursor: pointer;
 }
 .cab-chev i { width: calc(var(--u) * 1.3); height: calc(var(--u) * 1.3); border: solid #fff0dc; border-width: 0 2px 2px 0; transform: translateX(-15%) rotate(-45deg); }
-.cab-chev.prev { left: calc(50% - var(--selection-width) / 2 - var(--u) * 2.5); transform: scaleX(-1); }
-.cab-chev.next { right: calc(50% - var(--selection-width) / 2 - var(--u) * 2.5); }
+.cab-chev.prev {
+  left: max(calc(var(--u) * .7), calc(50% - var(--selection-width) * 1.5 - var(--mode-gap) - var(--u) * 6.15));
+  transform: scaleX(-1);
+}
+.cab-chev.next { right: max(calc(var(--u) * .7), calc(50% - var(--selection-width) * 1.5 - var(--mode-gap) - var(--u) * 6.15)); }
 .cab-chev:hover, .cab-chev:focus-visible { border-color: #ffe0b9; background: #491f2b; }
 .cab-chev.go { animation: cab-chev-go .4s ease-out; }
 @keyframes cab-chev-go { 0% { background-color: #b1384d; box-shadow: 0 0 calc(var(--u) * 1.4) #e35a67; } }
 @media (prefers-reduced-motion: reduce) {
-  .cab-selection-card, .cab-selection-caption { transition: none; }
+  .cab-selection-card { transition: none; }
+}
+.cab-mode-wordmark {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 1.15);
+  padding: calc(var(--u) * 1.7) calc(var(--u) * 1.9) calc(var(--u) * 2.9);
+  background: linear-gradient(180deg, #080c15f5, #090e18a3 65%, #090e1800);
+  color: var(--mode-accent);
+}
+.cab-selection-name {
+  color: #fff9f2;
+  font: italic 900 min(calc(var(--u) * 4.25), 8.8cqi) / 1 var(--cab-display);
+  letter-spacing: -.03em;
+  white-space: nowrap;
+  text-shadow: 0 2px 5px #000c;
+}
+.cab-mode-emblem {
+  flex: 0 0 calc(var(--u) * 4.25);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, currentColor 19%, #121720);
+  border: 1px solid currentColor;
+  border-radius: calc(var(--u) * .45);
+  transform: skew(-10deg);
+}
+.cab-mode-emblem::before {
+  content: '';
+  width: 69%;
+  height: 61%;
+  background: var(--mode-symbol);
+}
+.cab-mode[data-mode="arcade"] .cab-mode-emblem::before {
+  clip-path: polygon(0 0, 100% 0, 73% 35%, 42% 35%, 64% 54%, 40% 54%, 0 100%, 19% 35%, 0 35%);
+}
+.cab-mode[data-mode="story"] { --mode-accent: #ff9b9e; }
+.cab-mode[data-mode="story"] .cab-mode-emblem::before {
+  clip-path: polygon(0 0, 45% 0, 100% 47%, 45% 100%, 0 100%, 55% 47%);
+}
+.cab-mode[data-mode="license"] {
+  --mode-accent: #9ae5f6;
+  --mode-symbol: linear-gradient(currentColor, currentColor) 60% 28% / 32% 12% no-repeat,
+    linear-gradient(currentColor, currentColor) 60% 71% / 32% 12% no-repeat,
+    radial-gradient(circle, currentColor 46%, transparent 51%) 17% 50% / 38% 80% no-repeat;
+}
+.cab-mode[data-mode="license"] .cab-mode-emblem::before { border: 1px solid currentColor; border-radius: 2px; }
+.cab-mode[data-mode="options"] {
+  --mode-accent: #fcb37e;
+  --mode-symbol: radial-gradient(circle, currentColor 38%, transparent 44%) 12% 0% / 56% 30% no-repeat,
+    radial-gradient(circle, currentColor 38%, transparent 44%) 79% 50% / 56% 30% no-repeat,
+    radial-gradient(circle, currentColor 38%, transparent 44%) 35% 100% / 56% 30% no-repeat,
+    linear-gradient(currentColor, currentColor) center 12% / 100% 8% no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100% 8% no-repeat,
+    linear-gradient(currentColor, currentColor) center 88% / 100% 8% no-repeat;
+}
+.cab-mode[data-mode="controls"] {
+  --mode-accent: #94e8be;
+  --mode-symbol: radial-gradient(circle, currentColor 42%, transparent 51%) 50% 0% / 44% 51% no-repeat,
+    radial-gradient(circle, currentColor 42%, transparent 51%) 50% 100% / 44% 51% no-repeat,
+    radial-gradient(circle, currentColor 42%, transparent 51%) 0% 50% / 44% 51% no-repeat,
+    radial-gradient(circle, currentColor 42%, transparent 51%) 100% 50% / 44% 51% no-repeat;
+}
+.cab-mode[data-mode="credits"] { --mode-accent: #d4acfa; }
+.cab-mode[data-mode="credits"] .cab-mode-emblem::before {
+  clip-path: polygon(0 0, 100% 0, 100% 19%, 0 19%, 0 40%, 80% 40%, 80% 61%, 0 61%, 0 81%, 59% 81%, 59% 100%, 0 100%);
+}
+.cab-mode[data-mode="garage"] { --mode-accent: #b7e7ff; }
+.cab-mode[data-mode="garage"] .cab-mode-emblem::before {
+  clip-path: polygon(0 36%, 50% 0, 100% 36%, 100% 95%, 83% 95%, 83% 44%, 17% 44%, 17% 95%, 0 95%);
+}
+.cab-mode[data-mode="garage"] .cab-mode-emblem::after {
+  inset: 51% 25% 15%;
+  background: repeating-linear-gradient(to bottom, currentColor 0 22%, transparent 22% 36%);
+}
+.cab-selection-card[data-game="challenge"] { --mode-accent: #ffc365; }
+.cab-selection-card[data-game="challenge"] .cab-mode-emblem::before {
+  box-sizing: border-box;
+  width: 60%;
+  height: auto;
+  aspect-ratio: 1;
+  border: max(1px, calc(var(--u) * .24)) solid currentColor;
+  border-radius: 50%;
+  background: linear-gradient(currentColor, currentColor) 50% 22% / 14% 34% no-repeat,
+    linear-gradient(currentColor, currentColor) 64% 58% / 32% 14% no-repeat;
+}
+.cab-selection-card[data-game="challenge"] .cab-mode-emblem::after {
+  content: '';
+  position: absolute;
+  width: 28%;
+  height: 13%;
+  top: 11%;
+  background: currentColor;
+}
+.cab-selection-card[data-game="sp"] { --mode-accent: #ff8780; }
+.cab-selection-card[data-game="sp"] .cab-mode-emblem::before {
+  clip-path: polygon(0 0, 25% 0, 59% 50%, 25% 100%, 0 100%, 34% 50%, 0 0,
+    41% 0, 66% 0, 100% 50%, 66% 100%, 41% 100%, 75% 50%, 41% 0);
+}
+.cab-selection-card[data-game="race"] {
+  --mode-accent: #80e5df;
+  --mode-symbol: radial-gradient(circle, currentColor 42%, transparent 49%) left bottom / 44% 59% no-repeat,
+    radial-gradient(circle, currentColor 42%, transparent 49%) right top / 44% 59% no-repeat,
+    linear-gradient(145deg, transparent 41%, currentColor 45% 53%, transparent 57%);
+}
+.cab-selection-card[data-game="race4"] {
+  --mode-accent: #a5b5ff;
+  --mode-symbol: linear-gradient(currentColor, currentColor) 0 0 / 41% 43% no-repeat,
+    linear-gradient(currentColor, currentColor) 100% 0 / 41% 43% no-repeat,
+    linear-gradient(currentColor, currentColor) 0 100% / 41% 43% no-repeat,
+    linear-gradient(currentColor, currentColor) 100% 100% / 41% 43% no-repeat;
+}
+.cab-selection-card[data-game="laps"] { --mode-accent: #dcf48d; }
+.cab-selection-card[data-game="laps"] .cab-mode-emblem::before {
+  background: conic-gradient(currentColor 25%, transparent 0 50%, currentColor 0 75%, transparent 0) 0 0 / 50% 66%,
+    linear-gradient(currentColor, currentColor) left bottom / 10% 100% no-repeat;
+  clip-path: polygon(0 0, 100% 0, 100% 67%, 10% 67%, 10% 100%, 0 100%);
+}
+.cab-selection-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * .9);
+  min-height: calc(var(--u) * 7.4);
+  box-sizing: border-box;
+  padding: calc(var(--u) * .95) calc(var(--u) * 1.6);
+  background: linear-gradient(118deg, #222a34, #141920);
+  border-top: 1px solid #66727f;
+  color: #f2f4f7;
+  font: 600 calc(var(--u) * 2.4) / 1.16 var(--cab-cond);
+}
+.cab-selection-caption::after {
+  content: '';
+  flex: 0 0 calc(var(--u) * .85);
+  aspect-ratio: 1;
+  border: solid var(--mode-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  margin-right: calc(var(--u) * .35);
+}
+@media (max-width: 740px) {
+  .cab-body > .cab-selection-deck { --mode-gap: calc(var(--u) * 1.2); }
+  .cab-mode-wordmark { gap: calc(var(--u) * .55); padding-inline: calc(var(--u) * .8); }
+  .cab-mode-emblem { flex-basis: calc(var(--u) * 3); }
+  .cab-selection-name { font-size: min(calc(var(--u) * 3.35), 8.8cqi); }
+  .cab-selection-caption { min-height: calc(var(--u) * 10); font-size: calc(var(--u) * 1.95); padding-inline: calc(var(--u) * .7); }
+  .cab-selection-caption::after { display: none; }
+}
+.cab-selection-card:is([data-game="race"], [data-game="race4"]) .cab-selection-name {
+  font-size: min(calc(var(--u) * 3.6), 7cqi);
 }
 
 /* ---------- bottom bar, Wangan style: the button guide at left, CREDIT at right (no logo, R184), no boxes ---------- */

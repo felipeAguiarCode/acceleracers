@@ -86,6 +86,7 @@ export const PAUSE_TEXT = {
   restart: { label: 'RESTART RACE', jp: 'リスタート', icon: 'restart', hint: 'Return to the starting line with the same car.' },
   options: { label: 'OPTIONS', jp: 'オプション', icon: 'options', hint: 'Game, camera, controller, audio, display, and developer settings.' },
   hud: { label: 'HUD', jp: '表示項目', icon: 'display', hint: 'Choose the information shown while driving.' },
+  photo: { label: 'MODO FOTO', jp: '撮影モード', icon: 'carCamera', hint: 'Fotografe a corrida pausada com a câmera do jogador ou a câmera livre.' },
   quit: { label: 'QUIT RACE', jp: 'リタイア', icon: 'quit', hint: 'Leave the race and return to the main menu.' },
   back: { label: 'BACK', jp: '戻る', icon: 'back', hint: 'Return to the previous menu.' },
 } satisfies Record<string, { label: string; jp: string } & Partial<MenuText>>;
