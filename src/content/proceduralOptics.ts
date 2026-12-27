@@ -7,6 +7,8 @@ interface Optics {
   rear: readonly CarPoint[];
   exhaust: readonly CarPoint[];
   exhaustBySkin?: Readonly<Record<string, readonly CarPoint[]>>;
+  /** Outward turn of side pipes, in radians from straight back. Both sides mirror it. */
+  exhaustYaw?: number;
   exhaustYawBySkin?: Readonly<Record<string, number>>;
   cover?: string;
   popup?: { node: string; lens: CarPoint; nativeFlare?: boolean };
@@ -24,6 +26,9 @@ const gtoExhaust = [...pair(2.185, .187, .549), ...pair(2.175, .187, .640)];
 const m3SidePipes: CarPoint[] = [[.402, .161, -.949], [.558, .161, -.954]];
 const amgPipes = [.155, .477].flatMap(z => [1, -1].flatMap(row =>
   pair(2.408 - .054 * (z / .688) ** 2, .614 + .051 * row, z)));
+// Hollowback and Twin Mill: four slash-cut pipes on each side, ahead of the rear wheels.
+const sidePipes = (x: number, y: number, z: number, dx: number, dy: number) =>
+  [0, 1, 2, 3].flatMap(i => pair(x + dx * i, y + dy * i, z));
 const v12VisionPipes = [...pair(2.136, .34, .377), ...pair(2.145, .292, .297), ...pair(2.127, .292, .457)];
 
 export const PROCEDURAL_OPTICS: Record<string, Optics> = {
@@ -41,6 +46,16 @@ export const PROCEDURAL_OPTICS: Record<string, Optics> = {
   'mclaren-ultimate-vision-gt': optics([-2.106, .499, .609], [[2.294, .555, .703], [2.315, .436, 0]], pair(2.260, .395, .295)),
   // The supplied Peugeot tail hides the outlets behind the lateral extraction grilles.
   'peugeot-l750r-vision-gt': optics([-2.046, .466, .657], [[2.435, .664, .232], [2.487, .639, 0]], pair(2.172, .426, .870)),
+  'celero-gt': { ...optics([-1.920, .670, .715], [[2.180, .489, .525], [2.010, .491, .795]], pair(2.240, .260, .355)),
+    high: [-1.700, .790, .855] },
+  chicane: { ...optics([-2.350, .500, .660], [[2.290, .798, .676]], pair(2.320, .272, .515)),
+    high: [-2.330, .545, .650] },
+  hollowback: { ...optics([-2.360, .640, .835], [[2.310, .807, .379], [2.290, .800, .590], [2.250, .793, .801]],
+    sidePipes(.376, .224, 1.208, .139, 0)), high: [-2.420, .640, .600], exhaustYaw: 1.117 },
+  'twin-mill': { ...optics([-2.460, .325, .625], [[2.575, .640, .640], [2.500, .915, .215]],
+    sidePipes(.408, .244, 1.102, .139, .067)), high: [-2.420, .345, .765], exhaustYaw: .729 },
+  'porsche-917-rsai': { ...optics([-2.300, .180, .790], [[2.365, .358, .430], [2.370, .351, .100]], pair(2.380, .220, .220)),
+    high: [-2.340, .185, .630] },
   'charger-1970': { ...optics([-2.434, .642, .728], [[2.724, .744, .2551], [2.723, .744, .467], [2.720, .744, .6789]], pair(2.749, .278, .676)),
     high: [-2.434, .642, .556], cover: 'Headlamp_L' },
   'civic-ek9': optics([-2.0116, .5879, .5879], [[1.8974, .8251, .6792]], [[2.008, .184, -.437]]),

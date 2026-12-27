@@ -32,12 +32,24 @@ const standalone = {
   'mazda-lm55-vision-gt': 'buildLM55',
   'mclaren-ultimate-vision-gt': 'buildMcLaren',
   'peugeot-l750r-vision-gt': 'buildL750R',
+  'celero-gt': 'buildCeleroGT',
+  chicane: 'buildChicane',
+  hollowback: 'buildHollowback',
+  'porsche-917-rsai': 'build917RSAI',
+  'twin-mill': 'buildTwinMill',
 };
 const visionCockpitRig = `{
   ...rig, openDoors: rig.openCockpit, openHood: rig.openEngine, openTrunk: rig.openFront,
   openSpoiler: rig.raiseSpoiler, setWing: rig.setVane, switchGlass: rig.setScreen,
   setWindows: amount => rig.setScreen(!amount), setScreen: undefined,
 }`;
+// These viewers switch the engine lid at once and leave the front hubs to the game. The adapter's helpers animate the
+// authored end poses and steer whichever wheel set is mounted.
+const collectorRig = (doors, extra = '') => `{
+  ...rig, openDoors: rig.${doors}, openHood: easeLid(rig.car, rig.setHood), openSpoiler: rig.raiseSpoiler,
+  setWing: rig.setKit, switchGlass: rig.setScreen, setWindows: amount => rig.setScreen(!amount), setScreen: undefined,${extra}
+}`;
+const steeredHubs = ' ...steerHubs(rig.car, rig.setWheels),';
 const studioRig = {
   'bmw-m3-gtr-e46': 'rig',
   'alpine-vision-gt': `{
@@ -52,6 +64,14 @@ const studioRig = {
   'mazda-lm55-vision-gt': visionCockpitRig,
   'mclaren-ultimate-vision-gt': visionCockpitRig,
   'peugeot-l750r-vision-gt': visionCockpitRig,
+  'celero-gt': collectorRig('openCell'),
+  'porsche-917-rsai': collectorRig('openCell'),
+  chicane: collectorRig('openDoors', steeredHubs),
+  hollowback: collectorRig('openDoors', steeredHubs),
+  'twin-mill': `{
+    ...rig, openDoors: rig.setCanopy, openHood: amount => rig.setIntakeClosed(!amount), openSpoiler: rig.raiseSpoiler,
+    setWing: rig.setKit, switchGlass: rig.setGlazing, setWindows: amount => rig.setGlazing(!amount),${steeredHubs}
+  }`,
 };
 export const studioPalette = (id, code) => studioRig[id] ? /^const PAINTS = (\[[\s\S]*?\n\])/m.exec(code)?.[1] : undefined;
 
@@ -94,7 +114,7 @@ export const proceduralCars = {
             import { ${standalone[id]} as factory } from './car';
             ${display ? "import { getDisplayAnimation } from './display';" : ''}
             import { beep${patrol ? ', setSiren' : ''} } from './rev';
-            import { standaloneSpec } from '../../../adapters/standalone';
+            import { easeLid, standaloneSpec, steerHubs } from '../../../adapters/standalone';
             export const meta = { lights: false };
             const build = ${studioRig[id] ? `() => { const rig = factory(); return ${studioRig[id]}; }` : 'factory'};
             export default () => standaloneSpec(${JSON.stringify(id)}, build, ${display ? 'getDisplayAnimation' : 'undefined'}, beep, ${paints}${patrol ? ', setSiren' : ''});

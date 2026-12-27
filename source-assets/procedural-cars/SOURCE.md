@@ -36,6 +36,11 @@ Os projetos abaixo foram entregues pelo mantenedor em `_to_import`. Os módulos 
 - `mazda-lm55-vision-gt` → `concept_mazda-lm55-vision-gt-projeto`
 - `mclaren-ultimate-vision-gt` → `concept_mclaren-ultimate-vision-gt-projeto`
 - `peugeot-l750r-vision-gt` → `concept_peugeot-l750r-vision-gt-projeto`
+- `celero-gt` → `celero-gt-projeto`
+- `chicane` → `chicane-projeto`
+- `hollowback` → `hollowback-projeto`
+- `twin-mill` → `twin-mill-projeto`
+- `porsche-917-rsai` → `porsche-917-rsai-projeto`
 
 O BMW, o Alpine e o AMG usam as f?bricas originais e as rodas selecionadas no visualizador. O Jaguar usa tr?s cenas no mesmo pacote, com geometria e texturas duplicadas removidas sem simplifica??o. As seis exporta??es fornecem as tr?s skins e os extremos dos piv?s. O empacotador `development/models/prepare-jaguar.mjs` verifica que cada pose repete as malhas e as texturas antes de extrair suas transforma??es. Os SHA-256 dos seis arquivos est?o na ficha do Jaguar nos cr?ditos.
 
@@ -50,3 +55,5 @@ As skins do Skyline R34 e do Supra Mk IV são desenhadas pelo Rosso no material 
 Os quatro Vision GT usam as fábricas TypeScript e os três jogos de rodas de cada pacote. O adaptador conecta a cobertura do cockpit, os compartimentos dianteiro e traseiro, os vidros, a asa móvel e o painel original. A ficha do LM55 usa a interpretação de motor rotativo do pacote. Os entre-eixos seguem as posições dos cubos nos modelos.
 
 Referências dos conceitos. [Lamborghini](https://www.gran-turismo.com/us/news/00_4491754.html) · [Mazda](https://www.gran-turismo.com/us/vgt/mazda/) · [McLaren](https://www.gran-turismo.com/br/vgt/mclaren/) · [Peugeot](https://www.gran-turismo.com/gb/gt7/carlist/id/car3333)
+
+Celero GT, Chicane, Hollowback, Twin Mill e Porsche 917-RS AI são interpretações independentes de miniaturas e estudos, descritas no README de cada pasta. O adaptador anima a tampa do motor entre as duas poses originais e esterça os cubos dianteiros do Chicane, do Hollowback e do Twin Mill, que não têm direção própria. A potência das fichas é uma especificação do jogo. Hot Wheels e AcceleRacers são marcas da Mattel; o projeto não tem vínculo com ela.

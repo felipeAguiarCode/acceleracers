@@ -6,6 +6,8 @@ import { CARS } from '../src/game.ts';
 import { flameHsl } from '../src/carLights.ts';
 import { PROCEDURAL_OPTICS } from '../src/content/proceduralOptics.ts';
 import { HEAD_BEAMS, poolBrightness, poolOnRoad } from '../src/render/headBeams.ts';
+import { Color, Group, Vector3 } from 'three';
+import { createExhaustFlames } from '../src/render/exhaustFlames.ts';
 import { headlightLevel } from '../src/render/vehicleOptics.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -25,7 +27,10 @@ test('the procedural chassis have distinct measured optics and exhaust ports', (
     assert.ok(optics && optics.front[0] < -1.6, car.id);
     assert.ok(optics.rear.every(([x, y]) => x > 1.5 && y > .25), car.id);
     if (car.engineSound === 'electric') assert.deepEqual(optics.exhaust, [], car.id);
-    else assert.ok(optics.exhaust.length && optics.exhaust.every(([x, y]) => x > 1.65 && y < .7), car.id);
+    else if (optics.exhaustYaw) {
+      assert.equal(optics.exhaust.length, 8, car.id);
+      assert.ok(optics.exhaust.every(([x, y, z]) => x > 0 && x < 1 && y < .5 && Math.abs(z) > 1), car.id);
+    } else assert.ok(optics.exhaust.length && optics.exhaust.every(([x, y]) => x > 1.65 && y < .7), car.id);
     assert.equal(new Set(optics.exhaust.map(point => point.join(','))).size, optics.exhaust.length, car.id);
     tints.add(flameHsl(car.id).join(','));
   }
@@ -37,6 +42,15 @@ test('the procedural chassis have distinct measured optics and exhaust ports', (
     assert.ok(bmw.exhaustBySkin?.[skin].every(([x, , z]) => x < .65 && z < -.9));
     assert.equal(bmw.exhaustYawBySkin?.[skin], Math.PI / 2);
   }
+});
+
+test('side pipes on both flanks fire outwards', () => {
+  const parent = new Group();
+  createExhaustFlames(parent).setPorts([new Vector3(-1.1, .2, 0), new Vector3(1.1, .2, 0)], new Color(), 1.117);
+  const [right, left] = parent.getObjectByName('exhaust-flames')!.children
+    .map(port => new Vector3(0, 0, -1).applyEuler(port.rotation));
+  assert.ok(right.x < -.8 && left.x > .8);
+  assert.ok(right.z < 0 && Math.abs(right.z - left.z) < 1e-9);
 });
 
 test('R253: the light pool on the road — dark under the bumper, bright a few metres ahead, gone at the far end, on the tarmac only', () => {

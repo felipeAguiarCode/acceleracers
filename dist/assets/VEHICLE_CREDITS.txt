@@ -89,3 +89,8 @@ Lamborghini Lambo V12 Vision Gran Turismo - 2019 - _to_import/concept_lambo-v12-
 Mazda LM55 Vision Gran Turismo - 2014 - _to_import/concept_mazda-lm55-vision-gt-projeto - SHA-256 5dedaab912236cbdacfd4a54609f4bda3f61ff77bb40b94037b3a2504671fc1c
 McLaren Ultimate Vision Gran Turismo - 2017 - _to_import/concept_mclaren-ultimate-vision-gt-projeto - SHA-256 00132d95007581ab8cfaf1cbffc2a31563e286b771f8e88a99d3ac141eac3d21
 Peugeot L750R HYbrid Vision Gran Turismo - 2017 - _to_import/concept_peugeot-l750r-vision-gt-projeto - SHA-256 97a73c8968cd0b8f7e03247230b5d8f0582c71427d705a4d12bf78855a8cf903
+Celero GT - 2023 - _to_import/celero-gt-projeto - SHA-256 ca121990b7f4654d4f2a1a8e2a39d746a835a7d8c32a4c7bb7de29b74eef0b9d
+Chicane - 2005 - _to_import/chicane-projeto - SHA-256 1a01eef6a76e917f9ed42e9f64b53d2c5c0a3f6ca9296975251d2ff6a03b88b8
+Hollowback - 2005 - _to_import/hollowback-projeto - SHA-256 fa0159ded51cea90756318d127ee0a988ed1c2dc7e933c21261f51fdee93ba41
+Twin Mill - 1969 - _to_import/twin-mill-projeto - SHA-256 6d6173e6697ae24658a09e984f30390aff75048acc189e259d05d282825e6d3f
+Porsche 917-RS AI - 2025 - _to_import/porsche-917-rsai-projeto - SHA-256 94e3f8bf701a2142eccea1d0d9e5c5bf166f9b4f6e82c826881a9e9f11b4d0ca

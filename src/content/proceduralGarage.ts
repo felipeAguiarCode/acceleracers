@@ -61,6 +61,12 @@ const vehicles: Vehicle[] = [
   ['mazda-lm55-vision-gt', 'Mazda', 'LM55 Vision GT', 2014, 800, 7, 4.46, 2.90, 'rotary', 9800, '#f0f1f4'],
   ['mclaren-ultimate-vision-gt', 'McLaren', 'Ultimate Vision GT', 2017, 1150, 7, 4.55, 2.96, 'v8us', 8750, '#d5e5f1'],
   ['peugeot-l750r-vision-gt', 'Peugeot', 'L750R HYbrid Vision GT', 2017, 750, 7, 4.64, 2.94, 'i4t', 9950, '#b5bec9'],
+  // Collector cars at full scale. The power figures are game specifications.
+  ['celero-gt', 'Hot Wheels', 'Celero GT', 2023, 720, 7, 4.60, 2.727, 'aventador', 8400, '#ef263b'],
+  ['chicane', 'Hot Wheels', 'Chicane', 2005, 650, 6, 4.85, 2.937, 'v8us', 8000, '#087cf3'],
+  ['hollowback', 'Hot Wheels', 'Hollowback', 2005, 740, 6, 4.84, 2.937, 'v8us', 8000, '#ef1822'],
+  ['twin-mill', 'Hot Wheels', 'Twin Mill', 1969, 750, 5, 5.19, 3.09, 'v8us', 6500, '#f21d18'],
+  ['porsche-917-rsai', 'Porsche', '917-RS AI', 2025, 750, 7, 4.85, 2.95, 'aventador', 8400, '#343e4d'],
 ];
 
 export const vehicleDimensions = new Map(vehicles.map(([id, , , , , , , wheelbase]) => [id, { wheelbase }]));
@@ -87,10 +93,12 @@ const shortNames: Record<string, string> = {
   'jaguar-vision-gt-coupe': 'GT COUPÉ',
   'lambo-v12-vision-gt': 'V12 VISION', 'mazda-lm55-vision-gt': 'LM55',
   'mclaren-ultimate-vision-gt': 'ULTIMATE GT', 'peugeot-l750r-vision-gt': 'L750R',
+  'porsche-917-rsai': '917-RS AI',
 };
 const concepts = new Set([
   'alpine-vision-gt', 'mercedes-amg-vision-gt', 'jaguar-vision-gt-coupe',
   'lambo-v12-vision-gt', 'mazda-lm55-vision-gt', 'mclaren-ultimate-vision-gt', 'peugeot-l750r-vision-gt',
+  'porsche-917-rsai',
 ]);
 const speedTrim: Record<string, number> = { 'skyline-r34': 4, 'nsx-na1': 3, 'impreza-22b': 2, 'honda-s2000-ap1': -1, 'bmw-m3-gtr-e46': 2 };
 

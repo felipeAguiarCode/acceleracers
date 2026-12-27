@@ -159,7 +159,7 @@ export function createExhaustFlames(parent: THREE.Group) {
       }
       tubes.forEach((tube, index) => {
         tube.port.visible = index < ports.length;
-        if (ports[index]) { tube.port.position.copy(ports[index]); tube.port.rotation.y = yaw; }
+        if (ports[index]) { tube.port.position.copy(ports[index]); tube.port.rotation.y = ports[index].x > 0 ? -yaw : yaw; }
       });
       reset();
     },

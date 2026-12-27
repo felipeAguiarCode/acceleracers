@@ -77,6 +77,32 @@
       "swatch": "#10131c"
     }
   ],
+  "celero-gt": [
+    {
+      "label": "Vermelho-cereja",
+      "swatch": "#ef263b"
+    },
+    {
+      "label": "Aqua",
+      "swatch": "#12cce6"
+    },
+    {
+      "label": "Prata",
+      "swatch": "#d8e0ee"
+    },
+    {
+      "label": "Azul cobalto",
+      "swatch": "#1367ef"
+    },
+    {
+      "label": "Pérola",
+      "swatch": "#f6f8ff"
+    },
+    {
+      "label": "Grafite",
+      "swatch": "#454559"
+    }
+  ],
   "celica-st205": [
     {
       "label": "Super Red",
@@ -127,6 +153,32 @@
     {
       "label": "Alpine White",
       "swatch": "#f2efe4"
+    }
+  ],
+  "chicane": [
+    {
+      "label": "Azul Teku",
+      "swatch": "#087cf3"
+    },
+    {
+      "label": "Obsidiana",
+      "swatch": "#17131e"
+    },
+    {
+      "label": "Prata",
+      "swatch": "#d8e0ee"
+    },
+    {
+      "label": "Verde ácido",
+      "swatch": "#bdff09"
+    },
+    {
+      "label": "Pérola",
+      "swatch": "#f6f8ff"
+    },
+    {
+      "label": "Cobre",
+      "swatch": "#da6021"
     }
   ],
   "civic-ek9": [
@@ -375,6 +427,32 @@
     {
       "label": "Verde Musgo",
       "swatch": "#334435"
+    }
+  ],
+  "hollowback": [
+    {
+      "label": "Vermelho MM",
+      "swatch": "#ef1822"
+    },
+    {
+      "label": "Obsidiana",
+      "swatch": "#17131e"
+    },
+    {
+      "label": "Prata",
+      "swatch": "#d8e0ee"
+    },
+    {
+      "label": "Azul cobalto",
+      "swatch": "#1367ef"
+    },
+    {
+      "label": "Pérola",
+      "swatch": "#f6f8ff"
+    },
+    {
+      "label": "Cobre",
+      "swatch": "#da6021"
     }
   ],
   "honda-s2000-ap1": [
@@ -955,6 +1033,32 @@
       "swatch": "#ed2118"
     }
   ],
+  "porsche-917-rsai": [
+    {
+      "label": "Antracite",
+      "swatch": "#343e4d"
+    },
+    {
+      "label": "Aqua",
+      "swatch": "#12cce6"
+    },
+    {
+      "label": "Prata",
+      "swatch": "#d8e0ee"
+    },
+    {
+      "label": "Azul cobalto",
+      "swatch": "#1367ef"
+    },
+    {
+      "label": "Pérola",
+      "swatch": "#f6f8ff"
+    },
+    {
+      "label": "Vermelho",
+      "swatch": "#ed1520"
+    }
+  ],
   "porsche-917k": [
     {
       "label": "Salzburg 23",
@@ -1361,6 +1465,32 @@
     {
       "label": "Preto",
       "swatch": "#1b1b20"
+    }
+  ],
+  "twin-mill": [
+    {
+      "label": "Vermelho Candy",
+      "swatch": "#f21d18"
+    },
+    {
+      "label": "Obsidiana",
+      "swatch": "#17131e"
+    },
+    {
+      "label": "Prata",
+      "swatch": "#d8e0ee"
+    },
+    {
+      "label": "Verde ácido",
+      "swatch": "#bdff09"
+    },
+    {
+      "label": "Azul",
+      "swatch": "#1176ff"
+    },
+    {
+      "label": "Cobre",
+      "swatch": "#da6021"
     }
   ],
   "uno-mille": [

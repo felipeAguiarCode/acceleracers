@@ -17,7 +17,7 @@ export interface CarConfig {
   name: string;
   /** R313: the model's short name only, no maker (F40, F1 LM, AE86): shown over its card in the car select's strip. */
   short: string;
-  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW' | 'Fiat' | 'Volkswagen' | 'Pagani' | 'Chrysler' | 'Dodge' | 'Mitsubishi' | 'Subaru' | 'Ford' | 'Koenigsegg' | 'RUF' | 'Mercedes-Benz' | 'Plymouth' | 'Alpine' | 'Jaguar' | 'Peugeot';
+  brand: 'Ferrari' | 'Lamborghini' | 'McLaren' | 'Toyota' | 'Mazda' | 'Nissan' | 'Honda' | 'Porsche' | 'Miami Cab' | 'Police' | 'BMW' | 'Fiat' | 'Volkswagen' | 'Pagani' | 'Chrysler' | 'Dodge' | 'Mitsubishi' | 'Subaru' | 'Ford' | 'Koenigsegg' | 'RUF' | 'Mercedes-Benz' | 'Plymouth' | 'Alpine' | 'Jaguar' | 'Peugeot' | 'Hot Wheels';
   concept?: boolean;
   subtitle: string;
   color: string;

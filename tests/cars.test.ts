@@ -90,7 +90,7 @@ test('the best style rank of the race survives the chain being lost', () => {
 
 
 test('the garage registers every original source once and the traffic fleet stays separate', () => {
-  assert.equal(CARS.length, 56);
+  assert.equal(CARS.length, 61);
   assert.deepEqual(CARS.map(car => car.id).sort(), fs.readdirSync(SOURCE).sort());
   assert.equal(CARS[0].id, 'f40');
   assert.equal(TAXI_MODE_AVAILABLE, false);
@@ -120,6 +120,7 @@ test('the garage offers the supplied skins for each new car and distinct heritag
     'mercedes-amg-vision-gt': ['petrol', 'red'], 'jaguar-vision-gt-coupe': ['british', 'heritage'],
     'lambo-v12-vision-gt': ['arancio', 'corsa'], 'mazda-lm55-vision-gt': ['renown', 'soul'],
     'mclaren-ultimate-vision-gt': ['gulf', 'noir'], 'peugeot-l750r-vision-gt': ['heritage', 'krypto'],
+    'celero-gt': ['teku', 'apex'], 'chicane': ['team', 'sakura'], 'hollowback': ['pulse', 'rally'], 'twin-mill': ['teku', 'metal'], 'porsche-917-rsai': ['gulf', 'hippie'],
     'eclipse-1995': ['brian', 'ralliart'], 'impreza-wrx': ['han', 'rally'], 'rx7-veilside': ['han', 'renown'],
     'skyline-r32': ['godzilla', 'calsonic'], 'skyline-r33': ['nismo', 'pennzoil'],
     'charger-1970': ['toretto'], 'civic-ek9': ['spoon', 'mugen'], 'fusca-1967': ['rally', 'black'], 'uno-mille': ['fiber', 'rescue'],
@@ -129,6 +130,7 @@ test('the garage offers the supplied skins for each new car and distinct heritag
     'mercedes-amg-vision-gt': ['wing', 'rims', 'rimsAlt'], 'jaguar-vision-gt-coupe': [],
     'lambo-v12-vision-gt': ['wing', 'rims', 'rimsAlt'], 'mazda-lm55-vision-gt': ['wing', 'rims', 'rimsAlt'],
     'mclaren-ultimate-vision-gt': ['wing', 'rims', 'rimsAlt'], 'peugeot-l750r-vision-gt': ['wing', 'rims', 'rimsAlt'],
+    'celero-gt': ['wing', 'rims', 'rimsAlt'], 'chicane': ['wing', 'rims', 'rimsAlt'], 'hollowback': ['wing', 'rims', 'rimsAlt'], 'twin-mill': ['wing', 'rims', 'rimsAlt'], 'porsche-917-rsai': ['wing', 'rims', 'rimsAlt'],
     'charger-1970': ['rims'], 'civic-ek9': ['wing', 'rims', 'rimsAlt'],
     'fusca-1967': ['roof', 'rims', 'rimsAlt'], 'uno-mille': ['ladder', 'rims', 'rimsAlt'],
   };

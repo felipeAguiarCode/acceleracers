@@ -3208,3 +3208,15 @@ Teste no navegador headless e sem som (`--mute-audio`, R215), com `?debug`, serv
     - os vagões apoiados nos trilhos.
   - Os créditos de Rocks006 e Wood035 no teste de licença.
 - **Checagens:** `npm test` 584/584, `tsc` limpo, `npm run build` ok.
+
+## Celero GT, Chicane, Hollowback, Twin Mill e Porsche 917-RS AI (2026-12-26)
+
+**Pedido:** "na _to_import tem carros novos, veja qual ainda não foi importado no jogo, importe, configure o carro pro completo"
+
+- **Garagem:** de 56 para 61 carros. Os cinco pacotes de `_to_import` eram inéditos.
+- **Cada carro:** três pinturas, três jogos de rodas, versão de exposição, cabine, motor, asa, vidros, kit, faróis, painel e retrato.
+- **Ótica:** faróis, lanternas e escapes medidos nos modelos montados.
+- **Escapes laterais:** Hollowback e Twin Mill têm quatro saídas por lado. A chama agora espelha o ângulo no lado oposto.
+- **Conferido no headless** (`collector-import`): pinturas, rodas, peças que abrem e voltam, giro, esterço e saídas de escape, com 0 erros. Duelo com três carros e corrida de quatro com os outros dois.
+- **FPS no headless, em 1280×720 e Ultra:** entre 11,7 e 20,8, com dois testes em paralelo em parte das medidas. A Ferrari Testarossa ficou em 16,9 no site publicado. Não é um benchmark.
+- **`INICIAR-JOGO.bat`:** num clone novo o servidor respondia "Not found", porque o jogo compilado não é versionado. O arquivo agora compila na primeira execução.

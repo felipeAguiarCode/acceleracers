@@ -4,17 +4,19 @@ Jogo de corrida arcade em TypeScript, Three.js e Rapier, no espírito das máqui
 
 Em **Arcade → Race**, escolha seu carro e um rival para disputar três voltas em Autumn Ring Mini (1.281 m), Nürburgring GP (5.148 m), Circuit de Monaco (3.337 m) ou Suzuka (5.807 m). Os quatro circuitos são exclusivos do modo. O primeiro a completar as três voltas vence. Depois de confirmar a pista, escolha o horário da corrida. **Noite** vem selecionada. As referências dos traçados e dos modelos estão em [Circuitos de Grand Prix](docs/grand-prix.md).
 
-A garagem tem **48 carros procedurais originais**. Escolha o carro, configure a variante e a skin disponíveis e confirme a pintura. Os carros preservam rodas, materiais e animações da fonte. Em **Controles → Ações do carro**, configure os atalhos para a corrida e para a prévia na garagem.
+A garagem tem **61 carros procedurais originais**. Escolha o carro, configure a variante e a skin disponíveis e confirme a pintura. Os carros preservam rodas, materiais e animações da fonte. Em **Controles → Ações do carro**, configure os atalhos para a corrida e para a prévia na garagem.
 
 Cada carro tem duas pinturas adicionais inspiradas em referências de corrida, cinema ou edições de época. Confira os nomes e as fontes no [catálogo de skins da garagem](docs/skins-da-garagem.md).
 
 O jogo roda sempre em **Ultra**. O modo **Táxi** está suspenso. Os recordes gerais e as preferências de controle continuam disponíveis. A garagem, a História e as vitórias contra rivais começam de novo nesta edição.
 
+A categoria **Hot Wheels** reúne o Celero GT, o Chicane, o Hollowback e o Twin Mill. O Porsche 917-RS AI fica em **Concepts**. Cada um tem três pinturas, três jogos de rodas, cabine, motor e asa móveis. No 917, o comando **Vidros** mostra ou oculta os sensores.
+
 ## Jogar localmente
 
-Requisitos: **Node.js 22 ou superior** e um navegador com WebGL2 e aceleração gráfica habilitada. O ZIP já inclui a versão compilada e todos os assets necessários. No Windows, extraia tudo e abra **INICIAR-JOGO.bat**. O navegador abre automaticamente, sem conta ou login.
+Requisitos: **Node.js 22 ou superior** e um navegador com WebGL2 e aceleração gráfica habilitada. O ZIP já inclui a versão compilada e todos os assets necessários. No Windows, extraia tudo e abra **INICIAR-JOGO.bat**. O navegador abre automaticamente, sem conta ou login. Num clone do repositório, o arquivo instala as dependências e compila o jogo na primeira execução. Depois de um `git pull`, rode `npm run build` para atualizar o jogo compilado.
 
-Também é possível iniciar pelo terminal, sem instalar dependências para jogar:
+Com o jogo já compilado, também é possível iniciar pelo terminal:
 
 ```bash
 node scripts/serve.mjs

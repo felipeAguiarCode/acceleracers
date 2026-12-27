@@ -442,7 +442,7 @@ function rearPoints(template: THREE.Group, car: CarConfig): ModelRearOptics {
     source.axis.updateMatrix();
     const point = (p: readonly [number, number, number]) => new THREE.Vector3(...p).applyMatrix4(source.axis.matrix);
     const outlets = authored.exhaustBySkin?.[source.skin] ?? authored.exhaust;
-    return { lenses: authored.rear.map(p => ({ position: point(p), width: .15 })), ports: outlets.map(point), exhaustYaw: authored.exhaustYawBySkin?.[source.skin] };
+    return { lenses: authored.rear.map(p => ({ position: point(p), width: .15 })), ports: outlets.map(point), exhaustYaw: authored.exhaustYawBySkin?.[source.skin] ?? authored.exhaustYaw };
   }
   const cached = rearOptics.get(template);
   if (cached) return cached;

@@ -161,6 +161,7 @@ const CAR_STYLE: Record<string, MeterStyleId> = {
   'dodge-challenger-rt': 'usa-police', 'pagani-zonda-revolucion': 'italia-yellow', 'koenigsegg-agera-rs': 'mclaren-modern',
   'honda-s800': 'jdm-white', 'nissan-240sx': 'jdm-white', 'dodge-viper-acr': 'usa-police', 'ruf-ctr': 'porsche-classic',
   'ruf-btr': 'porsche-classic', 'ruf-scr': 'porsche-classic',
+  'celero-gt': 'mclaren-modern', chicane: 'jdm-90s', 'porsche-917-rsai': 'mclaren-modern',
 };
 const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
   Plymouth: 'usa-police',
@@ -171,7 +172,7 @@ const BRAND_STYLE: Record<CarConfig['brand'], MeterStyleId> = {
   Subaru: 'jdm-90s',
   Fiat: 'jdm-90s', Volkswagen: 'porsche-classic', Pagani: 'italia-yellow',
   BMW: 'toro-digital',
-  Alpine: 'mclaren-modern', Jaguar: 'mclaren-modern', Peugeot: 'mclaren-modern',
+  Alpine: 'mclaren-modern', Jaguar: 'mclaren-modern', Peugeot: 'mclaren-modern', 'Hot Wheels': 'usa-police',
   'Mercedes-Benz': 'porsche-classic',
   Koenigsegg: 'mclaren-modern',
   RUF: 'porsche-classic',

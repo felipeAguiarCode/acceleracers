@@ -362,7 +362,8 @@ const decimal = (value: number) => value.toFixed(1);
  * case the plate shows the name set in type.
  */
 const MAKER_INFO: Record<string, { country: string; jp: string; logo: string[]; text: string }> = {
-  Concepts: { country: 'VISION GRAN TURISMO', jp: 'コンセプト', logo: [], text: 'Protótipos de Alpine, Jaguar, Lamborghini, Mazda, McLaren, Mercedes-AMG e Peugeot.' },
+  Concepts: { country: 'VISION GRAN TURISMO', jp: 'コンセプト', logo: [], text: 'Protótipos de Alpine, Jaguar, Lamborghini, Mazda, McLaren, Mercedes-AMG, Peugeot e Porsche.' },
+  'Hot Wheels': { country: 'EL SEGUNDO · USA', jp: 'ホットウィール', logo: [], text: 'Miniaturas em escala real: Celero GT, Twin Mill e os rivais de AcceleRacers, Chicane e Hollowback.' },
   Ford: { country: 'DEARBORN · USA', jp: 'フォード', logo: ['ford-maker.webp'], text: 'A mid-engined V8 and a six-speed manual in the GT.' },
   Subaru: { country: 'OTA · JAPAN', jp: 'スバル', logo: ['subaru-maker.webp'], text: 'Flat-four turbo power and the traction of all-wheel drive.' },
   Chrysler: { country: 'DETROIT · USA', jp: 'クライスラー', logo: ['chrysler-maker.webp'], text: 'Fin-tailed Detroit hardtops with big-block V8 torque.' },

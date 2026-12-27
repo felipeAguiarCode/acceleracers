@@ -23,6 +23,11 @@ const skins: Record<string, VehicleSkin[]> = {
   'mazda-lm55-vision-gt': [{ ...originalSkin, label: 'Branco Pérola' }, { id: 'renown', label: 'Renown nº 55', fixedPaint: true }, { id: 'soul', label: 'Soul Red', fixedPaint: true }],
   'mclaren-ultimate-vision-gt': [{ ...originalSkin, label: 'Performance nº 91' }, { id: 'gulf', label: 'Gulf nº 4', fixedPaint: true }, { id: 'noir', label: 'Noir nº 91', fixedPaint: true }],
   'peugeot-l750r-vision-gt': [{ ...originalSkin, label: 'Prata Sport' }, { id: 'heritage', label: 'Héritage nº 3', fixedPaint: true }, { id: 'krypto', label: 'Kryptonite nº 93', fixedPaint: true }],
+  'celero-gt': [{ ...originalSkin, label: 'HW Exotics' }, { id: 'teku', label: 'Teku nº 01', fixedPaint: true }, { id: 'apex', label: 'Apex nº 9', fixedPaint: true }],
+  'chicane': [{ ...originalSkin, label: 'Teku 2005' }, { id: 'team', label: 'Team Colors', fixedPaint: true }, { id: 'sakura', label: 'Sakura', fixedPaint: true }],
+  'hollowback': [{ ...originalSkin, label: 'Metal Maniacs' }, { id: 'pulse', label: 'Acceleron', fixedPaint: true }, { id: 'rally', label: 'Rally nº 776', fixedPaint: true }],
+  'twin-mill': [{ ...originalSkin, label: 'Candy' }, { id: 'teku', label: 'Teku', fixedPaint: true }, { id: 'metal', label: 'Metal Maniacs', fixedPaint: true }],
+  'porsche-917-rsai': [{ ...originalSkin, label: 'Test' }, { id: 'gulf', label: 'Gulf nº 20', fixedPaint: true }, { id: 'hippie', label: 'Hippie nº 03', fixedPaint: true }],
   'skyline-r34': [originalSkin, { id: 'brian', label: 'Brian · 2 Fast 2 Furious', color: '#acb7c1', fixedPaint: true }],
   'supra-mk4-a80': [originalSkin, { id: 'brian', label: 'Brian · Candy Orange', color: '#ff6609', fixedPaint: true }],
   'porsche-917k': [{ ...originalSkin, label: 'Normal' }, { id: 'livery', label: 'Adesivada' }],
@@ -78,6 +83,11 @@ const editions: Record<string, VehicleEdition[]> = {
   'mazda-lm55-vision-gt': [street, display],
   'mclaren-ultimate-vision-gt': [street, display],
   'peugeot-l750r-vision-gt': [street, display],
+  'celero-gt': [street, display],
+  'chicane': [street, display],
+  'hollowback': [street, display],
+  'twin-mill': [street, display],
+  'porsche-917-rsai': [street, display],
   'levin-ae85': [{ id: 'original', label: 'SR' }, sport],
   'mitsubishi-gto-1998': [{ id: 'original', label: 'Jan–Jul' }, { id: 'facelift', label: 'Ago–Dez' }, sport],
   'ferrari-enzo': [street, sport, display],
@@ -106,11 +116,14 @@ export const vehicleEditions = (id: string): VehicleEdition[] => editions[id] ??
 const skinAeroCars = new Set([
   'mercedes-amg-vision-gt',
   'lambo-v12-vision-gt', 'mazda-lm55-vision-gt', 'mclaren-ultimate-vision-gt', 'peugeot-l750r-vision-gt',
+  'chicane', 'hollowback', 'twin-mill',
 ]);
+// Their kit also carries the race numbers and lettering, on every paint.
+const decalCars = new Set(['celero-gt', 'porsche-917-rsai']);
 export const vehicleHasAeroOption = (id: string, skin = 'original') => !skinAeroCars.has(id) || (skin !== 'original' && skin !== 'plain');
 
 const wingCars = new Set([
-  'bmw-m3-gtr-e46', 'alpine-vision-gt', ...skinAeroCars,
+  'bmw-m3-gtr-e46', 'alpine-vision-gt', ...skinAeroCars, ...decalCars,
   '3000gt-z15a', 'impreza-22b', 'integra-type-r-dc2', 'lamborghini-veneno', 'levin-ae85',
   'mitsubishi-gto-1998', 'nissan-350z', 'plymouth-superbird', 'rx7-fd3s', 'silvia-s13',
   'supra-jza80', 'supra-mk4-a80', 'trueno-ae86', 'celica-st205',
@@ -134,6 +147,11 @@ const wheelStyles: Record<string, readonly VehicleEdition[]> = {
   'mazda-lm55-vision-gt': [{ id: 'plain', label: 'LM55' }, { id: 'renown', label: 'Renown' }, { id: 'soul', label: 'Bronze' }],
   'mclaren-ultimate-vision-gt': [{ id: 'plain', label: '36 aletas' }, { id: 'gulf', label: 'Raios duplos' }, { id: 'noir', label: 'Aletas invertidas' }],
   'peugeot-l750r-vision-gt': [{ id: 'plain', label: 'Prata Sport' }, { id: 'heritage', label: 'Turbofan' }, { id: 'krypto', label: 'Raios triplos' }],
+  'celero-gt': [{ id: 'plain', label: 'Raios duplos' }, { id: 'teku', label: 'Teku iluminadas' }, { id: 'apex', label: 'Apex' }],
+  'chicane': [{ id: 'plain', label: 'CM6' }, { id: 'team', label: 'Raios duplos' }, { id: 'sakura', label: 'Pétalas' }],
+  'hollowback': [{ id: 'plain', label: 'CM5' }, { id: 'pulse', label: 'CM6 Acceleron' }, { id: 'rally', label: 'Rally' }],
+  'twin-mill': [{ id: 'plain', label: 'Cinco raios' }, { id: 'teku', label: 'Turbina' }, { id: 'metal', label: 'Bronze' }],
+  'porsche-917-rsai': [{ id: 'plain', label: 'Test' }, { id: 'gulf', label: 'Magnésio' }, { id: 'hippie', label: '18 aletas' }],
   'civic-ek9': [{ id: 'plain', label: 'Honda 15″' }, { id: 'spoon', label: 'Spoon SW388' }, { id: 'mugen', label: 'Mugen MF10' }],
   'fusca-1967': [{ id: 'plain', label: 'Calotas VW' }, { id: 'rally', label: 'Herbie · Aço' }, { id: 'black', label: 'Cinco pétalas' }],
   'uno-mille': [{ id: 'plain', label: 'Calotas 13″' }, { id: 'fiber', label: 'Aço preto' }, { id: 'rescue', label: 'Brancas 14″' }],
@@ -199,11 +217,13 @@ export function vehicleConfigurationGroups(id: string, setup: VehicleSetup) {
     }
     if (option.id === 'rimsAlt') continue;
     const skinAero = option.id === 'wing' && skinAeroCars.has(id);
-    const label = skinAero ? 'Aletas' : option.id === 'rims' ? 'Rodas' : option.id === 'roof' && !hasSoftTop(id) ? 'Teto' : option.label;
+    const decals = option.id === 'wing' && decalCars.has(id);
+    const label = skinAero ? 'Aletas' : decals ? 'Adesivos' : option.id === 'rims' ? 'Rodas' : option.id === 'roof' && !hasSoftTop(id) ? 'Teto' : option.label;
     const choices = option.id === 'rims' ? ['Originais', 'Sport']
       : option.id === 'roof' ? hasSoftTop(id) ? ['Recolhida', 'Fechada'] : id === 'toyota-mr2-aw11' ? ['Painéis instalados', 'Painéis removidos'] : id === 'fusca-1967' ? ['Fechado', 'Aberto'] : ['Aberto', 'Rígido']
       : option.id === 'ladder' ? ['Sem escada', 'Com escada']
       : skinAero ? ['Removidas', 'Instaladas']
+      : decals ? ['Sem adesivos', 'Com adesivos']
       : ['Sem aerofólio', 'Com aerofólio'];
     groups.push({
       label, choices, icon: option.id === 'rims' ? 'rims' : option.id === 'roof' || option.id === 'ladder' ? 'roof' : 'wing',

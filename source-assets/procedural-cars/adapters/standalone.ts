@@ -1,4 +1,4 @@
-import { Color, MeshStandardMaterial, type AnimationClip, type Group } from 'three';
+import { Color, MeshStandardMaterial, type AnimationClip, type Group, type Object3D } from 'three';
 import type { Paint, Part, ViewerContext } from '../shared/types';
 import { vehicleHasAeroOption, vehicleWheelStyles } from '../../../src/content/vehicleSetup';
 
@@ -36,6 +36,49 @@ type Rig = {
   setBeacons?(on: boolean): void;
   updateBeacons?(seconds: number): void;
 };
+
+/** Animate between the closed and open poses of a source that only switches its lid on or off. */
+export function easeLid(car: Group, setHood: (closed: boolean) => void): (amount: number) => void {
+  const closed = new Map<Object3D, [number, number, number]>();
+  setHood(true);
+  car.traverse(node => closed.set(node, [node.rotation.x, node.rotation.y, node.rotation.z]));
+  setHood(false);
+  const moving = [...closed].flatMap(([node, from]) => {
+    const to = [node.rotation.x, node.rotation.y, node.rotation.z];
+    return to.some((angle, axis) => Math.abs(angle - from[axis]) > 1e-6) ? [{ node, from, to }] : [];
+  });
+  setHood(true);
+  if (!moving.length) throw Error(`No hinged lid in ${car.name}`);
+  return amount => {
+    for (const { node, from, to } of moving) {
+      const [x, y, z] = from.map((angle, axis) => angle + (to[axis] - angle) * amount);
+      node.rotation.set(x, y, z);
+    }
+  };
+}
+
+/** Ackermann steering for a source without its own: find the hubs again after each wheel change. */
+export function steerHubs<Style extends string>(car: Group, setWheels: (style: Style) => void) {
+  const lock = .2;
+  let front: Object3D[] = [];
+  let wheelbase = 0;
+  let direction = 0;
+  const steer = (input: number) => {
+    direction = Math.max(-1, Math.min(1, input));
+    if (!front.length) {
+      const hub = (corner: string) => {
+        const node = car.getObjectByName(`Hub_${corner}`);
+        if (!node) throw Error(`No Hub_${corner} in ${car.name}`);
+        return node;
+      };
+      front = [hub('FL'), hub('FR')];
+      wheelbase = Math.abs(hub('RL').position.x - front[0].position.x);
+    }
+    const inverseRadius = Math.tan(lock * direction) / wheelbase;
+    for (const node of front) node.rotation.y = Math.atan2(wheelbase * inverseRadius, 1 - node.position.z * inverseRadius);
+  };
+  return { steer, setWheels(style: Style) { setWheels(style); front = []; steer(direction); } };
+}
 
 export function standaloneSpec<R extends Rig>(
   id: string, build: () => R,
